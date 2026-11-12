@@ -1,7 +1,6 @@
 package com.otectus.runicskills.registry.skill;
 
 import com.otectus.runicskills.common.capability.SkillCapability;
-import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPassives;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.passive.Passive;
@@ -87,8 +86,10 @@ public class Skill {
     }
 
     public MutableComponent getRank(int skillLevel) {
+        // Ranked against the local player's own cap (2.4.0), so a class member's raised cap is
+        // still eight even bands with the last one at the top. Configured cap when there is none.
         int rank = com.otectus.runicskills.common.util.SkillLevelUpMath.rankIndex(skillLevel,
-                HandlerCommonConfig.HANDLER.instance().skillMaxLevel);
+                com.otectus.runicskills.common.progression.SkillCapHooks.localSkillCap(this));
         return Component.translatable("skill.runicskills.rank." + rank);
     }
 
@@ -113,7 +114,7 @@ public class Skill {
      * the cap is reconciled server-side where it belongs.
      */
     private ResourceLocation lockedTextureFor(int level) {
-        int size = Math.max(1, HandlerCommonConfig.HANDLER.instance().skillMaxLevel);
+        int size = Math.max(1, com.otectus.runicskills.common.progression.SkillCapHooks.localSkillCap(this));
         int textureListSize = this.lockedTexture.length;
         if (textureListSize == 0) return null;
 

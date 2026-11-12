@@ -41,6 +41,17 @@ in `mods.toml` in the same change. Signatures were taken from `javap` on the 2.0
 built-in tab strip on mismatch. The stub header records the CustomNPCs jar it was verified
 against (currently `CustomNPCs-1.20.1-GBPort-Unofficial-1.20.1.20260711.jar`).
 
+### The Immersive series (2.3.0)
+
+The five sibling mods have no Maven coordinate. `tools/sync_immersive_libs.py` copies their built jars
+(`../Immersive<X>/build/libs/immersive-<x>-<version>.jar`, versions from `immersive_*_version` in
+`gradle.properties`) into `libs/`, where the `local.mods` Ivy pattern repository gives each file a coordinate
+`fg.deobf` can remap. Those jars are gitignored: a fresh clone builds without them, and build.gradle then
+excludes exactly `integration/immersive/<mod>/**` and `gametest/immersive/<mod>/**` for each missing one and
+warns, naming the script. `-PrequireImmersive=true` turns the warning into a failure, which is the release
+gate; `-PimmersiveProfile=true` (with `-PimmersiveMods=…` for a subset) puts the jars and the Apotheosis stack
+on the runtime classpath for the dev client and the GameTest server.
+
 ## Reproducible jars
 
 Two clean builds of one commit must produce identical bytes.

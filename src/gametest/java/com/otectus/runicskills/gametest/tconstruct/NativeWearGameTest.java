@@ -3,12 +3,23 @@ package com.otectus.runicskills.gametest.tconstruct;
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.actions.ActionOrigin;
 import com.otectus.runicskills.common.actions.RunicActionContext;
+import com.otectus.runicskills.common.durability.DurabilityMath;
+import com.otectus.runicskills.common.util.ItemBonusTags;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
+import com.otectus.runicskills.integration.tconstruct.WorkmanshipModifier;
+import com.otectus.runicskills.registry.RegistryPerks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
@@ -192,6 +203,199 @@ public class NativeWearGameTest {
                     + " ms; §5.2 requires a bounded-time sampler, not a loop over the amount");
         }
         helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- Precision Tools (Tinkering durability correction)
+
+    /**
+     * Precision Tools, deterministically: with the player's roll fixed under the perk's converted
+     * avoidance every ordinary point is spared, fixed over it none is, and outside any action or
+     * without the perk a winning roll spares nothing.
+     *
+     * <p>The 2.4.0 report was that the perk "appears ineffective on Tinkers' tools". On the 3.12
+     * line it was: {@code ToolDamageUtil.damage} had moved the seam into an overload the 3.11
+     * redirect never matched, so this method spent every point natively. This is the case that
+     * fails on that line without {@code MixToolDamageUtil312}, and it runs on both lines.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void precisionToolsSparesOrdinaryWearAndOnlyOrdinaryWear(GameTestHelper helper) {
+        ServerPlayer player = TinkerFixtures.player(helper, "tc_wear_precision");
+        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
+        double avoidance = DurabilityMath.bonusDurabilityToAvoidance(config.precisionToolsPercent);
+        if (avoidance <= 0.0D) {
+            throw new GameTestAssertException("precisionToolsPercent is " + config.precisionToolsPercent
+                    + "; the perk converts to no avoidance and the fixture cannot test it");
+        }
+
+        // The perk off: a roll that would win spares nothing, because there is nothing to roll for.
+        TinkerFixtures.setRandom(player, TinkerFixtures.fixedRoll(avoidance / 2.0D));
+        expectSpent("no perk, inside a block break", 200,
+                damageOverHits(TinkerFixtures.pickaxeOfTier(1), player, 200, true));
+
+        TinkerFixtures.enablePerk(player, RegistryPerks.PRECISION_TOOLS);
+        // Under the avoidance: every ordinary point is spared.
+        expectSpent("Precision Tools, winning roll, inside a block break", 0,
+                damageOverHits(TinkerFixtures.pickaxeOfTier(1), player, 200, true));
+        // Outside any action the same roll changes nothing: unknown origin gets native wear.
+        expectSpent("Precision Tools, winning roll, no action open", 200,
+                damageOverHits(TinkerFixtures.pickaxeOfTier(1), player, 200, false));
+        // Over the avoidance: nothing is spared, and nothing is added either.
+        TinkerFixtures.setRandom(player, TinkerFixtures.fixedRoll(0.999D));
+        expectSpent("Precision Tools, losing roll, inside a block break", 200,
+                damageOverHits(TinkerFixtures.pickaxeOfTier(1), player, 200, true));
+        // A station craft's own durability cost is the price of the recipe, not wear.
+        TinkerFixtures.setRandom(player, TinkerFixtures.fixedRoll(avoidance / 2.0D));
+        ItemStack stationTool = TinkerFixtures.pickaxeOfTier(1);
+        ToolStack station = ToolStack.from(stationTool);
+        try (RunicActionContext.Scope scope =
+                     RunicActionContext.push(ActionOrigin.STATION_CRAFT, player.getUUID())) {
+            ToolDamageUtil.damage(station, 3, player, stationTool);
+        }
+        expectSpent("Precision Tools, winning roll, inside a station craft", 3, station.getDamage());
+
+        TinkerFixtures.disablePerk(player, RegistryPerks.PRECISION_TOOLS);
+        expectSpent("perk taken back, winning roll, inside a block break", 200,
+                damageOverHits(TinkerFixtures.pickaxeOfTier(1), player, 200, true));
+        helper.succeed();
+    }
+
+    /**
+     * Precision Tools at its configured percentage is applied exactly once: a 15% perk converts to
+     * 13.04% avoidance ({@code X/(100+X)}), and over enough single-point hits the spared share has
+     * to sit in a band that excludes both never (0%) and twice (24.4%).
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void precisionToolsAvoidsItsConvertedShareOnce(GameTestHelper helper) {
+        ServerPlayer player = TinkerFixtures.player(helper, "tc_wear_precision_once");
+        TinkerFixtures.enablePerk(player, RegistryPerks.PRECISION_TOOLS);
+
+        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
+        int previous = config.precisionToolsPercent;
+        int spent;
+        try {
+            config.precisionToolsPercent = 15;
+            spent = damageOverHits(TinkerFixtures.pickaxeOfTier(1), player, HITS, true);
+        } finally {
+            config.precisionToolsPercent = previous;
+        }
+
+        int avoided = HITS - spent;
+        if (avoided < HITS * 10 / 100 || avoided > HITS * 16 / 100) {
+            throw new GameTestAssertException("a 15% Precision Tools spared " + avoided + " of " + HITS
+                    + " native durability points; expected 13.04% (10% to 16%). Below that band the "
+                    + "stage is not applied, above it the stage is applied more than once or the "
+                    + "X/(100+X) conversion was skipped");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The real mining path: a pickaxe on stone through {@code ServerPlayerGameMode.destroyBlock},
+     * which is where the game-mode mixin opens the block-break action and where Tinkers' own
+     * {@code mineBlock} spends the point. One point per block natively; none with a winning roll;
+     * all of them with a losing one.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void precisionToolsReachesARealBlockBreak(GameTestHelper helper) {
+        ServerPlayer player = TinkerFixtures.connectedPlayer(helper, "tc_wear_mining");
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(helper.absolutePos(new BlockPos(1, 1, 1)).getCenter());
+        player.setItemInHand(InteractionHand.MAIN_HAND, TinkerFixtures.pickaxeOfTier(1));
+        BlockPos stone = new BlockPos(1, 0, 1);
+        double avoidance = DurabilityMath.bonusDurabilityToAvoidance(
+                HandlerCommonConfig.HANDLER.instance().precisionToolsPercent);
+
+        try {
+            TinkerFixtures.setRandom(player, TinkerFixtures.fixedRoll(avoidance / 2.0D));
+            expectSpent("no perk, 60 stone blocks", 60, mine(helper, player, stone, 60));
+
+            TinkerFixtures.enablePerk(player, RegistryPerks.PRECISION_TOOLS);
+            expectSpent("Precision Tools, winning roll, 60 stone blocks", 0, mine(helper, player, stone, 60));
+
+            TinkerFixtures.setRandom(player, TinkerFixtures.fixedRoll(0.999D));
+            expectSpent("Precision Tools, losing roll, 60 stone blocks", 60, mine(helper, player, stone, 60));
+        } finally {
+            clearDrops(helper, stone);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Precision Tools is a property of the player and never of the tool: taking it changes no
+     * maximum, writes no stamp and adds no modifier, on a tool in hand or one made afterwards.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void precisionToolsLeavesMaximumDurabilityAlone(GameTestHelper helper) {
+        ServerPlayer player = TinkerFixtures.player(helper, "tc_wear_precision_max");
+        ItemStack held = TinkerFixtures.pickaxeOfTier(1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        int before = TinkerFixtures.durabilityOf(held);
+
+        TinkerFixtures.enablePerk(player, RegistryPerks.PRECISION_TOOLS);
+        assertUnstamped("the held tool after taking Precision Tools", player.getMainHandItem(), before);
+        ItemStack made = TinkerFixtures.pickaxeOfTier(1);
+        assertUnstamped("a tool built while Precision Tools is active", made, before);
+        TinkerFixtures.setRandom(player, TinkerFixtures.fixedRoll(0.999D));
+        damageOverHits(player.getMainHandItem(), player, 50, true);
+        assertUnstamped("the held tool after fifty blocks of wear", player.getMainHandItem(), before);
+
+        TinkerFixtures.disablePerk(player, RegistryPerks.PRECISION_TOOLS);
+        assertUnstamped("the held tool after giving Precision Tools back", player.getMainHandItem(), before);
+        helper.succeed();
+    }
+
+    private static void assertUnstamped(String what, ItemStack stack, int expectedMax) {
+        int max = TinkerFixtures.durabilityOf(stack);
+        if (max != expectedMax) {
+            throw new GameTestAssertException(what + " has " + max + " maximum durability where "
+                    + expectedMax + " was expected; Precision Tools must never change a maximum");
+        }
+        if (ItemBonusTags.read(stack, ItemBonusTags.BONUS_DURABILITY) != 0
+                || ToolStack.from(stack).getModifierLevel(WorkmanshipModifier.ID) != 0) {
+            throw new GameTestAssertException(what + " carries a workmanship stamp; only Tinker's "
+                    + "Touch writes one, and only on a craft");
+        }
+    }
+
+    private static void expectSpent(String what, int expected, int spent) {
+        if (spent != expected) {
+            throw new GameTestAssertException(what + ": " + spent + " durability points were spent, "
+                    + "expected exactly " + expected);
+        }
+    }
+
+    /**
+     * Breaks {@code blocks} stone blocks at {@code relative} with whatever the player holds, through
+     * the real game-mode path, and reports the durability it cost. The tool is reset to undamaged
+     * before each block for the reason {@link #spend} gives.
+     *
+     * <p>Success is the block being gone, not {@code destroyBlock}'s return value: a Tinkers' tool
+     * answers {@code onBlockStartBreak} with {@code true} on both lines — it breaks the block itself
+     * in {@code ToolHarvestLogic.handleBlockBreak}, spends the durability there and tells vanilla to
+     * stand down — so the game mode reports {@code false} for a break that happened. That is also
+     * why the wear lands inside the game-mode mixin's block-break action: the whole native harvest
+     * runs within {@code destroyBlock}.
+     */
+    private static int mine(GameTestHelper helper, ServerPlayer player, BlockPos relative, int blocks) {
+        BlockPos pos = helper.absolutePos(relative);
+        int spent = 0;
+        for (int i = 0; i < blocks; i++) {
+            helper.setBlock(relative, Blocks.STONE);
+            ToolStack.from(player.getMainHandItem()).setDamage(0);
+            player.gameMode.destroyBlock(pos);
+            if (!helper.getLevel().getBlockState(pos).isAir()) {
+                throw new GameTestAssertException("the test player could not break stone at " + pos
+                        + "; the fixture, not the perk, is broken");
+            }
+            spent += ToolStack.from(player.getMainHandItem()).getDamage();
+        }
+        return spent;
+    }
+
+    /** Sixty cobblestone drops per pass would otherwise outlive the test in the shared world. */
+    private static void clearDrops(GameTestHelper helper, BlockPos relative) {
+        AABB around = new AABB(helper.absolutePos(relative)).inflate(4.0D);
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, around).forEach(Entity::discard);
     }
 
     /**

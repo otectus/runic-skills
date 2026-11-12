@@ -34,12 +34,16 @@ import slimeknights.tconstruct.library.modifiers.util.ModifierDeferredRegister;
  * deferred register is created in this constructor because mod construction is still open at this
  * point — a register created later has already missed its own event.
  *
- * <p><b>Conservative mode.</b> An unrecognised Tinkers' version still gets the equipment adapter and
- * the repair route, because those are ordinary API calls against signatures that have been stable
- * across both lines, and a player on 3.12 whose tools were suddenly invisible to every durability
- * perk would be worse off than one whose wear avoidance is unavailable. It gets no mixins, because
- * an unverified bytecode shape is not something to inject into, and
- * {@link TConstructCompatibilityStatus} records exactly that so the diagnostic can say so.
+ * <p><b>Conservative mode, per seam.</b> An unrecognised Tinkers' version still gets the equipment
+ * adapter and the repair route, because those are ordinary API calls against signatures that have
+ * been stable across both lines, and a player whose tools were suddenly invisible to every
+ * durability perk would be worse off than one whose wear avoidance is unavailable. It gets no
+ * mixins, because an unverified bytecode shape is not something to inject into. The 3.12 line sits
+ * between: the three seams the Tinkering durability perks need were read on it and apply
+ * ({@link TConstructProfile#allowsMixin}), the modifier API behind the workmanship stamp was
+ * checked member by member, and everything else — including the Tinkers'-specific perks and
+ * Powers, {@code Capability.NATIVE_CONTENT} — stays dormant until it is read there too.
+ * {@link TConstructCompatibilityStatus} records exactly which is which so the diagnostic can say so.
  */
 public final class TConstructBootstrap {
 
@@ -157,11 +161,12 @@ public final class TConstructBootstrap {
             return builder.build();
         }
 
+        boolean compiledAgainst = profile.verifiesNativeContent();
         String unverified = "Tinker's Construct " + version
-                + " is not a version this release was built against; classification and repair use "
-                + "stable API only and nothing is injected";
+                + " is not the version this release was built against; this capability was not "
+                + "read on it and stays in conservative mode";
 
-        if (profile == TConstructProfile.STABLE_311) {
+        if (compiledAgainst) {
             builder.set(Capability.CLASSIFICATION, Status.SUPPORTED, "native tool tags and stats");
             builder.set(Capability.REPAIR, Status.SUPPORTED,
                     "native repair factor applied, then ToolDamageUtil.repair");
@@ -170,18 +175,27 @@ public final class TConstructBootstrap {
             builder.set(Capability.REPAIR, Status.VERSION_UNVERIFIED, unverified);
         }
 
-        if (profile != TConstructProfile.STABLE_311) {
-            builder.set(Capability.WEAR_AVOIDANCE, Status.UPSTREAM_INCOMPATIBLE,
-                    "ToolDamageUtil.damage changed shape outside 3.11; native wear is unmodified");
-            builder.set(Capability.WORKMANSHIP, Status.VERSION_UNVERIFIED, unverified);
-        } else if (TConstructHookLedger.hookProblem(Capability.WEAR_AVOIDANCE) != null) {
-            builder.set(Capability.WEAR_AVOIDANCE, Status.HOOK_UNAVAILABLE,
-                    TConstructHookLedger.hookProblem(Capability.WEAR_AVOIDANCE));
-            builder.set(Capability.WORKMANSHIP, Status.SUPPORTED, "runicskills:workmanship modifier");
+        // The wear seam has one shape per line, so the ledger is asked for the line's own mixin;
+        // a profile with no verified shape reads VERSION_UNVERIFIED rather than guessing.
+        setMixinCapability(builder, profile, Capability.WEAR_AVOIDANCE,
+                profile == TConstructProfile.BETA_312
+                        ? "applied once at the directDamage call inside the cause-carrying damage "
+                                + "overload the 3.12 line introduced, after native modifiers"
+                        : "applied once at the directDamage call, after native modifiers",
+                unverified);
+
+        // Workmanship rests on the modifier API, not on a mixin. Verified on the compile line by
+        // construction and on 3.12 member by member (every slimeknights reference the stamp and
+        // the station bridge make resolves against 3.12.0.220, and the stat builder composes
+        // durability identically), and exercised by the same GameTests on both lines.
+        if (profile.allowsMixins()) {
+            builder.set(Capability.WORKMANSHIP, Status.SUPPORTED,
+                    profile == TConstructProfile.BETA_312
+                            ? "runicskills:workmanship modifier; the 3.12 stat builder composes "
+                                    + "durability exactly as 3.11's"
+                            : "runicskills:workmanship modifier");
         } else {
-            builder.set(Capability.WEAR_AVOIDANCE, Status.SUPPORTED,
-                    "applied once at the directDamage call, after native modifiers");
-            builder.set(Capability.WORKMANSHIP, Status.SUPPORTED, "runicskills:workmanship modifier");
+            builder.set(Capability.WORKMANSHIP, Status.VERSION_UNVERIFIED, unverified);
         }
 
         // The three S3 capabilities share one condition: every seam behind them is a gated mixin,
@@ -198,11 +212,26 @@ public final class TConstructBootstrap {
 
         // The keystone service rests on no injection at all -- a registered modifier, a loaded
         // recipe and a slot hook -- so it is gated on the profile alone rather than on a mixin.
-        if (profile == TConstructProfile.STABLE_311) {
+        if (compiledAgainst) {
             builder.set(Capability.KEYSTONE, Status.SUPPORTED,
                     "runicskills:keystone fitted at the station for one permanent upgrade slot");
         } else {
             builder.set(Capability.KEYSTONE, Status.VERSION_UNVERIFIED, unverified);
+        }
+
+        // The Tinkers'-specific content as a whole. On the compile line it is as available as the
+        // seams under it; elsewhere it stays dormant whatever the seams say, and the sentence here
+        // is the one TConstructPowers.reason and the compat command show for it.
+        if (compiledAgainst) {
+            builder.set(Capability.NATIVE_CONTENT, Status.SUPPORTED,
+                    "sixteen Tinkers' perks, twelve Artifice Powers, the keystone service and the "
+                            + "add-on perks, verified against the 3.11 line");
+        } else {
+            builder.set(Capability.NATIVE_CONTENT, Status.VERSION_UNVERIFIED,
+                    "the Tinkers'-specific perks, Artifice Powers, keystone service and add-on perks "
+                            + "were verified against the 3.11 line only and stay dormant on "
+                            + version + "; the core Tinkering perks still reach native tools "
+                            + "through every seam reported SUPPORTED above");
         }
 
         // The seven add-on capabilities, each keyed on its own add-on and companion mod.
@@ -226,11 +255,11 @@ public final class TConstructBootstrap {
     private static void setMixinCapability(TConstructCompatibilityStatus.Builder builder,
                                            TConstructProfile profile, Capability capability,
                                            String working, String unverified) {
-        if (profile != TConstructProfile.STABLE_311) {
+        if (!TConstructHookLedger.verified(capability, profile)) {
             builder.set(capability, Status.VERSION_UNVERIFIED, unverified);
             return;
         }
-        String problem = TConstructHookLedger.hookProblem(capability);
+        String problem = TConstructHookLedger.hookProblem(capability, profile);
         if (problem != null) {
             builder.set(capability, Status.HOOK_UNAVAILABLE, problem);
         } else {
@@ -251,7 +280,7 @@ public final class TConstructBootstrap {
         TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
         StringBuilder line = new StringBuilder("TCONSTRUCT_COMPAT version=").append(status.version())
                 .append(" profile=").append(status.profile())
-                .append(" hooks=").append(TConstructHookLedger.appliedCount());
+                .append(" hooks=").append(TConstructHookLedger.appliedCount(status.profile()));
         for (Capability capability : Capability.values()) {
             line.append(' ').append(capability).append('=').append(status.entry(capability).status());
         }

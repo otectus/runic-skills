@@ -150,6 +150,21 @@ public class RunicSkills {
         // bootstrap exists so the jp.aquafactory types the automation policy needs are resolved on
         // installations that have the mod and nowhere else.
         tryLoadIntegration("apprenticecodex",  "com.otectus.runicskills.integration.apprenticecodex.CodexBootstrap");
+        // The Immersive series (2.3.0). One bootstrap per mod, each reached by name so a Tanning-only
+        // install never resolves a Smithing type; each probes the seams it needs by class name and
+        // publishes an ImmersiveCompatibilityStatus row. The station and tool gates are common code
+        // in LockProviderRegistry; these register the event bridges, the sister-API gates and the
+        // assist sources, and subscribe themselves to the MOD bus where they need common setup.
+        tryLoadIntegration("immersive_smithing",   "com.otectus.runicskills.integration.immersive.smithing.SmithingBootstrap");
+        tryLoadIntegration("immersive_tanning",    "com.otectus.runicskills.integration.immersive.tanning.TanningBootstrap");
+        tryLoadIntegration("immersive_jewelry",    "com.otectus.runicskills.integration.immersive.jewelry.JewelryBootstrap");
+        tryLoadIntegration("immersive_enchanting", "com.otectus.runicskills.integration.immersive.enchanting.EnchantingBootstrap");
+        tryLoadIntegration("immersive_apotheosis", "com.otectus.runicskills.integration.immersive.apotheosis.ApotheosisPerformanceBootstrap");
+        if (cfg.immersiveCompatibilityDiagnostics && com.otectus.runicskills.integration.ImmersivePresence.isAnyLoaded()) {
+            for (String line : com.otectus.runicskills.integration.immersive.ImmersiveCompatibilityStatus.describe()) {
+                LOGGER.info("[Runic Skills] Immersive: {}", line);
+            }
+        }
         // Installs the ProgressionHooks vetoes that post RunicSkillsEvents.skillLevelUp. Reflective
         // for the usual reason, and because a KubeJS whose event API moved must degrade to "scripts
         // do not gate progression" rather than to "the mod does not load".

@@ -155,6 +155,17 @@ public final class LockProviderRegistry {
         // generic estimator would have guessed". The claim costs nothing when the mod is absent.
         registerOwnership(ApprenticeCodexLockProvider.PROVIDER_ID,
                 id -> ApprenticeCodexLockProvider.isCodexContent(id));
+
+        // The Immersive series owns its three item namespaces whenever the mod is installed, on the
+        // same terms as Codex: the reviewed station, tool and jewelry providers speak for that content
+        // (Immersive Jewelry's pieces share one id per form and can only be judged from the stack), and
+        // switching the integration off must leave it ungated rather than handed to the estimator.
+        for (String modId : java.util.List.of(com.otectus.runicskills.integration.ImmersivePresence.SMITHING,
+                com.otectus.runicskills.integration.ImmersivePresence.TANNING,
+                com.otectus.runicskills.integration.ImmersivePresence.JEWELRY)) {
+            registerOwnership(modId, id -> com.otectus.runicskills.integration.ImmersivePresence.isLoaded(modId)
+                    && id != null && id.startsWith(modId + ":"));
+        }
     }
 
     /**
@@ -315,5 +326,11 @@ public final class LockProviderRegistry {
         for (var module : com.otectus.runicskills.integration.common.IntegrationModule.values()) {
             register(new RecentEquipmentLockProvider(module));
         }
+
+        // The Immersive series (2.3.0): reviewed INTERACT_BLOCK rules on the stations and id rules on
+        // the hand tools. Both name only ids, so they load everywhere; the stack-aware jewelry rule
+        // names Immersive Jewelry's records and is registered by JewelryBootstrap when that mod is present.
+        registerTypedProvider(new ImmersiveStationGateProvider());
+        register(new ImmersiveToolLockProvider());
     }
 }

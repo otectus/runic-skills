@@ -4891,5 +4891,166 @@
     "id": "integration_slow",
     "concept": "A bounded ten percent movement slow.",
     "pixels_sha256": "304318c524e35f16f05f034f882e60d669a11ed8b2de62b0b53647b483688101"
+  },
+  {
+    "path": "textures/skill/tinkering/ims_true_temper.png",
+    "kind": "perk",
+    "id": "ims_true_temper",
+    "concept": "A tempered ingot: quench scores rise.",
+    "pixels_sha256": "039707cad049e04aebd954e152efb964e142ee5e5baa23ec70fe98c53c9cfe78"
+  },
+  {
+    "path": "textures/skill/tinkering/ims_keen_edge.png",
+    "kind": "perk",
+    "id": "ims_keen_edge",
+    "concept": "A honed edge: efficacy score rises.",
+    "pixels_sha256": "fb676c33f1618274a03972c64ec24a36769bb88150ccd9177b325843108a7724"
+  },
+  {
+    "path": "textures/skill/tinkering/ims_second_heat.png",
+    "kind": "perk",
+    "id": "ims_second_heat",
+    "concept": "A second heat rescues Faulty work.",
+    "pixels_sha256": "373922d95a699280cc2d7a5fc2b11056f9a2f759687bbce1aa1c266022206219"
+  },
+  {
+    "path": "textures/skill/tinkering/ims_frugal_smith.png",
+    "kind": "perk",
+    "id": "ims_frugal_smith",
+    "concept": "Less metal charged at the forge.",
+    "pixels_sha256": "a1ec6bd6c01f33dd1f11c00eb4ac02507b06f04fa92951464794825802253e16"
+  },
+  {
+    "path": "textures/skill/intelligence/ims_patient_grinder.png",
+    "kind": "perk",
+    "id": "ims_patient_grinder",
+    "concept": "Cheaper grindstone refinements.",
+    "pixels_sha256": "9c1dcc578dd5126a3255713938546755951d8a7ba8e7a3621dbf311fb84087f1"
+  },
+  {
+    "path": "textures/skill/dexterity/ims_steady_hammer.png",
+    "kind": "perk",
+    "id": "ims_steady_hammer",
+    "concept": "More time at forge and anvil.",
+    "pixels_sha256": "cee6ab910e99e4b985679bb92aed7a9a6386efb74e6e68f99875442885c1f611"
+  },
+  {
+    "path": "textures/skill/tinkering/imt_clean_flesh.png",
+    "kind": "perk",
+    "id": "imt_clean_flesh",
+    "concept": "A clean fleshing raises Integrity.",
+    "pixels_sha256": "ac1862e57b01247cf4618981d76bb7d0d2caa6cbe0ffcf6b905aa312e81536cb"
+  },
+  {
+    "path": "textures/skill/tinkering/imt_tight_stitch.png",
+    "kind": "perk",
+    "id": "imt_tight_stitch",
+    "concept": "A tight stitch raises Workmanship.",
+    "pixels_sha256": "9ffe0cdad36598c8a9f748db2c5917729824ad83879abf124df5eeb7dd341780"
+  },
+  {
+    "path": "textures/skill/fortune/imt_thrifty_cutter.png",
+    "kind": "perk",
+    "id": "imt_thrifty_cutter",
+    "concept": "Scraps come back from the cutting.",
+    "pixels_sha256": "b4136f605a9588b6bcc891830a3ed9feb64d55959e124d2abb1d2df5a5f4b7de"
+  },
+  {
+    "path": "textures/skill/dexterity/imt_sure_hand.png",
+    "kind": "perk",
+    "id": "imt_sure_hand",
+    "concept": "More time to flesh a hide.",
+    "pixels_sha256": "1b264c64bcc5940fce0e917f503149a10ed060dde72054cbef168a41847bc84f"
+  },
+  {
+    "path": "textures/skill/magic/ime_attuned_hands.png",
+    "kind": "perk",
+    "id": "ime_attuned_hands",
+    "concept": "Rituals are less complex.",
+    "pixels_sha256": "abe560a02a9eedc584098cb40e89648c88fd1b8d09f94b27b399d3ae26fdcf3c"
+  },
+  {
+    "path": "textures/skill/magic/ime_steadfast_binding.png",
+    "kind": "perk",
+    "id": "ime_steadfast_binding",
+    "concept": "A frayed binding holds the full plan.",
+    "pixels_sha256": "111b08745e7fc14e6f00ead5db25849123e9e64f2b054d96d4b3664fd2bd11b1"
+  },
+  {
+    "path": "textures/skill/intelligence/ime_thrifty_ritual.png",
+    "kind": "perk",
+    "id": "ime_thrifty_ritual",
+    "concept": "A failed ritual refunds part of its price.",
+    "pixels_sha256": "36a588bc40122535480b428c64bf17b79d3e2d62608bbb9a1cab057a725027ef"
+  },
+  {
+    "path": "textures/skill/tinkering/imj_steady_setting.png",
+    "kind": "perk",
+    "id": "imj_steady_setting",
+    "concept": "Setting quality rises on every piece.",
+    "pixels_sha256": "fdf9d582b1ea100d8d4bc79f06905fbaab263b77963ee002b4dabf1a1e9fa46b"
+  },
+  {
+    "path": "textures/skill/tinkering/imj_flawless_prong.png",
+    "kind": "perk",
+    "id": "imj_flawless_prong",
+    "concept": "A setting defect disappears.",
+    "pixels_sha256": "b69b2a0bd70ab2658cc6a3f426ae2b5d43cbbe1ff23918e2a75feb7c9273e764"
+  },
+  {
+    "path": "textures/skill/fortune/imj_gem_saver.png",
+    "kind": "perk",
+    "id": "imj_gem_saver",
+    "concept": "More dust from a shattered stone.",
+    "pixels_sha256": "e7548447603658e50f5b8b173d86cbb4fb9a160963590293606ee7fbfef0bd66"
+  },
+  {
+    "path": "textures/skill/fortune/imj_lapidarys_eye.png",
+    "kind": "perk",
+    "id": "imj_lapidarys_eye",
+    "concept": "Cut quality rises on every stone.",
+    "pixels_sha256": "52e383db3a0b9753646033c72fb5d2075ce06541115a02d8d53c4deb087d16a3"
+  },
+  {
+    "path": "textures/skill/dexterity/imj_careful_facets.png",
+    "kind": "perk",
+    "id": "imj_careful_facets",
+    "concept": "Cutting and setting are easier.",
+    "pixels_sha256": "cfaa3b1758e5116bbd1e23341f23e5e6cb173fc5bd155582f350cb699994cd1c"
+  },
+  {
+    "path": "textures/skill/dexterity/ima_practiced_hands.png",
+    "kind": "perk",
+    "id": "ima_practiced_hands",
+    "concept": "A wider window on performed stations.",
+    "pixels_sha256": "4cd01ec18c26f8ca53cd923f253a565d56ed71e730e1f3b7ba534ca4ccb90f45"
+  },
+  {
+    "path": "textures/power/ims_quenching_breath.png",
+    "kind": "power",
+    "id": "ims_quenching_breath",
+    "concept": "A window in which a Faulty quench holds.",
+    "pixels_sha256": "71ec4a20f2452c2d1e3c4d331c5633bce8674e0567bab6782c311198353b9bd5"
+  },
+  {
+    "path": "textures/power/imt_tanners_rhythm.png",
+    "kind": "power",
+    "id": "imt_tanners_rhythm",
+    "concept": "A window of faster, better fleshing.",
+    "pixels_sha256": "da944609fc874d2a2ce47595b4f266503e1b5d2cc0df8216b25cec48373d9837"
+  },
+  {
+    "path": "textures/power/imj_lapidary_trance.png",
+    "kind": "power",
+    "id": "imj_lapidary_trance",
+    "concept": "A window in which the next setting is finer.",
+    "pixels_sha256": "840bacd2f9b3c6dc43c1a18825e9f342001154f95501792fced46defdfcce67a"
+  },
+  {
+    "path": "textures/power/ime_runebinders_focus.png",
+    "kind": "power",
+    "id": "ime_runebinders_focus",
+    "concept": "A window in which the next ritual is simpler.",
+    "pixels_sha256": "ea9cc9475797861af42dd3191408914ed4f3318f0b54ce08692c2805fddd6edd"
   }
 ]

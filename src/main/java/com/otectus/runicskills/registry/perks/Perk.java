@@ -246,24 +246,28 @@ public class Perk {
 
     public boolean canPerk() {
         if (requiredLevel <= 0) return false;
+        if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailableLocally(this)) return false;
         SkillCapability cap = SkillCapability.getLocal();
         return cap != null && cap.isPerkActive(this);
     }
 
     public boolean canPerk(Player player) {
         if (requiredLevel <= 0) return false;
+        if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, this)) return false;
         SkillCapability cap = SkillCapability.get(player);
         return cap != null && cap.isPerkActive(this);
     }
 
     public boolean getToggle() {
         if (this.requiredLevel <= 0) return false;
+        if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailableLocally(this)) return false;
         SkillCapability cap = SkillCapability.getLocal();
         return cap != null && cap.getSkillLevel(this.getSkill()) >= this.requiredLevel;
     }
 
     public boolean getToggle(Player player) {
         if (this.requiredLevel <= 0) return false;
+        if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, this)) return false;
         SkillCapability cap = SkillCapability.get(player);
         return cap != null && cap.getSkillLevel(this.getSkill()) >= this.requiredLevel;
     }
@@ -271,6 +275,7 @@ public class Perk {
     public boolean isEnabled() {
         if (this.requiredLevel < 1) return false;
         if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
+        if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailableLocally(this)) return false;
         SkillCapability cap = SkillCapability.getLocal();
         if (cap == null) return false;
         return cap.getSkillLevel(this.getSkill()) >= this.requiredLevel && cap.isPerkActive(this);
@@ -284,6 +289,7 @@ public class Perk {
         // field and is always safe.
         if (player == null || this.requiredLevel < 1 || player.isRemoved()) return false;
         if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
+        if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, this)) return false;
         SkillCapability cap = SkillCapability.get(player);
         if (cap == null) return false;
         return cap.getSkillLevel(this.getSkill()) >= this.requiredLevel && cap.isPerkActive(this);

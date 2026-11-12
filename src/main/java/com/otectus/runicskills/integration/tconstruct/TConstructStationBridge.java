@@ -57,12 +57,24 @@ import java.util.concurrent.atomic.AtomicLong;
  *       never has to be recovered from the container interaction here, and the reward is decided
  *       while the inputs are still there to be described.</li>
  *   <li>Mantle's {@code MultiModuleContainerMenu.quickMoveStack} — the shift-click path, since
- *       neither Tinkers' menu overrides it — moves a copy through its own helpers and reaches
+ *       neither 3.11 Tinkers' menu overrides it — moves a copy through its own helpers and reaches
  *       {@code Slot.onTake} only if at least one item actually moved. A player whose inventory has
  *       no room gets an early return before any craft, take or consumption. <b>That is why there is
  *       no pending-result escrow here (E12):</b> the native path refuses before it commits rather
  *       than committing into nowhere, so there is no orphaned output to hold. An escrow would be a
  *       second delivery path competing with a native one that already works.</li>
+ *   <li><b>3.12 reverses that order, and loses the no-space case.</b>
+ *       {@code TinkerStationContainerMenu.quickMoveStack} on the 3.12 line takes its copy from the
+ *       result slot (so the transform below still lands on it), calls {@code onCraft} with that
+ *       non-empty copy <em>first</em>, and only then tries the inventory. Mantle's move helpers
+ *       answer {@code true} when nothing moved, and the menu returns {@code EMPTY} on that answer
+ *       without reaching its {@code player.drop} fallback, which only ever receives a partially
+ *       moved remainder. A full inventory therefore consumes the parts and loses the tool on
+ *       3.12.0.220 and 3.12.1.237 — upstream behaviour, with no Runic seam in the control flow,
+ *       reproduced by the E03 GameTest. {@link #onStationCraft} does see the delivered stack
+ *       directly on 3.12 and never needs the emptied-leftover recovery. This bridge does not try to
+ *       rescue the lost output: a second delivery path guessing at upstream's state is how an
+ *       item-loss bug becomes a duplication bug, and the fix belongs upstream.</li>
  * </ul>
  *
  * <p><b>The delivered stack is transformed exactly once, and never the preview.</b>

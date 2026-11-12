@@ -4,6 +4,7 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.RegistryPowers;
+import com.otectus.runicskills.registry.powers.PowerAvailability;
 import com.otectus.runicskills.registry.powers.PowerEligibility;
 import com.otectus.runicskills.registry.powers.PowerTier;
 import com.otectus.runicskills.registry.powers.Power;
@@ -72,6 +73,29 @@ public class DormantContentGameTest {
         ListTag writtenMarks = written.getList("power.equippedMarks", net.minecraft.nbt.Tag.TAG_STRING);
         if (writtenMarks.isEmpty() || !writtenMarks.getString(0).equals(DORMANT_MARK)) {
             throw new GameTestAssertException("the equipped Power was not written back");
+        }
+        helper.succeed();
+    }
+
+    /** The Immersive series follows the same rule: perks conditional on presence, Powers registered everywhere. */
+    @GameTest(template = EMPTY)
+    public static void immersiveContentIsDormantWithoutItsMod(GameTestHelper helper) {
+        boolean present = com.otectus.runicskills.integration.ImmersivePresence.isLoaded(
+                com.otectus.runicskills.integration.ImmersivePresence.SMITHING);
+        if ((RegistryPerks.getPerk("ims_true_temper") != null) != present) {
+            throw new GameTestAssertException("ims_true_temper registered=" + (RegistryPerks.getPerk("ims_true_temper") != null)
+                    + " while Immersive Smithing loaded=" + present);
+        }
+        SkillCapability capability = new SkillCapability();
+        capability.perkRank.put("ims_true_temper", 1);
+        int counted = RegistryPerks.countEnabledPerks(capability);
+        if (counted != (present ? 1 : 0)) {
+            throw new GameTestAssertException("a dormant Immersive perk id was charged against the budget (" + counted + ")");
+        }
+        Power power = RegistryPowers.getPower("ims_quenching_breath");
+        if (power == null) throw new GameTestAssertException("ims_quenching_breath is registered on every install");
+        if (!present && PowerAvailability.reason(power) != PowerEligibility.Reason.MISSING_CAPABILITY) {
+            throw new GameTestAssertException("without Immersive Smithing the Power reads " + PowerAvailability.reason(power));
         }
         helper.succeed();
     }

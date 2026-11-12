@@ -81,6 +81,28 @@ public final class ProgressionHooks {
      */
     public static volatile boolean kubejsBridgeInstalled = false;
 
+    /**
+     * An extra fractional discount on the XP price of the next level of {@code skill} for this
+     * player (0.05 = 5% cheaper), summed with the perk discounts in
+     * {@code SkillLevelUpSP.requiredPoints} and capped there with them. Installed by an addon whose
+     * own perks make levels cheaper (RunicClasses, since 2.4.0); defaults to none. Client and server
+     * both price through that method, so the hook must give both sides the same answer.
+     */
+    public static volatile java.util.function.ToDoubleBiFunction<Player, Skill> levelUpDiscount =
+            (player, skill) -> 0.0;
+
+    /** Runs the discount hook, isolating whatever it does wrong; never negative, never NaN. */
+    public static double levelUpDiscount(Player player, Skill skill) {
+        try {
+            double discount = levelUpDiscount.applyAsDouble(player, skill);
+            return Double.isFinite(discount) && discount > 0.0 ? discount : 0.0;
+        } catch (RuntimeException | LinkageError t) {
+            LogOnce.errorOnce("progression-hook-discount",
+                    "Runic Skills level-up discount hook failed; levels are priced without it.", t);
+            return 0.0;
+        }
+    }
+
     /** Runs the server veto, isolating whatever it does wrong. */
     public static VetoResult postServerLevelUp(ServerPlayer player, Skill skill, int oldLevel,
                                                int newLevel, ProgressionService.Cause cause) {

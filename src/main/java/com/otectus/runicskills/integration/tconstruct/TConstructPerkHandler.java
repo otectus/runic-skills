@@ -120,7 +120,11 @@ public final class TConstructPerkHandler {
                                   Capability capability) {
         if (player == null || player instanceof FakePlayer || perk == null) return false;
         if (!HandlerCommonConfig.HANDLER.instance().enableTConstructPerks) return false;
-        if (!TConstructCompatibilityStatus.current().supports(capability)) return false;
+        TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
+        // Two questions, both required: is the seam this perk rests on applied, and is the perk
+        // logic above it verified on this line at all. On 3.12 the first can be yes while the
+        // second is no — see Capability.NATIVE_CONTENT.
+        if (!status.supports(Capability.NATIVE_CONTENT) || !status.supports(capability)) return false;
         return perk.get().isEnabled(player);
     }
 

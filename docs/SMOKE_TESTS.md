@@ -209,3 +209,24 @@ Before release, supplement the existing checklist with two real clients on the s
 | Share Tinkers focus, expire it, remove an associated basin/table | Expiry and ownership apply to both players; destroyed association stops receiving bonuses |
 | Use Ars/ISS paid, free and multi-target spells | Unified Arcana pays once per actual mana debit; Schoolbridge needs positive school investment |
 | Fire, unload and reload a Trueshot/Barrage projectile | Launch bonuses do not replay; stored aim survives; Barrage bonus produces observable health damage |
+
+## 2.3.0 Immersive series
+
+Run with `runClient -PimmersiveProfile=true` (all five siblings at 1.1.0 plus the Apotheosis stack), then once
+more with `-PimmersiveMods=smithing` to see the absence paths.
+
+| Check | Expected behavior |
+| --- | --- |
+| Boot with all five installed, `immersiveCompatibilityDiagnostics` on | One `[Runic Skills] Immersive:` line per mod reading `active (1.1.0)` with no missing seams; `/skills integrations status` repeats them |
+| Boot with only Immersive Smithing | Its row reads active; the other four read absent; no class-resolution warning from `tryLoadIntegration`; the `imt_`/`ime_`/`imj_`/`ima_` perks are not in the tree |
+| Right-click a Smith's Forge at Tinkering 0 | Refused with the requirement overlay; the block still breaks and places |
+| Open the forge with a recipe whose result is gated, then raise Tinkering | The recipe is missing with the requirement as the empty-list reason; after the raise it is offered |
+| Quench a piece with True Temper and Tinker's Touch | Quality tooltip shows the raised scores, the piece carries the bonus durability, an experience orb appears at the trough; a Faulty piece pays no experience |
+| Stitch with Tight Stitch and Thrifty Cutter | Workmanship reads five higher on the piece; scraps arrive on a proc; the bench's Masterwork advancement follows the raised score |
+| Set a ring with Steady Setting | Setting quality and Workmanship read higher; a Flawless Prong proc removes a defect |
+| Wear a netherite circlet below its Fortune | The piece stays worn but its effects are off (tooltip requirement shown); the built-in slot menu refuses to place it; raising Fortune activates it without re-equipping |
+| Open an enchanting table at Magic 0 | The high offers are dimmed with a red "Locked" tooltip line; clicking one shows the reason and charges nothing; low offers still play |
+| Play a ritual with Elder Knowledge and Lapis Conservation | Levels and lapis come back after the ritual resolves, as on a vanilla table |
+| Performed salvage with Runic Salvager | The salvage bonus applies to what does not fit the table, exactly as with an instant salvage |
+| `/skillsreload` after flipping `enableImmersiveSmithingIntegration` to false | Quench pays nothing and the forge gates lift on the next rule build; flipping back restores both without a restart |
+

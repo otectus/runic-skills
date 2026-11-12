@@ -4303,6 +4303,135 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcPolishedFacetPercent)
             ));
 
+
+    // ---- Immersive series (2.3.0): conditional perks. Registered only when the owning mod is present, so on
+    // an install without it the ids stay dormant in a save (DormantContentGameTest) rather than live and
+    // inert. Every effect lands on a sister-mod event or hook; see docs/IMMERSIVE_INTEGRATION.md.
+    public static final RegistryObject<Perk> IMS_TRUE_TEMPER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_true_temper", () -> register("ims_true_temper", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsTrueTemperRequiredLevel),
+                    HandlerResources.IMS_TRUE_TEMPER_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsTrueTemperPoints)));
+    public static final RegistryObject<Perk> IMS_KEEN_EDGE =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_keen_edge", () -> register("ims_keen_edge", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsKeenEdgeRequiredLevel),
+                    HandlerResources.IMS_KEEN_EDGE_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsKeenEdgePoints)));
+    public static final RegistryObject<Perk> IMS_SECOND_HEAT =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_second_heat", () -> register("ims_second_heat", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsSecondHeatRequiredLevel),
+                    HandlerResources.IMS_SECOND_HEAT_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsSecondHeatPercent)));
+    public static final RegistryObject<Perk> IMS_FRUGAL_SMITH =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_frugal_smith", () -> register("ims_frugal_smith", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsFrugalSmithRequiredLevel),
+                    HandlerResources.IMS_FRUGAL_SMITH_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsFrugalSmithPercent)));
+    public static final RegistryObject<Perk> IMS_PATIENT_GRINDER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_patient_grinder", () -> register("ims_patient_grinder", RegistrySkills.INTELLIGENCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsPatientGrinderRequiredLevel),
+                    HandlerResources.IMS_PATIENT_GRINDER_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsPatientGrinderLevels)));
+    public static final RegistryObject<Perk> IMS_STEADY_HAMMER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_steady_hammer", () -> register("ims_steady_hammer", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsSteadyHammerRequiredLevel),
+                    HandlerResources.IMS_STEADY_HAMMER_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsSteadyHammerPercent)));
+    public static final RegistryObject<Perk> IMT_CLEAN_FLESH =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_clean_flesh", () -> register("imt_clean_flesh", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtCleanFleshRequiredLevel),
+                    HandlerResources.IMT_CLEAN_FLESH_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imtCleanFleshPoints)));
+    public static final RegistryObject<Perk> IMT_TIGHT_STITCH =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_tight_stitch", () -> register("imt_tight_stitch", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtTightStitchRequiredLevel),
+                    HandlerResources.IMT_TIGHT_STITCH_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imtTightStitchPoints)));
+    public static final RegistryObject<Perk> IMT_THRIFTY_CUTTER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_thrifty_cutter", () -> register("imt_thrifty_cutter", RegistrySkills.FORTUNE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtThriftyCutterRequiredLevel),
+                    HandlerResources.IMT_THRIFTY_CUTTER_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imtThriftyCutterPercent)));
+    public static final RegistryObject<Perk> IMT_SURE_HAND =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_sure_hand", () -> register("imt_sure_hand", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtSureHandRequiredLevel),
+                    HandlerResources.IMT_SURE_HAND_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imtSureHandPercent)));
+    public static final RegistryObject<Perk> IME_ATTUNED_HANDS =
+            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
+            ? null : registerPerk("ime_attuned_hands", () -> {
+                HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
+                int first = cfg.imeAttunedHandsRank1Level;
+                int second = Math.max(first, cfg.imeAttunedHandsRank2Level);
+                int third = Math.max(second, cfg.imeAttunedHandsRank3Level);
+                int per = cfg.imeAttunedHandsPercentPerRank;
+                return new Perk(new ResourceLocation(RunicSkills.MOD_ID, "ime_attuned_hands"), RegistrySkills.MAGIC,
+                        new int[]{ScaledRequirement.forConfiguredCap(first), ScaledRequirement.forConfiguredCap(second),
+                                ScaledRequirement.forConfiguredCap(third)},
+                        HandlerResources.IME_ATTUNED_HANDS_PERK,
+                        new Value[]{new Value(ValueType.PERCENT, per)},
+                        new Value[]{new Value(ValueType.PERCENT, per * 2)},
+                        new Value[]{new Value(ValueType.PERCENT, per * 3)});
+            });
+    public static final RegistryObject<Perk> IME_STEADFAST_BINDING =
+            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
+            ? null : registerPerk("ime_steadfast_binding", () -> register("ime_steadfast_binding", RegistrySkills.MAGIC,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imeSteadfastBindingRequiredLevel),
+                    HandlerResources.IME_STEADFAST_BINDING_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imeSteadfastBindingCooldownSeconds)));
+    public static final RegistryObject<Perk> IME_THRIFTY_RITUAL =
+            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
+            ? null : registerPerk("ime_thrifty_ritual", () -> register("ime_thrifty_ritual", RegistrySkills.INTELLIGENCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imeThriftyRitualRequiredLevel),
+                    HandlerResources.IME_THRIFTY_RITUAL_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imeThriftyRitualPercent)));
+    public static final RegistryObject<Perk> IMJ_STEADY_SETTING =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_steady_setting", () -> register("imj_steady_setting", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjSteadySettingRequiredLevel),
+                    HandlerResources.IMJ_STEADY_SETTING_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjSteadySettingHundredths)));
+    public static final RegistryObject<Perk> IMJ_FLAWLESS_PRONG =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_flawless_prong", () -> register("imj_flawless_prong", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjFlawlessProngRequiredLevel),
+                    HandlerResources.IMJ_FLAWLESS_PRONG_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imjFlawlessProngPercent)));
+    public static final RegistryObject<Perk> IMJ_GEM_SAVER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_gem_saver", () -> register("imj_gem_saver", RegistrySkills.FORTUNE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjGemSaverRequiredLevel),
+                    HandlerResources.IMJ_GEM_SAVER_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjGemSaverDust)));
+    public static final RegistryObject<Perk> IMJ_LAPIDARYS_EYE =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_lapidarys_eye", () -> register("imj_lapidarys_eye", RegistrySkills.FORTUNE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjLapidarysEyeRequiredLevel),
+                    HandlerResources.IMJ_LAPIDARYS_EYE_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjLapidarysEyeHundredths)));
+    public static final RegistryObject<Perk> IMJ_CAREFUL_FACETS =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_careful_facets", () -> register("imj_careful_facets", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjCarefulFacetsRequiredLevel),
+                    HandlerResources.IMJ_CAREFUL_FACETS_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imjCarefulFacetsPercent)));
+    public static final RegistryObject<Perk> IMA_PRACTICED_HANDS =
+            !ImmersivePresence.isLoaded(ImmersivePresence.APOTHEOSIS)
+            ? null : registerPerk("ima_practiced_hands", () -> register("ima_practiced_hands", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imaPracticedHandsRequiredLevel),
+                    HandlerResources.IMA_PRACTICED_HANDS_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imaPracticedHandsPercent)));
+
     private static Perk register(String name, Supplier<Skill> skillSupplier, int requiredLvl, ResourceLocation texture, Value... configValues) {
         ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, name);
         return new Perk(key, skillSupplier, requiredLvl, texture, configValues);

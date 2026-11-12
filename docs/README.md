@@ -1,6 +1,7 @@
 # Runic Skills documentation
 
-Current development (2.2.2): [the compatibility ledger](COMPATIBILITY_LEDGER_2.2.1.md),
+Current development (2.3.0): [the Immersive series integration](IMMERSIVE_INTEGRATION.md),
+[the compatibility ledger](COMPATIBILITY_LEDGER_2.2.1.md),
 [automatic gates](AUTOMATIC_GATES.md) and the [Apprentice's Codex integration](APPRENTICE_CODEX.md).
 The 2.2.0 documents remain current for what they describe: [implementation and validation](IMPLEMENTATION_2.2.0.md),
 [upgrade and removal instructions](MIGRATING_TO_2.2.0.md), and [progression audit](PROGRESSION_AUDIT_2.2.0.md).
@@ -17,6 +18,7 @@ releases behind — and a reader had no way to tell which described the mod as i
 | --- | --- |
 | [`../README.md`](../README.md) | Install it, build it, configure it, what it integrates with |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | What changed, per release |
+| [`IMMERSIVE_INTEGRATION.md`](IMMERSIVE_INTEGRATION.md) | The Immersive Smithing / Tanning / Jewelry / Enchanting / Apotheosis integration (2.3.0): what each mod adds, the reviewed gate tables, the nineteen perks, four Artisan Powers and four titles, configuration, diagnostics, the seam manifest and version contract, and the build and test commands |
 | [`COMPATIBILITY_LEDGER_2.2.1.md`](COMPATIBILITY_LEDGER_2.2.1.md) | The 2.2.1 compatibility ledger: exact Bigger Stacks / Apprentice's Codex / Iron's Spellbooks artifacts and checksums, what the Bigger Stacks bytecode inspection found, which stack-count representation is selected and why, and which reproductions are still outstanding |
 | [`INSTANCE_COMPATIBILITY_2026_09_08.md`](INSTANCE_COMPATIBILITY_2026_09_08.md) | Runic Skills Tests loading fixes, latest-version review of all 127 original jars, installed profile and remaining upstream compatibility work |
 | [`STABILIZATION_2.1.0.md`](STABILIZATION_2.1.0.md) | Stabilization changes, save/protocol compatibility, executed validation and limits |
@@ -33,7 +35,7 @@ releases behind — and a reader had no way to tell which described the mod as i
 | [`AUTOMATIC_GATES.md`](AUTOMATIC_GATES.md) | The universal automatic gate engine: configuration reference, the `runicskills/gates` datapack schema, the `/skills locks` command reference, how role classification, nearest-neighbour inference and abstention actually work, and how to freeze an accepted catalog |
 | [`TCONSTRUCT_PACK_RULES.md`](TCONSTRUCT_PACK_RULES.md) | Datapack format for `tconstruct_rules`: pack-authored use requirements and craft reward policies on Tinkers' Construct tools, precedence, limits, reload behaviour |
 | [`MIGRATING_TO_2.0.7.md`](MIGRATING_TO_2.0.7.md) | What changes for a server admin or pack author upgrading from 2.0.6: salvage, crafting rewards, protocol, config, and save compatibility |
-| [`TCONSTRUCT_HOOKS.md`](TCONSTRUCT_HOOKS.md) | Tinkers' Construct 1.20.1-3.11.2.166 hook manifest: verified mixin seams H1–H12, tag table, repair-kit detail |
+| [`TCONSTRUCT_HOOKS.md`](TCONSTRUCT_HOOKS.md) | Tinkers' Construct 1.20.1-3.11.2.166 hook manifest: verified mixin seams H1–H12 (H1 also in its 3.12 shape), tag table, repair-kit detail |
 | [`TCONSTRUCT_INTEGRATION.md`](TCONSTRUCT_INTEGRATION.md) | Player and admin guide: supported versions, profile detection, conservative mode, configuration, equipment classification, wear avoidance, repair routing, workmanship, 16 perks (15 S4a + 1 S4 completion), Keystone Tinker station service, stack-aware requirements, diagnostics, and two add-on layers (S5: 7 perks from 4 add-ons; 2.1.0: 7 more from Tinkers' Thinking and Tinkers' Jewelry, plus Tinkers' Katanas' data-only coverage) |
 | [`TCONSTRUCT_TEST_MATRIX.md`](TCONSTRUCT_TEST_MATRIX.md) | Runtime compatibility matrix: M0 baseline through M10, including Tinkers' Thinking, Jewelry and TCIntegrations+Botania+Ars; exact artifact versions and SHA-256 hashes, coverage per profile, run commands, and unsupported upstream versions |
 | [`SMOKE_TESTS.md`](SMOKE_TESTS.md) | The runtime checklist that has to be walked before a release |

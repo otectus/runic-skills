@@ -52,7 +52,13 @@ public final class ProgressionService {
         /** An operator ran a command. */
         COMMAND,
         /** A respec or another bulk reset. */
-        RESPEC
+        RESPEC,
+        /**
+         * A class layer granting or removing its free starting levels (RunicClasses, since 2.4.0).
+         * Bypasses the global budget like {@link #COMMAND}: the grant is extended into the budget
+         * through {@link SkillCapHooks#globalCapBonus} rather than spent from it.
+         */
+        CLASS
     }
 
     /** Why a requested change did not happen, or {@link #NONE} if it did. */
@@ -109,11 +115,11 @@ public final class ProgressionService {
         if (capability == null) return Outcome.unchanged(0, Denial.NO_CAPABILITY);
 
         int previous = capability.getSkillLevel(skill);
-        int target = clampToConfiguredRange(requested);
+        int target = clampForPlayer(player, skill, requested);
         if (target == previous) return Outcome.unchanged(previous, Denial.NO_CHANGE);
 
-        if (target > previous && cause != Cause.COMMAND && cause != Cause.RESPEC
-                && (long) capability.getGlobalLevel() + target - previous > LevelCaps.global()) {
+        if (target > previous && cause != Cause.COMMAND && cause != Cause.RESPEC && cause != Cause.CLASS
+                && (long) capability.getGlobalLevel() + target - previous > SkillCapHooks.globalCap(player)) {
             return Outcome.unchanged(previous, Denial.GLOBAL_CAP);
         }
         if (!CHANGING.add(player.getUUID())) return Outcome.unchanged(previous, Denial.REENTRANT);
@@ -181,6 +187,15 @@ public final class ProgressionService {
         // therefore testable without a running Forge; this supplies the live value.
         return CapabilityBounds.clampSkillLevelTo(requested,
                 HandlerCommonConfig.HANDLER.instance().skillMaxLevel);
+    }
+
+    /**
+     * {@link #clampToConfiguredRange} against this player's own cap: the configured maximum plus
+     * whatever {@link SkillCapHooks#skillCapBonus} grants them for this skill (2.4.0). With no hook
+     * installed the two are identical.
+     */
+    public static int clampForPlayer(ServerPlayer player, Skill skill, int requested) {
+        return CapabilityBounds.clampSkillLevelTo(requested, SkillCapHooks.skillCap(player, skill));
     }
 
     /**

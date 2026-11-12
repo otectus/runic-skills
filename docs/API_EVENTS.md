@@ -1,6 +1,6 @@
 # Runic Skills — Public Event API
 
-Seven events live on the **Forge bus** (`MinecraftForge.EVENT_BUS`): six `PlayerEvent` subclasses plus `BlockBreakCommittedEvent`, which extends `net.minecraftforge.eventbus.api.Event` directly rather than `PlayerEvent`. Subscribers can observe and (where applicable) cancel skill-level-ups, passive-level changes, perk toggles, title unlocks, Power procs, and committed block breaks.
+Eight events live on the **Forge bus** (`MinecraftForge.EVENT_BUS`): seven `PlayerEvent` subclasses plus `BlockBreakCommittedEvent`, which extends `net.minecraftforge.eventbus.api.Event` directly rather than `PlayerEvent`. Subscribers can observe and (where applicable) cancel skill-level-ups, passive-level changes, perk toggles, title unlocks, Power procs, and committed block breaks, and observe respecs.
 
 | Event | Cancelable | Fires from | Fields |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Seven events live on the **Forge bus** (`MinecraftForge.EVENT_BUS`): six `Player
 | [`PerkToggleEvent.Post`](../src/main/java/com/otectus/runicskills/event/PerkToggleEvent.java) | ❌ | after rank/cooldown write, before client sync | (same as Pre) |
 | [`TitleEarnedEvent`](../src/main/java/com/otectus/runicskills/event/TitleEarnedEvent.java) | ❌ | `Title.setRequirement` when `unlockTitle` flips false→true | `Title title` |
 | [`PowerProcEvent`](../src/main/java/com/otectus/runicskills/event/PowerProcEvent.java) | ❌ | `PowerDispatch.fireProc`, **after** the Power's behaviour has committed | `Power power`, `Entity target` (nullable), `Vec3 origin`, `int variant`, `int intensity`, `boolean critical`, `boolean ownerOnly` |
+| [`RespecEvent`](../src/main/java/com/otectus/runicskills/event/RespecEvent.java) | ❌ | `RespecCommand.respec`, **after** every skill is reset to 1, perk ranks and passives to 0 and Power slots and cooldowns cleared, and **before** the attribute pass and the client sync — so a subscriber that restores a grant (a class layer's starting levels and perks) is carried by the same sync. Since 2.4.0. | (none beyond the player) |
 | [`BlockBreakCommittedEvent`](../src/main/java/com/otectus/runicskills/common/actions/BlockBreakCommittedEvent.java) | ❌ | `ServerPlayerGameMode.destroyBlock` after the block is removed and `Block.playerDestroy` has run (loot is dropped); also from native area-harvest children in `ToolHarvestLogic.breakBlock` via the Tinkers' Construct integration | `ServerLevel level`, `BlockPos pos` (immutable), `BlockState state` (pre-removal), `ServerPlayer player`, `ItemStack tool` (copy, pre-damage) |
 
 ## Cancellation semantics
@@ -100,7 +101,7 @@ the same station operations from scripts rather than from advancement files.
 
 ## Stability commitment
 
-The first four events are public API since 1.2.0; `PowerProcEvent` since 2.0.1. The class signatures
+The first four events are public API since 1.2.0; `PowerProcEvent` since 2.0.1; `RespecEvent` since 2.4.0. The class signatures
 (fields, getters, `@Cancelable` status) won't change across minor versions. Field semantics (when the
 event fires, what mutation has happened) won't change without a `CHANGELOG` migration note. Removal
 would require a major version bump.

@@ -74,7 +74,12 @@ public final class PowerEligibility {
          * installed, and from {@link #INERT_CONTENT}, which is code that was never written: this
          * one says the Power is implemented and the install cannot currently run it (§14.4).
          */
-        MISSING_CAPABILITY
+        MISSING_CAPABILITY,
+        /**
+         * An addon restricts this Power to other players: a class Power for anybody who is not of
+         * that class (RunicClasses, since 2.4.0). Decided by {@code ContentGateHooks.powerAvailable}.
+         */
+        CLASS_RESTRICTED
     }
 
     /**
@@ -253,6 +258,12 @@ public final class PowerEligibility {
 
         Reason unavailable = PowerAvailability.reason(power);
         if (unavailable != Reason.ELIGIBLE) return new Result(unavailable, 0, 0);
+
+        // Player-dependent availability (2.4.0). Here rather than in PowerAvailability, which is
+        // deliberately player-independent; here, so equip, every proc and the tooltip all see it.
+        if (!com.otectus.runicskills.registry.ContentGateHooks.powerAvailable(player, power)) {
+            return new Result(Reason.CLASS_RESTRICTED, 0, 0);
+        }
 
         SkillCapability capability = SkillCapability.get(player);
         if (capability == null) return new Result(Reason.UNKNOWN_POWER, 0, 0);

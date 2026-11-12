@@ -2,10 +2,19 @@
 
 An RPG-style progression mod for Minecraft 1.20.1 Forge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-Current development: **2.2.2**, with 508 perks, 38 passives and 111 Powers across the full optional catalogue.
-See the [complete content trace](docs/CONTENT_TRACE.md), [automatic gates](docs/AUTOMATIC_GATES.md),
-the [2.2.1 compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md), [2.2.0 implementation and validation](docs/IMPLEMENTATION_2.2.0.md),
-and [upgrade notes](docs/MIGRATING_TO_2.2.0.md). 2.2.2 is a published build; it carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+Current development: **2.4.0**, with 527 perks, 38 passives and 115 Powers across the full optional catalogue.
+See the [complete content trace](docs/CONTENT_TRACE.md), the [Immersive series integration](docs/IMMERSIVE_INTEGRATION.md),
+[automatic gates](docs/AUTOMATIC_GATES.md), the [2.2.1 compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md),
+[2.2.0 implementation and validation](docs/IMPLEMENTATION_2.2.0.md), and [upgrade notes](docs/MIGRATING_TO_2.2.0.md).
+2.2.2 is the last published build; it carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+
+**2.4.0:** hooks for the RunicClasses class layer — per-player skill and global caps, perk and Power
+availability by class, the `class` level-up cause, a level-up discount hook and `RespecEvent`. Nothing
+changes unless an addon installs them. Protocol 19, unchanged.
+
+**2.3.0:** Immersive Smithing, Tanning, Jewelry, Enchanting and Apotheosis are integrated when installed —
+each optional and switchable live — with reviewed station, tool, jewelry and ritual gates, station-made gear
+paying the crafting and Enchanting Lore perks, nineteen perks, four Artisan Powers and four titles. Protocol 19.
 
 **2.2.2:** every perk, passive, skill-rank and Power icon is redrawn as shaded full-colour art at
 the same size and file names.
@@ -110,7 +119,7 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 
 ### Players
 1. Install **Minecraft Forge 47.3.0+** for Minecraft **1.20.1**.
-2. Drop the built `runicskills-2.2.2.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
+2. Drop the built `runicskills-2.4.0.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
 3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** version 3.5.0+ — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
 4. Optionally install any of the supported integration mods (see below) — Runic Skills auto-detects them and enables relevant perks/passives/lock-items.
 
@@ -118,6 +127,9 @@ For **Tinkers' Construct 3.11.2.166 with Tinkers' Jewelry 1.2.0**, use **Mantle 
 Mantle 1.11.97 can hang during parallel initialization of those mods. The
 [Tinkers integration guide](docs/TCONSTRUCT_INTEGRATION.md) explains the recommended runtime
 and the Forge configuration workaround for packs that must retain the older Mantle release.
+On **Tinkers' Construct 3.12.x** the core Tinkering durability perks (Precision Tools, Lucky Break,
+Tinker's Touch) reach Tinkers' tools; the Tinkers'-specific perks, Artifice Powers and keystone
+service stay dormant there until that line is verified. `/skills tinkers compat` says which is which.
 
 No client-side-only nor server-side-only variants; one jar on both sides.
 
@@ -129,7 +141,7 @@ that prevented world loading. The report distinguishes tested behavior from rema
 
 ### Server operators
 - Drop the same jar on the dedicated server. YACL is **not** required server-side (1.1.0+; pre-1.1.0 the mod required YACL on the server even though the docs said otherwise).
-- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=18`). Old clients fail fast instead of desyncing.
+- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=19`). Old clients fail fast instead of desyncing.
 - Optional ops-only commands in `/skills`, `/titles`, `/globallimit` (see [Commands](#commands)).
 
 ---
@@ -163,6 +175,7 @@ Runic Skills detects installed mods at runtime and enables matching content with
 | **CustomNPCs** | Skills tab joins CustomNPCs' inventory tab strip |
 | **Apprentice's Codex** (`0.9.7.1`) | Codex books, spellguns, swingcast weapons and devices are gated on the same terms as the rest of the catalogue; the spell dispenser's autonomous casting follows `codexAutomationGatePolicy` — see the [Apprentice's Codex integration](docs/APPRENTICE_CODEX.md) |
 | **Bigger Stacks** (`1.20.1-2026.06.17`) | Runic Skills hands the stack-count representation over instead of installing a second one. Pack Mule capacity is deferred while that provider is active; `/skills locks representation` says which provider owns counts and why — see the [compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md) |
+| **Immersive Smithing / Tanning / Jewelry / Enchanting / Apotheosis** (since 2.3.0; siblings `1.1.0`) | Each optional and switchable live. Station gates (operating only), tool tier gates, a stack-aware rule on finished jewelry (form, metal, stone; never the grade), CRAFT gates inside the forge, leatherworker's bench and jeweler's bench, Magic gates on ritual offers by power band; Tinker's Touch, Weapon Smith, Tool Smith and quench experience on station-made gear; the Enchanting Lore perks on rituals; nineteen perks, four Artisan Powers and four titles — see the [Immersive integration](docs/IMMERSIVE_INTEGRATION.md) |
 | **FTB Quests** (since 1.3.0) | Six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) — see the [FTB Quests integration](#ftb-quests-integration) section |
 
 If you're a mod author and want Runic Skills to integrate with your mod, open an issue or a PR — each integration is a single Java class with an `isModLoaded()` gate, see [`src/main/java/com/otectus/runicskills/integration/`](src/main/java/com/otectus/runicskills/integration/).
@@ -286,6 +299,8 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Forge | Java | Network protocol | FTB Quests Forge (optional) |
 |---|---|---|---|---|---|
+| 2.4.0 | 1.20.1 | 47.3.0+ | 17 | 19 | `[2001.4,2002.0)` |
+| 2.3.0 | 1.20.1 | 47.3.0+ | 17 | 19 | `[2001.4,2002.0)` |
 | 2.2.2 | 1.20.1 | 47.3.0+ | 17 | 18 | `[2001.4,2002.0)` |
 | 2.2.1 | 1.20.1 | 47.3.0+ | 17 | 18 | `[2001.4,2002.0)` |
 | 2.2.0 | 1.20.1 | 47.3.0+ | 17 | 16 | `[2001.4,2002.0)` |
@@ -401,7 +416,7 @@ datapack-driven, and every number is configurable.
 
 ## Server / multiplayer notes
 
-- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=18`; clients on an older Runic Skills version will be rejected at join with a named error. Running a mixed-version modpack server is not supported.
+- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=19`; clients on an older Runic Skills version will be rejected at join with a named error. Running a mixed-version modpack server is not supported.
 - **Config sync** — the server is authoritative for the common config. On join, the server pushes its values to each client; the local `runicskills.common.json5` on the client is read for display defaults only.
 - **Title display** — titles are composed as a name prefix in `PlayerEvent.NameFormat`. **Nothing writes to a player's vanilla custom name**, so a nickname, chat, team or tab-list mod keeps ownership of the name and its styling; a name written by a pre-2.0.0 version is cleared once on login. `titlesUseCustomName` is deprecated and ignored — the conflict it existed to work around can no longer occur. Turn the prefix off entirely with `displayTitlesAsPrefix=false`.
 

@@ -63,18 +63,23 @@ public final class TConstructHookLedger {
             "MixToolEnergyUtil", "com.c2h6s.etstlib.util.ToolEnergyUtil");
 
     /**
-     * Which mixins each capability actually needs.
+     * Which mixins each capability may rest on.
      *
-     * <p>Listed per capability rather than one-to-one because two of them rest on more than one
-     * seam: a native station take is observed at the block entity and the result is transformed in
-     * the lazy result container, and a workshop covers both melting and casting. Reporting either
-     * pair as available while half of it is missing would make the diagnostic an unreliable answer
-     * about itself.
+     * <p>Listed per capability rather than one-to-one for two reasons. Some capabilities rest on
+     * more than one seam: a native station take is observed at the block entity and the result is
+     * transformed in the lazy result container, and a workshop covers both melting and casting.
+     * Reporting either pair as available while half of it is missing would make the diagnostic an
+     * unreliable answer about itself. And one seam has two shapes: the wear redirect exists once for
+     * the 3.11 body of {@code ToolDamageUtil.damage} and once for the 3.12 overload that replaced
+     * it, so both are listed here and {@link TConstructProfile#allowsMixin} says which one counts
+     * on the running line — see {@link #required(Capability, TConstructProfile)}.
      */
     private static final Map<Capability, List<String>> REQUIRED = new EnumMap<>(Capability.class);
 
     static {
         TARGETS.put("MixToolDamageUtil",
+                "slimeknights.tconstruct.library.tools.helper.ToolDamageUtil");
+        TARGETS.put("MixToolDamageUtil312",
                 "slimeknights.tconstruct.library.tools.helper.ToolDamageUtil");
         TARGETS.put("MixToolHarvestLogic",
                 "slimeknights.tconstruct.library.tools.helper.ToolHarvestLogic");
@@ -94,7 +99,7 @@ public final class TConstructHookLedger {
         TARGETS.put("MixCastingBlockEntity",
                 "slimeknights.tconstruct.smeltery.block.entity.CastingBlockEntity");
 
-        REQUIRED.put(Capability.WEAR_AVOIDANCE, List.of("MixToolDamageUtil"));
+        REQUIRED.put(Capability.WEAR_AVOIDANCE, List.of("MixToolDamageUtil", "MixToolDamageUtil312"));
         REQUIRED.put(Capability.HARVEST_AOE, List.of("MixToolHarvestLogic"));
         REQUIRED.put(Capability.STATION_TRANSACTIONS,
                 List.of("MixTinkerStationBlockEntity", "MixLazyResultContainer"));
@@ -184,16 +189,44 @@ public final class TConstructHookLedger {
     }
 
     /**
-     * Why {@code capability}'s seams are unusable, or {@code null} when every one of them applied.
+     * The seams {@code capability} rests on under {@code profile}: the mixins the profile allows,
+     * out of everything the capability lists. Empty when the profile verified none of them — which
+     * is the bootstrap's cue to report {@code VERSION_UNVERIFIED} rather than ask whether a hook
+     * that was never offered applied.
+     */
+    public static List<String> required(Capability capability, TConstructProfile profile) {
+        List<String> all = REQUIRED.get(capability);
+        if (all == null || profile == null) return List.of();
+        return all.stream().filter(profile::allowsMixin).toList();
+    }
+
+    /** Whether {@code profile} verified at least one seam for {@code capability}. */
+    public static boolean verified(Capability capability, TConstructProfile profile) {
+        return !required(capability, profile).isEmpty();
+    }
+
+    /** {@link #hookProblem(Capability, TConstructProfile)} for the published profile. */
+    public static String hookProblem(Capability capability) {
+        return hookProblem(capability, TConstructCompatibilityStatus.current().profile());
+    }
+
+    /**
+     * Why {@code capability}'s seams are unusable under {@code profile}, or {@code null} when every
+     * one of them applied.
      *
      * <p>Two different failures, told apart because they have different fixes: the plugin declining
      * to offer a mixin is a presence, version or config matter and the plugin already holds the
      * sentence for it; a mixin that was offered and never reached {@code postApply} is an upstream
-     * shape change, and the only honest thing to say is which one and that it did not match.
+     * shape change, and the only honest thing to say is which one and that it did not match. A
+     * capability with no seam verified on this profile is a third thing — not a hook problem but
+     * a version the seam was never read on — and says so in one sentence.
      */
-    public static String hookProblem(Capability capability) {
-        List<String> required = REQUIRED.get(capability);
-        if (required == null) return null;
+    public static String hookProblem(Capability capability, TConstructProfile profile) {
+        if (REQUIRED.get(capability) == null) return null;
+        List<String> required = required(capability, profile);
+        if (required.isEmpty()) {
+            return "no seam for " + capability + " is verified on profile " + profile;
+        }
         StringBuilder problems = new StringBuilder();
         for (String mixin : required) {
             if (applied(mixin)) continue;
@@ -210,12 +243,20 @@ public final class TConstructHookLedger {
         return problems.length() == 0 ? null : problems.toString();
     }
 
-    /** How many core hooks applied, out of how many exist. The startup line's summary figure. */
-    public static String appliedCount() {
+    /**
+     * How many core hooks applied, out of how many {@code profile} allows. The startup line's
+     * summary figure: {@code 10/10} on 3.11, {@code 3/3} on 3.12, {@code 0/0} on an unrecognised
+     * build — the denominator is what this release claims for the line, so a shortfall is always
+     * a hook that was offered and failed, never one that was deliberately withheld.
+     */
+    public static String appliedCount(TConstructProfile profile) {
         int applied = 0;
+        int allowed = 0;
         for (String mixin : TARGETS.keySet()) {
+            if (profile == null || !profile.allowsMixin(mixin)) continue;
+            allowed++;
             if (applied(mixin)) applied++;
         }
-        return applied + "/" + TARGETS.size();
+        return applied + "/" + allowed;
     }
 }

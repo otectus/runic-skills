@@ -101,6 +101,14 @@ public class TogglePerkSP {
                     return;
                 }
 
+                // Reject enable / rank-up of a perk an addon restricts away from this player (a class
+                // perk for a non-member, 2.4.0). Disabling stays allowed above, so a stale rank can
+                // always be cleared.
+                if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, perk)) {
+                    SyncSkillCapabilityCP.send(player);
+                    return;
+                }
+
                 // Validate target rank is within bounds
                 if (this.targetRank > perk.getMaxRank()) {
                     SyncSkillCapabilityCP.send(player);

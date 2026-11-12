@@ -40,5 +40,18 @@ public enum CraftOperationKind {
     CONVERSION,
 
     /** Not classified. Denied by default, deliberately. */
-    UNKNOWN
+    UNKNOWN;
+
+    /**
+     * Whether this operation brings a new item into being, as opposed to changing one that exists.
+     *
+     * <p>The two crafting perks that write onto the result — Master Tinkerer's durability restore
+     * and Tinker's Touch's durability stamp — act only on these two kinds. "Items you craft" is
+     * neither a repair, nor a modifier fitted to a tool somebody else made, nor a part swapped on
+     * one: those hand back the item that went in, and a perk that rewrote it on the way out would
+     * let a smith inflate any existing tool by passing it through a station.
+     */
+    public boolean makesItem() {
+        return this == MANUFACTURE || this == ASSEMBLY;
+    }
 }

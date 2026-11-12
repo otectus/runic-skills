@@ -29,10 +29,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * requesting the target's bytecode, eliminating the WARN at the source.
  * <p>
  * The Tinker's Construct mixins carry a third condition beyond presence: the loaded version's
- * profile and a config flag. Injecting into a version whose call sites this release has not read is
- * how a compatibility layer turns into a crash on somebody else's update, and an operator who has
- * turned the integration off has said they do not want the bytecode changed either — which is why
- * that flag is documented as requiring a restart. Every decision here is recorded so
+ * profile, asked <em>per mixin</em>, and a config flag. Injecting into a version whose call sites
+ * this release has not read is how a compatibility layer turns into a crash on somebody else's
+ * update, so {@link TConstructProfile#allowsMixin} lists what was read where — every hook on 3.11,
+ * the three Tinkering durability seams on 3.12, nothing on an unrecognised build — and an operator
+ * who has turned the integration off has said they do not want the bytecode changed either, which
+ * is why that flag is documented as requiring a restart. Every decision here is recorded so
  * {@code TConstructCompatibilityStatus} can report what actually happened rather than what was
  * intended.
  */
@@ -169,7 +171,8 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             // is therefore a restart-required flag, for the same reason the Tinkers' one is — no
             // config toggle can hot-unload a mixin, and pretending otherwise is worse than saying so.
             case "MixSpellDispenserCastHelper" -> isModPresent("apprenticecodex") && codexEnabled();
-            case "MixToolDamageUtil", "MixTinkerStationBlockEntity", "MixLazyResultContainer",
+            case "MixToolDamageUtil", "MixToolDamageUtil312",
+                 "MixTinkerStationBlockEntity", "MixLazyResultContainer",
                  "MixToolHarvestLogic", "MixModifiableBowItem", "MixModifiableCrossbowItem",
                  "MixThrownTool", "MixThrowingModule", "MixMeltingModule",
                  "MixCastingBlockEntity"     -> applyTconstruct(simple);
@@ -206,10 +209,8 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             return false;
         }
         TConstructProfile profile = tconstructProfile();
-        if (!profile.allowsMixins()) {
-            TCONSTRUCT_DECISIONS.put(simpleName,
-                    "the installed version resolved to profile " + profile
-                            + ", which this release does not inject into");
+        if (!profile.allowsMixin(simpleName)) {
+            TCONSTRUCT_DECISIONS.put(simpleName, refusal(profile, simpleName));
             return false;
         }
         if (!tconstructEnabled()) {
@@ -218,6 +219,26 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
         }
         TCONSTRUCT_DECISIONS.put(simpleName, APPLIED);
         return true;
+    }
+
+    /**
+     * Why {@code profile} does not take {@code simpleName}, in the sentence the diagnostic shows.
+     *
+     * <p>Three different answers because they have three different fixes: an unrecognised build
+     * injects nothing until somebody reads it; the 3.12 line injects the durability seams and the
+     * operator reading the compat report should know that is the whole list; and the 3.11 line
+     * refuses only the 3.12-shaped redirect, which is not a problem at all.
+     */
+    private static String refusal(TConstructProfile profile, String simpleName) {
+        return switch (profile) {
+            case UNKNOWN -> "the installed version resolved to profile UNKNOWN, which this release "
+                    + "does not inject into";
+            case BETA_312 -> "the installed version resolved to profile BETA_312, on which this "
+                    + "release verified only the wear, station-take and result-container seams; "
+                    + simpleName + " is not one of them";
+            case STABLE_311 -> simpleName + " is the 3.12 shape of a seam that profile STABLE_311 "
+                    + "reaches through its own mixin";
+        };
     }
 
     /**

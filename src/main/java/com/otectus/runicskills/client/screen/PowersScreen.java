@@ -103,6 +103,10 @@ public class PowersScreen extends Screen {
         SkillCapability cap = SkillCapability.getLocal();
         out.removeIf(power -> RegistryPowers.isHiddenFromUi(power)
                 && (cap == null || !cap.isPowerEquipped(power)));
+        // Powers an addon restricts to other players (another class's Powers, 2.4.0) are not in this
+        // player's pools. An equipped one stays visible so it can still be removed.
+        out.removeIf(power -> !com.otectus.runicskills.registry.ContentGateHooks.powerAvailableLocally(power)
+                && (cap == null || !cap.isPowerEquipped(power)));
         return out;
     }
 
@@ -351,7 +355,12 @@ public class PowersScreen extends Screen {
                 .copy().withStyle(ChatFormatting.GOLD));
         ResourceLocation school = p.getSchoolId();
         if (school != null) {
-            String langKey = "school.runicskills." + school.getPath();
+            // An addon school (RunicClasses' per-class schools, 2.4.0) is named in its own namespace,
+            // the same key PowerEligibility's prerequisite denial already resolves.
+            boolean ownName = com.otectus.runicskills.RunicSkills.MOD_ID.equals(school.getNamespace())
+                    || PowerSchool.isIssSchool(school);
+            String langKey = ownName ? "school.runicskills." + school.getPath()
+                    : "school." + school.getNamespace() + "." + school.getPath();
             // For ISS schools fall back to "fire", "ice", etc. by path; cross-cutting
             // categories already use that form natively.
             lines.add(Component.translatable(langKey).copy().withStyle(

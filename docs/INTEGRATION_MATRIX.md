@@ -154,6 +154,16 @@ whenever the mod is installed — deliberately regardless of `enableApprenticeCo
 switching the integration off leaves Codex content ungated instead of handing it to the universal
 estimator (§6.3).
 
+| `ImmersiveStationGateProvider` | `immersive_smithing`, `immersive_tanning`, `immersive_jewelry` | 2.3.0. Reviewed `INTERACT_BLOCK` rules on the Immersive stations (forge and anvil Tinkering 4, grindstone 12, rack 2, leatherworker's bench 6, lapidary wheel Fortune 6, jeweler's bench Fortune 8 + Tinkering 4; trough and vat ungated). Names no Immersive type; honours `enableImmersiveLockItems`, `immersiveLevelMultiplier` and each mod's master switch. See [`IMMERSIVE_INTEGRATION.md`](IMMERSIVE_INTEGRATION.md) |
+
+## Immersive tools (2.3.0)
+
+`ImmersiveToolLockProvider` (`immersive_tools`) publishes id rules on the Immersive hand tools: iron, diamond and
+netherite smithing tongs and hammers at Tinkering 6 / 14 / 22 (stone is the entry tool and stays ungated), and the
+jeweler's pliers, fine pliers and diamond lap at Fortune 4 / 12 / 12. Knives, awls, bark, the emery lap, guides,
+handbooks and design sketches are never gated. The three item namespaces are claimed by ownership whenever the
+mod is loaded, regardless of the switches, on the same terms as Apprentice's Codex.
+
 ## Stack-aware providers
 
 `TConstructBootstrap` registers `TConstructRequirementResolver` when Tinkers is enabled.
@@ -161,6 +171,11 @@ It reads actual material tiers for every native modifiable tool, including addon
 armor and Jewelry, regardless of namespace. `enableTConstructLockItems` defaults to `true`;
 explicit item-ID and datapack requirements retain their documented precedence. This provider
 does not generate static item-ID entries because every material shares the same equipment ID.
+
+`JewelryBootstrap` registers `ImmersiveJewelryRequirementResolver` when Immersive Jewelry is present (2.3.0):
+every ring, bracelet, amulet and circlet shares one id per form, so the rule reads the piece — form base, frame
+metal offset and principal stone rarity, Fortune with Magic at six tenths, never the workmanship grade — for
+`EQUIP` and `USE` only, and declines `CRAFT` and `TAKE` so a finished piece always leaves the bench.
 
 ## Discovered namespaces (24)
 

@@ -5,6 +5,26 @@ import net.minecraft.ResourceLocationException;
 import net.minecraft.resources.ResourceLocation;
 
 public class HandlerResources {
+    // Immersive series (2.3.0)
+    public static final ResourceLocation IMS_TRUE_TEMPER_PERK = create("textures/skill/tinkering/ims_true_temper.png");
+    public static final ResourceLocation IMS_KEEN_EDGE_PERK = create("textures/skill/tinkering/ims_keen_edge.png");
+    public static final ResourceLocation IMS_SECOND_HEAT_PERK = create("textures/skill/tinkering/ims_second_heat.png");
+    public static final ResourceLocation IMS_FRUGAL_SMITH_PERK = create("textures/skill/tinkering/ims_frugal_smith.png");
+    public static final ResourceLocation IMS_PATIENT_GRINDER_PERK = create("textures/skill/intelligence/ims_patient_grinder.png");
+    public static final ResourceLocation IMS_STEADY_HAMMER_PERK = create("textures/skill/dexterity/ims_steady_hammer.png");
+    public static final ResourceLocation IMT_CLEAN_FLESH_PERK = create("textures/skill/tinkering/imt_clean_flesh.png");
+    public static final ResourceLocation IMT_TIGHT_STITCH_PERK = create("textures/skill/tinkering/imt_tight_stitch.png");
+    public static final ResourceLocation IMT_THRIFTY_CUTTER_PERK = create("textures/skill/fortune/imt_thrifty_cutter.png");
+    public static final ResourceLocation IMT_SURE_HAND_PERK = create("textures/skill/dexterity/imt_sure_hand.png");
+    public static final ResourceLocation IME_ATTUNED_HANDS_PERK = create("textures/skill/magic/ime_attuned_hands.png");
+    public static final ResourceLocation IME_STEADFAST_BINDING_PERK = create("textures/skill/magic/ime_steadfast_binding.png");
+    public static final ResourceLocation IME_THRIFTY_RITUAL_PERK = create("textures/skill/intelligence/ime_thrifty_ritual.png");
+    public static final ResourceLocation IMJ_STEADY_SETTING_PERK = create("textures/skill/tinkering/imj_steady_setting.png");
+    public static final ResourceLocation IMJ_FLAWLESS_PRONG_PERK = create("textures/skill/tinkering/imj_flawless_prong.png");
+    public static final ResourceLocation IMJ_GEM_SAVER_PERK = create("textures/skill/fortune/imj_gem_saver.png");
+    public static final ResourceLocation IMJ_LAPIDARYS_EYE_PERK = create("textures/skill/fortune/imj_lapidarys_eye.png");
+    public static final ResourceLocation IMJ_CAREFUL_FACETS_PERK = create("textures/skill/dexterity/imj_careful_facets.png");
+    public static final ResourceLocation IMA_PRACTICED_HANDS_PERK = create("textures/skill/dexterity/ima_practiced_hands.png");
     public static final ResourceLocation TOM_ARTIFICERS_POISE_PERK = create("textures/skill/tinkering/tom_artificers_poise.png");
     public static final ResourceLocation TOM_PRESSURE_READER_PERK = create("textures/skill/wisdom/tom_pressure_reader.png");
     public static final ResourceLocation SM_MANY_FORMS_ONE_HAND_PERK = create("textures/skill/wisdom/sm_many_forms_one_hand.png");

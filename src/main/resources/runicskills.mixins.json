@@ -59,6 +59,7 @@
     "MixPathingStuckHandler",
     "WallOfFireEntityAccess",
     "tconstruct.MixToolDamageUtil",
+    "tconstruct.MixToolDamageUtil312",
     "tconstruct.MixTinkerStationBlockEntity",
     "tconstruct.MixLazyResultContainer",
     "tconstruct.MixToolHarvestLogic",

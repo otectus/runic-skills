@@ -185,6 +185,29 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
      */
     private transient boolean titansGripSent = false;
 
+    /**
+     * The player this capability is attached to, bound once at attachment (2.4.0).
+     *
+     * <p>The capability is otherwise owner-agnostic data, and most of it stays that way. The one
+     * exception is the earned global level that scales the perk and Power Point budgets: an addon
+     * can grant free levels through {@code SkillCapHooks}, and only the owner identifies whose grant
+     * to subtract. Never serialized, never copied by {@link #copyFrom}: the clone a respawn creates
+     * is attached to, and bound to, the new entity. Null for a capability built outside an entity
+     * (tests, tools), which then counts every level as earned, exactly as before.
+     */
+    @Nullable
+    private transient Player owner;
+
+    /** Binds the owning player. Called once, from the attach handler. */
+    public void bindOwner(@Nullable Player player) {
+        this.owner = player;
+    }
+
+    @Nullable
+    public Player owner() {
+        return this.owner;
+    }
+
     /** Client-side: whether the server says this player holds Titan's Grip. Always false server-side. */
     public boolean remoteTitansGrip() {
         return this.remoteTitansGrip;
@@ -392,11 +415,21 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
      * fresh player already has.
      */
     public int getEarnedGlobalLevelForPerkBudget() {
-        return Math.max(0, getGlobalLevel() - baselineGlobalLevel());
+        // Levels an addon granted for free (a class's starting levels) are not progress the player
+        // made, so they must not open perk slots or Power Points either (2.4.0).
+        int adjust = com.otectus.runicskills.common.progression.SkillCapHooks.earnedLevelAdjustment(this.owner);
+        return Math.max(0, getGlobalLevel() - baselineGlobalLevel() - adjust);
     }
 
     public void addSkillLevel(Skill skill, int addLvl) {
         this.skillLevel.put(skill.getName(), Math.min(this.skillLevel.get(skill.getName()) + addLvl, HandlerCommonConfig.HANDLER.instance().skillMaxLevel));
+    }
+
+    /** {@link #addSkillLevel(Skill, int)} clamped to this player's own cap rather than the configured one. */
+    public void addSkillLevel(Player player, Skill skill, int addLvl) {
+        int current = safeLevel(skill.getName());
+        int cap = com.otectus.runicskills.common.progression.SkillCapHooks.skillCap(player, skill);
+        this.skillLevel.put(skill.getName(), Math.min(CapabilityBounds.addSaturating(current, addLvl), cap));
     }
 
     public int getPassiveLevel(Passive passive) {

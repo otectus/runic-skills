@@ -1,5 +1,159 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix Scorched Guns 2 and MrCrayfish's Gun Mod firing for Survival players on dedicated servers. Both
+  mods post `GunFireEvent.Pre` twice, on the client before the cooldown and the shoot packet and on
+  the server before the cooldown, the projectile and the ammunition, and the handler asked the
+  client-only capability bridge (`ClientCapabilityAccess`) on both sides. A dedicated server cannot
+  link that bridge, because it needs the client's `LocalPlayer` class, so every Survival shot threw
+  out of the server handler and was dropped: the shooter's client started its cooldown, the server
+  fired nothing and spent nothing, and the log showed `Attempted to load class
+  net/minecraft/client/player/LocalPlayer for invalid dist DEDICATED_SERVER`. This happened whether
+  or not the gun had a requirement; with the default configuration Scorched Guns weapons have none.
+  Creative shooters skip the check and single-player has the client classes, which is why only
+  Survival on a dedicated server broke; an integrated server judged every shooter, LAN guests
+  included, by the host's skills. The server now decides from the firing player's own capability and
+  the actual weapon stack through `SkillCapability.canUseItem` (the same `USE` rule as every other
+  interaction, stack providers first) and sends the lock overlay to a refused shooter; the client
+  check stays on the client post, where it still cancels before any cooldown or packet. Creative,
+  `enableItemLocks = false`, unrestricted entries and typed gates behave as before.
+- GameTests: `GunFireScenarios` drives each mod's real server shot path (`ServerPlayHandler.handleShoot`)
+  for Survival shooters below and at the requirement, an unrestricted gun, Creative, locks disabled
+  and `USE`-only action scoping, asserting the native cooldown, the projectile, the ammunition, exactly
+  one lock overlay to the refused shooter and none to the allowed one, and damage to the aimed-at
+  target. `ScorchedGunFireGameTest` and `CrayfishGunFireGameTest` load only under the new runtime
+  profiles `-PscgunsProfile=true` and `-PcgmProfile=true`; `-PscgunsFile=<CurseForge file id>` and
+  `-PcgmFile=<id>` compile and run them against another build (the compile pins are the defaults),
+  so the default run keeps proving startup without either mod. The Scorched Guns profile selects
+  GeckoLib 4.8.4, because four of 0.5.5's gun models use a geometry format 4.4.7 refuses.
+- Validation harness (test-only, never shipped): `ScorchedGunsLiveChecks` drives a real client
+  against a dedicated server through Scorched Guns' own input path (`-PgunLiveValidation=true`).
+- **Tinkers' Construct: Precision Tools and Tinker's Touch now reach native tools on the 3.12
+  line, and Tinker's Touch is worth its full percentage on every tool.** Two findings behind the
+  report "Tinkering durability perks appear ineffective on Tinkers' Construct tools, including tools
+  with durability-boosting components":
+  - *3.12 injected nothing.* Tinkers' 3.12 (3.12.0.220 and 3.12.1.231 read, 3.12.0.220 and
+    3.12.1.237 run) moved the `TOOL_DAMAGE` hook chain and the `directDamage` call out of
+    `ToolDamageUtil.damage(IToolStackView, int, LivingEntity, ItemStack)` into a five-parameter
+    overload that carries a `ModifierId` cause, leaving the four-parameter method a delegate. The
+    3.11 wear redirect therefore matched nothing on that line, and the deliberate version gate
+    switched every Tinkers' mixin off rather than inject into unread bytecode (`hooks=0/10`,
+    `WEAR_AVOIDANCE=UPSTREAM_INCOMPATIBLE`): Precision Tools spent every point natively and Tinker's
+    Touch stamped nothing at the Tinker Station. The gate is now per seam
+    (`TConstructProfile.allowsMixin`). 3.12 gets the 3.12-shaped wear redirect
+    `MixToolDamageUtil312` — same `directDamage` call site, same policy through the new
+    `TConstructWearBridge` that both wear mixins forward to — plus `MixTinkerStationBlockEntity`
+    and `MixLazyResultContainer`, whose targets are bytecode-identical between 3.11.2.166 and
+    3.12.0.220, and nothing else. The sixteen Tinkers'-specific perks, twelve Artifice Powers, the
+    keystone service and the add-on perks stay dormant on 3.12 under the new
+    `Capability.NATIVE_CONTENT` (verified against 3.11 only), which `/skills tinkers compat` and the
+    startup `TCONSTRUCT_COMPAT` line report with the reason; `hooks=` now counts against what the
+    line claims (10/10 on 3.11, 3/3 on 3.12). An unrecognised version still injects nothing.
+  - *The stamp was diluted by the handle.* On every line the Workmanship durability stamp was
+    written to Tinkers' additive `percent` channel, where handle materials put their own durability
+    modifier, so the two were summed: a 15% stamp on a +35% queen's slime handle was worth +11.1%,
+    on a -35% electrum handle +23%, and the better the components the less the perk did. It now uses
+    `FloatToolStat.multiply` — the channel Tinkers' own emerald and netherite "+X% durability" use —
+    so a stamped tool has exactly `1 + X/100` times its unstamped twin's durability whatever its
+    parts and native modifiers, and a part swap recomputes against the new parts. Existing stamped
+    tools recompute on their next rebuild; the stored data is unchanged. The vanilla
+    `getMaxDamage` hook still leaves native items alone, so the bonus is applied once.
+  - Tinker's Touch now stamps only an operation that makes the item (crafting-table manufacture,
+    Tinker Station assembly, Immersive stations), the rule Master Tinkerer already followed
+    (`CraftOperationKind.makesItem`). Repairing, modifying or part-swapping an existing tool at a
+    station adds no stamp; a stamp already on the tool survives those operations and travels with
+    it to any holder. Until now a smith with the perk could stamp any existing tool by running it
+    through a station.
+  - Descriptions corrected to the tested behaviour. Precision Tools: "Tools you use last about X%
+    longer: part of the durability each use would cost is spared instead. Shown maximum durability
+    does not change." Tinker's Touch: "Tools and gear you make gain X% more maximum durability.
+    The bonus is written onto the finished item as you take it from the crafting table or Tinker
+    Station and stays with it; repairing or modifying an existing item does not add it." Default
+    percentages are unchanged.
+  - GameTests, run on both 3.11 and 3.12: `NativeWearGameTest` — Precision Tools with the player's
+    roll fixed under and over its converted avoidance (every ordinary point spared / none; nothing
+    outside an action, in a station craft, or without the perk), its 13.04% share applied exactly
+    once over 4000 hits, sixty real stone blocks through `ServerPlayerGameMode.destroyBlock`, and
+    no change to any maximum. `WorkmanshipGameTest` — the `1 + X/100` ratio on a queen's slime
+    handle and with diamond and emerald fitted, through part swaps and rebuilds, after NBT
+    save/reload and in another player's hands, and that toggling either perk rewrites nothing.
+    `StationTransactionGameTest` — the delivered tool's native `ToolStats.DURABILITY` by click and
+    shift-click, Precision Tools alone leaving an assembled tool native, both perks on one tool,
+    and station repairs and part swaps neither adding nor removing a stamp.
+    `CompatibilityStatusGameTest` asserts the per-line table and that the running line's own wear
+    mixin, and only it, applied. `TConstructGameTests` registers the three durability classes on
+    every profile that claims the seams. One upstream defect surfaced by running them on 3.12:
+    Tinkers' 3.12 station menu overrides the shift-click path, commits the craft before trying the
+    inventory, and returns without reaching its drop fallback when nothing can be moved, so a
+    shift-click with a full inventory consumes the parts and loses the tool on 3.12.0.220 and
+    3.12.1.237 (3.11's Mantle path refuses before the craft). This happens with or without Runic
+    Skills; the E03 case now asserts each line's own order, that a take is committed at most once
+    and never duplicated, and that the shared cache is never stamped — and documents the loss as
+    upstream's. No rescue path was added.
+  - Build: `checkMixinRemapping` resolves a selector the 3.11 compile pin lacks against the 3.12
+    artifact (`tconstructBetaLint` configuration, lint only) and logs it as 3.12-only, so the
+    3.12-shaped redirect is checked rather than failing to resolve.
+
+## [2.4.0] - 2026-10-02 — Class-layer hooks (RunicClasses)
+
+Protocol **19**, unchanged from 2.3.0. Progression IDs, saved configuration and existing worlds are
+unaffected, and with no addon installed every hook below is a no-op: caps, budgets, prices and
+availability are exactly what 2.3.0 computes.
+
+- `common/progression/SkillCapHooks`: per-player extensions of the configured caps. `skillCapBonus`
+  raises one skill's cap for one player, `globalCapBonus` extends the global budget, and
+  `earnedLevelAdjust` removes free levels from the earned level that scales the optional perk budget
+  and Power Points. Enforced by `ProgressionService` (new `clampForPlayer`), `SkillLevelUpSP` and the
+  Skills screen (level text, rank band, locked icon, level-up button). Power tier gates and
+  `ScaledRequirement` deliberately stay on the configured cap.
+- `registry/ContentGateHooks`: `perkAvailable` and `powerAvailable` predicates. A restricted perk is
+  missing from the Skills screen, refused by the toggle packet (disabling stays allowed) and never in
+  effect (`Perk.isEnabled`, `getToggle`, `canPerk`); a restricted Power is missing from the Powers
+  screen pools unless equipped and denied with the new `PowerEligibility.Reason.CLASS_RESTRICTED` at
+  equip and at every proc.
+- `ProgressionService.Cause.CLASS` (`event.cause === 'class'` in KubeJS): a class layer's grants.
+  Bypasses the global budget like `COMMAND`; the grant is extended into the budget instead.
+- `ProgressionHooks.levelUpDiscount`: an addon discount summed with the perk discounts and bounded by
+  the same floor and 90% ceiling.
+- `event/RespecEvent`, posted by `/respec` after the reset and before the sync.
+- `SkillCapability.bindOwner`: the capability knows its player, so the earned-level budgets can ask
+  the hooks about it. Never serialized.
+- `RegistryPowers.byId` resolves Powers of any namespace by full key, so addon Powers proc with the
+  normal presentation (unknown schools already fell back to the neutral style).
+- GameTests: `SkillCapHooksGameTest`, `ContentGateHooksGameTest`, `RespecEventGameTest`.
+
+## [2.3.0] - 2026-09-27 — Immersive series integration
+
+Protocol **19** (the synced configuration gains the Immersive settings) requires matching client and
+server builds. Progression IDs, saved configuration and existing worlds are unaffected; the new perks
+are registered only when their mod is present, so a save carrying one stays dormant elsewhere.
+
+- Integrate Immersive Smithing, Tanning, Jewelry, Enchanting and Apotheosis, each optional, detected by
+  mod id, and switchable live (`enableImmersive<Mod>Integration`). Documented in
+  [`docs/IMMERSIVE_INTEGRATION.md`](docs/IMMERSIVE_INTEGRATION.md).
+- Reviewed gates: `INTERACT_BLOCK` rules on the stations, tier rules on smithing tongs and hammers and
+  on the jeweler's precision tools, a stack-aware rule on finished jewelry (form, metal, stone; never the
+  grade), CRAFT gates inside the forge, leatherworker's bench and jeweler's bench, Magic gates on
+  Immersive Enchanting offers by power band, and namespace ownership so the automatic estimator abstains.
+- Rewards re-homed onto the stations: Tinker's Touch, Weapon Smith and Tool Smith on quenched, stitched
+  and set gear; quench experience; and the four Enchanting Lore perks on rituals, which Immersive
+  Enchanting's adapter bypassed because it mirrors `clickMenuButton` instead of calling it (their bodies
+  now live in `EnchantingLoreOutcome`, shared by the mixin and the ritual bridge).
+- Nineteen new perks, four Artisan Powers (Tinkering school, window mechanics) and four titles
+  (Master Smith, Master Tanner, Master Jeweler, Runebinder), with 23 pinned icons.
+- Immersive 1.1.0 sibling releases carry the seams this needs (Tanning's first events, recipe and craft
+  gates, assist sources, Enchanting's plan denial with locked previews, Apotheosis' assist source and a
+  salvage fix that routes performed salvage through `SalvagingMenu#giveItem`). Every seam is probed by
+  class name; a 1.0.0 sibling loses only the features built on it, reported by
+  `/skills integrations status`.
+- Build: sibling jars are synced into `libs/` by `tools/sync_immersive_libs.py`; a missing jar excludes
+  only that mod's integration package (`-PrequireImmersive=true` fails instead); `-PimmersiveProfile=true`
+  (`-PimmersiveMods=…` for subsets) runs the GameTests with the mods present; `checkSidedImports` confines
+  each Immersive import to its own package.
+- Recipe-derived indices are also invalidated after `ServerStartedEvent` and datapack sync, because
+  Immersive Smithing and Tanning rewrite the recipe manager there.
+
 ## [2.2.2] - 2026-09-17 — Icon refresh
 
 Protocol **18**, unchanged from 2.2.1, requires matching client and server builds. Progression IDs,

@@ -44,6 +44,9 @@ public final class PowerAvailability {
         TConstructPowers.Unavailable nativeReason = TConstructPowers.unavailable(power);
         if (nativeReason != null) return nativeReason == TConstructPowers.Unavailable.DISABLED_BY_CONFIG
                 ? PowerEligibility.Reason.DISABLED_BY_CONFIG : PowerEligibility.Reason.MISSING_CAPABILITY;
+        var artisanReason = com.otectus.runicskills.integration.immersive.ImmersivePowers.unavailable(power);
+        if (artisanReason != null) return artisanReason == com.otectus.runicskills.integration.immersive.ImmersivePowers.Unavailable.DISABLED_BY_CONFIG
+                ? PowerEligibility.Reason.DISABLED_BY_CONFIG : PowerEligibility.Reason.MISSING_CAPABILITY;
         return PowerEligibility.Reason.ELIGIBLE;
     }
 
