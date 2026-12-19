@@ -1,0 +1,139 @@
+# Commands Reference
+
+Runic Skills registers **9 top-level commands** (each also accessible under the `/runicskills <command>` alias, e.g., `/runicskills skillsreload`, `/runicskills powers list mark`) plus nested feature trees under `/skills`.
+
+---
+
+## Permission Legend
+
+| Level | Meaning |
+| :---: | :--- |
+| **`0`** | Any player (multiplayer & singleplayer) |
+| **`2`** | Server Operator (OP level 2+) or singleplayer with cheats enabled |
+| **`Console / Cmd Block`** | OP `2` **non-player source only** (server console or command block; rejected if run by an in-game player) |
+
+---
+
+## Core Skill & Progression Commands
+
+### `/skills <player> <skill> <action>`
+
+Read or modify a player's level in any of the 10 registered skills (`strength`, `constitution`, `dexterity`, `endurance`, `intelligence`, `building`, `wisdom`, `magic`, `fortune`, `tinkering`).
+
+| Subcommand | Perm | Arguments | Effect |
+| :--- | :---: | :--- | :--- |
+| `/skills <player> <skill> get` | `2` | `<player>`, `<skill>` | Prints the player's current level in `<skill>` |
+| `/skills <player> <skill> set <level>` | `2` | `<level>` (`>= 1`) | Sets `<skill>` level cleanly and syncs capabilities |
+| `/skills <player> <skill> add <level>` | `2` | `<level>` (`>= 1`) | Adds `<level>` points to `<skill>` (respecting caps) |
+| `/skills <player> <skill> subtract <level>` | `2` | `<level>` (`>= 1`) | Subtracts `<level>` points from `<skill>` (floor `1`) |
+
+### `/listskills <player>`
+
+| Perm | Effect |
+| :---: | :--- |
+| `2` | Lists all 10 skill levels for `<player>` plus their combined global level |
+
+### `/respec <player>`
+
+| Perm | Effect |
+| :---: | :--- |
+| `2` | Resets all skills, passives, and active perks for `<player>` cleanly, clearing over-budget perk freezes and syncing updates |
+
+### `/globallimit <level>`
+
+| Perm | Arguments | Effect |
+| :---: | :--- | :--- |
+| `2` | `<level>` (`32..99999`) | Updates `playersMaxGlobalLevel` server-wide, persists it, and syncs clients |
+
+### `/updateskilllevel <level>`
+
+| Perm | Arguments | Effect |
+| :---: | :--- | :--- |
+| `Console / Cmd Block` | `<level>` (`2..1000`) | Updates `skillMaxLevel` server-wide; restricted to server console or command blocks |
+
+---
+
+## Titles & Powers Commands
+
+### `/titles <player> <title> set <true|false>`
+
+| Perm | Arguments | Effect |
+| :---: | :--- | :--- |
+| `2` | `<player>`, `<title>` (registered ID), `true` \| `false` | Grants or revokes a title (including revocable titles such as `administrator`) |
+
+### `/powers`
+
+Manage or inspect the 115 Tiered Powers (Marks, Seals, Crowns).
+
+| Subcommand | Perm | Effect |
+| :--- | :---: | :--- |
+| `/powers list mark\|seal\|crown` | `2` | Lists all registered Powers in that tier (`[equipped]` and `[disabled]` badged) |
+| `/powers view` | `2` (player) | Shows the running player's equipped Marks, Seals, Crown, and PP summary |
+| `/powers equip <power>` | `2` (player) | Equips `<power>` (validating prerequisites, slots, and Power Point budget) |
+| `/powers unequip <power>` | `2` (player) | Unequips `<power>` |
+
+---
+
+## Locks, Gates & Pack Mule Commands
+
+### `/registeritem <skill> <level>`
+
+| Perm | Arguments | Effect |
+| :---: | :--- | :--- |
+| `2` (player) | `<skill>`, `<level>` (int) | Modifies `config/RunicSkills/runicskills.lockItems.json5` for your held main-hand item: adds/appends `<skill>:<level>`, updates, or removes it and reloads locks |
+
+### `/skills locks`
+
+Inspect and manage item, block, spell, and Universal Automatic Gates.
+
+| Subcommand | Perm | Effect |
+| :--- | :---: | :--- |
+| `/skills locks inspect` | `0` (player) | Shows held-item lock decisions (`USE`), matched rules, and whether Runic Skills allows the action |
+| `/skills locks inspect block [pos\|id]` | `0` | Inspects the block you are looking at (or specified block position/ID), showing winning layer, typed rules, and inference notes |
+| `/skills locks inspect spell <id> [level]` | `0` | Checks spell gate requirements at `<level>` (`1..100`, default `1`) |
+| `/skills locks explain <target>` | `2` | Explains the exact winning layer, rejected alternatives, and inference evidence for `<target>` (`namespace:id`) |
+| `/skills locks coverage` | `2` | Prints summary counts of active gate sources, domains, authored rules, and generated automatic-gate breakdowns by namespace and role |
+| `/skills locks preview` | `2` | Builds a staged preview catalog of automatic gates without publishing it, returning a short `<token>` |
+| `/skills locks apply-preview <token>` | `2` | Publishes the staged preview catalog matching `<token>` |
+| `/skills locks representation` | `0` | Shows active item-stack count provider (Runic / Bigger Stacks / Mega Stacks), `MixItemStackCount` / `MixFriendlyByteBuf` / Pack Mule capacity hooks, and current Pack Mule stack ceiling |
+| `/skills locks audit` | `2` | Exports the resolved gate audit across loaded registries and recipes (no player data) to `debug/runicskills-locks.json` |
+
+### `/skills packmule`
+
+| Subcommand | Perm | Effect |
+| :--- | :---: | :--- |
+| `/skills packmule status` | `0` | Reports your active Pack Mule tier cap (`64 / 128 / 192 / 256`) and any retained over-limit cargo |
+| `/skills packmule normalize` | `0` | Safely splits oversized stacks in your inventory back within your active rank limit |
+| `/skills packmule normalize <player>` *(if enabled by node)* | `2` | Operator normalization for `<player>` (`status` checks the running player only) |
+
+---
+
+## Diagnostics, Tinkers & Reload Commands
+
+### `/skills integrations`
+
+| Subcommand | Perm | Effect |
+| :--- | :---: | :--- |
+| `/skills integrations status` | `0` | Prints active/unavailable/disabled/omitted status for loaded mod integrations |
+| `/skills integrations validate` | `2` | Runs strict compatibility checks and capability validation across loaded integrations |
+| `/skills integrations dump` | `2` | Outputs detailed integration diagnostics to chat/log |
+| `/skills integrations explain <player> <action>` | `2` | Explains how active integration rules evaluate `<action>` on `<player>`'s held item |
+| `/skills integrations inspect hand` | `0` (player) | Inspects existing held-item requirements and integration claims on the item in hand |
+| `/skills integrations report` *(**1.21.1 NeoForge only**)* | `2` | Writes the machine-readable compatibility report to `debug/runicskills-integration-status.json` |
+
+### `/skills tinkers` *(1.20.1 Forge)*
+
+*(On 1.21.1 NeoForge, the command subtree stays registered for command-script compatibility but prints that Tinkers' Construct is `EXCLUDED`.)*
+
+| Subcommand | Perm | Effect |
+| :--- | :---: | :--- |
+| `/skills tinkers inspect <player>` | `2` | Inspects `<player>`'s active Tinkers' Construct tool definitions, materials, roles, and workshop focus state |
+| `/skills tinkers workshop focus` | `0` (player) | Claims Workshop Focus on the nearest Tinkers' Smeltery/Foundry controller within `tconstructWorkshopFocusRadius` (`16` blocks default) |
+| `/skills tinkers workshop release` | `0` (player) | Releases your active Workshop Focus |
+| `/skills tinkers compat` | `0` | Prints per-capability Tinkers' Construct compatibility status and reason strings |
+
+### `/skillsreload`
+
+| Perm | Effect |
+| :---: | :--- |
+| `2` | Re-reads all `ConfigHolder`-backed `.json5` files in `config/RunicSkills/`, rebuilds perk requirements & item locks, updates automatic gates, and syncs connected clients live |

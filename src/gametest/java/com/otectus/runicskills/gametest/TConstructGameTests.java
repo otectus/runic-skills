@@ -2,6 +2,7 @@ package com.otectus.runicskills.gametest;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus;
+import com.otectus.runicskills.integration.tconstruct.TConstructProfile;
 import net.minecraftforge.event.RegisterGameTestsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -40,10 +41,21 @@ public final class TConstructGameTests {
             "com.otectus.runicskills.gametest.tconstruct.TcAddonAbsenceGameTest",
     };
 
-    private static final String[] STABLE_TEST_CLASSES = {
+    /**
+     * The Tinkering durability seams: wear, workmanship and the station take. Registered on every
+     * profile that allows a mixin at all — 3.11 and 3.12 — because those are the three seams the
+     * 3.12 line verified, and a profile that claims them has to be held to them. Registration keys
+     * on the profile's <em>claim</em>, not on the published status: a seam the profile offered that
+     * then failed to apply must fail these tests loudly, not quietly skip them.
+     */
+    private static final String[] DURABILITY_SEAM_TEST_CLASSES = {
             "com.otectus.runicskills.gametest.tconstruct.NativeWearGameTest",
             "com.otectus.runicskills.gametest.tconstruct.WorkmanshipGameTest",
             "com.otectus.runicskills.gametest.tconstruct.StationTransactionGameTest",
+    };
+
+    /** The rest of the native catalogue, verified on the compile line only. */
+    private static final String[] STABLE_TEST_CLASSES = {
             "com.otectus.runicskills.gametest.tconstruct.ProjectileSnapshotGameTest",
             "com.otectus.runicskills.gametest.tconstruct.HarvestAoeGameTest",
             "com.otectus.runicskills.gametest.tconstruct.CastingGameTest",
@@ -87,9 +99,15 @@ public final class TConstructGameTests {
             return;
         }
         register(event, API_TEST_CLASSES);
-        // Conservative profiles intentionally omit the bytecode seams these cases exercise.
-        // Their native classification/repair and explicit unavailable-capability assertions still run.
-        if (!TConstructCompatibilityStatus.current().profile().allowsMixins()) return;
+        TConstructProfile profile = TConstructCompatibilityStatus.current().profile();
+        // An unrecognised build intentionally omits every bytecode seam these cases exercise.
+        // Its native classification/repair and explicit unavailable-capability assertions still run.
+        if (!profile.allowsMixins()) return;
+        register(event, DURABILITY_SEAM_TEST_CLASSES);
+        // The Tinkers'-specific perks, Powers, projectile, harvest and workshop seams were read
+        // on 3.11 only; on 3.12 they are deliberately dormant, which CompatibilityStatusGameTest
+        // asserts instead.
+        if (!profile.verifiesNativeContent()) return;
         register(event, STABLE_TEST_CLASSES);
         ADDON_TEST_CLASSES.forEach((className, required) -> {
             for (String modId : required) {

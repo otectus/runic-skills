@@ -22,6 +22,9 @@ public final class ClientCapabilityAccess {
 
     public static void register() {
         SkillCapability.LOCAL_SUPPLIER = ClientCapabilityAccess::localCapability;
+        // Common rendering code (a skill's rank band and locked icon, the no-argument perk checks)
+        // asks the per-player hooks about the local player through this (2.4.0).
+        com.otectus.runicskills.common.progression.SkillCapHooks.localPlayer = () -> Minecraft.getInstance().player;
     }
 
     @Nullable

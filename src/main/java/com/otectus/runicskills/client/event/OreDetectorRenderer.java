@@ -69,12 +69,13 @@ public final class OreDetectorRenderer {
     /** Positions found by the last scan, in the level they were found in. */
     private static final List<BlockPos> MARKED = new ArrayList<>();
     private static Level markedLevel;
-    private static int lastScanTick;
+    private static int lastScanTick = -SCAN_INTERVAL_TICKS;
 
     /** Drops the cache when the perk switches off, the player leaves, or the level changes. */
     private static void clear() {
         if (!MARKED.isEmpty()) MARKED.clear();
         markedLevel = null;
+        lastScanTick = -SCAN_INTERVAL_TICKS;
     }
 
     @SubscribeEvent
@@ -86,7 +87,7 @@ public final class OreDetectorRenderer {
             clear();
             return;
         }
-        if (RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled()) {
+        if (RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled(player)) {
             clear();
             return;
         }
@@ -94,7 +95,7 @@ public final class OreDetectorRenderer {
             clear();
             markedLevel = client.level;
         }
-        if (player.tickCount - lastScanTick < SCAN_INTERVAL_TICKS && !MARKED.isEmpty()) return;
+        if (player.tickCount >= lastScanTick && player.tickCount - lastScanTick < SCAN_INTERVAL_TICKS) return;
         lastScanTick = player.tickCount;
         scan(client.level, player.blockPosition());
     }
@@ -120,7 +121,8 @@ public final class OreDetectorRenderer {
         // being sorted against them, and before the level renderer tears its state down.
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         if (MARKED.isEmpty()) return;
-        if (RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled()) return;
+        Player player = Minecraft.getInstance().player;
+        if (player == null || RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled(player)) return;
 
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();

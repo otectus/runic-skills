@@ -18,11 +18,15 @@ class CulinaryNamespacesTest {
         for (String ns : List.of(
                 "farmersdelight", "dungeonsdelight", "fruitsdelight", "rusticdelight",
                 "vintagedelight", "brewinandchewin",
+                "alexsmobsdelight", "chefsdelight", "culturaldelights", "deeperdelight",
+                "farmersdragn", "jadensnetherexpansiondelight", "legendary_delicacies",
+                "lendersdelight", "lycanitesdelight", "miners_delight", "tidesdelight",
+                "komikans_pantry",
                 "vinery", "bakery", "brewery", "candlelight", "meadow",
                 "farm_and_charm", "beachparty", "herbalbrews")) {
             assertTrue(defaults.contains(ns), "default culinary namespaces must contain " + ns);
         }
-        assertEquals(14, defaults.size(), "unexpected extra/missing default namespace");
+        assertEquals(26, defaults.size(), "unexpected extra/missing default namespace");
     }
 
     @Test

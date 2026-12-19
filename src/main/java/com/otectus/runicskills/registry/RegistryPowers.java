@@ -310,6 +310,14 @@ public class RegistryPowers {
     public static final RegistryObject<Power> TC_FOUNDRY_HEART      = crossPower("tc_foundry_heart", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_foundry_heart"));
     public static final RegistryObject<Power> TC_MANY_HANDS         = crossPower("tc_many_hands", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_many_hands"));
 
+    // Artisan Powers (2.3.0, Immersive series). Registered on every install for the same reason as the
+    // Artifice set: a save that holds one must keep resolving it. ImmersivePowers.unavailable explains
+    // why one cannot be equipped when its mod is absent or its integration is off.
+    public static final RegistryObject<Power> IMS_QUENCHING_BREATH = crossPower("ims_quenching_breath", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("ims_quenching_breath"));
+    public static final RegistryObject<Power> IMT_TANNERS_RHYTHM   = crossPower("imt_tanners_rhythm", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("imt_tanners_rhythm"));
+    public static final RegistryObject<Power> IMJ_LAPIDARY_TRANCE  = crossPower("imj_lapidary_trance", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.FORTUNE, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("imj_lapidary_trance"));
+    public static final RegistryObject<Power> IME_RUNEBINDERS_FOCUS = crossPower("ime_runebinders_focus", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.MAGIC, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("ime_runebinders_focus"));
+
     // ── Public API ──────────────────────────────────────────────────────────────────
 
     public static void load(IEventBus eventBus) {
@@ -343,8 +351,12 @@ public class RegistryPowers {
      * answer there is a dropped visual, not an exception on the network thread.
      */
     public static Power byId(ResourceLocation id) {
-        if (id == null || !RunicSkills.MOD_ID.equals(id.getNamespace())) return null;
-        return getPower(id.getPath());
+        if (id == null) return null;
+        // Any namespace (2.4.0): addon Powers (RunicClasses' class Powers) register into this registry
+        // under their own namespace and proc through the same presentation. Paths are unique across
+        // the registry, so the path finds the entry and the full key confirms it is this one.
+        Power power = getPower(id.getPath());
+        return power != null && id.equals(power.key) ? power : null;
     }
 
     public static List<Power> getByTier(PowerTier tier) {

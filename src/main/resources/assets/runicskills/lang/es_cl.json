@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "Modo de bloqueos automáticos (LIVE / FROZEN)",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Integración con Apprentice's Codex",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Política de automatización del dispensador de hechizos (DEVICE / ONLINE_OWNER)"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Política de automatización del dispensador de hechizos (DEVICE / ONLINE_OWNER)",
+  "screen.runicskills.powers.narration.equip": "Equipar %s",
+  "screen.runicskills.powers.narration.unequip": "Desequipar %s"
 }

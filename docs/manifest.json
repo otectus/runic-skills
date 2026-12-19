@@ -1,0 +1,133 @@
+{
+  "project_slug": "runic-skills",
+  "project_title": "Runic Skills",
+  "mod_id": "runicskills",
+  "publish_to_site": true,
+  "versions": [
+    "1.20.1",
+    "1.21.1"
+  ],
+  "loaders": [
+    "Forge",
+    "NeoForge"
+  ],
+  "guides": [
+    {
+      "file": "GETTING_STARTED.md",
+      "slug": "runic-skills-getting-started",
+      "title": "Runic Skills: Getting Started",
+      "nav_title": "Getting Started",
+      "section": "players",
+      "order": 1,
+      "summary": "Overview of Runic Skills, supported Forge and NeoForge versions, controls, keybinds, and a step-by-step first 10 minutes guide."
+    },
+    {
+      "file": "SKILLS_AND_PROGRESSION.md",
+      "slug": "runic-skills-skills-and-progression",
+      "title": "Runic Skills: Skills, Perks & Passives",
+      "nav_title": "Skills, Perks & Passives",
+      "section": "players",
+      "order": 2,
+      "summary": "Reference for all 10 skills, XP level-up math, global skill caps, all 41 permanent passives, Pack Mule ranks, and key perks."
+    },
+    {
+      "file": "POWERS_AND_TITLES.md",
+      "slug": "runic-skills-powers-and-titles",
+      "title": "Runic Skills: Powers & Titles",
+      "nav_title": "Powers & Titles",
+      "section": "players",
+      "order": 3,
+      "summary": "Guide to all 115 tiered Marks, Seals, and Crowns, Power Point budgets, implementation status notes, and all 83 earnable titles."
+    },
+    {
+      "file": "EQUIPMENT_GATES.md",
+      "slug": "runic-skills-equipment-gates",
+      "title": "Runic Skills: Equipment & Progression Gates",
+      "nav_title": "Equipment & Progression Gates",
+      "section": "players",
+      "order": 4,
+      "summary": "Explains the 10 action-scoped lock domains, rule precedence order, Shift-hover tooltips, and Universal Automatic Gates."
+    },
+    {
+      "file": "INTEGRATIONS.md",
+      "slug": "runic-skills-integrations",
+      "title": "Runic Skills: Mod Integrations",
+      "nav_title": "Mod Integrations",
+      "section": "players",
+      "order": 5,
+      "summary": "Covers Tinkers' Construct, Immersive crafting, Iron's Spells, Ars Nouveau, Apotheosis, ParCool 4.x, Simply Swords, and Tide."
+    },
+    {
+      "file": "COMMANDS.md",
+      "slug": "runic-skills-commands",
+      "title": "Runic Skills: Commands",
+      "nav_title": "Commands",
+      "section": "pack-makers",
+      "order": 6,
+      "summary": "Complete admin and player command reference for /skills, /powers, /titles, /locks, /packmule, /respec, and /skillsreload."
+    },
+    {
+      "file": "CONFIGURATION.md",
+      "slug": "runic-skills-configuration",
+      "title": "Runic Skills: Configuration",
+      "nav_title": "Configuration",
+      "section": "pack-makers",
+      "order": 7,
+      "summary": "Documents every config file in config/RunicSkills/, server-to-client sync, reload behavior, progression keys, and client options."
+    },
+    {
+      "file": "COMPATIBILITY.md",
+      "slug": "runic-skills-compatibility",
+      "title": "Runic Skills: Compatibility & Ports",
+      "nav_title": "Compatibility & Ports",
+      "section": "pack-makers",
+      "order": 8,
+      "summary": "Compares 1.20.1 Forge and 1.21.1 NeoForge versions, documents Forge-to-NeoForge world migration, and lists mod version pins."
+    },
+    {
+      "file": "PACK_AUTHORS.md",
+      "slug": "runic-skills-pack-authors",
+      "title": "Runic Skills: Pack Authors & Datapacks",
+      "nav_title": "Pack Authors & Datapacks",
+      "section": "pack-makers",
+      "order": 9,
+      "summary": "Inline JSON schemas for typed gate rules, Tinkers rules, recycling, visuals, data tags, FTB Quests tasks, and catalog freezing."
+    },
+    {
+      "file": "POWERS_UI_SPRITES.md",
+      "slug": "runic-skills-powers-ui-sprites",
+      "title": "Runic Skills: Powers UI Sprites",
+      "nav_title": "Powers UI Sprites",
+      "section": "pack-makers",
+      "order": 10,
+      "summary": "Texture atlas coordinates, nine-slice borders, and live resource-pack reskinning reference for powers_button.png and powers_menu.png."
+    },
+    {
+      "file": "API_EVENTS.md",
+      "slug": "runic-skills-api-events",
+      "title": "Runic Skills: Java API & Forge Events",
+      "nav_title": "Java API & Forge Events",
+      "section": "pack-makers",
+      "order": 11,
+      "summary": "Reference for Java modders using SkillLevelUpEvent, PerkToggleEvent, TitleEarnedEvent, and ProgressionService hooks."
+    },
+    {
+      "file": "KUBEJS.md",
+      "slug": "runic-skills-kubejs",
+      "title": "Runic Skills: KubeJS Integration",
+      "nav_title": "KubeJS Integration",
+      "section": "pack-makers",
+      "order": 12,
+      "summary": "KubeJS scripting guide covering progression events, item lock overrides, capability queries, and safe reload workflows."
+    },
+    {
+      "file": "FAQ.md",
+      "slug": "runic-skills-faq",
+      "title": "Runic Skills: FAQ & Troubleshooting",
+      "nav_title": "FAQ & Troubleshooting",
+      "section": "players",
+      "order": 13,
+      "summary": "Troubleshooting answers for leveling, Pack Mule cargo limits, Mantle pins, Powers slots, automatic gates, and bug reports."
+    }
+  ]
+}

@@ -34,8 +34,13 @@ public abstract class MixItemStackCount {
             at = @At(value = "FIELD", target = "Lnet/minecraft/world/item/ItemStack;count:I",
                     opcode = Opcodes.PUTFIELD))
     private void runicskills$readExtendedCount(ItemStack instance, int legacy, CompoundTag tag) {
-        count = tag.contains("Count", Tag.TAG_INT)
-                ? StackCapacityMath.checkedCount(tag.getInt("Count")) : legacy;
+        if (!tag.contains("Count", Tag.TAG_INT)) { count = legacy; return; }
+        int stored = tag.getInt("Count");
+        // A zero or negative integer is an empty stack to vanilla, and this mod never writes one
+        // (it writes an integer only above 127). Answer it the way vanilla does rather than
+        // throwing; only a positive count this representation cannot carry is refused, after
+        // StackDataRecovery has preserved it.
+        count = stored <= 0 ? stored : StackCapacityMath.checkedCount(stored);
     }
 
     @Inject(method = "save", at = @At("RETURN"), remap = true)

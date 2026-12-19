@@ -37,6 +37,12 @@ public class RegistryClientEvents {
             ResourceLocation location = ForgeRegistries.ITEMS.getKey(itemStack.getItem());
             if (location == null) return; // unregistered/modded item: no lock entry possible, don't NPE the tooltip
             List<Skills> list = HandlerSkill.getValue(location.toString());
+            if ((list == null || list.isEmpty()) && itemStack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
+                ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(blockItem.getBlock());
+                if (blockId != null) {
+                    list = HandlerSkill.resolveBlockDisplayRequirements(blockId);
+                }
+            }
             if (list != null && !list.isEmpty() && HandlerCommonConfig.HANDLER.instance().enableItemLocks) {
                 // Capability may not be synced yet when a tooltip renders pre-join; treat
                 // as "requirement not met" and colour red rather than NPE the tooltip.

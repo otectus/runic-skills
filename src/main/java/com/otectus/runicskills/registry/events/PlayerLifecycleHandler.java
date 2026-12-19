@@ -205,6 +205,8 @@ public class PlayerLifecycleHandler {
     public static void onAttachCapabilitiesPlayer(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player && !(event.getObject() instanceof FakePlayer)) {
             SkillCapability skillCapability = new SkillCapability();
+            // Lets the earned-level budgets ask SkillCapHooks about this owner (2.4.0).
+            skillCapability.bindOwner((Player) event.getObject());
             LazySkillCapability lazySkillCapability = new LazySkillCapability(skillCapability);
             event.addCapability(new ResourceLocation(RunicSkills.MOD_ID, "skills"), lazySkillCapability);
             // Tie the LazyOptional's lifetime to the entity's. Without this listener, an optional

@@ -1,5 +1,319 @@
 # Changelog
 
+## [2.4.9] - 2026-12-15 — Quest linear unlock fix, Numismatic coin Haggler parity, Ars tiers & Apotheosis enchanting perks
+
+- **Fixed FTB Quests linear unlock progress lock and quest-completion refresh.** `AbstractRunicTask#evaluate` now skips locked quests (`!team.canStartTasks(getQuest())`), checks `team.isCompleted(this)` before sticky early-returns, and self-heals pre-unlock progress entries (`0L -> next`); `FTBQuestsIntegration` subscribes to `ObjectCompletedEvent.QUEST` with a re-entrancy guard to refresh Runic tasks when prerequisite quests complete.
+- **Prevented fixed `-1` coin discounts on Numismatic Overhaul offers.** `MixVillager` now defers Numismatic Overhaul coin discounts to `RunecraftCore` when present and removes the `Math.max(..., 1)` floor on coin stacks.
+- **Added tier floors to Ars Nouveau spell gating.** `ArsNouveauIntegration` now enforces Tier 1/2/3 minimum Magic levels (`1/12/22`) across recipe glyphs via `requiredMagicLevel` while keeping novice spells accessible.
+- **Extended Enchanting Lore perks to Apotheosis tables.** `MixApothEnchantmentMenu` now applies `Enchanter's Insight` and `Experienced Enchanter` offer discounts in `slotsChanged` (broadcasting changes) and triggers `Lapis Conservation`, exact-point `Elder Knowledge` (`EnchantingLoreOutcome#elderKnowledgePoints`), `Enchantment Insight`, and `Tome of Knowledge` on `clickMenuButton`.
+- **Routed Convergence through Immersive stations.** Extracted `ConvergencePerk#tryAward` and invoked it from `CraftingEventHandler`, non-faulty `SmithingCraftBridge#onSmithed`, and `JewelryCraftBridge#onCrafted`.
+- **Added unit test coverage** for `ConfigSyncCP` block `INTERACT_BLOCK` round-trip display, Ars Nouveau tier floors, and Apotheosis XP point refunds.
+- Network protocol 20 and saved data are unchanged from 2.4.8.
+
+## [2.4.8] - 2026-12-14 — Annihilation school affinity, keybind implement gates & Godforged boss detection
+
+- **Added Legendary Spellbooks Annihilation school affinity.** Registered `legendary_spellbooks:annihilation` (`intelligence`) in `SchoolDescriptors`, enabling `+1%/lvl` Intelligence secondary spell-damage scaling alongside existing custom Iron's Spellbooks addon schools (`IntegrationContractsTest`).
+- **Enforced casting-implement item locks on keybind/imbued casts.** `IronsSpellbooksIntegration#onSpellPreCast` (`allowsCastingImplement`) now validates the equipped Curios spellbook (`LockAction.EQUIP`), active hand scroll (`LockAction.USE`), or mainhand/offhand/worn/curio imbued casting implement (`CastSource.SWORD` mapped via `IronsSpellbooksLockProvider#castImplementActionForSlot`) against `enableItemLocks`, preventing Iron's Cast / Quick-Cast keybinds and offhand imbued casts from bypassing item gates.
+- **Expanded default Trophy Hunter boss namespaces.** Added `"godforged"` to `HandlerCommonConfig#trophyHunterBossNamespaces`.
+- Network protocol 20 and saved data are unchanged from 2.4.7.
+
+## [2.4.7] - 2026-12-13 — Texture-based Runic Powers button & menu redesign
+
+- **Texture-backed Runic Powers overview button.** Redesigned `PowersIconButton` around `assets/runicskills/textures/gui/powers_button.png` (`128×32`), centering the untouched `16×16` `powers.png` rune on a raised vanilla-gray `20×20` button with crisp hover/focus highlights, a subdued disabled state, preserved tooltip/narration/click sound, and tightened overview-only visibility/active guards in `RunicSkillsScreen`.
+- **Vanilla-styled Runic Powers menu (`PowersScreen`).** Replaced full-width dark/amber bands and custom `fill` chrome with a centered opaque light-gray container (`powers_menu.png`, `256×256`), nine-sliced via `PowersGuiSprites` at integral coordinates and laid out from `PowersScreenLayout`:
+  - Three side-by-side recessed list wells (`Runic Mark`, `Runic Seal`, `Runic Crown`) with live `used/max` counters, clickable/draggable scrollbars, `18×18` recessed emblem slots, dark-socketed school color inlays, non-color row markers (`✓` equipped, padlock unavailable, `⊘` disabled, `!` content status), and a textured `ProcPulse` activation overlay.
+  - Automatic responsive switch on narrow viewports to three vanilla-style top tabs above one wider list while preserving each tier's independent scroll offset and showing live counts.
+  - Mutually exclusive tooltip routing, power-preserving keyboard focus across server sync (`PowerEquipSP` / `SyncSkillCapabilityCP`), resize, and arrow-key scrolling, localized `Equip %s` / `Unequip %s` narration across all 17 locale files, and resource-pack sprite documentation in `docs/POWERS_UI_SPRITES.md`.
+- Network protocol 20 and saved data are unchanged from 2.4.6.
+
+## [2.4.6] - 2026-12-06 — Mega Stacks 1.0.0 compatibility
+
+- **Fixed startup crash with Mega Stacks (`megastacks` 1.0.0 via Sinytra Connector).** `StackRepresentationProvider` now detects `megastacks` from `LoadingModList` before class transformation on both physical sides, delegates NBT count persistence (`MixItemStackCount`), network packet count encoding (`MixFriendlyByteBuf`), and Pack Mule capacity/creative-slot hooks (`MixPackMulePacketListener`, `MixPackMuleMenu`, `MixInvWrapper`) to Mega Stacks `1.0.0`, and defers Pack Mule capacity rather than colliding on the `ServerGamePacketListenerImpl.handleSetCreativeModeSlot` stack limit.
+- **Preserved independent Runic Skills behavior & diagnostics.** Item durability/Tinker's Touch/Scholar (`MixItemStack`), crafting-result locks (`MixSlot`), death-drop and canceled-toss ownership recovery (`MixInventory`, `MixPackMuleDrops`), Runic-only Pack Mule behavior, and Bigger Stacks compatibility remain intact; startup logs and `/skills locks representation` report the active provider, SHA-256, and creative-slot/capacity hook status.
+- Network protocol 20 and saved data are unchanged from 2.4.5.
+
+## [2.4.5] - 2026-12-06 — Additional Iron's Spellbooks addon schools & spell foci
+
+- **Expanded `SchoolDescriptors` addon school affinities.** Registered qualified school descriptors and secondary-skill scaling (`+1%/lvl`) for *GTBC's Geomancy Plus* (`gtbcs_geomancy_plus:geo` -> `constitution`), *Wind's Spellbooks* (`wind_spellbooks:wind` -> `dexterity`), and *FamiliarsLib / Alshanex's Familiars* (`familiarslib:sound` -> `wisdom`), covered by `IntegrationContractsTest`.
+- **Expanded `auto_gate/spell_focus` item tag coverage.** Added optional `data/runicskills/tags/items/auto_gate/spell_focus.json` entries for `gtbcs_geomancy_plus:the_stonecaller`, `wind_spellbooks:wind_staff`, `alshanex_familiars:bard_harp`, and `illageandspillage:spellbound_book` so Universal Automatic Gates (`AutoGateEngine`) classifies them as Magic + Intelligence casting foci rather than melee or untiered items.
+- Network protocol 20 and saved data are unchanged from 2.4.4.
+
+## [2.4.4] - 2026-12-05 — Runecraft RPG artwork refresh, integration parity & Ore Detector fix
+
+- **Overhauled stat progression & ParCool icon artwork.** Transferred all **40** stat rank icons (`locked_{0,8,16,24}.png` across all 10 skills) and all **25** redesigned ParCool perk/passive icons from Runecraft RPG, and re-pinned `tools/icongen/catalogue.json` (`RunicIconIntegrityTest`).
+- **ParCool non-stamina mode compatibility.** `ParCoolActionBridge.usesParCoolStamina()` now inspects ParCool's active `stamina_type` server config (`ParCoolStamina` vs `parcool:hunger` / `parcool:none`); when ParCool is not using its own stamina pool, `parcool_max_stamina` and `parcool_stamina_recovery` are disabled and hidden from the UI while keeping `parcool_fast_run_speed` active.
+- **Iron's Spellbooks addon spellbook, focus & school coverage.**
+  - `SchoolDescriptors` now registers `irons_spellbooks:eldritch` (`intelligence`) and `ironsbotany:botany` (`constitution`).
+  - `IronsBookMetadata` & `IronsSpellbooksLockProvider` now discover external `SpellBook` subclasses (`darkermagic:volume_of_the_deep`, `ironsbotany:terrasteel_spellbook`, `ironsbotany:arcane_codex`, respecting dedicated owners like `traveloptics` / `apprenticecodex` / `tconstruct`) and addon `StaffItem` foci (keeping them gated on Magic + Intelligence instead of being classified as melee weapons), while `IronsSpellbooksIntegration#onSpellbookEquipDenied` sends the dedicated book-gate notice for addon spellbooks too.
+  - Populated optional `data/runicskills/tags/items/auto_gate/spell_focus.json` entries for `darkermagic:sculk_rod` and Botania/Iron's Botany magic foci (`livingwood_staff`, `dreamwood_scepter`, `gaia_spirit_wand`).
+- **Tiered `deeperdarker` and `epic_knights_ice_and_fire` locks.**
+  - Replaced flat level-12 `deeperdarker` gating with `DeeperDarkerLockProvider` (`DeeperDarkerLockRules`): Resonarium at Diamond tier (`16`), Warden post-Netherite (`26`), `sonorous_staff` (`20` Magic / `14` Intelligence), `soul_elytra` (`30` Dexterity matching vanilla `minecraft:elytra`), while keeping plates/carapace/smithing templates unlocked.
+  - Routed `epic_knights_ice_and_fire` out of the flat level-12 `epic_knights` group and into `IceAndFireIntegration` so Dragonsteel (`28`), elemental Dragon/Dragonbone (`22`), and Myrmex (`14`/`16`) weapons/shields keep Ice & Fire's material progression.
+- **Fixed Trophy Hunter boss namespaces & expanded culinary mod coverage.** Corrected the `bossesofmass` typo in `trophyHunterBossNamespaces` to `bosses_of_mass_destruction` alongside `block_factorys_bosses`, `legendary_monsters`, `callfromthedepth_`, and `deeperdarker`; expanded `CulinaryNamespaces.FARMERS_DELIGHT_FAMILY` to cover additional Farmer's Delight / culinary addons (`alexsmobsdelight`, `chefsdelight`, `culturaldelights`, `deeperdelight`, `farmersdragn`, `jadensnetherexpansiondelight`, `legendary_delicacies`, `lendersdelight`, `lycanitesdelight`, `miners_delight`, `tidesdelight`, `komikans_pantry`).
+- **Instance audit hardening.** `tools/audit_instance.py` now handles non-strict third-party `META-INF/mods.toml` files without aborting the inventory pass.
+- **Fixed unbounded per-tick ore scanning in `OreDetectorRenderer`.** The client-side Ore Detector handler now returns immediately when the local player does not have an active `ORE_DETECTOR` skill perk, and repairs the scan-interval throttle so previously marked ores no longer force a full 3D block scan every client tick.
+- Network protocol 20 and saved data are unchanged from 2.4.3.
+
+## [2.4.3] - 2026-12-01 — ParCool 4.x Skill Tree integration
+
+- **Full ParCool 4.x (`1.20.1-4.0.2.0`) Skill Tree transfer to Runic Skills.** When ParCool 4.x is
+  installed and `enableParCoolIntegration` is enabled:
+  - **ParCool's native Skill Tree UI and XP-unlocking are disabled.** Pressing ParCool's
+    Settings/Skilltree keybind opens ParCool's Settings screen directly, the "Skilltree" button
+    inside ParCool Settings is hidden, and server-side `ActionCapabilities.unlock` is blocked.
+  - **All 22 learnable ParCool Skill Tree actions become Runic Skills perks** (`parcool_crawl`,
+    `parcool_hide_in_block`, `parcool_charge_jump`, `parcool_slide`, `parcool_hang_on`,
+    `parcool_slide_down`, `parcool_hang_down`, `parcool_climb_up`, `parcool_pole_climb`,
+    `parcool_fast_run`, `parcool_fast_swim`, `parcool_trick_jump`, `parcool_vault`,
+    `parcool_dive`, `parcool_wall_jump`, `parcool_long_jump`, `parcool_breakfall`,
+    `parcool_skydive`, `parcool_dodge`, `parcool_wall_run`, `parcool_horizontal_wall_run`,
+    `parcool_castaway`), organized across Dexterity, Endurance, Strength, and Constitution.
+  - **Tree prerequisites and cascading disable.** ParCool's `crawl`, `hang`, and `runs` parent →
+    child dependencies are enforced on Runic Skills perks (`parcoolEnforceSkillTreePrerequisites`,
+    on by default): prerequisite-blocked perks show a red prerequisite status in tooltips and on
+    the Skills screen, attempts to activate without the parent are refused with an overlay notice,
+    and disabling a parent cascades to disable active descendants.
+  - **Budget exemption by default.** Active ParCool action perks do not consume
+    `maxActivePerks` / `perksPerGlobalLevel` slots unless `parcoolPerksCountTowardBudget` is set
+    to `true`.
+  - **3 ParCool attribute passives.** `parcool_max_stamina` (Endurance → `parcool:parcool.max_stamina`),
+    `parcool_stamina_recovery` (Constitution → `parcool:parcool.stamina_recovery`), and
+    `parcool_fast_run_speed` (Dexterity → `parcool:parcool.fast_run.speed`) are new progression
+    (ParCool's tree has no passives) and strip cleanly on `/skillsreload` when disabled.
+  - **Switching gating off frees the actions.** With `enableParCoolActionGating = false` the
+    integration keeps ParCool's Skill Tree disabled and every learnable action is available, and
+    ParCool's own `enable_skill_tree = false` is honoured the same way.
+  - **Reviewed equipment locks.** `ParCoolLockProvider` gates `parcool:traceur_gloves`,
+    `parcool:traceur_boots`, and `parcool:grappling_hook` while claiming `parcool:` ownership so
+    `AutoGateEngine` never mis-gates `parcool_guide` or zipline blocks.
+  - **Live reload & safe fallback.** Every ParCool integration switch in `runicskills.common.json5`
+    is live-synced (network protocol bumped from **19** to **20**). ParCool 3.x (without the v4
+    SkillTree API) and absent-ParCool installs leave all ParCool hooks inert and preserve any
+    saved `parcool_*` perk ranks dormantly.
+- **Fixed: world generation could crash on item data that vanilla tolerates (since 2.2.0).** The
+  Pack Mule count-recovery hook runs at the head of `ItemStack.of`, outside vanilla's
+  catch-and-return-empty block, so anything it threw was an uncaught crash. Structure generation
+  loads every chest, frame and entity item through that method on worker threads. Reported
+  with a structure mod's ruins.
+  - `ItemStack.of(null)`, which vanilla answers with an empty stack and which structure and
+    block-entity code reaches through nullable NBT, threw a `NullPointerException`.
+  - A failed recovery-file write (an unwritable directory, or a file locked by another process
+    while concurrent generation threads wrote the same record) threw instead of continuing.
+    The hook now never throws. When a write fails, the complete NBT goes to the log instead.
+    Concurrent loads write each record once.
+  - A zero or negative integer `Count`, which this mod never writes and vanilla reads as an empty
+    stack, was quarantined as "unsupported" and rejected; it now loads empty, as in vanilla.
+    Over-range positive counts are still preserved to `debug/runicskills-stack-recovery/`.
+- **Verification.** Unit tests (`ParCoolActionCatalogTest`), icon catalogue checks (747 icons),
+  baseline M0 `runGameTestServer` (including `DormantContentGameTest`), live
+  `runGameTestServer -PparcoolProfile=true` (`ParCoolIntegrationGameTest`), and reobfuscated
+  `build` (`verifyShippedRefmap`). See [`docs/PARCOOL_INTEGRATION.md`](docs/PARCOOL_INTEGRATION.md).
+
+## [2.4.2] - 2026-11-18 — 2.4.1, correctly packaged
+
+- **2.4.1 could not start: its published jar was never reobfuscated.** Every client and dedicated
+  server that loaded it crashed during startup with `Mixin apply failed
+  runicskills.mixins.json:MixPlayerAction -> net.minecraft.world.entity.player.Player` / `@Shadow method
+  getCurrentItemAttackStrengthDelay in runicskills.mixins.json:MixPlayerAction was not located in the
+  target class`. The jar still named every Minecraft member by its development (Mojang) name, which a
+  real installation does not have. `MixPlayerAction` is only the first mixin to load; ten other vanilla
+  `@Shadow` members would have failed to attach the same way, and every call the mod makes to a
+  renamed Minecraft member would have thrown. 2.4.2 is 2.4.1's content, unchanged, built correctly: replace
+  `runicskills-2.4.1.jar` with `runicskills-2.4.2.jar`. Configs, saves and network protocol 19 are as in
+  2.4.1, so nothing else needs to change.
+- **Cause.** ForgeGradle's `jarJar` task packages the main source set's Mojang-named classes, and only
+  `reobfJarJar` renames them to production (SRG) names, which happened only as part of
+  `assemble`/`build`. Running `jarJar` on its own, as the Tinkers' GameTest CI job does before uploading
+  `build/libs/*.jar`, rewrote `runicskills-<version>.jar` without the rename, and `verifyShippedRefmap`
+  passed that file because it checked the refmap and the jar's entries, never the class names. The jars
+  that CI job uploaded were broken the same way. `jarJar` is now `finalizedBy 'reobfJarJar'`, so any run
+  that writes the jar also renames it.
+- **`verifyShippedRefmap` checks the bytecode.** It now runs after `reobfJarJar`, inverts
+  `build/createSrgToMcp/output.srg`, and fails if any class still references a Minecraft member by a name
+  production renames (each `@Shadow` checked against its `@Mixin` target and listed first), or if the jar
+  carries no SRG names at all. Against the published 2.4.1 jar it reports 5,176 such references,
+  `MixPlayerAction`'s shadow (`m_36333_`) among them.
+- Verified on production Forge rather than in the development environment, where Minecraft is
+  Mojang-named and this defect cannot appear: a Forge 47.4.23 dedicated server reproduces the 2.4.1
+  crash with the published jar and starts with 2.4.2. With Iron's Spellbooks 3.16.3, the Apotheosis
+  7.4.8 stack, Curios 5.14.1, FTB Quests 2001.4.22, MCA 7.7.1-beta.5 with MCA: Reputation 0.6.2, Saint's
+  Dragons 0.9.88, the five Immersive mods at 1.1.1–1.3.1, YACL 3.6.6, Epic Fight 20.14.17, Forgified
+  Fabric API 0.92.6 and AttributeFix 21.0.5 installed and every pending mixin target force-loaded, all 40
+  common mixins that apply to that set apply; the other 53 belong to optional mods it does not include.
+  A Forge 47.4.28 client joins a world with the client mixins applied.
+
+## [2.4.1] - 2026-11-17 — Epic Knights material evidence
+
+- **Epic Knights wood, stone and cloth gear is gated like its vanilla equivalent.** The discovered
+  `epic_knights` provider fell back to its base level 12 for every item whose material was not a
+  vanilla enum. Epic Knights' own `ModItemTier.WOOD`/`STONE`, its gambeson and the Addon's tunic were
+  therefore gated like level-12 gear: a wooden short sword needed Strength 12 and Dexterity 8, and a
+  gambeson needed Endurance 12 and Constitution 8. `NativeMaterialLocks` now accepts modded-material
+  evidence from providers that opt in after their items were inspected, and only the Epic Knights
+  family does. A tier equal field for field to a vanilla `Tiers` constant is that tier; any other tier
+  takes the vanilla tier whose repair material its repair ingredient accepts (Japanese Armory's tonfa
+  is repaired with planks, so it is wood tier). An armour piece
+  takes the lightest vanilla material it does not exceed in its own slot's defence, toughness and
+  knockback resistance. A shield without a tier takes the vanilla tier whose repair material repairs
+  it. Magistuarmory's untiered bows (the longbow: wooden rods, hilt and string) are wood tier. Evidence
+  never gates an item more leniently than its vanilla equivalent. Steel, the Addon's chained gambeson
+  (it has toughness) and Japanese Armory's shinobi set keep their previous gates.
+  `MaterialEquivalenceTest` pins the comparisons with the inspected numbers. Other discovered
+  providers are unchanged.
+- Version 2.4.1 also carries the changes listed below that were recorded while it was unreleased.
+
+- Fix Scorched Guns 2 and MrCrayfish's Gun Mod firing for Survival players on dedicated servers. Both
+  mods post `GunFireEvent.Pre` twice, on the client before the cooldown and the shoot packet and on
+  the server before the cooldown, the projectile and the ammunition, and the handler asked the
+  client-only capability bridge (`ClientCapabilityAccess`) on both sides. A dedicated server cannot
+  link that bridge, because it needs the client's `LocalPlayer` class, so every Survival shot threw
+  out of the server handler and was dropped: the shooter's client started its cooldown, the server
+  fired nothing and spent nothing, and the log showed `Attempted to load class
+  net/minecraft/client/player/LocalPlayer for invalid dist DEDICATED_SERVER`. This happened whether
+  or not the gun had a requirement; with the default configuration Scorched Guns weapons have none.
+  Creative shooters skip the check and single-player has the client classes, which is why only
+  Survival on a dedicated server broke; an integrated server judged every shooter, LAN guests
+  included, by the host's skills. The server now decides from the firing player's own capability and
+  the actual weapon stack through `SkillCapability.canUseItem` (the same `USE` rule as every other
+  interaction, stack providers first) and sends the lock overlay to a refused shooter; the client
+  check stays on the client post, where it still cancels before any cooldown or packet. Creative,
+  `enableItemLocks = false`, unrestricted entries and typed gates behave as before.
+- GameTests: `GunFireScenarios` drives each mod's real server shot path (`ServerPlayHandler.handleShoot`)
+  for Survival shooters below and at the requirement, an unrestricted gun, Creative, locks disabled
+  and `USE`-only action scoping, asserting the native cooldown, the projectile, the ammunition, exactly
+  one lock overlay to the refused shooter and none to the allowed one, and damage to the aimed-at
+  target. `ScorchedGunFireGameTest` and `CrayfishGunFireGameTest` load only under the new runtime
+  profiles `-PscgunsProfile=true` and `-PcgmProfile=true`; `-PscgunsFile=<CurseForge file id>` and
+  `-PcgmFile=<id>` compile and run them against another build (the compile pins are the defaults),
+  so the default run keeps proving startup without either mod. The Scorched Guns profile selects
+  GeckoLib 4.8.4, because four of 0.5.5's gun models use a geometry format 4.4.7 refuses.
+- Validation harness (test-only, never shipped): `ScorchedGunsLiveChecks` drives a real client
+  against a dedicated server through Scorched Guns' own input path (`-PgunLiveValidation=true`).
+- **Tinkers' Construct: Precision Tools and Tinker's Touch now reach native tools on the 3.12
+  line, and Tinker's Touch is worth its full percentage on every tool.** Two findings behind the
+  report "Tinkering durability perks appear ineffective on Tinkers' Construct tools, including tools
+  with durability-boosting components":
+  - *3.12 injected nothing.* Tinkers' 3.12 (3.12.0.220 and 3.12.1.231 read, 3.12.0.220 and
+    3.12.1.237 run) moved the `TOOL_DAMAGE` hook chain and the `directDamage` call out of
+    `ToolDamageUtil.damage(IToolStackView, int, LivingEntity, ItemStack)` into a five-parameter
+    overload that carries a `ModifierId` cause, leaving the four-parameter method a delegate. The
+    3.11 wear redirect therefore matched nothing on that line, and the deliberate version gate
+    switched every Tinkers' mixin off rather than inject into unread bytecode (`hooks=0/10`,
+    `WEAR_AVOIDANCE=UPSTREAM_INCOMPATIBLE`): Precision Tools spent every point natively and Tinker's
+    Touch stamped nothing at the Tinker Station. The gate is now per seam
+    (`TConstructProfile.allowsMixin`). 3.12 gets the 3.12-shaped wear redirect
+    `MixToolDamageUtil312` — same `directDamage` call site, same policy through the new
+    `TConstructWearBridge` that both wear mixins forward to — plus `MixTinkerStationBlockEntity`
+    and `MixLazyResultContainer`, whose targets are bytecode-identical between 3.11.2.166 and
+    3.12.0.220, and nothing else. The sixteen Tinkers'-specific perks, twelve Artifice Powers, the
+    keystone service and the add-on perks stay dormant on 3.12 under the new
+    `Capability.NATIVE_CONTENT` (verified against 3.11 only), which `/skills tinkers compat` and the
+    startup `TCONSTRUCT_COMPAT` line report with the reason; `hooks=` now counts against what the
+    line claims (10/10 on 3.11, 3/3 on 3.12). An unrecognised version still injects nothing.
+  - *The stamp was diluted by the handle.* On every line the Workmanship durability stamp was
+    written to Tinkers' additive `percent` channel, where handle materials put their own durability
+    modifier, so the two were summed: a 15% stamp on a +35% queen's slime handle was worth +11.1%,
+    on a -35% electrum handle +23%, and the better the components the less the perk did. It now uses
+    `FloatToolStat.multiply` — the channel Tinkers' own emerald and netherite "+X% durability" use —
+    so a stamped tool has exactly `1 + X/100` times its unstamped twin's durability whatever its
+    parts and native modifiers, and a part swap recomputes against the new parts. Existing stamped
+    tools recompute on their next rebuild; the stored data is unchanged. The vanilla
+    `getMaxDamage` hook still leaves native items alone, so the bonus is applied once.
+  - Tinker's Touch now stamps only an operation that makes the item (crafting-table manufacture,
+    Tinker Station assembly, Immersive stations), the rule Master Tinkerer already followed
+    (`CraftOperationKind.makesItem`). Repairing, modifying or part-swapping an existing tool at a
+    station adds no stamp; a stamp already on the tool survives those operations and travels with
+    it to any holder. Until now a smith with the perk could stamp any existing tool by running it
+    through a station.
+  - Descriptions corrected to the tested behaviour. Precision Tools: "Tools you use last about X%
+    longer: part of the durability each use would cost is spared instead. Shown maximum durability
+    does not change." Tinker's Touch: "Tools and gear you make gain X% more maximum durability.
+    The bonus is written onto the finished item as you take it from the crafting table or Tinker
+    Station and stays with it; repairing or modifying an existing item does not add it." Default
+    percentages are unchanged.
+  - GameTests, run on both 3.11 and 3.12: `NativeWearGameTest` — Precision Tools with the player's
+    roll fixed under and over its converted avoidance (every ordinary point spared / none; nothing
+    outside an action, in a station craft, or without the perk), its 13.04% share applied exactly
+    once over 4000 hits, sixty real stone blocks through `ServerPlayerGameMode.destroyBlock`, and
+    no change to any maximum. `WorkmanshipGameTest` — the `1 + X/100` ratio on a queen's slime
+    handle and with diamond and emerald fitted, through part swaps and rebuilds, after NBT
+    save/reload and in another player's hands, and that toggling either perk rewrites nothing.
+    `StationTransactionGameTest` — the delivered tool's native `ToolStats.DURABILITY` by click and
+    shift-click, Precision Tools alone leaving an assembled tool native, both perks on one tool,
+    and station repairs and part swaps neither adding nor removing a stamp.
+    `CompatibilityStatusGameTest` asserts the per-line table and that the running line's own wear
+    mixin, and only it, applied. `TConstructGameTests` registers the three durability classes on
+    every profile that claims the seams. One upstream defect surfaced by running them on 3.12:
+    Tinkers' 3.12 station menu overrides the shift-click path, commits the craft before trying the
+    inventory, and returns without reaching its drop fallback when nothing can be moved, so a
+    shift-click with a full inventory consumes the parts and loses the tool on 3.12.0.220 and
+    3.12.1.237 (3.11's Mantle path refuses before the craft). This happens with or without Runic
+    Skills; the E03 case now asserts each line's own order, that a take is committed at most once
+    and never duplicated, and that the shared cache is never stamped — and documents the loss as
+    upstream's. No rescue path was added.
+  - Build: `checkMixinRemapping` resolves a selector the 3.11 compile pin lacks against the 3.12
+    artifact (`tconstructBetaLint` configuration, lint only) and logs it as 3.12-only, so the
+    3.12-shaped redirect is checked rather than failing to resolve.
+
+## [2.4.0] - 2026-10-02 — Class-layer hooks (RunicClasses)
+
+Protocol **19**, unchanged from 2.3.0. Progression IDs, saved configuration and existing worlds are
+unaffected, and with no addon installed every hook below is a no-op: caps, budgets, prices and
+availability are exactly what 2.3.0 computes.
+
+- `common/progression/SkillCapHooks`: per-player extensions of the configured caps. `skillCapBonus`
+  raises one skill's cap for one player, `globalCapBonus` extends the global budget, and
+  `earnedLevelAdjust` removes free levels from the earned level that scales the optional perk budget
+  and Power Points. Enforced by `ProgressionService` (new `clampForPlayer`), `SkillLevelUpSP` and the
+  Skills screen (level text, rank band, locked icon, level-up button). Power tier gates and
+  `ScaledRequirement` deliberately stay on the configured cap.
+- `registry/ContentGateHooks`: `perkAvailable` and `powerAvailable` predicates. A restricted perk is
+  missing from the Skills screen, refused by the toggle packet (disabling stays allowed) and never in
+  effect (`Perk.isEnabled`, `getToggle`, `canPerk`); a restricted Power is missing from the Powers
+  screen pools unless equipped and denied with the new `PowerEligibility.Reason.CLASS_RESTRICTED` at
+  equip and at every proc.
+- `ProgressionService.Cause.CLASS` (`event.cause === 'class'` in KubeJS): a class layer's grants.
+  Bypasses the global budget like `COMMAND`; the grant is extended into the budget instead.
+- `ProgressionHooks.levelUpDiscount`: an addon discount summed with the perk discounts and bounded by
+  the same floor and 90% ceiling.
+- `event/RespecEvent`, posted by `/respec` after the reset and before the sync.
+- `SkillCapability.bindOwner`: the capability knows its player, so the earned-level budgets can ask
+  the hooks about it. Never serialized.
+- `RegistryPowers.byId` resolves Powers of any namespace by full key, so addon Powers proc with the
+  normal presentation (unknown schools already fell back to the neutral style).
+- GameTests: `SkillCapHooksGameTest`, `ContentGateHooksGameTest`, `RespecEventGameTest`.
+
+## [2.3.0] - 2026-09-27 — Immersive series integration
+
+Protocol **19** (the synced configuration gains the Immersive settings) requires matching client and
+server builds. Progression IDs, saved configuration and existing worlds are unaffected; the new perks
+are registered only when their mod is present, so a save carrying one stays dormant elsewhere.
+
+- Integrate Immersive Smithing, Tanning, Jewelry, Enchanting and Apotheosis, each optional, detected by
+  mod id, and switchable live (`enableImmersive<Mod>Integration`). Documented in
+  [`docs/IMMERSIVE_INTEGRATION.md`](docs/IMMERSIVE_INTEGRATION.md).
+- Reviewed gates: `INTERACT_BLOCK` rules on the stations, tier rules on smithing tongs and hammers and
+  on the jeweler's precision tools, a stack-aware rule on finished jewelry (form, metal, stone; never the
+  grade), CRAFT gates inside the forge, leatherworker's bench and jeweler's bench, Magic gates on
+  Immersive Enchanting offers by power band, and namespace ownership so the automatic estimator abstains.
+- Rewards re-homed onto the stations: Tinker's Touch, Weapon Smith and Tool Smith on quenched, stitched
+  and set gear; quench experience; and the four Enchanting Lore perks on rituals, which Immersive
+  Enchanting's adapter bypassed because it mirrors `clickMenuButton` instead of calling it (their bodies
+  now live in `EnchantingLoreOutcome`, shared by the mixin and the ritual bridge).
+- Nineteen new perks, four Artisan Powers (Tinkering school, window mechanics) and four titles
+  (Master Smith, Master Tanner, Master Jeweler, Runebinder), with 23 pinned icons.
+- Immersive 1.1.0 sibling releases carry the seams this needs (Tanning's first events, recipe and craft
+  gates, assist sources, Enchanting's plan denial with locked previews, Apotheosis' assist source and a
+  salvage fix that routes performed salvage through `SalvagingMenu#giveItem`). Every seam is probed by
+  class name; a 1.0.0 sibling loses only the features built on it, reported by
+  `/skills integrations status`.
+- Build: sibling jars are synced into `libs/` by `tools/sync_immersive_libs.py`; a missing jar excludes
+  only that mod's integration package (`-PrequireImmersive=true` fails instead); `-PimmersiveProfile=true`
+  (`-PimmersiveMods=…` for subsets) runs the GameTests with the mods present; `checkSidedImports` confines
+  each Immersive import to its own package.
+- Recipe-derived indices are also invalidated after `ServerStartedEvent` and datapack sync, because
+  Immersive Smithing and Tanning rewrite the recipe manager there.
+
 ## [2.2.2] - 2026-09-17 — Icon refresh
 
 Protocol **18**, unchanged from 2.2.1, requires matching client and server builds. Progression IDs,

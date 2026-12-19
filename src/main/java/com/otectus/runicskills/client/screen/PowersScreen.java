@@ -1,78 +1,89 @@
 package com.otectus.runicskills.client.screen;
 
-import com.otectus.runicskills.common.capability.SkillCapability;
-import com.otectus.runicskills.handler.HandlerCommonConfig;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.client.gui.PowerSelectionSnapshot;
 import com.otectus.runicskills.client.gui.PowerTuningText;
+import com.otectus.runicskills.client.gui.PowersGuiSprites;
+import com.otectus.runicskills.client.gui.PowersScreenLayout;
+import com.otectus.runicskills.client.gui.PowersScreenLayout.ColumnLayout;
+import com.otectus.runicskills.client.gui.PowersScreenLayout.Rect;
+import com.otectus.runicskills.client.gui.PowersScreenLayout.RowLayout;
 import com.otectus.runicskills.client.tooltip.TooltipWrap;
+import com.otectus.runicskills.client.vfx.ProcPulse;
+import com.otectus.runicskills.common.capability.SkillCapability;
+import com.otectus.runicskills.handler.HandlerCommonConfig;
+import com.otectus.runicskills.integration.tconstruct.TConstructPowers;
+import com.otectus.runicskills.integration.tide.TidePowers;
 import com.otectus.runicskills.network.ServerNetworking;
 import com.otectus.runicskills.network.packet.common.PowerEquipSP;
+import com.otectus.runicskills.registry.ContentGateHooks;
 import com.otectus.runicskills.registry.RegistryPowers;
+import com.otectus.runicskills.registry.content.ContentStatus;
+import com.otectus.runicskills.registry.content.ContentStatusIndex;
 import com.otectus.runicskills.registry.powers.Power;
 import com.otectus.runicskills.registry.powers.PowerEligibility;
 import com.otectus.runicskills.registry.powers.PowerOverrides;
 import com.otectus.runicskills.registry.powers.PowerOverridesManager;
-import com.otectus.runicskills.client.vfx.ProcPulse;
-import com.otectus.runicskills.integration.tconstruct.TConstructPowers;
 import com.otectus.runicskills.registry.powers.PowerSchool;
 import com.otectus.runicskills.registry.powers.PowerTier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * Powers panel. Three tier columns (Marks / Seals / Crown), each listing every
- * registered Power with a square +/- toggle and a tooltip description on hover. Triggered
- * by the {@code key.runicskills.open_powers} keybind, which ships <b>unbound</b>: no default key
- * can be chosen safely without testing it against a real pack's control scheme, and a silent
- * clash is worse than an unassigned key. Players bind it under Options → Controls. This javadoc
- * previously claimed a default of {@code U}, which was never what
- * {@link com.otectus.runicskills.RunicSkillsClient} registered.
+ * Powers panel. Displays Marks, Seals, and Crown in a centered vanilla-styled container with
+ * three side-by-side recessed list wells on normal viewports and three vanilla top tabs on compact
+ * viewports.
  *
- * <p>The main Skills overview also opens this panel through its icon-only Powers control.
- * Entries use native-resolution mechanic emblems, school colours and a local proc pulse.
- * A panel opened from Skills returns there on Escape; the no-argument keybind entry closes
- * directly to gameplay. Missing-addon slots can be reclaimed through the footer control.
- *
- * <p>State changes round-trip through {@link PowerEquipSP}; the server is authoritative on
- * skill-level / slot-cap / disabled gates. After a successful equip the server fires
- * {@code SyncSkillCapabilityCP} which refreshes the local {@link SkillCapability}, and we
- * rebuild the screen on the next render.
+ * <p>Opened either via {@code key.runicskills.open_powers} (unbound by default, closes to gameplay)
+ * or via the Runic Powers button on {@link RunicSkillsScreen} (returns to Skills on Escape).
+ * Equip/unequip mutations round-trip through {@link PowerEquipSP} and refresh when the server's
+ * {@code SyncSkillCapabilityCP} updates the local {@link SkillCapability}.
  */
 @OnlyIn(Dist.CLIENT)
 public class PowersScreen extends Screen {
 
-    private static final int TITLE_BAND_HEIGHT = 32;
-    private static final int FOOTER_BAND_HEIGHT = 24;
-    private static final int COL_HEADER_HEIGHT = 14;
-    private static final int LIST_TOP_Y = TITLE_BAND_HEIGHT + 4 + COL_HEADER_HEIGHT;
-    private static final int LIST_ROW_HEIGHT = 22;
-    private static final int LIST_BOTTOM_PAD = FOOTER_BAND_HEIGHT + 6;
-    private static final int COL_PAD = 6;
-    private static final int BTN_H = 16;
-    private static final int BTN_W = BTN_H;
+    private static final int TEXT_TITLE = 0x404040;
+    private static final int TEXT_HINT = 0x555555;
+    private static final int TEXT_ROW_NORMAL = 0x404040;
+    private static final int TEXT_ROW_EQUIPPED = 0x1B4B22;
+    private static final int TEXT_ROW_UNAVAILABLE = 0x464646;
+    private static final int TEXT_ROW_DISABLED = 0x505050;
+    private static final int TEXT_COUNT_EMPTY = 0x5A5A5A;
+    private static final int TEXT_COUNT_PARTIAL = 0x1E6B2E;
+    private static final int TEXT_COUNT_FULL = 0x8F1D1D;
 
-    private final int[] scroll = new int[]{0, 0, 0}; // one scroll offset per column
-    private List<Power> markPool;
-    private List<Power> sealPool;
-    private List<Power> crownPool;
+    private final int[] scroll = new int[]{0, 0, 0};
     private final Screen parent;
+    private List<Power> markPool = List.of();
+    private List<Power> sealPool = List.of();
+    private List<Power> crownPool = List.of();
+    private PowerTier activeCompactTier = PowerTier.MARK;
+    private PowersScreenLayout layout;
     private PowerSelectionSnapshot displayedSelection;
     private List<String> missingEquipped = List.of();
+    private int draggingScrollTier = -1;
+
+    private final List<PowerActionButton> actionButtons = new ArrayList<>();
+    private final List<TierTabButton> tabButtons = new ArrayList<>();
+    private Button removeMissingButton;
+    private FocusTarget pendingInitFocus;
 
     public PowersScreen() {
         this(null);
@@ -86,22 +97,33 @@ public class PowersScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        FocusTarget focus = this.pendingInitFocus != null ? this.pendingInitFocus : captureFocusTarget();
+        this.pendingInitFocus = null;
+        this.draggingScrollTier = -1;
         rebuildPools();
-        rebuildButtons();
+        refreshLayoutAndWidgets(focus, true);
+    }
+
+    @Override
+    protected void rebuildWidgets() {
+        if (this.pendingInitFocus == null) {
+            this.pendingInitFocus = captureFocusTarget();
+        }
+        super.rebuildWidgets();
     }
 
     private void rebuildPools() {
-        markPool  = sortByName(filterHidden(RegistryPowers.getByTier(PowerTier.MARK)));
-        sealPool  = sortByName(filterHidden(RegistryPowers.getByTier(PowerTier.SEAL)));
+        markPool = sortByName(filterHidden(RegistryPowers.getByTier(PowerTier.MARK)));
+        sealPool = sortByName(filterHidden(RegistryPowers.getByTier(PowerTier.SEAL)));
         crownPool = sortByName(filterHidden(RegistryPowers.getByTier(PowerTier.CROWN)));
     }
 
-    // Hide disabled unequipped powers. Equipped entries remain removable regardless of the hide
-    // setting. Buttons and rendering share these pools, keeping scroll/index math consistent.
     private static List<Power> filterHidden(List<Power> in) {
         List<Power> out = new ArrayList<>(in);
         SkillCapability cap = SkillCapability.getLocal();
         out.removeIf(power -> RegistryPowers.isHiddenFromUi(power)
+                && (cap == null || !cap.isPowerEquipped(power)));
+        out.removeIf(power -> !ContentGateHooks.powerAvailableLocally(power)
                 && (cap == null || !cap.isPowerEquipped(power)));
         return out;
     }
@@ -113,59 +135,189 @@ public class PowersScreen extends Screen {
         return out;
     }
 
-    private void rebuildButtons() {
+    private List<Power> poolFor(int tierIndex) {
+        return switch (tierIndex) {
+            case 0 -> markPool;
+            case 1 -> sealPool;
+            default -> crownPool;
+        };
+    }
+
+    private static PowerTier tierFor(int tierIndex) {
+        return switch (tierIndex) {
+            case 0 -> PowerTier.MARK;
+            case 1 -> PowerTier.SEAL;
+            default -> PowerTier.CROWN;
+        };
+    }
+
+    private static int usedCount(SkillCapability cap, PowerTier tier) {
+        return switch (tier) {
+            case MARK -> cap.equippedMarks.size();
+            case SEAL -> cap.equippedSeals.size();
+            case CROWN -> cap.equippedCrown.isEmpty() ? 0 : 1;
+        };
+    }
+
+    private void refreshLayoutAndWidgets(FocusTarget focusTarget, boolean allowSameTierFallback) {
+        this.layout = PowersScreenLayout.compute(this.width, this.height, this.activeCompactTier.ordinal());
+        int rowsVisible = this.layout.rowsVisible();
+        for (int i = 0; i < 3; i++) {
+            this.scroll[i] = PowersScreenLayout.clampScroll(this.scroll[i], poolFor(i).size(), rowsVisible);
+        }
+
         clearWidgets();
+        this.actionButtons.clear();
+        this.tabButtons.clear();
+        this.removeMissingButton = null;
+
         SkillCapability cap = SkillCapability.getLocal();
         if (cap == null) {
             this.displayedSelection = null;
+            this.missingEquipped = List.of();
+            setFocused(null);
             return;
         }
+
         this.displayedSelection = new PowerSelectionSnapshot(cap.equippedMarks, cap.equippedSeals, cap.equippedCrown,
-                HandlerCommonConfig.HANDLER.instance().disabledPowers, HandlerCommonConfig.HANDLER.instance().hideDisabledPowers);
+                HandlerCommonConfig.HANDLER.instance().disabledPowers,
+                HandlerCommonConfig.HANDLER.instance().hideDisabledPowers);
         this.missingEquipped = this.displayedSelection.missingIds(id -> RegistryPowers.getPower(id) != null);
-        int colWidth = (this.width - 4 * COL_PAD) / 3;
-        addColumnButtons(cap, markPool,  PowerTier.MARK,  COL_PAD, colWidth, scroll[0]);
-        addColumnButtons(cap, sealPool,  PowerTier.SEAL,  COL_PAD * 2 + colWidth, colWidth, scroll[1]);
-        addColumnButtons(cap, crownPool, PowerTier.CROWN, COL_PAD * 3 + 2 * colWidth, colWidth, scroll[2]);
+
+        if (this.layout.compactMode()) {
+            List<Rect> tabRects = this.layout.compactTabs();
+            for (int i = 0; i < tabRects.size() && i < 3; i++) {
+                PowerTier tier = tierFor(i);
+                Rect rect = tabRects.get(i);
+                boolean selected = tier == this.activeCompactTier;
+                int used = usedCount(cap, tier);
+                TierTabButton tabBtn = new TierTabButton(rect, tier, selected, used, tier.maxEquipped,
+                        b -> selectCompactTier(tier));
+                this.tabButtons.add(tabBtn);
+                this.addRenderableWidget(tabBtn);
+            }
+        }
+
+        for (ColumnLayout col : this.layout.columns()) {
+            addColumnButtons(cap, poolFor(col.tierIndex()), col);
+        }
+
         if (!this.missingEquipped.isEmpty()) {
             String missingId = this.missingEquipped.get(0);
-            this.addRenderableWidget(Button.builder(Component.translatable(
-                            "screen.runicskills.powers.remove_missing", this.missingEquipped.size()),
+            Component label = Component.translatable("screen.runicskills.powers.remove_missing",
+                    this.missingEquipped.size());
+            Rect footer = this.layout.footerInnerRect();
+            int maxBtnW = Math.max(72, footer.width() - 32);
+            int btnW = Math.min(maxBtnW, Math.max(88, this.font.width(label) + 12));
+            this.removeMissingButton = this.addRenderableWidget(Button.builder(label,
                             button -> ServerNetworking.sendToServer(PowerEquipSP.unequipUnknown(missingId)))
-                    .bounds(COL_PAD, this.height - FOOTER_BAND_HEIGHT + 4, 112, BTN_H)
-                    .tooltip(Tooltip.create(Component.translatable("screen.runicskills.powers.remove_missing.tooltip", missingId)))
+                    .bounds(footer.x(), footer.y(), btnW, footer.height())
                     .build());
         }
+
+        restoreFocusTarget(focusTarget, allowSameTierFallback);
     }
 
-    private void addColumnButtons(SkillCapability cap, List<Power> pool, PowerTier tier,
-                                  int x, int colWidth, int scrollOffset) {
-        int rowsVisible = Math.max(1, (this.height - LIST_TOP_Y - LIST_BOTTOM_PAD) / LIST_ROW_HEIGHT);
-        int start = Math.max(0, Math.min(scrollOffset, Math.max(0, pool.size() - rowsVisible)));
+    private void addColumnButtons(SkillCapability cap, List<Power> pool, ColumnLayout col) {
+        int rowsVisible = this.layout.rowsVisible();
+        int start = PowersScreenLayout.clampScroll(this.scroll[col.tierIndex()], pool.size(), rowsVisible);
         for (int i = 0; i < rowsVisible && start + i < pool.size(); i++) {
-            Power p = pool.get(start + i);
-            int rowY = LIST_TOP_Y + i * LIST_ROW_HEIGHT;
-            boolean equipped = cap.isPowerEquipped(p);
-            boolean disabled = RegistryPowers.isDisabled(p);
-            Component action = equipped
-                    ? Component.translatable("screen.runicskills.powers.unequip")
-                    : Component.translatable("screen.runicskills.powers.equip");
-            Button btn = Button.builder(Component.literal(equipped ? "-" : "+"), b -> {
+            Power power = pool.get(start + i);
+            RowLayout row = PowersScreenLayout.rowLayout(col, i);
+            boolean equipped = cap.isPowerEquipped(power);
+            boolean disabled = RegistryPowers.isDisabled(power);
+            boolean unavailable = !equipped && !disabled && !isLocallyEligible(power);
+            PowerActionButton btn = new PowerActionButton(
+                    row.actionButtonRect(), power, col.tierIndex(), i, equipped, unavailable,
+                    b -> {
                         SkillCapability current = SkillCapability.getLocal();
-                        if (current != null) sendEquip(p, !current.isPowerEquipped(p));
-                    })
-                    .bounds(x + colWidth - BTN_W - 2, rowY + 2, BTN_W, BTN_H)
-                    .createNarration(supplier -> Component.translatable("gui.narrate.button", action))
-                    .build();
-            btn.active = !disabled || equipped; // can always unequip even a disabled Power
+                        if (current != null) {
+                            sendEquip(power, !current.isPowerEquipped(power));
+                        }
+                    });
+            btn.active = !disabled || equipped;
+            this.actionButtons.add(btn);
             this.addRenderableWidget(btn);
         }
     }
 
+    private void selectCompactTier(PowerTier tier) {
+        if (this.activeCompactTier == tier) return;
+        this.activeCompactTier = tier;
+        this.draggingScrollTier = -1;
+        refreshLayoutAndWidgets(new TierTabFocus(tier), false);
+    }
+
+    private FocusTarget captureFocusTarget() {
+        GuiEventListener focused = getFocused();
+        if (focused instanceof PowerActionButton btn) {
+            return new PowerFocus(btn.power.getFullId(), btn.tierIndex, btn.visibleRow);
+        }
+        if (focused instanceof TierTabButton tab) {
+            return new TierTabFocus(tab.tier);
+        }
+        if (focused != null && focused == this.removeMissingButton) {
+            return RemoveMissingFocus.INSTANCE;
+        }
+        return null;
+    }
+
+    private void restoreFocusTarget(FocusTarget target, boolean allowSameTierFallback) {
+        if (target == null) {
+            setFocused(null);
+            return;
+        }
+        if (target instanceof PowerFocus pf) {
+            List<List<String>> visibleIdsByTier = List.of(
+                    visibleIdsForTier(0), visibleIdsForTier(1), visibleIdsForTier(2));
+            String resolvedId = PowersScreenLayout.resolveRestoredPowerId(
+                    pf.powerId(), pf.tierIndex(), pf.visibleRow(), visibleIdsByTier, allowSameTierFallback);
+            if (resolvedId != null) {
+                for (PowerActionButton btn : this.actionButtons) {
+                    if (Objects.equals(btn.power.getFullId(), resolvedId)) {
+                        setFocused(btn);
+                        return;
+                    }
+                }
+            }
+            setFocused(null);
+            return;
+        }
+        if (target instanceof TierTabFocus tf) {
+            for (TierTabButton tab : this.tabButtons) {
+                if (tab.tier == tf.tier()) {
+                    setFocused(tab);
+                    return;
+                }
+            }
+            setFocused(null);
+            return;
+        }
+        if (target == RemoveMissingFocus.INSTANCE && this.removeMissingButton != null) {
+            setFocused(this.removeMissingButton);
+            return;
+        }
+        setFocused(null);
+    }
+
+    private List<String> visibleIdsForTier(int tierIndex) {
+        List<String> ids = new ArrayList<>();
+        for (PowerActionButton btn : this.actionButtons) {
+            if (btn.tierIndex == tierIndex) {
+                ids.add(btn.power.getFullId());
+            }
+        }
+        return ids;
+    }
+
     private void sendEquip(Power power, boolean equip) {
         ServerNetworking.sendToServer(new PowerEquipSP(power, equip));
-        // Refresh only after authoritative state changes, not on a queued task that can execute
-        // before the network round-trip and leave a permanently stale Equip button.
+    }
+
+    private static boolean isLocallyEligible(Power power) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return false;
+        return PowerEligibility.evaluateEquip(mc.player, power).eligible();
     }
 
     @Override
@@ -174,173 +326,340 @@ public class PowersScreen extends Screen {
 
         SkillCapability cap = SkillCapability.getLocal();
         if (cap == null) {
-            if (this.displayedSelection != null) {
+            if (this.displayedSelection != null || !children().isEmpty()) {
                 clearWidgets();
+                this.actionButtons.clear();
+                this.tabButtons.clear();
+                this.removeMissingButton = null;
                 this.displayedSelection = null;
+                this.missingEquipped = List.of();
+                setFocused(null);
             }
-            g.drawCenteredString(this.font,
-                    Component.translatable("screen.runicskills.powers.no_capability"),
-                    this.width / 2, this.height / 2, 0xFF5555);
+            renderUnavailablePanel(g);
             super.render(g, mouseX, mouseY, partialTicks);
             return;
         }
 
+        if (this.layout == null) {
+            this.layout = PowersScreenLayout.compute(this.width, this.height, this.activeCompactTier.ordinal());
+        }
+
         if (this.displayedSelection == null || !this.displayedSelection.matches(
                 cap.equippedMarks, cap.equippedSeals, cap.equippedCrown,
-                HandlerCommonConfig.HANDLER.instance().disabledPowers, HandlerCommonConfig.HANDLER.instance().hideDisabledPowers)) {
-            // Keep keyboard focus in the same visible row after an equip/unequip acknowledgement.
-            int focusIndex = children().indexOf(getFocused());
+                HandlerCommonConfig.HANDLER.instance().disabledPowers,
+                HandlerCommonConfig.HANDLER.instance().hideDisabledPowers)) {
+            FocusTarget focus = captureFocusTarget();
             rebuildPools();
-            rebuildButtons();
-            if (focusIndex >= 0 && focusIndex < children().size()) setFocused(children().get(focusIndex));
+            refreshLayoutAndWidgets(focus, true);
         }
 
-        // Title strip — runestone-slab approximation: dark band with subtle gradient,
-        // a thin amber rule above and below to suggest carved metal trim.
-        g.fill(0, 0, this.width, 32, 0xC8000000);
-        g.fill(0, 0, this.width, 1, 0xFFD9A03A);
-        g.fill(0, 31, this.width, 32, 0xFFD9A03A);
-        g.drawCenteredString(this.font, this.title.copy().withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD),
-                this.width / 2, 7, 0xFFD9A03A);
-
-        // Counter — colour each tier-segment by its fullness so a glance shows free slots.
-        int markCount  = cap.equippedMarks.size();
-        int sealCount  = cap.equippedSeals.size();
-        int crownCount = cap.equippedCrown.isEmpty() ? 0 : 1;
-        Component counter = Component.empty()
-                .append(tierSegment(PowerTier.MARK, markCount))
-                .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(tierSegment(PowerTier.SEAL, sealCount))
-                .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(tierSegment(PowerTier.CROWN, crownCount));
-        g.drawCenteredString(this.font, counter, this.width / 2, 20, 0xCCCCCC);
-
-        // Three columns with translucent dark backings. The column header text and amber
-        // separator are drawn inside renderColumn so each column owns its own header chrome.
-        int colWidth = (this.width - 4 * COL_PAD) / 3;
-        int panelTop = TITLE_BAND_HEIGHT + 4;
-        int panelBottom = this.height - LIST_BOTTOM_PAD;
-        for (int i = 0; i < 3; i++) {
-            int x = COL_PAD * (i + 1) + colWidth * i;
-            g.fill(x, panelTop, x + colWidth, panelBottom, 0x66000000);
+        Rect panel = this.layout.panelRect();
+        RenderSystem.enableBlend();
+        try {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    panel.x(), panel.y(), panel.width(), panel.height(), PowersGuiSprites.PANEL_FRAME);
+        } finally {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
         }
 
-        Power hoveredPower = renderColumn(g, cap, markPool, PowerTier.MARK,
-                COL_PAD, colWidth, scroll[0], mouseX, mouseY);
-        Power sealHover = renderColumn(g, cap, sealPool, PowerTier.SEAL,
-                COL_PAD * 2 + colWidth, colWidth, scroll[1], mouseX, mouseY);
-        if (sealHover != null) hoveredPower = sealHover;
-        Power crownHover = renderColumn(g, cap, crownPool, PowerTier.CROWN,
-                COL_PAD * 3 + 2 * colWidth, colWidth, scroll[2], mouseX, mouseY);
-        if (crownHover != null) hoveredPower = crownHover;
-
-        // Footer hint band
-        g.fill(0, this.height - FOOTER_BAND_HEIGHT, this.width, this.height, 0xC8000000);
-        g.fill(0, this.height - FOOTER_BAND_HEIGHT, this.width, this.height - FOOTER_BAND_HEIGHT + 1, 0xFFD9A03A);
-        Component hint = Component.translatable("screen.runicskills.powers.hint")
-                .withStyle(ChatFormatting.GRAY);
-        int hintStart = this.missingEquipped.isEmpty() ? COL_PAD : COL_PAD + 120;
-        g.drawString(this.font, this.font.plainSubstrByWidth(hint.getString(), Math.max(0, this.width - hintStart - COL_PAD)),
-                hintStart, this.height - 15, 0x999999);
-
-        super.render(g, mouseX, mouseY, partialTicks);
-
-        if (hoveredPower != null) {
-            renderPowerTooltip(g, hoveredPower, mouseX, mouseY);
-        }
-    }
-
-    /**
-     * Counter segment "Marks 3/5", coloured red (full), green (free slot) or dim (empty).
-     *
-     * <p>The tier name was a hardcoded English string concatenated into a literal. It is the
-     * tier's own translation key now, so this reads correctly in every locale and picks up any
-     * rename of the tier for free.
-     */
-    private static Component tierSegment(PowerTier tier, int used) {
-        int cap = tier.maxEquipped;
-        ChatFormatting colour = (used >= cap) ? ChatFormatting.RED
-                : (used > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY);
-        return Component.translatable("screen.runicskills.powers.slot_counter",
-                Component.translatable(tier.getKey()), used, cap).withStyle(colour);
-    }
-
-    /** Returns the Power being hovered in this column, or null. */
-    private Power renderColumn(GuiGraphics g, SkillCapability cap, List<Power> pool,
-                               PowerTier tier, int x, int colWidth, int scrollOffset,
-                               int mouseX, int mouseY) {
-        // Column header — inside the dark panel, with amber underline rule.
-        int headerY = TITLE_BAND_HEIGHT + 6;
-        g.drawCenteredString(this.font, Component.translatable(tier.getKey())
-                .copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                x + colWidth / 2, headerY, 0xFFD9A03A);
-        g.fill(x + 8, headerY + 11, x + colWidth - 8, headerY + 12, 0x80D9A03A);
-
-        Power hovered = null;
-        int rowsVisible = Math.max(1, (this.height - LIST_TOP_Y - LIST_BOTTOM_PAD) / LIST_ROW_HEIGHT);
-        int start = Math.max(0, Math.min(scrollOffset, Math.max(0, pool.size() - rowsVisible)));
-        for (int i = 0; i < rowsVisible && start + i < pool.size(); i++) {
-            Power p = pool.get(start + i);
-            int rowY = LIST_TOP_Y + i * LIST_ROW_HEIGHT;
-            boolean equipped = cap.isPowerEquipped(p);
-            boolean disabled = RegistryPowers.isDisabled(p);
-            int nameColor = disabled ? 0x666666
-                    : equipped ? 0x88FF88
-                    : schoolColor(p.getSchoolId());
-
-            // Equipped marker — a thin amber bar on the left edge of the row + checkmark.
-            if (equipped) {
-                g.fill(x, rowY + 1, x + 2, rowY + LIST_ROW_HEIGHT - 1, 0xFFD9A03A);
-            }
-
-            // Hover band — amber tint instead of plain white for chrome consistency.
-            boolean rowHovered = mouseX >= x && mouseX < x + colWidth
-                    && mouseY >= rowY && mouseY < rowY + LIST_ROW_HEIGHT;
-            if (rowHovered) {
-                g.fill(x + 2, rowY, x + colWidth, rowY + LIST_ROW_HEIGHT, 0x40D9A03A);
-                hovered = p;
-            }
-
-            // Its own icon, at last. Every Power used to share HandlerResources.NULL_PERK, so the
-            // panel was seventy-five identical squares and the name was the only thing telling
-            // them apart.
-            int iconX = x + 4;
-            int iconY = rowY + 3;
-            g.blit(p.texture, iconX, iconY, 0.0F, 0.0F, 16, 16, 16, 16);
-            // A ring pulse on the icon when this Power has just fired, from the same descriptor
-            // the world VFX used, so the row and the effect are visibly the same event.
-            float pulse = ProcPulse.strength(p.getName());
-            if (pulse > 0.0F) {
-                int alpha = (int) (0xC0 * pulse) << 24;
-                g.fill(iconX - 1, iconY - 1, iconX + 17, iconY, alpha | 0xD9A03A);
-                g.fill(iconX - 1, iconY + 16, iconX + 17, iconY + 17, alpha | 0xD9A03A);
-                g.fill(iconX - 1, iconY, iconX, iconY + 16, alpha | 0xD9A03A);
-                g.fill(iconX + 16, iconY, iconX + 17, iconY + 16, alpha | 0xD9A03A);
-            }
-
-            // Composed rather than concatenated: drawString(prefix + name.getString() + suffix)
-            // flattened the translated name to plain text, discarding any style or nested
-            // translation another mod or a resource pack had put in it (RS-085).
-            MutableComponent label = Component.empty();
-            if (equipped) {
-                label.append(Component.literal("✓ ").withStyle(ChatFormatting.GOLD));
-            }
-            label.append(Component.translatable(p.getKey()));
-            // A Power that does not fully deliver its description is marked in the list itself,
-            // not only in the tooltip a player might never open (RS10-004). The tooltip says which
-            // kind of shortfall it is; the row only has to say that there is one.
-            if (com.otectus.runicskills.registry.content.ContentStatusIndex.effective(p)
-                    .needsUiLabel()) {
-                label.append(Component.literal(" *").withStyle(ChatFormatting.YELLOW));
-            }
-            // Reserve the equip button, including at the minimum GUI width. Scissoring preserves
-            // component styles and native glyph pixels; the tooltip always carries the full name.
-            g.enableScissor(iconX + 20, rowY, Math.max(iconX + 20, x + colWidth - BTN_W - 4), rowY + LIST_ROW_HEIGHT);
-            g.drawString(this.font, label, iconX + 20, rowY + 6, nameColor);
+        // Compact vanilla-ink title inside panel top margin
+        int titleX = panel.x() + PowersScreenLayout.PANEL_PAD_X;
+        int titleMaxW = Math.max(0, panel.width() - 2 * PowersScreenLayout.PANEL_PAD_X);
+        g.enableScissor(titleX, panel.y() + 4, titleX + titleMaxW, panel.y() + 18);
+        try {
+            g.drawString(this.font, this.title, titleX, panel.y() + 7, TEXT_TITLE, false);
+        } finally {
             g.disableScissor();
         }
 
+        Power hoveredPower = null;
+        Component overflowHeaderTooltip = null;
+        for (ColumnLayout col : this.layout.columns()) {
+            PowerTier tier = tierFor(col.tierIndex());
+            if (!this.layout.compactMode()) {
+                Component clipped = renderColumnHeader(g, cap, tier, col.headerRect(), mouseX, mouseY);
+                if (clipped != null) overflowHeaderTooltip = clipped;
+            }
+            Power colHovered = renderColumn(g, cap, poolFor(col.tierIndex()), col, mouseX, mouseY);
+            if (colHovered != null) {
+                hoveredPower = colHovered;
+            }
+        }
+
+        renderFooter(g);
+
+        // Widgets (compact top tabs, row +/- controls, missing recovery button)
+        super.render(g, mouseX, mouseY, partialTicks);
+
+        Component hoveredTabTooltip = null;
+        for (TierTabButton tab : this.tabButtons) {
+            if (tab.isHovered()) {
+                hoveredTabTooltip = tab.getMessage();
+                break;
+            }
+        }
+
+        if (hoveredPower != null) {
+            renderPowerTooltip(g, hoveredPower, mouseX, mouseY);
+        } else if (hoveredTabTooltip != null) {
+            g.renderTooltip(this.font, hoveredTabTooltip, mouseX, mouseY);
+        } else if (this.removeMissingButton != null && this.removeMissingButton.isHovered()
+                && !this.missingEquipped.isEmpty()) {
+            g.renderComponentTooltip(this.font,
+                    TooltipWrap.wrap(List.of(Component.translatable(
+                                    "screen.runicskills.powers.remove_missing.tooltip",
+                                    this.missingEquipped.get(0))),
+                            Math.max(80, Math.min(280, this.width - 20))),
+                    mouseX, mouseY);
+        } else if (overflowHeaderTooltip != null) {
+            g.renderTooltip(this.font, overflowHeaderTooltip, mouseX, mouseY);
+        }
+    }
+
+    private void renderUnavailablePanel(GuiGraphics g) {
+        Rect box = PowersScreenLayout.unavailablePanelRect(this.width, this.height);
+        RenderSystem.enableBlend();
+        try {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    box.x(), box.y(), box.width(), box.height(), PowersGuiSprites.PANEL_FRAME);
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    box.x() + 8, box.y() + 22, box.width() - 16, box.height() - 30, PowersGuiSprites.EMPTY_PLACARD);
+        } finally {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+        }
+        g.drawString(this.font, this.title, box.x() + 8, box.y() + 8, TEXT_TITLE, false);
+        Component msg = Component.translatable("screen.runicskills.powers.no_capability");
+        g.drawWordWrap(this.font, msg, box.x() + 14, box.y() + 30, Math.max(40, box.width() - 28), TEXT_COUNT_FULL);
+    }
+
+    private Component renderColumnHeader(GuiGraphics g, SkillCapability cap, PowerTier tier,
+                                           Rect headerRect, int mouseX, int mouseY) {
+        int used = usedCount(cap, tier);
+        String countText = used + "/" + tier.maxEquipped;
+        int countColor = countColor(used, tier.maxEquipped);
+        int countW = this.font.width(countText);
+        int countX = Math.max(headerRect.x(), headerRect.right() - 2 - countW);
+        g.drawString(this.font, countText, countX, headerRect.y() + 1, countColor, false);
+
+        Component tierName = Component.translatable(tier.getKey());
+        int nameLeft = headerRect.x() + 2;
+        int nameRight = Math.max(nameLeft, countX - 4);
+        g.enableScissor(nameLeft, headerRect.y(), nameRight, headerRect.bottom());
+        try {
+            g.drawString(this.font, tierName, nameLeft, headerRect.y() + 1, TEXT_TITLE, false);
+        } finally {
+            g.disableScissor();
+        }
+        if (headerRect.contains(mouseX, mouseY) && this.font.width(tierName) > (nameRight - nameLeft)) {
+            return Component.translatable("screen.runicskills.powers.slot_counter", tierName, used, tier.maxEquipped);
+        }
+        return null;
+    }
+
+    private Power renderColumn(GuiGraphics g, SkillCapability cap, List<Power> pool,
+                               ColumnLayout col, int mouseX, int mouseY) {
+        int tierIdx = col.tierIndex();
+        int rowsVisible = this.layout.rowsVisible();
+        int scrollOffset = PowersScreenLayout.clampScroll(this.scroll[tierIdx], pool.size(), rowsVisible);
+        int maxScroll = PowersScreenLayout.maxScroll(pool.size(), rowsVisible);
+
+        RenderSystem.enableBlend();
+        try {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    col.wellRect().x(), col.wellRect().y(), col.wellRect().width(), col.wellRect().height(),
+                    PowersGuiSprites.WELL_FRAME);
+
+            Rect track = col.scrollTrackRect();
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    track.x(), track.y(), track.width(), track.height(), PowersGuiSprites.SCROLL_TRACK);
+
+            Rect thumb = PowersScreenLayout.scrollThumbRect(track, scrollOffset, pool.size(), rowsVisible);
+            PowersGuiSprites.NineSlice thumbSlice = maxScroll == 0 ? PowersGuiSprites.SCROLL_THUMB_DISABLED
+                    : (this.draggingScrollTier == tierIdx || track.contains(mouseX, mouseY))
+                    ? PowersGuiSprites.SCROLL_THUMB_HOVER
+                    : PowersGuiSprites.SCROLL_THUMB;
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    thumb.x(), thumb.y(), thumb.width(), thumb.height(), thumbSlice);
+        } finally {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+        }
+
+        Power hovered = null;
+        for (int i = 0; i < rowsVisible && scrollOffset + i < pool.size(); i++) {
+            Power power = pool.get(scrollOffset + i);
+            RowLayout row = PowersScreenLayout.rowLayout(col, i);
+            boolean equipped = cap.isPowerEquipped(power);
+            boolean disabled = RegistryPowers.isDisabled(power);
+            boolean unavailable = !equipped && !disabled && !isLocallyEligible(power);
+            boolean needsWarning = ContentStatusIndex.effective(power).needsUiLabel();
+
+            PowerActionButton actionBtn = findActionButton(tierIdx, i);
+            if (actionBtn != null) {
+                actionBtn.unavailable = unavailable;
+            }
+            boolean rowFocused = actionBtn != null && actionBtn.isFocused();
+            boolean rowHovered = col.rowAreaRect().contains(mouseX, mouseY) && row.rowRect().contains(mouseX, mouseY);
+            if (rowHovered) {
+                hovered = power;
+            }
+
+            renderRow(g, power, row, equipped, disabled, unavailable, needsWarning, rowHovered, rowFocused);
+        }
         return hovered;
+    }
+
+    private void renderRow(GuiGraphics g, Power power, RowLayout row, boolean equipped, boolean disabled,
+                           boolean unavailable, boolean needsWarning, boolean rowHovered, boolean rowFocused) {
+        PowersGuiSprites.NineSlice plate = equipped
+                ? ((rowHovered || rowFocused) ? PowersGuiSprites.ROW_EQUIPPED_HOVER : PowersGuiSprites.ROW_EQUIPPED)
+                : (disabled || unavailable)
+                ? ((rowHovered || rowFocused) ? PowersGuiSprites.ROW_DISABLED_HOVER : PowersGuiSprites.ROW_DISABLED)
+                : rowFocused && !rowHovered
+                ? PowersGuiSprites.ROW_FOCUSED
+                : rowHovered
+                ? PowersGuiSprites.ROW_HOVER
+                : PowersGuiSprites.ROW_NORMAL;
+
+        PowersGuiSprites.Sprite slotSprite = (disabled || unavailable) ? PowersGuiSprites.EMBLEM_SLOT_DISABLED
+                : equipped ? PowersGuiSprites.EMBLEM_SLOT_EQUIPPED
+                : PowersGuiSprites.EMBLEM_SLOT;
+
+        int schoolRgb = schoolColor(power.getSchoolId());
+        float sr = ((schoolRgb >> 16) & 0xFF) / 255.0F;
+        float sg = ((schoolRgb >> 8) & 0xFF) / 255.0F;
+        float sb = (schoolRgb & 0xFF) / 255.0F;
+        float schoolDim = (disabled || unavailable) ? 0.62F : 1.0F;
+
+        RenderSystem.enableBlend();
+        try {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    row.rowRect().x(), row.rowRect().y(), row.rowRect().width(), row.rowRect().height(), plate);
+
+            // School inlay socket + tinted bar
+            PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                    row.schoolAccentRect().x(), row.schoolAccentRect().y(), PowersGuiSprites.SCHOOL_ACCENT_FRAME);
+            g.setColor(sr * schoolDim, sg * schoolDim, sb * schoolDim, 1.0F);
+            PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                    row.schoolAccentRect().x() + 1, row.schoolAccentRect().y() + 1,
+                    PowersGuiSprites.SCHOOL_ACCENT_FILL);
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+            // Recessed 18x18 slot + 16x16 native emblem
+            PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                    row.slotRect().x(), row.slotRect().y(), slotSprite);
+            if (disabled || unavailable) {
+                g.setColor(0.55F, 0.55F, 0.55F, 0.78F);
+            }
+            g.blit(power.getTexture(), row.iconRect().x(), row.iconRect().y(), 0.0F, 0.0F,
+                    PowersScreenLayout.ICON_SIZE, PowersScreenLayout.ICON_SIZE,
+                    PowersScreenLayout.ICON_SIZE, PowersScreenLayout.ICON_SIZE);
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+            // Textured activation pulse overlay driven by ProcPulse
+            float pulse = ProcPulse.strength(power.getName());
+            if (pulse > 0.0F) {
+                g.setColor(1.0F, 1.0F, 1.0F, pulse);
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                        row.slotRect().x(), row.slotRect().y(), PowersGuiSprites.PULSE_OVERLAY);
+                g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+
+            // Non-color status badges
+            int textLeft = row.contentRect().x();
+            int textRight = row.contentRect().right();
+            int markerY = row.rowRect().y() + 6;
+            boolean hasRightMarker = false;
+            if (equipped) {
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                        textLeft, markerY, PowersGuiSprites.MARKER_EQUIPPED);
+                textLeft += PowersScreenLayout.MARKER_SIZE + 2;
+            }
+            if (needsWarning) {
+                textRight -= PowersScreenLayout.MARKER_SIZE + 1;
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                        textRight + 1, markerY, PowersGuiSprites.MARKER_WARNING);
+                hasRightMarker = true;
+            }
+            if (disabled) {
+                textRight -= PowersScreenLayout.MARKER_SIZE + 1;
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                        textRight + 1, markerY, PowersGuiSprites.MARKER_DISABLED);
+                hasRightMarker = true;
+            } else if (unavailable) {
+                textRight -= PowersScreenLayout.MARKER_SIZE + 1;
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE,
+                        textRight + 1, markerY, PowersGuiSprites.MARKER_LOCKED);
+                hasRightMarker = true;
+            }
+
+            int textColor = disabled ? TEXT_ROW_DISABLED
+                    : equipped ? TEXT_ROW_EQUIPPED
+                    : unavailable ? TEXT_ROW_UNAVAILABLE
+                    : TEXT_ROW_NORMAL;
+            int clipRight = Math.max(textLeft, hasRightMarker ? textRight - 2 : textRight);
+            g.enableScissor(textLeft, row.rowRect().y() + 1, clipRight, row.rowRect().bottom() - 1);
+            try {
+                g.drawString(this.font, Component.translatable(power.getKey()),
+                        textLeft, row.rowRect().y() + 7, textColor, false);
+            } finally {
+                g.disableScissor();
+            }
+        } finally {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private void renderFooter(GuiGraphics g) {
+        Rect panel = this.layout.panelRect();
+        Rect footer = this.layout.footerInnerRect();
+
+        RenderSystem.enableBlend();
+        try {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                    panel.x() + 6, this.layout.footerDividerY(), panel.width() - 12, 2,
+                    PowersGuiSprites.HEADER_RULE);
+        } finally {
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+        }
+
+        int hintX = this.removeMissingButton != null
+                ? this.removeMissingButton.getX() + this.removeMissingButton.getWidth() + 6
+                : footer.x();
+        int hintRight = footer.right();
+        if (hintRight > hintX) {
+            Component hint = Component.translatable("screen.runicskills.powers.hint");
+            g.enableScissor(hintX, footer.y(), hintRight, footer.bottom());
+            try {
+                g.drawString(this.font, hint, hintX, footer.y() + 4, TEXT_HINT, false);
+            } finally {
+                g.disableScissor();
+            }
+        }
+    }
+
+    private PowerActionButton findActionButton(int tierIndex, int visibleRow) {
+        for (PowerActionButton btn : this.actionButtons) {
+            if (btn.tierIndex == tierIndex && btn.visibleRow == visibleRow) {
+                return btn;
+            }
+        }
+        return null;
+    }
+
+    private static int countColor(int used, int cap) {
+        if (used >= cap) return TEXT_COUNT_FULL;
+        if (used > 0) return TEXT_COUNT_PARTIAL;
+        return TEXT_COUNT_EMPTY;
     }
 
     private void renderPowerTooltip(GuiGraphics g, Power p, int mouseX, int mouseY) {
@@ -351,11 +670,11 @@ public class PowersScreen extends Screen {
                 .copy().withStyle(ChatFormatting.GOLD));
         ResourceLocation school = p.getSchoolId();
         if (school != null) {
-            String langKey = "school.runicskills." + school.getPath();
-            // For ISS schools fall back to "fire", "ice", etc. by path; cross-cutting
-            // categories already use that form natively.
-            lines.add(Component.translatable(langKey).copy().withStyle(
-                    ChatFormatting.AQUA));
+            boolean ownName = RunicSkills.MOD_ID.equals(school.getNamespace())
+                    || PowerSchool.isIssSchool(school);
+            String langKey = ownName ? "school.runicskills." + school.getPath()
+                    : "school." + school.getNamespace() + "." + school.getPath();
+            lines.add(Component.translatable(langKey).copy().withStyle(ChatFormatting.AQUA));
         }
         lines.add(Component.literal(""));
         PowerOverrides overrides = PowerOverridesManager.forPower(p);
@@ -364,12 +683,8 @@ public class PowersScreen extends Screen {
             lines.add(Component.translatable("screen.runicskills.powers.tuning.defaults")
                     .withStyle(ChatFormatting.YELLOW));
         }
-        // Through TConstructPowers rather than translatable(key) directly: an Artifice description
-        // is formatted from the very numbers its dispatcher executes, override included, so a pack
-        // that halves a magnitude in JSON cannot leave the tooltip advertising the old one (13.1).
-        // Every other Power takes the same plain translation it always did.
-        lines.add((com.otectus.runicskills.integration.tide.TidePowers.owns(p)
-                ? com.otectus.runicskills.integration.tide.TidePowers.description(p)
+        lines.add((TidePowers.owns(p)
+                ? TidePowers.description(p)
                 : TConstructPowers.description(p)).copy().withStyle(ChatFormatting.GRAY));
         if (tuned) {
             lines.add(Component.translatable("screen.runicskills.powers.tuning.title")
@@ -385,15 +700,14 @@ public class PowersScreen extends Screen {
                 shown++;
             }
             if (overrides.values().size() > shown) {
-                lines.add(Component.translatable("screen.runicskills.powers.tuning.more", overrides.values().size() - shown)
+                lines.add(Component.translatable("screen.runicskills.powers.tuning.more",
+                                overrides.values().size() - shown)
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
         }
         int requiredLevel = PowerOverridesManager.requiredSkillLevelOr(p, p.requiredSkillLevel);
         if (requiredLevel > 0 && p.getGoverningSkill() != null) {
             lines.add(Component.literal(""));
-            // Was `"Requires " + skill.getName() + " " + level` -- English, and built from the
-            // registry path rather than the skill's own translated name.
             lines.add(Component.translatable("screen.runicskills.powers.requires",
                             Component.translatable(p.getGoverningSkill().getKey()),
                             requiredLevel)
@@ -404,9 +718,6 @@ public class PowersScreen extends Screen {
                     .withStyle(ChatFormatting.RED));
         }
 
-        // Why this Power cannot be equipped right now. The server has produced a structured denial
-        // reason since 2.0.0; until now the screen simply declined to light the row up, which told
-        // the player that something was wrong but never which of six things it was.
         SkillCapability local = SkillCapability.getLocal();
         if (Minecraft.getInstance().player != null && local != null && !local.isPowerEquipped(p)) {
             PowerEligibility.Result verdict =
@@ -416,23 +727,19 @@ public class PowersScreen extends Screen {
                 lines.add(verdict.describe(p).copy().withStyle(ChatFormatting.RED));
             }
         }
-        // Say plainly when a Power is not the finished article. A player choosing between five
-        // Marks is spending a scarce slot, and "this one is an approximation of its description"
-        // is exactly the information that choice needs.
-        com.otectus.runicskills.registry.content.ContentStatus status =
-                com.otectus.runicskills.registry.content.ContentStatusIndex.effective(p);
+        ContentStatus status = ContentStatusIndex.effective(p);
         if (status.needsUiLabel()) {
             lines.add(Component.literal(""));
             lines.add(Component.translatable(status.labelKey())
                     .copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
             String explanation = status.labelKey() + ".tooltip";
-            // Only three of the four states carry an explanation; a missing dependency explains
-            // itself, and inventing a line for it would render the raw key.
-            if (status != com.otectus.runicskills.registry.content.ContentStatus.UNAVAILABLE_DEPENDENCY) {
+            if (status != ContentStatus.UNAVAILABLE_DEPENDENCY) {
                 lines.add(Component.translatable(explanation).copy().withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        g.renderComponentTooltip(this.font, TooltipWrap.wrap(lines, Math.max(80, Math.min(280, this.width - 20))), mouseX, mouseY);
+        g.renderComponentTooltip(this.font,
+                TooltipWrap.wrap(lines, Math.max(80, Math.min(280, this.width - 20))),
+                mouseX, mouseY);
     }
 
     private static void addTuningLine(List<Component> lines, String key, double value) {
@@ -442,47 +749,132 @@ public class PowersScreen extends Screen {
                 .withStyle(ChatFormatting.AQUA));
     }
 
-    /** Cheap mapping of school ResourceLocation → tooltip color. */
     private static int schoolColor(ResourceLocation school) {
-        if (school == null) return 0xCCCCCC;
-        if (PowerSchool.FIRE.equals(school))      return 0xFF6633;
-        if (PowerSchool.ICE.equals(school))       return 0x66CCFF;
-        if (PowerSchool.LIGHTNING.equals(school)) return 0xFFFF66;
-        if (PowerSchool.HOLY.equals(school))      return 0xFFEEAA;
-        if (PowerSchool.ENDER.equals(school))     return 0xAA66FF;
-        if (PowerSchool.BLOOD.equals(school))     return 0xCC2244;
-        if (PowerSchool.EVOCATION.equals(school)) return 0x66FF66;
-        if (PowerSchool.NATURE.equals(school))    return 0x99DD66;
-        if (PowerSchool.ELDRITCH.equals(school))  return 0x99FFCC;
-        if (PowerSchool.TINKERING.equals(school)) return 0xD98A3F;
-        if (PowerSchool.ANGLING.equals(school)) return 0x48C9C5;
-        return 0xCCCCCC;
+        if (school == null) return 0x8F96A3;
+        if (PowerSchool.FIRE.equals(school)) return 0xE25822;
+        if (PowerSchool.ICE.equals(school)) return 0x3BA3E0;
+        if (PowerSchool.LIGHTNING.equals(school)) return 0xE6C229;
+        if (PowerSchool.HOLY.equals(school)) return 0xE6B84C;
+        if (PowerSchool.ENDER.equals(school)) return 0x8F4CE6;
+        if (PowerSchool.BLOOD.equals(school)) return 0xB82038;
+        if (PowerSchool.EVOCATION.equals(school)) return 0x45B845;
+        if (PowerSchool.NATURE.equals(school)) return 0x6BB839;
+        if (PowerSchool.ELDRITCH.equals(school)) return 0x3AB893;
+        if (PowerSchool.TINKERING.equals(school)) return 0xC97A2E;
+        if (PowerSchool.ANGLING.equals(school)) return 0x2FA39F;
+        if (PowerSchool.PROJECTILE.equals(school)) return 0x6794C8;
+        if (PowerSchool.CHANNEL.equals(school)) return 0x5E7FE0;
+        if (PowerSchool.SUMMON.equals(school)) return 0x9C65D4;
+        if (PowerSchool.MOBILITY.equals(school)) return 0x4EB889;
+        if (PowerSchool.WEAPON_CASTER.equals(school)) return 0xCC6045;
+        if (PowerSchool.UTILITY.equals(school)) return 0x8A9BB0;
+        if (PowerSchool.WEAPON_MASTERY.equals(school)) return 0xB84637;
+        if (PowerSchool.AQUAMANCY.equals(school)) return 0x2F7EC9;
+        return 0x7A8EA3;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-        int colWidth = (this.width - 4 * COL_PAD) / 3;
-        int colIdx;
-        if (mouseX < COL_PAD * 2 + colWidth) colIdx = 0;
-        else if (mouseX < COL_PAD * 3 + 2 * colWidth) colIdx = 1;
-        else colIdx = 2;
-        // Clamped at BOTH ends. The upper bound was missing, so scrolling past the last row kept
-        // incrementing an offset the render pass then clamped for display -- the list stopped
-        // moving while the wheel kept counting, and it took exactly as many clicks back to
-        // start moving again (RS-166).
+        if (this.layout == null || SkillCapability.getLocal() == null) return false;
+        int colIdx = -1;
+        if (this.layout.compactMode()) {
+            if (this.layout.panelRect().contains(mouseX, mouseY)) {
+                colIdx = this.activeCompactTier.ordinal();
+            }
+        } else {
+            for (ColumnLayout col : this.layout.columns()) {
+                if (col.columnArea().contains(mouseX, mouseY)) {
+                    colIdx = col.tierIndex();
+                    break;
+                }
+            }
+        }
+        if (colIdx < 0) return false;
         int dir = scrollDelta > 0 ? -1 : 1;
-        List<Power> pool = switch (colIdx) {
-            case 0 -> markPool;
-            case 1 -> sealPool;
-            default -> crownPool;
-        };
-        int rowsVisible = Math.max(1, (this.height - LIST_TOP_Y - LIST_BOTTOM_PAD) / LIST_ROW_HEIGHT);
-        int maxScroll = Math.max(0, pool.size() - rowsVisible);
-        int next = Math.max(0, Math.min(maxScroll, scroll[colIdx] + dir));
-        if (next == scroll[colIdx]) return false;
-        scroll[colIdx] = next;
-        rebuildButtons();
+        int rowsVisible = this.layout.rowsVisible();
+        int next = PowersScreenLayout.clampScroll(this.scroll[colIdx] + dir, poolFor(colIdx).size(), rowsVisible);
+        if (next == this.scroll[colIdx]) return false;
+        FocusTarget focus = captureFocusTarget();
+        this.scroll[colIdx] = next;
+        refreshLayoutAndWidgets(focus, false);
         return true;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.layout != null && SkillCapability.getLocal() != null) {
+            for (ColumnLayout col : this.layout.columns()) {
+                int maxScroll = PowersScreenLayout.maxScroll(poolFor(col.tierIndex()).size(), this.layout.rowsVisible());
+                if (maxScroll > 0 && col.scrollTrackRect().contains(mouseX, mouseY)) {
+                    this.draggingScrollTier = col.tierIndex();
+                    scrollToMouseY(col, mouseY);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && this.draggingScrollTier >= 0 && this.layout != null) {
+            for (ColumnLayout col : this.layout.columns()) {
+                if (col.tierIndex() == this.draggingScrollTier) {
+                    scrollToMouseY(col, mouseY);
+                    return true;
+                }
+            }
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            this.draggingScrollTier = -1;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    private void scrollToMouseY(ColumnLayout col, double mouseY) {
+        int tierIdx = col.tierIndex();
+        List<Power> pool = poolFor(tierIdx);
+        int rowsVisible = this.layout.rowsVisible();
+        int maxScroll = PowersScreenLayout.maxScroll(pool.size(), rowsVisible);
+        Rect thumb = PowersScreenLayout.scrollThumbRect(
+                col.scrollTrackRect(), this.scroll[tierIdx], pool.size(), rowsVisible);
+        int next = PowersScreenLayout.scrollOffsetFromMouseY(
+                col.scrollTrackRect(), thumb.height(), mouseY, maxScroll);
+        if (next != this.scroll[tierIdx]) {
+            FocusTarget focus = captureFocusTarget();
+            this.scroll[tierIdx] = next;
+            refreshLayoutAndWidgets(focus, false);
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (this.layout != null && getFocused() instanceof PowerActionButton btn) {
+            int tierIdx = btn.tierIndex;
+            List<Power> pool = poolFor(tierIdx);
+            int rowsVisible = this.layout.rowsVisible();
+            int maxScroll = PowersScreenLayout.maxScroll(pool.size(), rowsVisible);
+            if (keyCode == GLFW.GLFW_KEY_UP && btn.visibleRow == 0 && this.scroll[tierIdx] > 0) {
+                this.scroll[tierIdx]--;
+                String targetId = pool.get(this.scroll[tierIdx]).getFullId();
+                refreshLayoutAndWidgets(new PowerFocus(targetId, tierIdx, 0), true);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_DOWN && btn.visibleRow == rowsVisible - 1
+                    && this.scroll[tierIdx] < maxScroll) {
+                this.scroll[tierIdx]++;
+                int nextIdx = Math.min(pool.size() - 1, this.scroll[tierIdx] + rowsVisible - 1);
+                String targetId = pool.get(nextIdx).getFullId();
+                refreshLayoutAndWidgets(new PowerFocus(targetId, tierIdx, rowsVisible - 1), true);
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -493,5 +885,114 @@ public class PowersScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    private sealed interface FocusTarget permits PowerFocus, TierTabFocus, RemoveMissingFocus {}
+
+    private record PowerFocus(String powerId, int tierIndex, int visibleRow) implements FocusTarget {}
+
+    private record TierTabFocus(PowerTier tier) implements FocusTarget {}
+
+    private enum RemoveMissingFocus implements FocusTarget {INSTANCE}
+
+    private static final class PowerActionButton extends Button {
+        private final Power power;
+        private final int tierIndex;
+        private final int visibleRow;
+        private final boolean equipped;
+        private boolean unavailable;
+
+        PowerActionButton(Rect rect, Power power, int tierIndex, int visibleRow,
+                          boolean equipped, boolean unavailable, OnPress onPress) {
+            super(rect.x(), rect.y(), rect.width(), rect.height(),
+                    Component.translatable(
+                            equipped ? "screen.runicskills.powers.narration.unequip"
+                                    : "screen.runicskills.powers.narration.equip",
+                            Component.translatable(power.getKey())),
+                    onPress, DEFAULT_NARRATION);
+            this.power = power;
+            this.tierIndex = tierIndex;
+            this.visibleRow = visibleRow;
+            this.equipped = equipped;
+            this.unavailable = unavailable;
+        }
+
+        @Override
+        protected void renderWidget(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+            PowersGuiSprites.Sprite bg = !this.active ? PowersGuiSprites.ACTION_BTN_DISABLED
+                    : isFocused() ? PowersGuiSprites.ACTION_BTN_FOCUSED
+                    : isHovered() ? PowersGuiSprites.ACTION_BTN_HOVER
+                    : this.unavailable ? PowersGuiSprites.ACTION_BTN_UNAVAILABLE
+                    : PowersGuiSprites.ACTION_BTN_NORMAL;
+
+            PowersGuiSprites.Sprite glyph = this.equipped
+                    ? (!this.active ? PowersGuiSprites.GLYPH_MINUS_DISABLED : PowersGuiSprites.GLYPH_MINUS)
+                    : ((!this.active || this.unavailable)
+                    ? PowersGuiSprites.GLYPH_PLUS_DISABLED : PowersGuiSprites.GLYPH_PLUS);
+
+            RenderSystem.enableBlend();
+            try {
+                g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE, getX(), getY(), bg);
+                PowersGuiSprites.blitSprite(g, PowersGuiSprites.MENU_TEXTURE, getX() + 3, getY() + 3, glyph);
+            } finally {
+                g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                RenderSystem.disableBlend();
+            }
+        }
+    }
+
+    private static final class TierTabButton extends Button {
+        private final PowerTier tier;
+        private final boolean selected;
+        private final int used;
+        private final int cap;
+
+        TierTabButton(Rect rect, PowerTier tier, boolean selected, int used, int cap, OnPress onPress) {
+            super(rect.x(), rect.y(), rect.width(), rect.height(),
+                    Component.translatable("screen.runicskills.powers.slot_counter",
+                            Component.translatable(tier.getKey()), used, cap),
+                    onPress, DEFAULT_NARRATION);
+            this.tier = tier;
+            this.selected = selected;
+            this.used = used;
+            this.cap = cap;
+        }
+
+        @Override
+        protected void renderWidget(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+            PowersGuiSprites.NineSlice slice = this.selected
+                    ? (isFocused() ? PowersGuiSprites.TAB_SELECTED_FOCUS : PowersGuiSprites.TAB_SELECTED)
+                    : isFocused() ? PowersGuiSprites.TAB_UNSELECTED_FOCUS
+                    : isHovered() ? PowersGuiSprites.TAB_UNSELECTED_HOVER
+                    : PowersGuiSprites.TAB_UNSELECTED;
+
+            RenderSystem.enableBlend();
+            try {
+                g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                PowersGuiSprites.blitNineSlice(g, PowersGuiSprites.MENU_TEXTURE,
+                        getX(), getY(), getWidth(), getHeight(), slice);
+            } finally {
+                g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                RenderSystem.disableBlend();
+            }
+
+            var font = Minecraft.getInstance().font;
+            String countStr = this.used + "/" + this.cap;
+            int countW = font.width(countStr);
+            int textY = getY() + (this.selected ? 6 : 7);
+            int countX = Math.max(getX() + 5, getX() + getWidth() - 5 - countW);
+            g.drawString(font, countStr, countX, textY, countColor(this.used, this.cap), false);
+
+            int nameLeft = getX() + 5;
+            int nameRight = Math.max(nameLeft, countX - 3);
+            g.enableScissor(nameLeft, getY() + 2, nameRight, getY() + 18);
+            try {
+                g.drawString(font, Component.translatable(this.tier.getKey()),
+                        nameLeft, textY, this.selected ? TEXT_TITLE : 0x404040, false);
+            } finally {
+                g.disableScissor();
+            }
+        }
     }
 }

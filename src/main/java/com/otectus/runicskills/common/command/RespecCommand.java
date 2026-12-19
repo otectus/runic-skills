@@ -91,6 +91,12 @@ public class RespecCommand {
             com.otectus.runicskills.common.powers.PowerCooldownDebt.restore(player);
             com.otectus.runicskills.common.util.ContainerRewardLedger.forget(player.getUUID());
 
+            // The reset is committed. Subscribers that own grants outside this mod's ledger (a class
+            // layer's starting levels and starting perks) restore them here, before the attribute
+            // pass and the sync below, so the client sees one finished state (2.4.0).
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                    new com.otectus.runicskills.event.RespecEvent(player));
+
             RegistryAttributes.modifierAttributes(player);
             SyncSkillCapabilityCP.send(player);
             // Re-evaluate every active FTB Quests task after a respec. Sticky tasks

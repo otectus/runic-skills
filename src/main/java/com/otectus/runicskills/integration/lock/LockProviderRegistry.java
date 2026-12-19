@@ -155,6 +155,23 @@ public final class LockProviderRegistry {
         // generic estimator would have guessed". The claim costs nothing when the mod is absent.
         registerOwnership(ApprenticeCodexLockProvider.PROVIDER_ID,
                 id -> ApprenticeCodexLockProvider.isCodexContent(id));
+
+        // The Immersive series owns its three item namespaces whenever the mod is installed, on the
+        // same terms as Codex: the reviewed station, tool and jewelry providers speak for that content
+        // (Immersive Jewelry's pieces share one id per form and can only be judged from the stack), and
+        // switching the integration off must leave it ungated rather than handed to the estimator.
+        for (String modId : java.util.List.of(com.otectus.runicskills.integration.ImmersivePresence.SMITHING,
+                com.otectus.runicskills.integration.ImmersivePresence.TANNING,
+                com.otectus.runicskills.integration.ImmersivePresence.JEWELRY)) {
+            registerOwnership(modId, id -> com.otectus.runicskills.integration.ImmersivePresence.isLoaded(modId)
+                    && id != null && id.startsWith(modId + ":"));
+        }
+
+        // ParCool! owns its namespace whenever installed so AutoGateEngine never guesses requirements
+        // for parcool_guide or zipline items when ParCoolLockProvider is active or switched off.
+        registerOwnership(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID,
+                id -> com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()
+                        && id != null && id.startsWith(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID + ":"));
     }
 
     /**
@@ -266,17 +283,24 @@ public final class LockProviderRegistry {
         // discoveredLockLevelMultiplier; inactive (no-op) when the target mod is absent.
         // -- Installed-in-Runecraft mods that previously had no lock coverage --
         // Epic Knights family. Namespaces verified against the Runecraft jars' assets/ folders:
-        // base = magistuarmory, plus the Japanese Armory (double underscore), Ice & Fire, and
+        // base = magistuarmory, plus the Japanese Armory (double underscore), and
         // Antique Legacy (assets namespace is "antiquelegacy", NOT "epic_knights_antique_legacy").
+        // Epic Knights: Ice & Fire ("epic_knights_ice_and_fire") is handled inside IceAndFireIntegration
+        // so dragonbone (22), dragonsteel (28), and myrmex (14-16) weapons keep Ice & Fire's progression
+        // tiers instead of falling back to level 12.
+        // 2.4.1: the family's own wood/stone tiers, cloth armour and plank-repaired shields carry vanilla
+        // material evidence (NativeMaterialLocks), so a wooden short sword is gated like a wooden sword
+        // rather than as level-12 gear. Only magistuarmory's untiered bows (the longbow) were inspected.
         register(new GenericNamespaceLockProvider("epic_knights", 12,
+                new NativeMaterialLocks.Evidence(true, java.util.Set.of("magistuarmory")),
                 "magistuarmory", "magistuarmoryaddon", "darkagesarmory",
-                "epic_knights__japanese_armory", "epic_knights_ice_and_fire", "antiquelegacy"));
+                "epic_knights__japanese_armory", "antiquelegacy"));
         register(new GenericNamespaceLockProvider("aquaculture", 10, "aquaculture"));
         // Call of the Yucatan — flint/jade/hematite-tier spears, shields, helmets, axes.
         register(new GenericNamespaceLockProvider("call_of_yucutan", 8, "call_of_yucutan"));
         register(new GenericNamespaceLockProvider("galosphere", 8, "galosphere"));
         register(new GenericNamespaceLockProvider("undergarden", 10, "undergarden"));
-        register(new GenericNamespaceLockProvider("deeperdarker", 12, "deeperdarker"));
+        register(new DeeperDarkerLockProvider());
         register(new GenericNamespaceLockProvider("dragonsteel", 16, "dragonsteel"));
         register(new GenericNamespaceLockProvider("cataclysm", 20, "cataclysm"));
         register(new GenericNamespaceLockProvider("mowziesmobs", 14, "mowziesmobs"));
@@ -315,5 +339,12 @@ public final class LockProviderRegistry {
         for (var module : com.otectus.runicskills.integration.common.IntegrationModule.values()) {
             register(new RecentEquipmentLockProvider(module));
         }
+
+        // The Immersive series (2.3.0): reviewed INTERACT_BLOCK rules on the stations and id rules on
+        // the hand tools. Both name only ids, so they load everywhere; the stack-aware jewelry rule
+        // names Immersive Jewelry's records and is registered by JewelryBootstrap when that mod is present.
+        registerTypedProvider(new ImmersiveStationGateProvider());
+        register(new ImmersiveToolLockProvider());
+        register(new ParCoolLockProvider());
     }
 }

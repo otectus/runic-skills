@@ -1,8 +1,11 @@
 package com.otectus.runicskills.registry.perks;
 
 import com.otectus.runicskills.RunicSkills;
+import com.otectus.runicskills.common.util.ProcRoll;
 import com.otectus.runicskills.config.ConfigParser;
 import com.otectus.runicskills.handler.HandlerConvergenceItemsConfig;
+import com.otectus.runicskills.registry.RegistryPerks;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -30,6 +33,24 @@ public class ConvergencePerk {
         }
 
         return stack;
+    }
+
+    /** Rolls the Convergence perk for a manufactured output and drops the recovered material if eligible. */
+    public static boolean tryAward(ServerPlayer player, ItemStack crafted) {
+        if (player == null || crafted == null || crafted.isEmpty()) return false;
+        if (RegistryPerks.CONVERGENCE == null || !RegistryPerks.CONVERGENCE.get().isEnabled(player)) {
+            return false;
+        }
+        double[] values = RegistryPerks.CONVERGENCE.get().getActiveValue(player);
+        double chance = values.length > 0 ? values[0] : 0.0;
+        if (chance >= 100 || ProcRoll.rolls(chance)) {
+            ItemStack convergenceItem = drop(crafted);
+            if (convergenceItem != null && !convergenceItem.isEmpty()) {
+                player.drop(convergenceItem, false);
+                return true;
+            }
+        }
+        return false;
     }
 
     public static ArrayList<ItemDrops> getItems() {

@@ -8,6 +8,7 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
+| Loader | forge-1.20.1 |
 | Minecraft | 1.20.1 |
 | Forge | 47.4.23 |
 | Java | 17 |
@@ -27,7 +28,7 @@ com.otectus.runicskills.client.capability            1 file
 com.otectus.runicskills.client.config                4 files
 com.otectus.runicskills.client.core                  8 files
 com.otectus.runicskills.client.event                 3 files
-com.otectus.runicskills.client.gui                   13 files
+com.otectus.runicskills.client.gui                   15 files
 com.otectus.runicskills.client.integration           6 files
 com.otectus.runicskills.client.integration.jei       1 file
 com.otectus.runicskills.client.integration.simplyswords 1 file
@@ -36,13 +37,13 @@ com.otectus.runicskills.client.integration.tide      1 file
 com.otectus.runicskills.client.screen                2 files
 com.otectus.runicskills.client.tooltip               4 files
 com.otectus.runicskills.client.vfx                   6 files
-com.otectus.runicskills.common.actions               4 files
+com.otectus.runicskills.common.actions               5 files
 com.otectus.runicskills.common.advancements          2 files
 com.otectus.runicskills.common.capability            3 files
 com.otectus.runicskills.common.combat                6 files
 com.otectus.runicskills.common.command               13 files
 com.otectus.runicskills.common.command.arguments     2 files
-com.otectus.runicskills.common.crafting              13 files
+com.otectus.runicskills.common.crafting              14 files
 com.otectus.runicskills.common.durability            7 files
 com.otectus.runicskills.common.effects               2 files
 com.otectus.runicskills.common.equipment             6 files
@@ -50,7 +51,7 @@ com.otectus.runicskills.common.inventory             5 files
 com.otectus.runicskills.common.model                 1 file
 com.otectus.runicskills.common.perk                  1 file
 com.otectus.runicskills.common.powers                6 files
-com.otectus.runicskills.common.progression           3 files
+com.otectus.runicskills.common.progression           4 files
 com.otectus.runicskills.common.rules                 3 files
 com.otectus.runicskills.common.scripting             1 file
 com.otectus.runicskills.common.util                  26 files
@@ -61,20 +62,27 @@ com.otectus.runicskills.config.controller            4 files
 com.otectus.runicskills.config.models                3 files
 com.otectus.runicskills.config.snapshot              4 files
 com.otectus.runicskills.config.storage               4 files
-com.otectus.runicskills.event                        5 files
+com.otectus.runicskills.event                        6 files
 com.otectus.runicskills.handler                      9 files
-com.otectus.runicskills.integration                  44 files
+com.otectus.runicskills.integration                  49 files
 com.otectus.runicskills.integration.apprenticecodex  2 files
 com.otectus.runicskills.integration.bettercombat     1 file
 com.otectus.runicskills.integration.common           17 files
+com.otectus.runicskills.integration.immersive        5 files
+com.otectus.runicskills.integration.immersive.apotheosis 2 files
+com.otectus.runicskills.integration.immersive.enchanting 3 files
+com.otectus.runicskills.integration.immersive.jewelry 6 files
+com.otectus.runicskills.integration.immersive.smithing 5 files
+com.otectus.runicskills.integration.immersive.tanning 4 files
 com.otectus.runicskills.integration.irons            2 files
-com.otectus.runicskills.integration.lock             30 files
+com.otectus.runicskills.integration.lock             36 files
 com.otectus.runicskills.integration.lock.auto        14 files
+com.otectus.runicskills.integration.parcool          3 files
 com.otectus.runicskills.integration.quests           3 files
 com.otectus.runicskills.integration.quests.tasks     7 files
 com.otectus.runicskills.integration.simplyswords     11 files
 com.otectus.runicskills.integration.spartanweaponry  1 file
-com.otectus.runicskills.integration.tconstruct       25 files
+com.otectus.runicskills.integration.tconstruct       26 files
 com.otectus.runicskills.integration.tconstruct.addons 11 files
 com.otectus.runicskills.integration.tide             19 files
 com.otectus.runicskills.integration.tom              14 files
@@ -82,16 +90,17 @@ com.otectus.runicskills.kubejs                       2 files
 com.otectus.runicskills.kubejs.events                6 files
 com.otectus.runicskills.mixin                        49 files
 com.otectus.runicskills.mixin.apprenticecodex        1 file
+com.otectus.runicskills.mixin.parcool                4 files
 com.otectus.runicskills.mixin.simplyswords           19 files
 com.otectus.runicskills.mixin.spartanweaponry        1 file
-com.otectus.runicskills.mixin.tconstruct             10 files
+com.otectus.runicskills.mixin.tconstruct             11 files
 com.otectus.runicskills.mixin.tconstruct.addons      5 files
 com.otectus.runicskills.mixin.tide                   8 files
 com.otectus.runicskills.mixin.tom                    5 files
 com.otectus.runicskills.network                      2 files
 com.otectus.runicskills.network.packet.client        19 files
 com.otectus.runicskills.network.packet.common        9 files
-com.otectus.runicskills.registry                     15 files
+com.otectus.runicskills.registry                     16 files
 com.otectus.runicskills.registry.content             2 files
 com.otectus.runicskills.registry.events              25 files
 com.otectus.runicskills.registry.loot                1 file
@@ -212,9 +221,22 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 
 
+
+
+
+
+
 ## Current focus
 
-_What you are working on right now. One or two lines._
+2.4.3: ParCool 4.x (`1.20.1-4.0.2.0`) Skill Tree integration (`ParCoolPresence`, `ParCoolSkillTreeModel`, `ParCoolActionCatalog`, `ParCoolBootstrap`, `ParCoolActionBridge`, `ParCoolPassiveHelper`, `ParCoolLockProvider`, 4 `@Pseudo` mixins). Protocol 20.
+
+2.4.2: 2.4.1 correctly packaged. `jarJar` is `finalizedBy 'reobfJarJar'`, and `verifyShippedRefmap` fails a jar whose bytecode still uses Mojang names; the published 2.4.1 jar was never reobfuscated and crashed at startup.
+
+2.4.1: Epic Knights-family material evidence for discovered locks (`NativeMaterialLocks`, `MaterialEquivalence`), so wood, stone and cloth starter gear is gated like its vanilla equivalent.
+
+2.4.0: hooks for the RunicClasses class layer (`SkillCapHooks`, `ContentGateHooks`, `Cause.CLASS`, `ProgressionHooks.levelUpDiscount`, `RespecEvent`). RunicClasses installs them; this mod never names it.
+
+2.3.0: the Immersive series integration (`docs/IMMERSIVE_INTEGRATION.md`). Sibling releases 1.1.0 carry the seams.
 
 ## Roadmap
 
@@ -222,8 +244,14 @@ _What you are working on right now. One or two lines._
 
 ## Decisions
 
-_Choices that should not be re-litigated every session (why a system was built a
-certain way, APIs deliberately avoided, balance rules, naming rules)._
+- Immersive series (2.3.0): gate the making, never the grade. Stations get `INTERACT_BLOCK` rules only; finished
+  gear asks what its base item asks; jewelry is judged from form, metal and stone because its pieces share one id.
+  No Runic mixins into the Immersive mods — missing seams are added upstream (Immersive 1.1.0) and probed by class
+  name (`ImmersiveSeams`), so an older sibling loses features, never loads. Presence registers each bootstrap; the
+  per-mod switch is read live. Perks are conditional on presence, Artisan Powers registered everywhere.
+- The Enchanting Lore perks run through `EnchantingLoreOutcome`, shared by the vanilla-table mixin and the ritual
+  bridge, because Immersive Enchanting mirrors `clickMenuButton` instead of calling it.
+- ParCool 4.x (2.4.3): `ParCoolPresence` probes for `SkillTree.class` via archive lookup so ParCool 3.x is untouched. Four `@Pseudo` mixins disable ParCool's Skill Tree UI and XP-unlocking and delegate `Parkourability.learned` to Runic Skills' 22 perks (with prerequisite enforcement, cascading disable, and default perk-budget exemption), plus 3 attribute passives and `ParCoolLockProvider`. Every toggle is read live; protocol 20.
 
 ## Known issues
 

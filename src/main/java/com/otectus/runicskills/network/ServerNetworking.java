@@ -61,7 +61,9 @@ public class ServerNetworking {
     // shield. A 16 peer is already refused, so the added message id needs no further negotiation
     // change.
     // 18: ConfigSyncCP atomically includes scoped enforcement rules and independent legacy fallbacks.
-    private static final String PROTOCOL_VERSION = "18";
+    // 19: the synced configuration gains the Immersive series settings (2.3.0).
+    // 20: ParCool 4.x Skill Tree integration configuration fields.
+    private static final String PROTOCOL_VERSION = "20";
     public static SimpleChannel instance;
 
     /** The protocol version in force, for diagnostics and the lock audit export. */

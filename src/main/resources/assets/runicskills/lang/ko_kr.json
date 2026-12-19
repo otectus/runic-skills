@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "자동 잠금 모드 (LIVE / FROZEN)",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's Codex 연동",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "주문 디스펜서 자동화 정책 (DEVICE / ONLINE_OWNER)"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "주문 디스펜서 자동화 정책 (DEVICE / ONLINE_OWNER)",
+  "screen.runicskills.powers.narration.equip": "%s 장착",
+  "screen.runicskills.powers.narration.unequip": "%s 해제"
 }

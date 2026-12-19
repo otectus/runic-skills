@@ -1,15 +1,23 @@
 package com.otectus.runicskills.mixin;
 
+import com.otectus.runicskills.common.actions.EnchantingLoreOutcome;
+import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryAttributes;
+import com.otectus.runicskills.registry.RegistryPerks;
 import dev.shadowsoffire.apotheosis.ench.table.ApothEnchantmentMenu;
+import dev.shadowsoffire.apotheosis.util.ApothMiscUtil;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.EnchantmentMenu;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -43,6 +51,9 @@ public abstract class MixApothEnchantmentMenu {
     @Final
     protected Player player;
 
+    @Unique
+    private int runicskills$pendingCost = 0;
+
     /**
      * The synthetic lambda {@code gatherStats()} evaluates against the table's level access. Its
      * name and descriptor, the {@code stats} field write and the ordering of the sync packet after
@@ -66,5 +77,79 @@ public abstract class MixApothEnchantmentMenu {
         this.stats = new ApothEnchantmentMenu.TableStats(eterna, this.stats.quanta(),
                 this.stats.arcana(), this.stats.rectification(), this.stats.clues(),
                 this.stats.blacklist(), this.stats.treasure());
+    }
+
+    @Inject(method = {
+                    "slotsChanged(Lnet/minecraft/world/Container;)V",
+                    "m_6199_(Lnet/minecraft/world/Container;)V"
+            },
+            at = @At("RETURN"),
+            remap = false,
+            require = 0)
+    private void runicskills$discountOffers(Container container, CallbackInfo ci) {
+        if (this.player == null) return;
+
+        double reduction = 0.0;
+        if (RegistryPerks.ENCHANTERS_INSIGHT != null
+                && RegistryPerks.ENCHANTERS_INSIGHT.get().isEnabled(this.player)) {
+            double[] values = RegistryPerks.ENCHANTERS_INSIGHT.get().getActiveValue(this.player);
+            if (values.length > 0) reduction += values[0] / 100.0;
+        }
+        if (RegistryPerks.EXPERIENCED_ENCHANTER != null
+                && RegistryPerks.EXPERIENCED_ENCHANTER.get().isEnabled(this.player)) {
+            reduction += HandlerCommonConfig.HANDLER.instance().experiencedEnchanterPercent / 100.0;
+        }
+        if (reduction <= 0.0) return;
+        reduction = Math.min(0.80, reduction);
+
+        EnchantmentMenu menu = (EnchantmentMenu) (Object) this;
+        boolean changed = false;
+        for (int slot = 0; slot < menu.costs.length; slot++) {
+            if (menu.costs[slot] <= 0) continue;
+            int updated = Math.max(1, (int) Math.round(menu.costs[slot] * (1.0 - reduction)));
+            if (updated != menu.costs[slot]) {
+                menu.costs[slot] = updated;
+                changed = true;
+            }
+        }
+        if (changed) {
+            menu.broadcastChanges();
+        }
+    }
+
+    @Inject(method = {
+                    "clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z",
+                    "m_6366_(Lnet/minecraft/world/entity/player/Player;I)Z"
+            },
+            at = @At("HEAD"),
+            remap = false,
+            require = 0)
+    private void runicskills$capturePendingCost(Player clicker, int id,
+                                                CallbackInfoReturnable<Boolean> cir) {
+        EnchantmentMenu menu = (EnchantmentMenu) (Object) this;
+        this.runicskills$pendingCost = (id >= 0 && id < menu.costs.length) ? menu.costs[id] : 0;
+    }
+
+    @Inject(method = {
+                    "clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z",
+                    "m_6366_(Lnet/minecraft/world/entity/player/Player;I)Z"
+            },
+            at = @At("RETURN"),
+            remap = false,
+            require = 0)
+    private void runicskills$refundAfterEnchanting(Player clicker, int id,
+                                                   CallbackInfoReturnable<Boolean> cir) {
+        int chargedCost = this.runicskills$pendingCost;
+        this.runicskills$pendingCost = 0;
+        if (!Boolean.TRUE.equals(cir.getReturnValue())) return;
+        if (clicker == null || clicker.level().isClientSide()) return;
+
+        EnchantingLoreOutcome.lapisConservation(clicker, id + 1);
+        if (chargedCost > 0) {
+            int xpCharged = ApothMiscUtil.getExpCostForSlot(chargedCost, id);
+            EnchantingLoreOutcome.elderKnowledgePoints(clicker, xpCharged);
+        }
+        EnchantmentMenu menu = (EnchantmentMenu) (Object) this;
+        EnchantingLoreOutcome.improveResult(clicker, menu.getSlot(0).getItem());
     }
 }

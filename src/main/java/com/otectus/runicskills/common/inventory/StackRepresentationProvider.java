@@ -23,7 +23,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Presence of another stack mod is never on its own a reason to hand over the representation.
  * Delegation happens only for an artifact whose count format this release has actually read; see
- * {@code docs/COMPATIBILITY_LEDGER_2.2.1.md} for the inspection that produced the pin below.
+ * {@code docs/COMPATIBILITY_LEDGER_2.2.1.md} for Bigger Stacks {@code 1.20.1-2026.06.17} and the
+ * Mega Stacks {@code 1.0.0} inspection (mod id {@code megastacks}) documented for 2.4.6.
  */
 public enum StackRepresentationProvider {
     /**
@@ -50,7 +51,7 @@ public enum StackRepresentationProvider {
     private static final Logger LOGGER = LoggerFactory.getLogger("runicskills");
 
     /** Bigger Stacks' mod id. */
-    private static final String BIGGER_STACKS = "biggerstacks";
+    static final String BIGGER_STACKS = "biggerstacks";
 
     /**
      * The one Bigger Stacks build whose count representation has been read byte for byte:
@@ -62,11 +63,36 @@ public enum StackRepresentationProvider {
      * the manifest version alone. The observed hash is reported in the diagnostic instead, against
      * the value recorded in the ledger.
      */
-    private static final String VERIFIED_BIGGER_STACKS = "1.20.1-2026.06.17";
+    static final String VERIFIED_BIGGER_STACKS = "1.20.1-2026.06.17";
 
-    /** SHA-256 of the artifact that was inspected, for the diagnostic only. */
-    private static final String INSPECTED_BIGGER_STACKS_SHA256 =
+    /** SHA-256 of the Bigger Stacks artifact that was inspected, for the diagnostic only. */
+    static final String INSPECTED_BIGGER_STACKS_SHA256 =
             "70840af81e6f734a6ea9c5eecf1f540eb470e42ce8339a5f4cb381a3cfc36204";
+
+    /** Mega Stacks' mod id (loaded directly on Fabric or via Sinytra Connector on Forge). */
+    static final String MEGA_STACKS = "megastacks";
+
+    /**
+     * The Mega Stacks build whose mixins and format were inspected byte for byte:
+     * integer {@code Count} in NBT above 127 read at the tail of {@code ItemStack(CompoundTag)},
+     * {@code megastacks:count} share-tag overflow on {@code FriendlyByteBuf}, item/inventory/slot
+     * limit hooks, and {@code ServerPlayNetworkHandlerMixin} claiming the creative-slot limit.
+     *
+     * <p>Pinned by declared version rather than SHA-256 because Sinytra Connector remaps the jar into
+     * {@code mods/.connector/} at launch, changing the on-disk hash while leaving the mod id and
+     * version intact.
+     */
+    static final String VERIFIED_MEGA_STACKS = "1.0.0";
+
+    /** SHA-256 of the unremapped Mega Stacks 1.0.0 artifact that was inspected, for diagnostics. */
+    static final String INSPECTED_MEGA_STACKS_SHA256 =
+            "7de5ec5648534a9b68f66541e5f4eaee9c922709eae363c76ace2e325cd9c8e8";
+
+    /** Metadata observed from the loading mod list for one foreign stack mod. */
+    public record DetectedMod(String modId, String version, String sha256) {}
+
+    /** Pure selection result combining the chosen owner and its one-line diagnostic summary. */
+    public record Selection(StackRepresentationProvider provider, String detail) {}
 
     private static volatile StackRepresentationProvider selected;
     private static volatile String detail = "not selected yet";
@@ -105,7 +131,10 @@ public enum StackRepresentationProvider {
      * <p>False for every foreign provider. Bigger Stacks rewrites {@code Container.getMaxStackSize},
      * {@code Slot.getMaxStackSize} and {@code IItemHandler.getSlotLimit} for all subclasses through
      * its own transformer library — the same three destination seams Pack Mule adjusts — and
-     * reference document §4.5 rules out stacking a Runic multiplier on top of a foreign limit in
+     * Mega Stacks ({@code megastacks}) hooks {@code ItemStack.getMaxStackSize},
+     * {@code Container.getMaxStackSize}, {@code Slot.getMaxStackSize}, and
+     * {@code ServerGamePacketListenerImpl.handleSetCreativeModeSlot} via Sinytra Connector.
+     * Reference document §4.5 rules out stacking a Runic multiplier on top of a foreign limit in
      * this implementation. The perk is deferred with a reported reason rather than silently
      * layered; Runic Skills-only installations are untouched.
      */
@@ -140,41 +169,92 @@ public enum StackRepresentationProvider {
         }
         selected = choice;
         LOGGER.info("Runic Skills stack representation: {} — {}. Max representable count {}; "
-                + "Runic NBT count hook {}, Runic packet count hook {}, Pack Mule capacity {}.",
+                + "Runic NBT count hook {}, Runic packet count hook {}, Pack Mule capacity {} "
+                + "(creative-slot limit hook {}).",
                 choice, detail, choice.maxRepresentableCount,
                 choice.ownsNbtCount ? "active" : "inactive",
                 choice.ownsNetworkCount ? "active" : "inactive",
-                choice.grantsPackMuleCapacity ? "available" : "deferred");
+                choice.grantsPackMuleCapacity ? "available" : "deferred",
+                choice.grantsPackMuleCapacity ? "active" : "delegated");
         return choice;
+    }
+
+    /**
+     * Evaluates stack-representation ownership purely from the detected foreign stack mods so
+     * unit tests can verify every combination without a Forge mod loader.
+     */
+    public static Selection evaluate(DetectedMod biggerStacks, DetectedMod megaStacks) {
+        if (biggerStacks == null && megaStacks == null) {
+            return new Selection(RUNIC, "no other stack-representation mod was found");
+        }
+        if (biggerStacks != null && megaStacks != null) {
+            return new Selection(UNSUPPORTED_OVERLAP,
+                    "both Bigger Stacks " + biggerStacks.version() + " (sha256 " + biggerStacks.sha256()
+                            + ") and Mega Stacks " + megaStacks.version() + " (sha256 "
+                            + megaStacks.sha256() + ") are installed; Runic Skills is installing no "
+                            + "count codec or Pack Mule capacity/creative-slot hook of its own, "
+                            + "leaves stored counts untouched, and defers Pack Mule capacity");
+        }
+        if (biggerStacks != null) {
+            String version = biggerStacks.version();
+            String sha256 = biggerStacks.sha256();
+            if (!VERIFIED_BIGGER_STACKS.equals(version)) {
+                return new Selection(UNSUPPORTED_OVERLAP,
+                        "Bigger Stacks " + version + " (sha256 " + sha256 + ") owns item counts, but this"
+                                + " release has only read the representation of " + VERIFIED_BIGGER_STACKS + "."
+                                + " Runic Skills is installing no count codec of its own and is neither"
+                                + " validating nor rewriting stored counts; existing data is left exactly as it"
+                                + " is. Pack Mule capacity is deferred. Install Bigger Stacks "
+                                + VERIFIED_BIGGER_STACKS + " for a supported combination");
+            }
+            return new Selection(EXTERNAL_DELEGATED,
+                    "Bigger Stacks " + version + " owns item counts (sha256 " + sha256
+                            + (INSPECTED_BIGGER_STACKS_SHA256.equals(sha256) ? ", matching the inspected artifact"
+                                    : ", differing from the inspected " + INSPECTED_BIGGER_STACKS_SHA256
+                                            + " — expected for a remapped development jar")
+                            + "); Runic Skills delegates count persistence and count packets to it");
+        }
+        String version = megaStacks.version();
+        String sha256 = megaStacks.sha256();
+        if (!VERIFIED_MEGA_STACKS.equals(version)) {
+            return new Selection(UNSUPPORTED_OVERLAP,
+                    "Mega Stacks " + version + " (sha256 " + sha256 + ") owns item counts and the "
+                            + "creative-slot limit, but this release has only read the representation of "
+                            + VERIFIED_MEGA_STACKS + ". Runic Skills is installing no count codec or "
+                            + "Pack Mule capacity hook of its own and is neither validating nor rewriting "
+                            + "stored counts; existing data is left exactly as it is. Pack Mule capacity is "
+                            + "deferred. Install Mega Stacks " + VERIFIED_MEGA_STACKS
+                            + " for a supported combination");
+        }
+        return new Selection(EXTERNAL_DELEGATED,
+                "Mega Stacks " + version + " owns item counts, stack limits, and the creative-slot limit "
+                        + "(sha256 " + sha256
+                        + (INSPECTED_MEGA_STACKS_SHA256.equals(sha256) ? ", matching the inspected artifact"
+                                : ", differing from the inspected " + INSPECTED_MEGA_STACKS_SHA256
+                                        + " — expected for a Sinytra Connector or remapped jar")
+                        + "); Runic Skills delegates NBT count persistence, packet count encoding, and "
+                        + "Pack Mule capacity/creative-slot hooks to it");
     }
 
     private static StackRepresentationProvider choose() {
         LoadingModList list = LoadingModList.get();
-        ModFileInfo biggerStacks = list == null ? null : list.getModFileById(BIGGER_STACKS);
-        if (biggerStacks == null) {
-            detail = "no other stack-representation mod was found";
-            return RUNIC;
-        }
+        Selection result = evaluate(detect(list, BIGGER_STACKS), detect(list, MEGA_STACKS));
+        detail = result.detail();
+        return result.provider();
+    }
+
+    private static DetectedMod detect(LoadingModList list, String modId) {
+        ModFileInfo file = list == null ? null : list.getModFileById(modId);
+        if (file == null) return null;
         String version = "unknown";
-        for (IModInfo mod : biggerStacks.getMods()) {
-            if (BIGGER_STACKS.equals(mod.getModId())) version = mod.getVersion().toString();
+        for (IModInfo mod : file.getMods()) {
+            if (modId.equals(mod.getModId()) && mod.getVersion() != null) {
+                version = mod.getVersion().toString();
+            }
         }
-        String sha256 = com.otectus.runicskills.integration.common.IntegrationRuntime
-                .sha256(biggerStacks.getFile().getFilePath());
-        if (!VERIFIED_BIGGER_STACKS.equals(version)) {
-            detail = "Bigger Stacks " + version + " (sha256 " + sha256 + ") owns item counts, but this"
-                    + " release has only read the representation of " + VERIFIED_BIGGER_STACKS + "."
-                    + " Runic Skills is installing no count codec of its own and is neither"
-                    + " validating nor rewriting stored counts; existing data is left exactly as it"
-                    + " is. Pack Mule capacity is deferred. Install Bigger Stacks "
-                    + VERIFIED_BIGGER_STACKS + " for a supported combination";
-            return UNSUPPORTED_OVERLAP;
-        }
-        detail = "Bigger Stacks " + version + " owns item counts (sha256 " + sha256
-                + (INSPECTED_BIGGER_STACKS_SHA256.equals(sha256) ? ", matching the inspected artifact"
-                        : ", differing from the inspected " + INSPECTED_BIGGER_STACKS_SHA256
-                                + " — expected for a remapped development jar")
-                + "); Runic Skills delegates count persistence and count packets to it";
-        return EXTERNAL_DELEGATED;
+        String sha256 = file.getFile() == null ? "unverified"
+                : com.otectus.runicskills.integration.common.IntegrationRuntime
+                        .sha256(file.getFile().getFilePath());
+        return new DetectedMod(modId, version, sha256);
     }
 }

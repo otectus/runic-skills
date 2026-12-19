@@ -29,10 +29,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * requesting the target's bytecode, eliminating the WARN at the source.
  * <p>
  * The Tinker's Construct mixins carry a third condition beyond presence: the loaded version's
- * profile and a config flag. Injecting into a version whose call sites this release has not read is
- * how a compatibility layer turns into a crash on somebody else's update, and an operator who has
- * turned the integration off has said they do not want the bytecode changed either — which is why
- * that flag is documented as requiring a restart. Every decision here is recorded so
+ * profile, asked <em>per mixin</em>, and a config flag. Injecting into a version whose call sites
+ * this release has not read is how a compatibility layer turns into a crash on somebody else's
+ * update, so {@link TConstructProfile#allowsMixin} lists what was read where — every hook on 3.11,
+ * the three Tinkering durability seams on 3.12, nothing on an unrecognised build — and an operator
+ * who has turned the integration off has said they do not want the bytecode changed either, which
+ * is why that flag is documented as requiring a restart. Every decision here is recorded so
  * {@code TConstructCompatibilityStatus} can report what actually happened rather than what was
  * intended.
  */
@@ -116,6 +118,11 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        return shouldApplyMixin(targetClassName, mixinClassName, StackRepresentationProvider::selected);
+    }
+
+    boolean shouldApplyMixin(String targetClassName, String mixinClassName,
+            java.util.function.Supplier<StackRepresentationProvider> stackProvider) {
         // Match on the simple name so the package path stays internal.
         int dot = mixinClassName.lastIndexOf('.');
         String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
@@ -124,22 +131,25 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             // packets; two @Redirects on one instruction is a hard application failure and two
             // @ModifyVariables on one store is a silently wrong count. The owner is decided once
             // from the same pre-construct mod list used above, before either target transforms.
-            case "MixItemStackCount"         -> StackRepresentationProvider.selected().ownsNbtCount();
-            case "MixFriendlyByteBuf"        -> StackRepresentationProvider.selected().ownsNetworkCount();
+            // Both Bigger Stacks (ItemStackMixin, FriendlyByteBufMixin) and Mega Stacks
+            // (ItemStackMixin, PacketByteBufMixin) own these seams when present.
+            case "MixItemStackCount"         -> stackProvider.get().ownsNbtCount();
+            case "MixFriendlyByteBuf"        -> stackProvider.get().ownsNetworkCount();
             // Pack Mule's capacity seams. Every hook in these three classes exists only to raise a
             // player slot's limit, so when the perk is deferred they have nothing left to do — and
             // leaving them applied is not neutral. MixPackMulePacketListener's @ModifyConstant on the
             // 64 in handleSetCreativeModeSlot claims the same constant as Bigger Stacks'
-            // ServerGamePacketListenerImplMixin: Mixin skips the second modifier with a conflict
-            // WARN, its injector then fails its own (0/1) injection check, and class transformation
-            // aborts during Items.<clinit>. The other two substitute their own arithmetic for
-            // vanilla's, bypassing the Container.getMaxStackSize and IItemHandler.getSlotLimit
-            // rewrites a foreign provider may have installed. Mixins that also carry non-capacity
-            // duties — MixSlot's item locks, MixInventory's death-drop ownership recovery,
-            // MixPackMuleDrops' canceled-toss recovery — stay applied and neutralise their capacity
-            // branch internally instead.
+            // ServerGamePacketListenerImplMixin and Mega Stacks' ServerPlayNetworkHandlerMixin: Mixin
+            // skips the second modifier with a conflict WARN, its injector then fails its own (0/1)
+            // injection check, and class transformation aborts during Items.<clinit>. The other two
+            // substitute their own arithmetic for vanilla's, bypassing the Container.getMaxStackSize,
+            // Slot.getMaxStackSize, and IItemHandler.getSlotLimit rewrites a foreign provider (Bigger
+            // Stacks' transformer library or Mega Stacks' InventoryMixin/SlotMixin) may have installed.
+            // Mixins that also carry non-capacity duties — MixSlot's item locks, MixInventory's
+            // death-drop ownership recovery, MixPackMuleDrops' canceled-toss recovery — stay applied
+            // and neutralise their capacity branch internally instead.
             case "MixPackMulePacketListener", "MixPackMuleMenu",
-                 "MixInvWrapper"             -> StackRepresentationProvider.selected().grantsPackMuleCapacity();
+                 "MixInvWrapper"             -> stackProvider.get().grantsPackMuleCapacity();
             case "MixCounterspellCommit", "MixArmorKeyInput", "MixPaidArmorCommit" -> verifiedTomCompanion();
             case "MixMimicryTransition", "MixMimicryTimeline", "MixNativeShieldDisable" -> verifiedMore();
             case "MixPaidSpellActions" -> verifiedTomCompanion();
@@ -169,7 +179,8 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             // is therefore a restart-required flag, for the same reason the Tinkers' one is — no
             // config toggle can hot-unload a mixin, and pretending otherwise is worse than saying so.
             case "MixSpellDispenserCastHelper" -> isModPresent("apprenticecodex") && codexEnabled();
-            case "MixToolDamageUtil", "MixTinkerStationBlockEntity", "MixLazyResultContainer",
+            case "MixToolDamageUtil", "MixToolDamageUtil312",
+                 "MixTinkerStationBlockEntity", "MixLazyResultContainer",
                  "MixToolHarvestLogic", "MixModifiableBowItem", "MixModifiableCrossbowItem",
                  "MixThrownTool", "MixThrowingModule", "MixMeltingModule",
                  "MixCastingBlockEntity"     -> applyTconstruct(simple);
@@ -181,6 +192,8 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
                  "MixToolAttackUtil"         -> applyAddon(simple, "tcintegrations");
             case "MixToolLevellingUtil"      -> applyAddon(simple, "tinkerslevellingaddon");
             case "MixToolEnergyUtil"         -> applyAddon(simple, "etstlib");
+            case "MixParCoolParkourability", "MixParCoolActionCapabilities",
+                 "MixParCoolClientProxy", "MixParCoolSettingScreen" -> applyParCool(simple);
             default                          -> true;
         };
     }
@@ -206,10 +219,8 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             return false;
         }
         TConstructProfile profile = tconstructProfile();
-        if (!profile.allowsMixins()) {
-            TCONSTRUCT_DECISIONS.put(simpleName,
-                    "the installed version resolved to profile " + profile
-                            + ", which this release does not inject into");
+        if (!profile.allowsMixin(simpleName)) {
+            TCONSTRUCT_DECISIONS.put(simpleName, refusal(profile, simpleName));
             return false;
         }
         if (!tconstructEnabled()) {
@@ -218,6 +229,26 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
         }
         TCONSTRUCT_DECISIONS.put(simpleName, APPLIED);
         return true;
+    }
+
+    /**
+     * Why {@code profile} does not take {@code simpleName}, in the sentence the diagnostic shows.
+     *
+     * <p>Three different answers because they have three different fixes: an unrecognised build
+     * injects nothing until somebody reads it; the 3.12 line injects the durability seams and the
+     * operator reading the compat report should know that is the whole list; and the 3.11 line
+     * refuses only the 3.12-shaped redirect, which is not a problem at all.
+     */
+    private static String refusal(TConstructProfile profile, String simpleName) {
+        return switch (profile) {
+            case UNKNOWN -> "the installed version resolved to profile UNKNOWN, which this release "
+                    + "does not inject into";
+            case BETA_312 -> "the installed version resolved to profile BETA_312, on which this "
+                    + "release verified only the wear, station-take and result-container seams; "
+                    + simpleName + " is not one of them";
+            case STABLE_311 -> simpleName + " is the 3.12 shape of a seam that profile STABLE_311 "
+                    + "reaches through its own mixin";
+        };
     }
 
     /**
@@ -233,6 +264,21 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             return false;
         }
         return applyTconstruct(simpleName);
+    }
+
+    private static boolean applyParCool(String simpleName) {
+        if (!isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)) {
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
+                    simpleName, "parcool is not installed");
+            return false;
+        }
+        if (!com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()) {
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
+                    simpleName, "ParCool 4.x SkillTree API not present");
+            return false;
+        }
+        com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, APPLIED);
+        return true;
     }
 
     @Override

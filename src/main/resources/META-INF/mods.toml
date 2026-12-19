@@ -222,3 +222,11 @@ description='''${mod_description}'''
     versionRange = "[0,)"
     ordering = "AFTER"
     side = "BOTH"
+# ParCool! — optional parkour skill tree integration. Open range so ParCool 3.x packs are not
+# refused at load; ParCoolPresence probes for v4's SkillTree class before installing hooks.
+[[dependencies."${mod_id}"]]
+    modId = "parcool"
+    mandatory = false
+    versionRange = "[0,)"
+    ordering = "AFTER"
+    side = "BOTH"

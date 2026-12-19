@@ -83,7 +83,7 @@ public class SkillLevelUpSP {
         // the quest bridge for a level-up that never happened. Same cap the admin
         // command path enforces via its argument range.
         if (!com.otectus.runicskills.common.util.SkillLevelUpMath.canLevelUp(
-                skillLevel, HandlerCommonConfig.HANDLER.instance().skillMaxLevel)) {
+                skillLevel, com.otectus.runicskills.common.progression.SkillCapHooks.skillCap(player, skillPlayer))) {
             SyncSkillCapabilityCP.send(player);
             return;
         }
@@ -93,7 +93,7 @@ public class SkillLevelUpSP {
         // operators explicitly tune with /globallimit. Because the perk budget scales from
         // earned global level, exceeding it also granted extra perk slots — the cap is a
         // balance rule, and a rule only the client enforces is not a rule (RS-008).
-        int globalCap = com.otectus.runicskills.common.progression.LevelCaps.global();
+        int globalCap = com.otectus.runicskills.common.progression.SkillCapHooks.globalCap(player);
         if (globalCap > 0 && capability.getGlobalLevel() >= globalCap) {
             SyncSkillCapabilityCP.send(player);
             return;
@@ -196,6 +196,9 @@ public class SkillLevelUpSP {
                 && RegistryPerks.GRAND_SAGE != null && RegistryPerks.GRAND_SAGE.get().isEnabled(player)) {
             discount += cfg.grandSagePercent / 100.0;
         }
+        // Addon discounts (a class perk such as Quick Study) join the same sum, so the floor and
+        // the 90% ceiling below bound every source together rather than each one separately.
+        discount += com.otectus.runicskills.common.progression.ProgressionHooks.levelUpDiscount(player, skill);
         if (discount <= 0.0) return base;
 
         // Never free, and never below the configured floor: a discount that could reach 100% would

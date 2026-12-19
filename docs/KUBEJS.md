@@ -35,7 +35,7 @@ The event carries these fields and methods:
 | `event.skill.name` | string | registry name of the skill (`strength`, `dexterity`, etc.) |
 | `event.oldLevel` | int | the player's current level before this attempt |
 | `event.newLevel` | int | the level they would reach if allowed |
-| `event.cause` | string | why it is changing: `purchase` (player clicked), `command`, or `respec` (reserved for future use) |
+| `event.cause` | string | why it is changing: `purchase` (player clicked), `command`, `class` (a class layer such as RunicClasses granting or removing its starting levels; since 2.4.0), or `respec` (reserved for future use) |
 | `event.serverSide` | boolean | true on the server post, false on the client convenience post |
 | `event.clientSide` | boolean | true on the client convenience post, false on the server post |
 | `event.setCanceled(true)` | void | cancel the level-up (American spelling) |
@@ -174,7 +174,7 @@ RunicSkillsEvents.skillLevelUp(event => {
 
 Be careful not to lock yourself out — make sure you can still run `/skills <yourself> <skill> set 1` to reset.
 
-The `respec` cause is reserved in the enum (nothing constructs it yet), so scripts written to switch on the cause will not break when a respec hook appears.
+The `respec` cause is reserved in the enum (nothing constructs it yet), so scripts written to switch on the cause will not break when a respec hook appears. The `class` cause (2.4.0) is posted when a class layer raises a class stat to its starting level on class selection or after a respec; it bypasses the global level budget like `command`, and a script that gates only `purchase` leaves it alone.
 
 ## Reloading scripts
 

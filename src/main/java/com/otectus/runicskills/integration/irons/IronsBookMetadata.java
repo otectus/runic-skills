@@ -95,6 +95,28 @@ public final class IronsBookMetadata implements IronsBookMetadataSource {
         cache.clear();
     }
 
+    @Override
+    public boolean isSpellBook(String itemId) {
+        Item item = resolveItem(itemId);
+        return item instanceof SpellBook;
+    }
+
+    @Override
+    public boolean isMagicStaff(String itemId) {
+        Item item = resolveItem(itemId);
+        return item instanceof io.redspace.ironsspellbooks.item.weapons.StaffItem;
+    }
+
+    private static Item resolveItem(String itemId) {
+        if (itemId == null || itemId.isBlank()) return null;
+        try {
+            ResourceLocation id = ResourceLocation.tryParse(itemId);
+            return id == null ? null : ForgeRegistries.ITEMS.getValue(id);
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     private static Optional<IronsBookProfile> read(String itemId) {
         ResourceLocation id = ResourceLocation.tryParse(itemId);
         if (id == null) return Optional.empty();

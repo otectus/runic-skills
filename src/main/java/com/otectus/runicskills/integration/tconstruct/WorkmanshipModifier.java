@@ -31,7 +31,7 @@ import slimeknights.tconstruct.library.tools.stat.ToolStats;
  * internal modifier to apply them.
  *
  * <p>This is that modifier. It adds nothing by itself: it reads the three stamped percentages back
- * out of the tool it is on, and applies the durability one as a {@code DURABILITY} percentage. The
+ * out of the tool it is on, and applies the durability one as a {@code DURABILITY} multiplier. The
  * mining and attack stamps have exactly one consumer each already — {@code PerkEffectsHandler} and
  * {@code SmithingPerkHandler} read them through {@link ItemBonusTags}, which now routes to this
  * class for native items — so applying them here as well would pay them twice.
@@ -73,16 +73,30 @@ public class WorkmanshipModifier extends Modifier implements ToolStatsModifierHo
      * addition would mean something different on a wooden tool than on a cobalt one, which is not
      * what the tooltip says.
      *
-     * <p>{@code FloatToolStat.percent} rather than {@code ModifierStatsBuilder.multiplier}: the
-     * latter writes to the separate {@code MultiplierNBT}, which is a display-and-global-scaling
-     * channel, while the durability that {@code ToolDamageUtil} actually spends is read from
-     * {@code getStats()}. A multiplier therefore made the tooltip larger and the tool no tougher.
+     * <p><b>{@code FloatToolStat.multiply}, the channel Tinkers' own emerald and netherite "+X%
+     * durability" use ({@code multiply_base}).</b> A native stat is built as
+     * {@code (base + flat) * (1 + sum of percents) * product of multipliers}. The {@code percent}
+     * channel is where handle materials put their durability modifier, so a stamp written there
+     * — as it was through 2.4.0 — was <em>added to</em> the handle's figure rather than applied to
+     * the tool: on a slimewood handle (+30%) a 15% stamp came out as +11.5%, on an electrum one
+     * (-35%) as +23%, and on tools whose components already boosted durability the perk looked
+     * weaker the better the parts were. {@code multiply} composes after that sum, so the finished
+     * tool has exactly {@code 1 + X/100} times the durability it would have had without the perk,
+     * whatever its parts and native modifiers, and a part swap recomputes against the new parts.
+     *
+     * <p>Not {@code ModifierStatsBuilder.multiplier} ({@code multiplyAll}'s second half) either:
+     * that writes to the separate {@code MultiplierNBT}, a display-and-global-scaling channel, while
+     * the durability that {@code ToolDamageUtil} actually spends is read from {@code getStats()}. A
+     * multiplier there made the tooltip larger and the tool no tougher.
+     *
+     * <p>A tool stamped under the old channel carries the same persistent data and is recomputed
+     * on its next rebuild; the schema is unchanged because the stored value means the same thing.
      */
     @Override
     public void addToolStats(IToolContext context, ModifierEntry entry, ModifierStatsBuilder builder) {
         int percent = context.getPersistentData().getInt(KEY_DURABILITY);
         if (percent <= 0) return;
-        ToolStats.DURABILITY.percent(builder, percent / 100.0D);
+        ToolStats.DURABILITY.multiply(builder, 1.0D + percent / 100.0D);
     }
 
     // -- the ItemBonusTags native storage scheme --------------------------------------------------

@@ -26,6 +26,7 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
     private final String id;
     private final int baseLevel;
     private final List<String> namespaces;
+    private final NativeMaterialLocks.Evidence evidence;
 
     /**
      * @param id         stable provider id (also the config opt-out key for single-namespace providers)
@@ -33,8 +34,17 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
      * @param namespaces item namespaces (== mod ids) this provider covers
      */
     public GenericNamespaceLockProvider(String id, int baseLevel, String... namespaces) {
+        this(id, baseLevel, NativeMaterialLocks.Evidence.NONE, namespaces);
+    }
+
+    /**
+     * @param evidence the modded-material evidence accepted for these namespaces, declared only for a
+     *                 mod family whose items were inspected (see {@link NativeMaterialLocks})
+     */
+    public GenericNamespaceLockProvider(String id, int baseLevel, NativeMaterialLocks.Evidence evidence, String... namespaces) {
         this.id = id;
         this.baseLevel = baseLevel;
+        this.evidence = evidence == null ? NativeMaterialLocks.Evidence.NONE : evidence;
         this.namespaces = List.of(namespaces);
     }
 
@@ -74,7 +84,7 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
             if (!namespaces.contains(ns)) continue;
             if (disabled.contains(ns) || disabled.contains(id)) continue;
             if (disabledItems.contains(rl.toString())) continue;
-            var resolution = NativeMaterialLocks.resolve(rl.toString(), ForgeRegistries.ITEMS.getValue(rl), baseLevel, mult);
+            var resolution = NativeMaterialLocks.resolve(rl.toString(), ForgeRegistries.ITEMS.getValue(rl), baseLevel, mult, evidence);
             LockItem lock = resolution.rule();
             if (lock != null) lock.Source = id + ":" + resolution.outcome().name().toLowerCase(java.util.Locale.ROOT);
             if (lock != null) items.add(lock);

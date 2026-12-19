@@ -1,0 +1,85 @@
+# FAQ & Troubleshooting
+
+Common player, server-admin, and modpack questions—along with exact commands to diagnose issues quickly.
+
+---
+
+## Progression, XP & Perks
+
+### How do I actually level up a skill?
+Open the **Skills** menu (`Y` by default, or click the Leveling Book tab in your Inventory) and click the level-up button on a skill. Leveling consumes **vanilla experience points** directly from your XP bar.
+
+### Why can't I keep leveling all 10 skills to 32?
+By default, individual skills cap at **`32`** (`skillMaxLevel`), while your **total combined level** across all 10 skills defaults to **`256`** (`playersMaxGlobalLevel` in `"custom"` mode). Maxing every skill to `32` requires `320`, so `256` intentionally encourages choosing a build. If your server wants every skill maxable, set `globalLevelCapMode = "sum_of_skill_caps"` in [`runicskills.common.json5`](CONFIGURATION.md) or run `/globallimit 320`.
+
+### Why do some skills show fewer perks or passives than the full list?
+Of the **549 perks** and **41 passives** on both `1.20.1` Forge (`2.4.9`) and `1.21.1` NeoForge (`2.4.8`), **314 perks (`282` core + `32` four-mod unconditional) and 21 passives** register unconditionally, while the remaining **235 conditional perks and 20 conditional passives** appear automatically only when their companion mods (such as Iron's Spells, Ars Nouveau, Apotheosis, Tinkers' Construct, Immersive mods, or ParCool 4.x) are installed. Additionally:
+- Perks that are disabled by a required sub-toggle (for example, `Scholar` when `enableScholarEnchantmentHiding = false`, or `Pack Mule` when `enablePackMule = false`) stay disabled rather than letting you waste a slot on a no-op.
+- If a pack sets `hideDisabledPerks = true` or `hideDisabledPowers = true`, disabled entries are hidden from menus entirely.
+
+### Why can't I enable another Perk? (Over perk budget)
+If your server sets `maxActivePerks > 0` or `perksPerGlobalLevel > 0`, and a config reload or skill-level adjustment leaves you with more active perks than your current cap allows, Runic Skills freezes **new** perk activations without wiping your saved progress. Disable extra perks (or have an admin run `/respec <player>`) until you are back within budget. *(Note: ParCool 4.x perks do not count toward this cap by default.)*
+
+---
+
+## Powers & Titles
+
+### How do I open the Powers Panel?
+Click the **Runic Powers** icon button (`PowersIconButton`, top-right of the **Skills** overview screen `Y`, redesigned in `2.4.7+` on 1.20.1 Forge and `2.4.8` on 1.21.1 NeoForge) or bind `Open Powers Panel` (`key.runicskills.open_powers`) in **Options -> Controls -> Key Binds -> Runic Skills** (unbound by default). You can also inspect or manage Powers with admin permissions using `/powers list`, `/powers view`, `/powers equip`, and `/powers unequip`.
+
+### Why is a Seal or Crown still locked when I have the governing skill level?
+By default:
+1. **Seals** (Tier 2) require **`65%` of skill cap** (`Lvl 21` at cap `32`), **`30%` Intelligence** (`Lvl 10` at cap `32`), and **a Mark of the same school or category already equipped**.
+2. **Crowns** (Tier 3) require **`90%` of skill cap** (`Lvl 29`), **`70%` of the global cap** (`180` combined levels at `256`), and **a Seal of the same school or category already equipped**.
+3. If `powerEnforcePointBudget = true`, you also need unspent **Power Points** (`1` per Mark, `2` per Seal, `3` per Crown, scaling up to `14` PP total at max global level).
+
+### Are any Powers unimplemented or broken stubs?
+No. **0 Powers are `INERT`.** `105` Powers execute their full design (`FULL`), and `10` Iron's Spells Powers are documented as `APPROXIMATE` (using clean substitute triggers where Iron's Spells `3.16.3` has no public API for that specific hook—see [Powers & Titles](POWERS_AND_TITLES.md#implementation-status-contentstatusindex)).
+
+### Why isn't my Title showing in chat?
+Check two things:
+1. Make sure you didn't select `Titleless`, which intentionally suppresses the prefix.
+2. Confirm `displayTitlesAsPrefix = true` in `runicskills.common.json5`.
+
+---
+
+## Pack Mule & Inventory Safety
+
+### Do extended Pack Mule stacks break chests, Bigger Stacks, or Mega Stacks?
+No. Pack Mule only expands stacks (`128 / 192 / 256` across ranks I/II/III) for ordinary 64-stackable non-damageable, non-container items in the player's own inventory (`packMuleExclusions` lets servers exclude additional IDs or tags). Moving an oversized stack into a vanilla chest or restricted container cleanly splits/preserves items, **Bigger Stacks** compatibility writes both standard capped `count` and `runicskills:count`, and since `2.4.6` on `1.20.1` Forge **Mega Stacks `1.0.0`** (via Sinytra Connector) delegates NBT `Count`, `megastacks:count` packets, and Pack Mule capacity cleanly via `StackRepresentationProvider` (on `1.21.1` NeoForge, unverified stack overlaps fall back safely under `UNSUPPORTED_OVERLAP`). See [Compatibility & Ports](COMPATIBILITY.md#companion-mod-compatibility--known-pins-1201-forge) for Mega Stacks dedicated-server notes.
+
+### My inventory shows "Retained cargo" over my current limit after a server config change. What should I do?
+Run `/skills packmule status` to see your retained cargo limits, then make empty inventory space and run **`/skills packmule normalize`** to safely split oversized stacks back to your legal cap without losing items.
+
+---
+
+## Equipment Locks, Enchantments & Mod Conflicts
+
+### Why can I craft or mine a block, even though an item or workstation is locked?
+- By default, **automatic gates unlock `CRAFT`, `PLACE_BLOCK`, and `MINE_BLOCK`**, restricting **operation** (`USE`, `ATTACK`, `EQUIP`, `CAST`, `INTERACT_BLOCK`). You can always move/break a workstation you placed, or pre-craft an upgrade while saving XP.
+- If a modded item seems unexpectedly locked (or unlocked), crouch/hold **`Shift`** on the tooltip or run `/skills locks explain <modid:item>` (or `/skills locks inspect block` while looking at a workstation) to inspect the exact winning rule and source layer.
+
+### Why do enchantment names show *"requires Scholar"* on tooltips?
+The pack enabled `enableScholarEnchantmentHiding = true`. Level **Intelligence** and toggle on the **Scholar** perk to reveal enchantment names cleanly on tooltips.
+
+### The game freezes/hangs on startup with Tinkers' Construct 3.11.2.166 and Tinkers' Jewelry 1.2.0!
+Use **Mantle `1.11.113`** instead of `1.11.97`. Older Mantle builds can deadlock during Forge's parallel mod initialization when paired with Tinkers' Jewelry `1.2.0`. See [Compatibility & Ports](COMPATIBILITY.md#companion-mod-compatibility--known-pins-1201-forge).
+
+### I can't find `config/runicskills-client.toml` in my `config/` folder!
+All five Runic Skills config files live inside the **`config/RunicSkills/`** subfolder (`config/RunicSkills/runicskills-client.toml`, `config/RunicSkills/runicskills.common.json5`, etc.), not directly at `config/`.
+
+### Moving a 1.20.1 Forge world to 1.21.1 NeoForge: will player skills and Pack Mule stacks break?
+No—Runic Skills `2.4.8` on 1.21.1 NeoForge runs an automatic one-way **`LegacyForgeImport`** on login/load that translates old `ForgeCaps` skill/perk data, `runicskills:count` Pack Mule stacks above 99, and UUID attribute modifiers. Any 1.20.1 mod families omitted on 1.21.1 (such as Tinkers' Construct or the Immersive suite) keep their saved progression dormant (`OMITTED_INTEGRATION`) rather than deleting player data.
+
+---
+
+## Bug Report Checklist
+
+Before opening an issue or asking a pack maker for help, gather:
+
+1. **Minecraft, Loader & Mod versions** (e.g. `1.20.1 Forge 47.4.23, Runic Skills 2.4.9` or `1.21.1 NeoForge 21.1.265, Runic Skills 2.4.8`).
+2. **`/skills integrations status`** output (or `/skills integrations validate` / `dump` on 1.20.1; `/skills integrations report` on 1.21.1 NeoForge, which writes `debug/runicskills-integration-status.json`).
+3. **Lock/Gate audit output** if reporting an unexpected requirement:
+   - `/skills locks explain <namespace:id>` (or `/skills locks inspect block` / `/skills locks inspect spell <id> [level]`)
+   - `/skills locks audit` (writes `debug/runicskills-locks.json` without player data)
+4. **`logs/latest.log`** (or `debug.log` with `logTaczGunNames` / `logSpellIds` enabled if debugging unknown gun/spell IDs).

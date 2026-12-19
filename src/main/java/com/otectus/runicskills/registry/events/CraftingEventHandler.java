@@ -100,13 +100,7 @@ public class CraftingEventHandler {
             // The roll now sits INSIDE the enablement check. It used to run for every craft by
             // every player, so a configured probability of 0 threw out of this handler and broke
             // crafting server-wide for people who had never taken the perk (RS-029).
-            double chance = RegistryPerks.CONVERGENCE.get().getActiveValue(player)[0];
-            if (chance >= 100 || ProcRoll.rolls(chance)) {
-                ItemStack convergenceItem = ConvergencePerk.drop(event.getCrafting());
-                if (convergenceItem != null) {
-                    player.drop(convergenceItem, false);
-                }
-            }
+            ConvergencePerk.tryAward(player, event.getCrafting());
         }
 
         // Neither Tinker's Touch nor Master Tinkerer is here. Both write to the crafted stack, and

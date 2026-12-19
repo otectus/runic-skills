@@ -1,4 +1,13 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    { "id": "darkermagic:sculk_rod", "required": false },
+    { "id": "ironsbotany:livingwood_staff", "required": false },
+    { "id": "ironsbotany:dreamwood_scepter", "required": false },
+    { "id": "ironsbotany:gaia_spirit_wand", "required": false },
+    { "id": "gtbcs_geomancy_plus:the_stonecaller", "required": false },
+    { "id": "wind_spellbooks:wind_staff", "required": false },
+    { "id": "alshanex_familiars:bard_harp", "required": false },
+    { "id": "illageandspillage:spellbound_book", "required": false }
+  ]
 }

@@ -88,6 +88,10 @@ public final class LocksCommand {
         source.sendSuccess(() -> Component.literal("Runic count hooks: MixItemStackCount "
                 + (provider.ownsNbtCount() ? "applied" : "not applied") + ", MixFriendlyByteBuf "
                 + (provider.ownsNetworkCount() ? "applied" : "not applied")), false);
+        source.sendSuccess(() -> Component.literal("Pack Mule capacity hooks: MixPackMulePacketListener "
+                + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")
+                + ", MixPackMuleMenu " + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")
+                + ", MixInvWrapper " + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")), false);
         source.sendSuccess(() -> Component.literal("Bounds: representable up to " + provider.maxRepresentableCount()
                 + " (the Runic format's own limit is "
                 + com.otectus.runicskills.common.inventory.StackCapacityMath.MAX_SERIALIZED_COUNT + ")"), false);

@@ -2,12 +2,15 @@ package com.otectus.runicskills.mixin;
 
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -68,10 +71,28 @@ public abstract class MixVillager {
         for (MerchantOffer offer : self.getOffers()) {
             double pct = hagglerPct + (runicskills$isBookTrade(offer) ? bookPct : 0.0D);
             if (pct <= 0.0D) continue;
+            if (runicskills$isNumismaticCoin(offer.getBaseCostA())) {
+                if (ModList.get().isLoaded("runecraftcore")) continue;
+                int discount = (int) Math.floor(pct * offer.getBaseCostA().getCount());
+                if (discount <= 0) continue;
+                offer.addToSpecialPriceDiff(-discount);
+                runicskills$hagglerDeltas.put(offer, -discount);
+                continue;
+            }
             int discount = Math.max((int) Math.floor(pct * offer.getBaseCostA().getCount()), 1);
             offer.addToSpecialPriceDiff(-discount);
             runicskills$hagglerDeltas.put(offer, -discount);
         }
+    }
+
+    @Unique
+    private static boolean runicskills$isNumismaticCoin(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id == null || !"numismaticoverhaul".equals(id.getNamespace())) return false;
+        String path = id.getPath();
+        return "bronze_coin".equals(path) || "silver_coin".equals(path)
+                || "gold_coin".equals(path) || "money_bag".equals(path);
     }
 
     /** True when the villager is paying for books — the trades Bookcraft makes more profitable. */

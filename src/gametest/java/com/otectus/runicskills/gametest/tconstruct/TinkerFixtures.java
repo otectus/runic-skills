@@ -22,29 +22,38 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.materials.definition.IMaterial;
 import slimeknights.tconstruct.library.materials.definition.MaterialVariant;
+import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.recipe.TinkerRecipeTypes;
 import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.building.ToolBuildingRecipe;
 import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.library.tools.item.IModifiable;
+import slimeknights.tconstruct.library.tools.nbt.MaterialNBT;
+import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
+import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.tables.TinkerTables;
 import slimeknights.tconstruct.tables.block.entity.table.TinkerStationBlockEntity;
 import slimeknights.tconstruct.tables.menu.slot.LazyResultSlot;
+import slimeknights.tconstruct.tools.stats.HandleMaterialStats;
 import slimeknights.tconstruct.tools.stats.HeadMaterialStats;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Real Tinkers' tools, built from the materials the running server actually loaded.
@@ -220,11 +229,18 @@ public final class TinkerFixtures {
         capabilityOf(player).setPerkRank(registered.get(), 0);
     }
 
-    /** Gives the player the perk: its skill at the required level, and one rank taken. */
+    /**
+     * Gives the player the perk: its skill at least at the required level, and one rank taken.
+     *
+     * <p>At least, not exactly: a second perk of the same skill with a lower requirement must not
+     * pull the level back under the first one's (Precision Tools needs Tinkering 17, Tinker's Touch
+     * 29), or "both perks" would quietly mean "the cheaper one".
+     */
     public static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
         Perk perk = registered.get();
         SkillCapability capability = capabilityOf(player);
-        capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
+        capability.setSkillLevel(perk.getSkill(),
+                Math.max(capability.getSkillLevel(perk.getSkill()), Math.max(1, perk.requiredLevel)));
         capability.setPerkRank(perk, 1);
         if (!perk.isEnabled(player)) {
             throw new GameTestAssertException("could not enable perk " + perk.getName()
@@ -356,5 +372,166 @@ public final class TinkerFixtures {
     static SkillCapability capabilityOf(ServerPlayer player) {
         return player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
+    }
+
+    // -- Durability fixtures (Tinkering durability correction) ---------------------------------------------------------------
+
+    /** The tool's own maximum, as Tinkers' spends it: {@code ToolStats.DURABILITY} off a fresh parse. */
+    public static int durabilityOf(ItemStack stack) {
+        return ToolStack.from(stack).getStats().getInt(ToolStats.DURABILITY);
+    }
+
+    /** The index of the handle in the pickaxe's part list, which is also its index in {@code MaterialNBT}. */
+    static int handlePartIndex(ToolBuildingRecipe recipe) {
+        List<IToolPart> parts = recipe.getToolParts();
+        for (int index = 0; index < parts.size(); index++) {
+            if (HandleMaterialStats.ID.equals(parts.get(index).getStatType())) return index;
+        }
+        throw new GameTestAssertException("the pickaxe recipe has no handle part; the fixture cannot be built");
+    }
+
+    /**
+     * The loaded handle material {@code part} accepts with the largest positive durability modifier.
+     *
+     * <p>Chosen at run time rather than named, like every other material here: on the shipped
+     * 3.11 data it is queen's slime (+35%), but the test is about "a handle that already boosts
+     * durability", not about one material. The modifier is a percentage Tinkers' adds on its
+     * {@code percent} channel, which is exactly the channel the workmanship stamp must not share.
+     */
+    static MaterialVariant handleMaterialWithBonus(IToolPart part) {
+        IMaterial best = null;
+        float bestBonus = 0.0F;
+        for (IMaterial material : MaterialRegistry.getMaterials()) {
+            if (material.isHidden() || !part.canUseMaterial(material.getIdentifier())) continue;
+            Optional<HandleMaterialStats> stats = MaterialRegistry.getInstance()
+                    .getMaterialStats(material.getIdentifier(), HandleMaterialStats.ID);
+            if (stats.isEmpty() || stats.get().durability() <= bestBonus) continue;
+            best = material;
+            bestBonus = stats.get().durability();
+        }
+        if (best == null) {
+            throw new GameTestAssertException("no loaded handle material raises durability; the "
+                    + "composition fixture cannot be built");
+        }
+        return MaterialVariant.of(best);
+    }
+
+    /** The durability modifier {@code handle} contributes, for the test's own messages. */
+    static float handleDurabilityBonus(MaterialVariant handle) {
+        Optional<HandleMaterialStats> stats = MaterialRegistry.getInstance()
+                .getMaterialStats(handle.getId(), HandleMaterialStats.ID);
+        return stats.map(HandleMaterialStats::durability).orElse(0.0F);
+    }
+
+    /**
+     * A pickaxe whose handle is {@code handle} and whose other parts are the lowest-sorted material
+     * each accepts, built as the station would build it.
+     */
+    static ItemStack pickaxeWithHandle(ServerLevel level, MaterialVariant handle) {
+        IModifiable pickaxe = modifiable("pickaxe");
+        ToolBuildingRecipe recipe = buildingRecipeFor(level, pickaxe);
+        List<MaterialVariant> materials = new ArrayList<>();
+        for (IToolPart part : recipe.getToolParts()) {
+            materials.add(HandleMaterialStats.ID.equals(part.getStatType())
+                    ? handle : materialFor(part));
+        }
+        return ToolBuildHandler.buildItemFromMaterials(pickaxe, new MaterialNBT(materials));
+    }
+
+    /**
+     * Fits one of Tinkers' own modifiers directly, slot costs aside, and rebuilds.
+     *
+     * <p>For composition tests only: the question is how a native durability modifier and the
+     * workmanship stamp combine, not whether the player could afford the upgrade slot.
+     */
+    static void addNativeModifier(ItemStack stack, String modifier) {
+        ToolStack tool = ToolStack.from(stack);
+        tool.addModifier(new ModifierId("tconstruct", modifier), 1);
+        tool.rebuildStats();
+    }
+
+    /**
+     * Replaces the player's own random, which is what the wear seam rolls with.
+     *
+     * <p>The wear stage spends or spares a point by comparing one {@code nextDouble()} against the
+     * combined avoidance, and the mixin hands it {@code player.getRandom()}. There is no other way
+     * in, and that is by design — a seam that accepted a random from outside would be a seam that
+     * could be fed one by anybody — so a deterministic wear test replaces the field. The SRG name
+     * is what survives both mappings.
+     */
+    static void setRandom(ServerPlayer player, RandomSource random) {
+        ObfuscationReflectionHelper.setPrivateValue(Entity.class, player, random, "f_19796_");
+    }
+
+    /**
+     * A random whose {@code nextDouble()} always answers {@code roll}; everything else is seeded.
+     *
+     * <p>Rolling under the avoidance spares every point and rolling over spares none, which turns
+     * "does the perk reach this path" into an exact assertion instead of a band.
+     */
+    static RandomSource fixedRoll(double roll) {
+        return new FixedRoll(roll, RandomSource.create(1234L));
+    }
+
+    /** See {@link #fixedRoll}. */
+    private static final class FixedRoll implements RandomSource {
+
+        private final double roll;
+        private final RandomSource rest;
+
+        private FixedRoll(double roll, RandomSource rest) {
+            this.roll = roll;
+            this.rest = rest;
+        }
+
+        @Override
+        public RandomSource fork() {
+            return new FixedRoll(roll, rest.fork());
+        }
+
+        @Override
+        public PositionalRandomFactory forkPositional() {
+            return rest.forkPositional();
+        }
+
+        @Override
+        public void setSeed(long seed) {
+            rest.setSeed(seed);
+        }
+
+        @Override
+        public int nextInt() {
+            return rest.nextInt();
+        }
+
+        @Override
+        public int nextInt(int bound) {
+            return rest.nextInt(bound);
+        }
+
+        @Override
+        public long nextLong() {
+            return rest.nextLong();
+        }
+
+        @Override
+        public boolean nextBoolean() {
+            return rest.nextBoolean();
+        }
+
+        @Override
+        public float nextFloat() {
+            return rest.nextFloat();
+        }
+
+        @Override
+        public double nextDouble() {
+            return roll;
+        }
+
+        @Override
+        public double nextGaussian() {
+            return rest.nextGaussian();
+        }
     }
 }

@@ -27,6 +27,13 @@ import net.minecraftforge.common.util.FakePlayer;
  *   <li><b>Tinker's Touch</b> stamps its bonus durability.</li>
  * </ol>
  *
+ * <p><b>Both act only on an operation that makes the item</b> ({@link CraftOperationKind#makesItem}:
+ * a manufacture or an assembly). A repair, a part swap or a modifier fitted at a station hands back
+ * the item that went in, and the stamp on such a take would be a bonus written onto a tool the
+ * player did not craft — which is what "items you craft" rules out, and what let a smith inflate
+ * any existing Tinkers' tool by running it through a station until 2.4.0. A bonus already on the
+ * item survives those operations untouched, because it lives on the item.
+ *
  * <p><b>Idempotent by construction.</b> Vanilla re-assembles the result stack from scratch on every
  * change to the grid, so each transform sees a fresh item and cannot compound across calls. Where
  * that assumption does not hold — a caller that transforms an existing stack —
@@ -106,21 +113,22 @@ public final class CraftResultTransformer {
     public static void transform(ServerPlayer player, ItemStack result, CraftOperationKind kind) {
         if (player == null || player instanceof FakePlayer) return;
         if (result == null || result.isEmpty() || !result.isDamageableItem()) return;
+        if (kind == null || !kind.makesItem()) return;
 
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
-        restoreDurability(player, result, kind, config);
+        restoreDurability(player, result, config);
         stampBonusDurability(player, result, config);
     }
 
     /**
      * Master Tinkerer — a share of the item's durability comes back on the item you make.
      *
-     * <p>Only on a craft that made something: on a REPAIR the item's damage is what the operation
-     * is about, and topping it up afterwards would pay the player twice for the same materials.
+     * <p>Only on a craft that made something, which {@link #transform} has already established: on
+     * a REPAIR the item's damage is what the operation is about, and topping it up afterwards would
+     * pay the player twice for the same materials.
      */
     private static void restoreDurability(ServerPlayer player, ItemStack result,
-                                          CraftOperationKind kind, HandlerCommonConfig config) {
-        if (kind != CraftOperationKind.MANUFACTURE && kind != CraftOperationKind.ASSEMBLY) return;
+                                          HandlerCommonConfig config) {
         if (result.getDamageValue() <= 0) return;
         if (RegistryPerks.MASTER_TINKERER == null
                 || !RegistryPerks.MASTER_TINKERER.get().isEnabled(player)) {
@@ -131,7 +139,14 @@ public final class CraftResultTransformer {
         result.setDamageValue(Math.max(0, result.getDamageValue() - restored));
     }
 
-    /** Tinker's Touch — the item keeps a larger durability pool, baked in at craft time. */
+    /**
+     * Tinker's Touch — the item keeps a larger durability pool, baked in at craft time.
+     *
+     * <p>On a vanilla item the stamp is an integer in the root tag that {@code MixItemStack}
+     * scales {@code getMaxDamage} by; on a Tinkers' tool it is native persistent data that the
+     * {@code runicskills:workmanship} modifier turns into a {@code DURABILITY} multiplier at every
+     * rebuild. Either way it is a property of the item, so it stays with it when it changes hands.
+     */
     private static void stampBonusDurability(ServerPlayer player, ItemStack result,
                                              HandlerCommonConfig config) {
         if (RegistryPerks.TINKERS_TOUCH == null

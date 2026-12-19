@@ -4303,6 +4303,248 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcPolishedFacetPercent)
             ));
 
+
+    // ---- Immersive series (2.3.0): conditional perks. Registered only when the owning mod is present, so on
+    // an install without it the ids stay dormant in a save (DormantContentGameTest) rather than live and
+    // inert. Every effect lands on a sister-mod event or hook; see docs/IMMERSIVE_INTEGRATION.md.
+    public static final RegistryObject<Perk> IMS_TRUE_TEMPER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_true_temper", () -> register("ims_true_temper", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsTrueTemperRequiredLevel),
+                    HandlerResources.IMS_TRUE_TEMPER_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsTrueTemperPoints)));
+    public static final RegistryObject<Perk> IMS_KEEN_EDGE =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_keen_edge", () -> register("ims_keen_edge", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsKeenEdgeRequiredLevel),
+                    HandlerResources.IMS_KEEN_EDGE_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsKeenEdgePoints)));
+    public static final RegistryObject<Perk> IMS_SECOND_HEAT =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_second_heat", () -> register("ims_second_heat", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsSecondHeatRequiredLevel),
+                    HandlerResources.IMS_SECOND_HEAT_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsSecondHeatPercent)));
+    public static final RegistryObject<Perk> IMS_FRUGAL_SMITH =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_frugal_smith", () -> register("ims_frugal_smith", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsFrugalSmithRequiredLevel),
+                    HandlerResources.IMS_FRUGAL_SMITH_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsFrugalSmithPercent)));
+    public static final RegistryObject<Perk> IMS_PATIENT_GRINDER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_patient_grinder", () -> register("ims_patient_grinder", RegistrySkills.INTELLIGENCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsPatientGrinderRequiredLevel),
+                    HandlerResources.IMS_PATIENT_GRINDER_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsPatientGrinderLevels)));
+    public static final RegistryObject<Perk> IMS_STEADY_HAMMER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
+            ? null : registerPerk("ims_steady_hammer", () -> register("ims_steady_hammer", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsSteadyHammerRequiredLevel),
+                    HandlerResources.IMS_STEADY_HAMMER_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsSteadyHammerPercent)));
+    public static final RegistryObject<Perk> IMT_CLEAN_FLESH =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_clean_flesh", () -> register("imt_clean_flesh", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtCleanFleshRequiredLevel),
+                    HandlerResources.IMT_CLEAN_FLESH_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imtCleanFleshPoints)));
+    public static final RegistryObject<Perk> IMT_TIGHT_STITCH =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_tight_stitch", () -> register("imt_tight_stitch", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtTightStitchRequiredLevel),
+                    HandlerResources.IMT_TIGHT_STITCH_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imtTightStitchPoints)));
+    public static final RegistryObject<Perk> IMT_THRIFTY_CUTTER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_thrifty_cutter", () -> register("imt_thrifty_cutter", RegistrySkills.FORTUNE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtThriftyCutterRequiredLevel),
+                    HandlerResources.IMT_THRIFTY_CUTTER_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imtThriftyCutterPercent)));
+    public static final RegistryObject<Perk> IMT_SURE_HAND =
+            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
+            ? null : registerPerk("imt_sure_hand", () -> register("imt_sure_hand", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtSureHandRequiredLevel),
+                    HandlerResources.IMT_SURE_HAND_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imtSureHandPercent)));
+    public static final RegistryObject<Perk> IME_ATTUNED_HANDS =
+            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
+            ? null : registerPerk("ime_attuned_hands", () -> {
+                HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
+                int first = cfg.imeAttunedHandsRank1Level;
+                int second = Math.max(first, cfg.imeAttunedHandsRank2Level);
+                int third = Math.max(second, cfg.imeAttunedHandsRank3Level);
+                int per = cfg.imeAttunedHandsPercentPerRank;
+                return new Perk(new ResourceLocation(RunicSkills.MOD_ID, "ime_attuned_hands"), RegistrySkills.MAGIC,
+                        new int[]{ScaledRequirement.forConfiguredCap(first), ScaledRequirement.forConfiguredCap(second),
+                                ScaledRequirement.forConfiguredCap(third)},
+                        HandlerResources.IME_ATTUNED_HANDS_PERK,
+                        new Value[]{new Value(ValueType.PERCENT, per)},
+                        new Value[]{new Value(ValueType.PERCENT, per * 2)},
+                        new Value[]{new Value(ValueType.PERCENT, per * 3)});
+            });
+    public static final RegistryObject<Perk> IME_STEADFAST_BINDING =
+            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
+            ? null : registerPerk("ime_steadfast_binding", () -> register("ime_steadfast_binding", RegistrySkills.MAGIC,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imeSteadfastBindingRequiredLevel),
+                    HandlerResources.IME_STEADFAST_BINDING_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imeSteadfastBindingCooldownSeconds)));
+    public static final RegistryObject<Perk> IME_THRIFTY_RITUAL =
+            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
+            ? null : registerPerk("ime_thrifty_ritual", () -> register("ime_thrifty_ritual", RegistrySkills.INTELLIGENCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imeThriftyRitualRequiredLevel),
+                    HandlerResources.IME_THRIFTY_RITUAL_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imeThriftyRitualPercent)));
+    public static final RegistryObject<Perk> IMJ_STEADY_SETTING =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_steady_setting", () -> register("imj_steady_setting", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjSteadySettingRequiredLevel),
+                    HandlerResources.IMJ_STEADY_SETTING_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjSteadySettingHundredths)));
+    public static final RegistryObject<Perk> IMJ_FLAWLESS_PRONG =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_flawless_prong", () -> register("imj_flawless_prong", RegistrySkills.TINKERING,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjFlawlessProngRequiredLevel),
+                    HandlerResources.IMJ_FLAWLESS_PRONG_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imjFlawlessProngPercent)));
+    public static final RegistryObject<Perk> IMJ_GEM_SAVER =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_gem_saver", () -> register("imj_gem_saver", RegistrySkills.FORTUNE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjGemSaverRequiredLevel),
+                    HandlerResources.IMJ_GEM_SAVER_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjGemSaverDust)));
+    public static final RegistryObject<Perk> IMJ_LAPIDARYS_EYE =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_lapidarys_eye", () -> register("imj_lapidarys_eye", RegistrySkills.FORTUNE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjLapidarysEyeRequiredLevel),
+                    HandlerResources.IMJ_LAPIDARYS_EYE_PERK,
+                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjLapidarysEyeHundredths)));
+    public static final RegistryObject<Perk> IMJ_CAREFUL_FACETS =
+            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
+            ? null : registerPerk("imj_careful_facets", () -> register("imj_careful_facets", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjCarefulFacetsRequiredLevel),
+                    HandlerResources.IMJ_CAREFUL_FACETS_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imjCarefulFacetsPercent)));
+    public static final RegistryObject<Perk> IMA_PRACTICED_HANDS =
+            !ImmersivePresence.isLoaded(ImmersivePresence.APOTHEOSIS)
+            ? null : registerPerk("ima_practiced_hands", () -> register("ima_practiced_hands", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imaPracticedHandsRequiredLevel),
+                    HandlerResources.IMA_PRACTICED_HANDS_PERK,
+                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imaPracticedHandsPercent)));
+
+    // ---- ParCool! 4.x Skill Tree (2.4.3): conditional perks. Registered only when ParCool 4.x is
+    // present; on ParCool 3.x or absent installs the ids stay dormant in saves.
+    public static final RegistryObject<Perk> PARCOOL_CRAWL =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_crawl", () -> register("parcool_crawl", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolCrawlRequiredLevel),
+                    HandlerResources.PARCOOL_CRAWL_PERK));
+    public static final RegistryObject<Perk> PARCOOL_HIDE_IN_BLOCK =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_hide_in_block", () -> register("parcool_hide_in_block", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHideInBlockRequiredLevel),
+                    HandlerResources.PARCOOL_HIDE_IN_BLOCK_PERK));
+    public static final RegistryObject<Perk> PARCOOL_CHARGE_JUMP =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_charge_jump", () -> register("parcool_charge_jump", RegistrySkills.STRENGTH,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolChargeJumpRequiredLevel),
+                    HandlerResources.PARCOOL_CHARGE_JUMP_PERK));
+    public static final RegistryObject<Perk> PARCOOL_SLIDE =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_slide", () -> register("parcool_slide", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolSlideRequiredLevel),
+                    HandlerResources.PARCOOL_SLIDE_PERK));
+    public static final RegistryObject<Perk> PARCOOL_HANG_ON =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_hang_on", () -> register("parcool_hang_on", RegistrySkills.ENDURANCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHangOnRequiredLevel),
+                    HandlerResources.PARCOOL_HANG_ON_PERK));
+    public static final RegistryObject<Perk> PARCOOL_SLIDE_DOWN =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_slide_down", () -> register("parcool_slide_down", RegistrySkills.ENDURANCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolSlideDownRequiredLevel),
+                    HandlerResources.PARCOOL_SLIDE_DOWN_PERK));
+    public static final RegistryObject<Perk> PARCOOL_HANG_DOWN =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_hang_down", () -> register("parcool_hang_down", RegistrySkills.ENDURANCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHangDownRequiredLevel),
+                    HandlerResources.PARCOOL_HANG_DOWN_PERK));
+    public static final RegistryObject<Perk> PARCOOL_CLIMB_UP =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_climb_up", () -> register("parcool_climb_up", RegistrySkills.ENDURANCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolClimbUpRequiredLevel),
+                    HandlerResources.PARCOOL_CLIMB_UP_PERK));
+    public static final RegistryObject<Perk> PARCOOL_POLE_CLIMB =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_pole_climb", () -> register("parcool_pole_climb", RegistrySkills.ENDURANCE,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolPoleClimbRequiredLevel),
+                    HandlerResources.PARCOOL_POLE_CLIMB_PERK));
+    public static final RegistryObject<Perk> PARCOOL_FAST_RUN =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_fast_run", () -> register("parcool_fast_run", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolFastRunRequiredLevel),
+                    HandlerResources.PARCOOL_FAST_RUN_PERK));
+    public static final RegistryObject<Perk> PARCOOL_FAST_SWIM =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_fast_swim", () -> register("parcool_fast_swim", RegistrySkills.CONSTITUTION,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolFastSwimRequiredLevel),
+                    HandlerResources.PARCOOL_FAST_SWIM_PERK));
+    public static final RegistryObject<Perk> PARCOOL_TRICK_JUMP =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_trick_jump", () -> register("parcool_trick_jump", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolTrickJumpRequiredLevel),
+                    HandlerResources.PARCOOL_TRICK_JUMP_PERK));
+    public static final RegistryObject<Perk> PARCOOL_VAULT =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_vault", () -> register("parcool_vault", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolVaultRequiredLevel),
+                    HandlerResources.PARCOOL_VAULT_PERK));
+    public static final RegistryObject<Perk> PARCOOL_DIVE =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_dive", () -> register("parcool_dive", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolDiveRequiredLevel),
+                    HandlerResources.PARCOOL_DIVE_PERK));
+    public static final RegistryObject<Perk> PARCOOL_WALL_JUMP =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_wall_jump", () -> register("parcool_wall_jump", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolWallJumpRequiredLevel),
+                    HandlerResources.PARCOOL_WALL_JUMP_PERK));
+    public static final RegistryObject<Perk> PARCOOL_LONG_JUMP =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_long_jump", () -> register("parcool_long_jump", RegistrySkills.STRENGTH,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolLongJumpRequiredLevel),
+                    HandlerResources.PARCOOL_LONG_JUMP_PERK));
+    public static final RegistryObject<Perk> PARCOOL_BREAKFALL =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_breakfall", () -> register("parcool_breakfall", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolBreakfallRequiredLevel),
+                    HandlerResources.PARCOOL_BREAKFALL_PERK));
+    public static final RegistryObject<Perk> PARCOOL_SKYDIVE =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_skydive", () -> register("parcool_skydive", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolSkydiveRequiredLevel),
+                    HandlerResources.PARCOOL_SKYDIVE_PERK));
+    public static final RegistryObject<Perk> PARCOOL_DODGE =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_dodge", () -> register("parcool_dodge", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolDodgeRequiredLevel),
+                    HandlerResources.PARCOOL_DODGE_PERK));
+    public static final RegistryObject<Perk> PARCOOL_WALL_RUN =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_wall_run", () -> register("parcool_wall_run", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolWallRunRequiredLevel),
+                    HandlerResources.PARCOOL_WALL_RUN_PERK));
+    public static final RegistryObject<Perk> PARCOOL_HORIZONTAL_WALL_RUN =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_horizontal_wall_run", () -> register("parcool_horizontal_wall_run", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHorizontalWallRunRequiredLevel),
+                    HandlerResources.PARCOOL_HORIZONTAL_WALL_RUN_PERK));
+    public static final RegistryObject<Perk> PARCOOL_CASTAWAY =
+            !ParCoolPresence.isSkillTreeSupported()
+            ? null : registerPerk("parcool_castaway", () -> register("parcool_castaway", RegistrySkills.DEXTERITY,
+                    ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolCastawayRequiredLevel),
+                    HandlerResources.PARCOOL_CASTAWAY_PERK));
+
     private static Perk register(String name, Supplier<Skill> skillSupplier, int requiredLvl, ResourceLocation texture, Value... configValues) {
         ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, name);
         return new Perk(key, skillSupplier, requiredLvl, texture, configValues);
@@ -4381,11 +4623,13 @@ public class RegistryPerks {
      * confiscating it, and reinstalling it charges the budget again with the selection intact.
      */
     public static int countEnabledPerks(com.otectus.runicskills.common.capability.SkillCapability capability) {
+        boolean countParCool = HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget;
         int count = 0;
         for (Map.Entry<String, Integer> entry : capability.perkRank.entrySet()) {
             Integer rank = entry.getValue();
             if (rank == null || rank < 1) continue;
             if (getPerk(entry.getKey()) == null) continue;
+            if (!countParCool && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(entry.getKey())) continue;
             count++;
         }
         return count;
@@ -4478,6 +4722,12 @@ public class RegistryPerks {
         if ("scholar".equals(perk.getName())
                 && RunicSkills.MOD_ID.equals(perk.getMod())
                 && !HandlerCommonConfig.HANDLER.instance().enableScholarEnchantmentHiding) {
+            return true;
+        }
+        if (RunicSkills.MOD_ID.equals(perk.getMod())
+                && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(perk.getName())
+                && (!HandlerCommonConfig.HANDLER.instance().enableParCoolIntegration
+                        || !HandlerCommonConfig.HANDLER.instance().enableParCoolActionGating)) {
             return true;
         }
 

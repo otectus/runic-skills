@@ -170,6 +170,9 @@ public class ConfigSyncCP {
     public static void clearPending() {
         pending = null; pendingConfig = null; pendingGates = null; pendingRevision = -1; installedRevision = -1;
     }
+    public List<GateRule> gates() {
+        return gates;
+    }
     public static List<ConfigSyncCP> packets() {
         HandlerSkill.Snapshot snapshot = HandlerSkill.snapshot();
         List<LockItem> items = snapshot.items();

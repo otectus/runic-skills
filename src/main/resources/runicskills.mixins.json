@@ -10,7 +10,9 @@
     "MixPlayerRenderer",
     "MixInventoryScreen",
     "MixGunItem",
-    "MixTargetFinder"
+    "MixTargetFinder",
+    "parcool.MixParCoolClientProxy",
+    "parcool.MixParCoolSettingScreen"
   ],
   "mixins": [
     "MixArsSpellPayment",
@@ -59,6 +61,7 @@
     "MixPathingStuckHandler",
     "WallOfFireEntityAccess",
     "tconstruct.MixToolDamageUtil",
+    "tconstruct.MixToolDamageUtil312",
     "tconstruct.MixTinkerStationBlockEntity",
     "tconstruct.MixLazyResultContainer",
     "tconstruct.MixToolHarvestLogic",
@@ -104,7 +107,9 @@
     "MixPackMuleDrops",
     "MixPackMulePacketListener",
     "MixSuspiciousStewItem",
-    "apprenticecodex.MixSpellDispenserCastHelper"
+    "apprenticecodex.MixSpellDispenserCastHelper",
+    "parcool.MixParCoolParkourability",
+    "parcool.MixParCoolActionCapabilities"
   ],
   "injectors": {
     "defaultRequire": 1

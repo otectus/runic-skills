@@ -2,10 +2,46 @@
 
 An RPG-style progression mod for Minecraft 1.20.1 Forge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-Current development: **2.2.2**, with 508 perks, 38 passives and 111 Powers across the full optional catalogue.
-See the [complete content trace](docs/CONTENT_TRACE.md), [automatic gates](docs/AUTOMATIC_GATES.md),
-the [2.2.1 compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md), [2.2.0 implementation and validation](docs/IMPLEMENTATION_2.2.0.md),
-and [upgrade notes](docs/MIGRATING_TO_2.2.0.md). 2.2.2 is a published build; it carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+Current development: **2.4.9**, with 549 perks, 41 passives and 115 Powers across the full optional catalogue.
+See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_STARTED.md) for full player and pack-maker guides, including [Skills & Progression](docs/SKILLS_AND_PROGRESSION.md), [Powers & Titles](docs/POWERS_AND_TITLES.md), [Equipment & Automatic Gates](docs/EQUIPMENT_GATES.md), [Mod Integrations](docs/INTEGRATIONS.md), and [Compatibility & 1.21.1 NeoForge Ports](docs/COMPATIBILITY.md).
+
+## Documentation
+
+- **Start here**: [Documentation Index](docs/README.md) · [Getting Started](docs/GETTING_STARTED.md) · [FAQ & Troubleshooting](docs/FAQ.md)
+- **Gameplay guides**: [Skills, Perks & Passives](docs/SKILLS_AND_PROGRESSION.md) · [Powers & Titles](docs/POWERS_AND_TITLES.md) · [Equipment & Progression Gates](docs/EQUIPMENT_GATES.md) · [Mod Integrations](docs/INTEGRATIONS.md)
+- **Server & pack makers**: [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility & Ports](docs/COMPATIBILITY.md) · [Pack Authors & Datapacks](docs/PACK_AUTHORS.md) · [Java API & Events](docs/API_EVENTS.md) · [KubeJS Integration](docs/KUBEJS.md)
+2.2.2 carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+
+**2.4.9:** fixes `AbstractRunicTask` pre-unlock completion locks & refreshes FTB Runic tasks on quest completion, prevents `Haggler` fixed `-1` coin discounts on Numismatic Overhaul prices, adds tier floors (`1/12/22`) to Ars Nouveau spell gating, extends Enchanting Lore perks (`Enchanter's Insight`, `Experienced Enchanter`, `Lapis Conservation`, `Elder Knowledge`, `Enchantment Insight`, `Tome of Knowledge`) to Apotheosis Enchantment Tables, and routes `Convergence` through Immersive Smithing & Jewelry crafts. Protocol **20**, unchanged.
+
+**2.4.8:** adds Legendary Spellbooks' `legendary_spellbooks:annihilation` school (`intelligence`) to `SchoolDescriptors`, enforces `enableItemLocks` on keybind/offhand/imbued casting implements during `SpellPreCastEvent`, and adds `"godforged"` to default `trophyHunterBossNamespaces`. Protocol **20**, unchanged.
+
+**2.4.7:** redesigns the **Runic Powers** overview button and **Runic Powers** menu with vanilla-styled pixel-art textures (`powers_button.png`, `powers_menu.png`), recessed tier wells and slots, non-color state markers, responsive compact tier tabs, power-preserving keyboard navigation, and resource-pack sprite docs (`docs/POWERS_UI_SPRITES.md`). Protocol **20**, unchanged.
+
+**2.4.6:** fixes the startup crash alongside **Mega Stacks** (`megastacks` `1.0.0` via Sinytra Connector) by detecting `megastacks` from `LoadingModList` and delegating creative-slot limits, wire packet counts, NBT count persistence, and Pack Mule capacity hooks while preserving independent durability/lock/drop-recovery behavior, Runic-only Pack Mule behavior, and Bigger Stacks compatibility. Protocol **20**, unchanged.
+
+**2.4.5:** expands Iron's Spellbooks addon school affinities (`gtbcs_geomancy_plus:geo`, `wind_spellbooks:wind`, `familiarslib:sound`) and `auto_gate/spell_focus` coverage (`the_stonecaller`, `wind_staff`, `bard_harp`, `spellbound_book`). Protocol **20**, unchanged.
+
+**2.4.4:** gates the client-side `OreDetectorRenderer` scan on active `ORE_DETECTOR` skill availability and fixes the scan-interval throttle bypass so marked ores no longer trigger full 3D scans every tick. Protocol **20**, unchanged.
+
+**2.4.3:** integrates **ParCool 4.x** (`1.20.1-4.0.2.0`) when installed: disables ParCool's native Skill Tree UI and XP-unlocking and transfers all 22 learnable actions (with tree prerequisites and cascading disable), 3 stamina/speed passives, and reviewed gear locks to Runic Skills. Protocol **20** (clients and servers must match).
+
+**2.4.2:** 2.4.1, correctly built. The published 2.4.1 jar was not reobfuscated and crashed every client
+and server at startup (`@Shadow method getCurrentItemAttackStrengthDelay in
+runicskills.mixins.json:MixPlayerAction was not located in the target class`); replace it with 2.4.2.
+Nothing else changes: configs, saves and protocol 19 are as in 2.4.1.
+
+**2.4.1:** Epic Knights-family wood, stone and cloth gear (and the plank-repaired shields and the
+longbow) is gated like its vanilla equivalent instead of as level-12 gear; plus the gun-firing,
+Tinkers' Construct and other fixes in the changelog. Protocol 19, unchanged.
+
+**2.4.0:** hooks for the RunicClasses class layer class layer — per-player skill and global caps, perk and Power
+availability by class, the `class` level-up cause, a level-up discount hook and `RespecEvent`. Nothing
+changes unless an addon installs them. Protocol 19, unchanged.
+
+**2.3.0:** Immersive Smithing, Tanning, Jewelry, Enchanting and Apotheosis are integrated when installed —
+each optional and switchable live — with reviewed station, tool, jewelry and ritual gates, station-made gear
+paying the crafting and Enchanting Lore perks, nineteen perks, four Artisan Powers and four titles. Protocol 19.
 
 **2.2.2:** every perk, passive, skill-rank and Power icon is redrawn as shaded full-colour art at
 the same size and file names.
@@ -110,26 +146,29 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 
 ### Players
 1. Install **Minecraft Forge 47.3.0+** for Minecraft **1.20.1**.
-2. Drop the built `runicskills-2.2.2.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
+2. Drop the built `runicskills-2.4.9.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
 3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** version 3.5.0+ — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
 4. Optionally install any of the supported integration mods (see below) — Runic Skills auto-detects them and enables relevant perks/passives/lock-items.
 
 For **Tinkers' Construct 3.11.2.166 with Tinkers' Jewelry 1.2.0**, use **Mantle 1.11.113**.
 Mantle 1.11.97 can hang during parallel initialization of those mods. The
-[Tinkers integration guide](docs/TCONSTRUCT_INTEGRATION.md) explains the recommended runtime
+[Mod Integrations](docs/INTEGRATIONS.md) and [Compatibility](docs/COMPATIBILITY.md) guides explain the recommended runtime
 and the Forge configuration workaround for packs that must retain the older Mantle release.
+On **Tinkers' Construct 3.12.x** the core Tinkering durability perks (Precision Tools, Lucky Break,
+Tinker's Touch) reach Tinkers' tools; the Tinkers'-specific perks, Artifice Powers and keystone
+service stay dormant there until that line is verified. `/skills tinkers compat` says which is which.
 
 No client-side-only nor server-side-only variants; one jar on both sides.
 
-For the September 2026 Forge 1.20.1 mod set, see the
-[instance compatibility report](docs/INSTANCE_COMPATIBILITY_2026_09_08.md) and
-[per-mod version review](docs/compatibility/2026-09-08-mod-matrix.md). The development build
+For supported Forge 1.20.1 mod versions and companion requirements, see
+[Mod Integrations](docs/INTEGRATIONS.md) and
+[Compatibility & Ports](docs/COMPATIBILITY.md). The development build
 updates L2 Tabs, Starcatcher 3 and the optional Iron's/T.O. profile, and repairs the data errors
 that prevented world loading. The report distinguishes tested behavior from remaining upstream gaps.
 
 ### Server operators
 - Drop the same jar on the dedicated server. YACL is **not** required server-side (1.1.0+; pre-1.1.0 the mod required YACL on the server even though the docs said otherwise).
-- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=18`). Old clients fail fast instead of desyncing.
+- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=20`). Old clients fail fast instead of desyncing.
 - Optional ops-only commands in `/skills`, `/titles`, `/globallimit` (see [Commands](#commands)).
 
 ---
@@ -142,7 +181,7 @@ Runic Skills detects installed mods at runtime and enables matching content with
 |---|---|
 | **KubeJS** / Rhino | Server-side progression events can observe or veto skill level-ups, including advancement-based progression rules. **Not** content registration: see the note below. |
 | **Ars Nouveau** | 11 form/school perks (Form Focus: Projectile/Touch/Self, Wild Manipulation, per-school Hedgewitch/Emberforged/Stormcaller/Geomancer/Conjurer/Abjurer/Arcane Weaver) on top of the existing spell-damage scaling, mana regen passives, glyph mastery, and familiar gating |
-| **Irons Spellbooks** (`1.20.1-3.16.3`+) | 37 magic-tree perks: generic mana/casting (Wellspring, Quickening, Reservoir, Tempo, Spellweaver, Mana Bulwark, Arcane Reprieve, Mana Surge…), per-school triplets (X-mancer / X-Warded / X-Catalyst for all nine schools including Eldritch — including the blood-school perks Blood-mancer / Blood-Warded / Blood Catalyst and Blood Fury), summon perks (Lord of the Dead, Life Leech Bound), plus Spell Echo, Arcane Shield, and Magic-level spell gating. Spellbooks are gated by capacity and spells are gated separately from the book that holds them; see [Iron's spellbook gates](docs/INTEGRATION_MATRIX.md) |
+| **Irons Spellbooks** (`1.20.1-3.16.3`+) | 37 magic-tree perks: generic mana/casting (Wellspring, Quickening, Reservoir, Tempo, Spellweaver, Mana Bulwark, Arcane Reprieve, Mana Surge…), per-school triplets (X-mancer / X-Warded / X-Catalyst for all nine schools including Eldritch — including the blood-school perks Blood-mancer / Blood-Warded / Blood Catalyst and Blood Fury), summon perks (Lord of the Dead, Life Leech Bound), plus Spell Echo, Arcane Shield, and Magic-level spell gating. Spellbooks are gated by capacity and spells are gated separately from the book that holds them; see [Iron's spellbook gates](docs/EQUIPMENT_GATES.md) |
 | **Apotheosis** | Affix gating, gem attunement, socket bonus interactions, Socket Virtuoso (+N sockets), Affix Affinity (scales with Rare+ affix-item count), Apothic Apprentice (higher-tier +N sockets, stacks with Socket Virtuoso), Gem-Threaded Armor (Endurance: flat ARMOR per equipped socket), Spellsocket (Magic: +effective spell level per N equipped sockets), Resonant Affixes (Magic: ISS spell-damage per Rare+ affix item), Apotheosis Wisdom (enchantment-cap boost via Placebo's GetEnchantmentLevelEvent), plus gem rarity gating — socketing a gem requires a Fortune level scaled by the gem's rarity (uncommon→4, rare→10, epic→18, mythic→26, ancient→32), toggled by `apothEnableGemRarityGating` (default on) |
 | **Apothic Attributes** | Extended attribute pool for passives plus 10 combat perks (Apothic Critical Mastery, Vampiric Fangs, Reaper's Edge, Evasive, Arrow Mastery, Earthbreaker, Apothic Scholar, Spectral Ward, Ghostbound, Heart of the Healer) |
 | **Cross-mod synergy** | 6 Schoolbridges (Iron's school spell-power bleeds into matching Ars school damage), Unified Arcana (Ars casts refund ISS mana), Triple Threat (+% mana/regen/spell-power when Iron's + Ars + Apotheosis all loaded), Affix Focus (+ISS spell levels when 4+ Rare Apoth items equipped) |
@@ -161,8 +200,10 @@ Runic Skills detects installed mods at runtime and enables matching content with
 | **L2Tabs** | Registers the Skills tab in L2Tabs' strip (priority 3500) |
 | **Legendary Tabs** (Sfiomn) | Registers a native `TabBase` for the Legendary Tabs sidebar (priority configurable) |
 | **CustomNPCs** | Skills tab joins CustomNPCs' inventory tab strip |
-| **Apprentice's Codex** (`0.9.7.1`) | Codex books, spellguns, swingcast weapons and devices are gated on the same terms as the rest of the catalogue; the spell dispenser's autonomous casting follows `codexAutomationGatePolicy` — see the [Apprentice's Codex integration](docs/APPRENTICE_CODEX.md) |
-| **Bigger Stacks** (`1.20.1-2026.06.17`) | Runic Skills hands the stack-count representation over instead of installing a second one. Pack Mule capacity is deferred while that provider is active; `/skills locks representation` says which provider owns counts and why — see the [compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md) |
+| **Apprentice's Codex** (`0.9.7.1`) | Codex books, spellguns, swingcast weapons and devices are gated on the same terms as the rest of the catalogue; the spell dispenser's autonomous casting follows `codexAutomationGatePolicy` — see the [Apprentice's Codex integration](docs/INTEGRATIONS.md) |
+| **Bigger Stacks** (`1.20.1-2026.06.17`) | Runic Skills hands the stack-count representation over instead of installing a second one. Pack Mule capacity is deferred while that provider is active; `/skills locks representation` says which provider owns counts and why — see the [compatibility guide](docs/COMPATIBILITY.md) |
+| **Mega Stacks** (`1.0.0`, via Sinytra Connector) | Runic Skills detects `megastacks` early at startup and delegates NBT counts, packet counts (`megastacks:count`), creative-slot limits, and Pack Mule capacity to it, while preserving durability, locks, and drop recovery — see the [compatibility guide](docs/COMPATIBILITY.md) |
+| **Immersive Smithing / Tanning / Jewelry / Enchanting / Apotheosis** (since 2.3.0; siblings `1.1.0`) | Each optional and switchable live. Station gates (operating only), tool tier gates, a stack-aware rule on finished jewelry (form, metal, stone; never the grade), CRAFT gates inside the forge, leatherworker's bench and jeweler's bench, Magic gates on ritual offers by power band; Tinker's Touch, Weapon Smith, Tool Smith and quench experience on station-made gear; the Enchanting Lore perks on rituals; nineteen perks, four Artisan Powers and four titles — see the [Immersive integration](docs/INTEGRATIONS.md) |
 | **FTB Quests** (since 1.3.0) | Six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) — see the [FTB Quests integration](#ftb-quests-integration) section |
 
 If you're a mod author and want Runic Skills to integrate with your mod, open an issue or a PR — each integration is a single Java class with an `isModLoaded()` gate, see [`src/main/java/com/otectus/runicskills/integration/`](src/main/java/com/otectus/runicskills/integration/).
@@ -286,6 +327,17 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Forge | Java | Network protocol | FTB Quests Forge (optional) |
 |---|---|---|---|---|---|
+| 2.4.9 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.8 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.7 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.6 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.5 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.4 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.3 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
+| 2.4.2 | 1.20.1 | 47.3.0+ | 17 | 19 | `[2001.4,2002.0)` |
+| 2.4.1 | 1.20.1 | 47.3.0+ | 17 | 19 | `[2001.4,2002.0)` |
+| 2.4.0 | 1.20.1 | 47.3.0+ | 17 | 19 | `[2001.4,2002.0)` |
+| 2.3.0 | 1.20.1 | 47.3.0+ | 17 | 19 | `[2001.4,2002.0)` |
 | 2.2.2 | 1.20.1 | 47.3.0+ | 17 | 18 | `[2001.4,2002.0)` |
 | 2.2.1 | 1.20.1 | 47.3.0+ | 17 | 18 | `[2001.4,2002.0)` |
 | 2.2.0 | 1.20.1 | 47.3.0+ | 17 | 16 | `[2001.4,2002.0)` |
@@ -318,12 +370,12 @@ previously left ungated — review the change with `/skills locks preview` and
 and authoritative stack inspection require matching builds. Existing progression IDs remain stable.
 Normalize extended stacks before removing or downgrading the mod; see the upgrade notes.
 
-The 2.1.1 four-mod catalogue implements all 32 perks and 24 Powers. See the [implementation record](docs/FOUR_MOD_INTEGRATION_2.1.1.md) for supported native paths, validation and remaining release checks.
+The 2.1.1 four-mod catalogue implements all 32 perks and 24 Powers. See the [Mod Integrations](docs/INTEGRATIONS.md) guide for supported native paths and features.
 
 Aqua Attunement requires the separate `runicskills-tom-compat-2.2.2.jar`, built with
 `gradlew.bat tomCompatJar` under `build/compat-libs/`. Install the companion with the
 matching core and pinned T.O./Iron's Spellbooks versions on both sides; see the
-[T.O. companion guide](docs/integrations/tom-aqua-attunement.md).
+[T.O. companion guide](docs/INTEGRATIONS.md).
 
 ---
 
@@ -401,7 +453,7 @@ datapack-driven, and every number is configurable.
 
 ## Server / multiplayer notes
 
-- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=18`; clients on an older Runic Skills version will be rejected at join with a named error. Running a mixed-version modpack server is not supported.
+- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=20`; clients on an older Runic Skills version will be rejected at join with a named error. Running a mixed-version modpack server is not supported.
 - **Config sync** — the server is authoritative for the common config. On join, the server pushes its values to each client; the local `runicskills.common.json5` on the client is read for display defaults only.
 - **Title display** — titles are composed as a name prefix in `PlayerEvent.NameFormat`. **Nothing writes to a player's vanilla custom name**, so a nickname, chat, team or tab-list mod keeps ownership of the name and its styling; a name written by a pre-2.0.0 version is cleared once on login. `titlesUseCustomName` is deprecated and ignored — the conflict it existed to work around can no longer occur. Turn the prefix off entirely with `displayTitlesAsPrefix=false`.
 
@@ -409,13 +461,13 @@ datapack-driven, and every number is configurable.
 
 ## Known limitations
 
-The mod keeps a machine-checked record of anything it does not fully deliver, and refuses to let
+The mod keeps a tracked record of Power implementation status and refuses to let
 you spend a scarce slot on it unknowingly. The full list is in
-[`docs/CONTENT_STATUS.md`](docs/CONTENT_STATUS.md); the shape of it:
+[`docs/POWERS_AND_TITLES.md`](docs/POWERS_AND_TITLES.md); the shape of it:
 
 - **0 Powers are `INERT`.** All nineteen Iron's Spells school Powers now have dispatchers and are FULL
   status; eighteen ship as designed, only `reforge_the_shadow` substitutes a simpler lever. See
-  [`docs/CONTENT_STATUS.md`](docs/CONTENT_STATUS.md) for the complete status table.
+  [`docs/POWERS_AND_TITLES.md`](docs/POWERS_AND_TITLES.md) for the complete status table.
 - **9 Powers are `APPROXIMATE`.** Each ships a documented substitution for part of its design, is
   badged in the Powers panel, and **has had its tooltip rewritten to describe the lever that
   actually ships**. An approximation you are told about is a design decision; one you are not told

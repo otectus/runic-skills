@@ -139,6 +139,13 @@ public final class IntegrationsCommand {
                 source.sendSuccess(() -> Component.literal("  Unlisted native capabilities remain unavailable. Full integration support is not certified."), false);
             }
         }
+        for (var row : com.otectus.runicskills.integration.immersive.ImmersiveCompatibilityStatus.rows()) {
+            source.sendSuccess(() -> Component.literal("immersive " + row.describe()), false);
+        }
+        if (com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
+            source.sendSuccess(() -> Component.literal(
+                    com.otectus.runicskills.integration.ParCoolCompatibilityStatus.describe()), false);
+        }
         if (detailed) source.sendSuccess(() -> Component.literal("Action roots reaching their claim limit: "
                 + com.otectus.runicskills.common.actions.RunicActionContext.exhaustedRoots()), false);
         if (detailed) source.sendSuccess(() -> Component.literal("Integration rules revision "+IntegrationRules.current().revision()

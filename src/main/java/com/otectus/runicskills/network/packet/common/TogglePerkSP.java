@@ -83,11 +83,14 @@ public class TogglePerkSP {
                     return;
                 }
 
+                boolean exemptFromBudget = !com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget
+                        && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(this.perk);
+
                 // Over-budget freeze (force-respec): if the player already holds more active perks
                 // than the effective cap allows (e.g. after a config reload, skill-level loss, or a
                 // perksPerGlobalLevel decrease), freeze ALL perk enable/rank-up until they respec.
                 // Disabling is handled above and stays allowed; no perk data is altered or lost here.
-                if (RegistryPerks.isOverPerkBudget(capability)) {
+                if (!exemptFromBudget && RegistryPerks.isOverPerkBudget(capability)) {
                     NoticeOverlayCP.send(player, "overlay.runicskills.perk_over_budget",
                             String.valueOf(RegistryPerks.countEnabledPerks(capability)),
                             String.valueOf(RegistryPerks.effectivePerkCap(capability)));
@@ -97,6 +100,14 @@ public class TogglePerkSP {
 
                 // Reject enable / rank-up of disabled-via-config perks
                 if (RegistryPerks.isDisabled(perk)) {
+                    SyncSkillCapabilityCP.send(player);
+                    return;
+                }
+
+                // Reject enable / rank-up of a perk an addon restricts away from this player (a class
+                // perk for a non-member, 2.4.0). Disabling stays allowed above, so a stale rank can
+                // always be cleared.
+                if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, perk)) {
                     SyncSkillCapabilityCP.send(player);
                     return;
                 }
@@ -119,7 +130,7 @@ public class TogglePerkSP {
                 // Global active-perk cap: only when enabling (going from 0 to 1+). 0 = unlimited.
                 // Combines the flat maxActivePerks cap with the optional perksPerGlobalLevel scaled
                 // cap (smaller non-zero wins) via RegistryPerks.effectivePerkCap.
-                if (currentRank == 0) {
+                if (currentRank == 0 && !exemptFromBudget) {
                     int globalCap = RegistryPerks.effectivePerkCap(capability);
                     if (globalCap > 0 && RegistryPerks.countEnabledPerks(capability) >= globalCap) {
                         SyncSkillCapabilityCP.send(player);

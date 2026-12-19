@@ -4,6 +4,7 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.RegistryPowers;
+import com.otectus.runicskills.registry.powers.PowerAvailability;
 import com.otectus.runicskills.registry.powers.PowerEligibility;
 import com.otectus.runicskills.registry.powers.PowerTier;
 import com.otectus.runicskills.registry.powers.Power;
@@ -76,6 +77,29 @@ public class DormantContentGameTest {
         helper.succeed();
     }
 
+    /** The Immersive series follows the same rule: perks conditional on presence, Powers registered everywhere. */
+    @GameTest(template = EMPTY)
+    public static void immersiveContentIsDormantWithoutItsMod(GameTestHelper helper) {
+        boolean present = com.otectus.runicskills.integration.ImmersivePresence.isLoaded(
+                com.otectus.runicskills.integration.ImmersivePresence.SMITHING);
+        if ((RegistryPerks.getPerk("ims_true_temper") != null) != present) {
+            throw new GameTestAssertException("ims_true_temper registered=" + (RegistryPerks.getPerk("ims_true_temper") != null)
+                    + " while Immersive Smithing loaded=" + present);
+        }
+        SkillCapability capability = new SkillCapability();
+        capability.perkRank.put("ims_true_temper", 1);
+        int counted = RegistryPerks.countEnabledPerks(capability);
+        if (counted != (present ? 1 : 0)) {
+            throw new GameTestAssertException("a dormant Immersive perk id was charged against the budget (" + counted + ")");
+        }
+        Power power = RegistryPowers.getPower("ims_quenching_breath");
+        if (power == null) throw new GameTestAssertException("ims_quenching_breath is registered on every install");
+        if (!present && PowerAvailability.reason(power) != PowerEligibility.Reason.MISSING_CAPABILITY) {
+            throw new GameTestAssertException("without Immersive Smithing the Power reads " + PowerAvailability.reason(power));
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public static void aDormantPerkIdCostsNoBudget(GameTestHelper helper) {
         // The same class runs in both profiles, so the id being asked about has to be one that is
@@ -141,6 +165,33 @@ public class DormantContentGameTest {
         if (equip.eligible()) {
             throw new GameTestAssertException("an unavailable Power could be equipped; saved intent "
                     + "is preserved but activation has to be revalidated");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void parcoolsSelectionsRemainDormantWhenAbsent(GameTestHelper helper) {
+        boolean supported = com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported();
+        if ((RegistryPerks.getPerk("parcool_crawl") != null) != supported) {
+            throw new GameTestAssertException("parcool_crawl registered=" + (RegistryPerks.getPerk("parcool_crawl") != null)
+                    + " while ParCool SkillTree supported=" + supported);
+        }
+        if ((com.otectus.runicskills.registry.RegistryPassives.getPassive("parcool_max_stamina") != null) != supported) {
+            throw new GameTestAssertException("parcool_max_stamina registered mismatch with ParCool support=" + supported);
+        }
+
+        CompoundTag saved = new CompoundTag();
+        saved.putInt("perk.parcool_crawl", 1);
+        SkillCapability capability = new SkillCapability();
+        capability.deserializeNBT(saved);
+        CompoundTag written = capability.serializeNBT();
+
+        if (written.getInt("perk.parcool_crawl") != 1) {
+            throw new GameTestAssertException("saved rank of parcool_crawl was dropped on save round-trip");
+        }
+        int counted = RegistryPerks.countEnabledPerks(capability);
+        if (counted != 0) {
+            throw new GameTestAssertException("parcool_crawl should charge 0 budget (dormant when absent, exempt by default when present), got " + counted);
         }
         helper.succeed();
     }

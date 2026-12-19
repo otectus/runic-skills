@@ -219,7 +219,11 @@ public final class TConstructPowers {
         if (!HandlerCommonConfig.HANDLER.instance().enableTConstructPowers) {
             return Unavailable.DISABLED_BY_CONFIG;
         }
-        return TConstructCompatibilityStatus.current().supports(definition.capability())
+        TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
+        // The seam the Power triggers from, and the native content it belongs to: a 3.12 install
+        // can have the first without the second (Capability.NATIVE_CONTENT), and a Power that
+        // fired there would be running logic nobody has read against that line.
+        return status.supports(Capability.NATIVE_CONTENT) && status.supports(definition.capability())
                 ? null : Unavailable.MISSING_CAPABILITY;
     }
 
@@ -246,7 +250,11 @@ public final class TConstructPowers {
         if (!HandlerCommonConfig.HANDLER.instance().enableTConstructPowers) {
             return "enableTConstructPowers is off";
         }
-        return TConstructCompatibilityStatus.current().entry(definition.capability()).reason();
+        TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
+        if (!status.supports(Capability.NATIVE_CONTENT)) {
+            return status.entry(Capability.NATIVE_CONTENT).reason();
+        }
+        return status.entry(definition.capability()).reason();
     }
 
     // ── Presentation ────────────────────────────────────────────────────────────────────────────

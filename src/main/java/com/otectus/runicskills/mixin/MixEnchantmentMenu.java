@@ -138,124 +138,15 @@ public abstract class MixEnchantmentMenu {
                                                    CallbackInfoReturnable<Boolean> cir) {
         if (!Boolean.TRUE.equals(cir.getReturnValue())) return;
         if (player == null || player.level().isClientSide()) return;
-        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
-
-        // Lapis Conservation — vanilla has already consumed id+1 lapis; roll each one back
-        // independently so the perk reads as a per-lapis chance rather than all-or-nothing.
-        if (RegistryPerks.LAPIS_CONSERVATION != null
-                && RegistryPerks.LAPIS_CONSERVATION.get().isEnabled(player)
-                && !player.getAbilities().instabuild) {
-            double chance = config.lapisConservationPercent / 100.0;
-            int spent = id + 1;
-            int refunded = 0;
-            for (int i = 0; i < spent; i++) {
-                if (player.getRandom().nextDouble() < chance) refunded++;
-            }
-            if (refunded > 0) {
-                ItemStack lapis = new ItemStack(Items.LAPIS_LAZULI, refunded);
-                if (!player.getInventory().add(lapis)) player.drop(lapis, false);
-            }
+        // Vanilla has already consumed id+1 lapis and costs[id] levels (the discounted figure the
+        // player was actually charged). The bodies live in EnchantingLoreOutcome, shared with the
+        // Immersive Enchanting ritual bridge, whose adapter never calls this method.
+        com.otectus.runicskills.common.actions.EnchantingLoreOutcome.lapisConservation(player, id + 1);
+        if (id >= 0 && id < this.costs.length) {
+            com.otectus.runicskills.common.actions.EnchantingLoreOutcome.elderKnowledge(player, this.costs[id]);
         }
-
-        // Elder Knowledge — a share of the levels spent comes back. Read from costs[id], which is
-        // the discounted figure the player was actually charged, so the refund cannot exceed it.
-        if (RegistryPerks.ELDER_KNOWLEDGE != null
-                && RegistryPerks.ELDER_KNOWLEDGE.get().isEnabled(player)
-                && id >= 0 && id < this.costs.length) {
-            double share = Math.min(1.0, config.elderKnowledgePercent / 100.0);
-            int levels = (int) Math.floor(this.costs[id] * share);
-            if (levels > 0) player.giveExperienceLevels(levels);
-        }
-
-        // The two perks that change what the table produced. The enchanted item is in slot 0 — for
-        // a book vanilla has already swapped it for an enchanted one — and only ever has
-        // enchantments on it if the enchant actually happened, so an empty or bare result means
-        // there is nothing to improve and both perks correctly do nothing.
-        ItemStack result = this.enchantSlots.getItem(0);
-        // isEnchanted() is the proof the enchant happened: clickMenuButton returns true even when
-        // the table produced no enchantment list, and without this both perks would enchant an
-        // untouched item for nothing.
-        if (result.isEmpty() || !result.isEnchanted()) return;
-        runicskills$addExtraEnchantments(player, result, config);
-        runicskills$deepenBookEnchantment(player, result, config);
-    }
-
-    /**
-     * Enchantment Insight — "Enchanting table shows extra enchantment options".
-     *
-     * <p>The table has exactly three offers, laid out in the screen's own texture, and no mod can
-     * add a fourth without replacing the GUI. What a player wants from more options is a better
-     * result, so the perk delivers the result instead: the enchant they chose comes out carrying
-     * additional enchantments it could legitimately have had.
-     *
-     * <p>Only enchantments the item can accept and that do not conflict with what it already
-     * carries, so the perk cannot produce a combination the game would otherwise refuse — the same
-     * rule the anvil's Enchantment Stacking follows.
-     */
-    @Unique
-    private static void runicskills$addExtraEnchantments(Player player, ItemStack result,
-                                                         HandlerCommonConfig config) {
-        if (RegistryPerks.ENCHANTMENT_INSIGHT == null
-                || !RegistryPerks.ENCHANTMENT_INSIGHT.get().isEnabled(player)) {
-            return;
-        }
-        int extra = (int) config.enchantmentInsightAmplifier;
-        if (extra <= 0) return;
-
-        boolean book = result.is(Items.ENCHANTED_BOOK);
-        for (int added = 0; added < extra; added++) {
-            java.util.Map<net.minecraft.world.item.enchantment.Enchantment, Integer> present =
-                    net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(result);
-            java.util.List<net.minecraft.world.item.enchantment.Enchantment> candidates =
-                    new java.util.ArrayList<>();
-            for (net.minecraft.world.item.enchantment.Enchantment candidate
-                    : net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS) {
-                if (present.containsKey(candidate)) continue;
-                if (candidate.isCurse() || candidate.isTreasureOnly()) continue;
-                if (!book && !candidate.canEnchant(result)) continue;
-                if (present.keySet().stream().anyMatch(p -> !p.isCompatibleWith(candidate))) continue;
-                candidates.add(candidate);
-            }
-            if (candidates.isEmpty()) return;
-
-            net.minecraft.world.item.enchantment.Enchantment chosen =
-                    candidates.get(player.getRandom().nextInt(candidates.size()));
-            if (book) {
-                net.minecraft.world.item.EnchantedBookItem.addEnchantment(result,
-                        new net.minecraft.world.item.enchantment.EnchantmentInstance(chosen, 1));
-            } else {
-                result.enchant(chosen, 1);
-            }
-        }
-    }
-
-    /**
-     * Tome of Knowledge — "Books store more enchantment levels".
-     *
-     * <p>Books, and only books: the perk names the container, and an enchanted book is the one item
-     * whose whole purpose is to hold a level for later. One enchantment on it goes up by one, never
-     * past the enchantment's own maximum, so a tome can hold more than the table would have written
-     * but never more than the enchantment can be.
-     */
-    @Unique
-    private static void runicskills$deepenBookEnchantment(Player player, ItemStack result,
-                                                          HandlerCommonConfig config) {
-        if (RegistryPerks.TOME_OF_KNOWLEDGE == null
-                || !RegistryPerks.TOME_OF_KNOWLEDGE.get().isEnabled(player)) {
-            return;
-        }
-        if (!result.is(Items.ENCHANTED_BOOK)) return;
-        double chance = config.tomeOfKnowledgePercent / 100.0;
-        if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
-
-        java.util.Map<net.minecraft.world.item.enchantment.Enchantment, Integer> present =
-                net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(result);
-        for (java.util.Map.Entry<net.minecraft.world.item.enchantment.Enchantment, Integer> entry
-                : present.entrySet()) {
-            if (entry.getValue() >= entry.getKey().getMaxLevel()) continue;
-            entry.setValue(entry.getValue() + 1);
-            net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(present, result);
-            return;
-        }
+        // The enchanted item is in slot 0 — for a book vanilla has already swapped it for an
+        // enchanted one — and only carries enchantments if the enchant actually happened.
+        com.otectus.runicskills.common.actions.EnchantingLoreOutcome.improveResult(player, this.enchantSlots.getItem(0));
     }
 }

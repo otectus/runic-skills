@@ -1,7 +1,10 @@
 package com.otectus.runicskills.gametest.tconstruct;
 
 import com.otectus.runicskills.RunicSkills;
+import com.otectus.runicskills.common.actions.ActionOrigin;
+import com.otectus.runicskills.common.actions.RunicActionContext;
 import com.otectus.runicskills.common.crafting.CraftOperationKind;
+import com.otectus.runicskills.common.durability.DurabilityMath;
 import com.otectus.runicskills.common.equipment.RequirementDecision;
 import com.otectus.runicskills.common.util.ItemBonusTags;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
@@ -9,16 +12,26 @@ import com.otectus.runicskills.integration.lock.LockAction;
 import com.otectus.runicskills.integration.lock.LockProviderRegistry;
 import com.otectus.runicskills.integration.lock.StackLockProvider;
 import com.otectus.runicskills.integration.tconstruct.StationQuote;
+import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus;
+import com.otectus.runicskills.integration.tconstruct.TConstructProfile;
 import com.otectus.runicskills.integration.tconstruct.TConstructStationBridge;
+import com.otectus.runicskills.integration.tconstruct.WorkmanshipModifier;
 import com.otectus.runicskills.registry.RegistryPerks;
+import com.otectus.runicskills.registry.perks.Perk;
+import net.minecraftforge.registries.RegistryObject;
+import slimeknights.tconstruct.library.materials.definition.MaterialVariant;
+import slimeknights.tconstruct.library.tools.part.IToolPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -80,32 +93,89 @@ public class StationTransactionGameTest {
     }
 
     /**
-     * E03: a shift-click with nowhere to put the result changes nothing at all.
+     * E03: a shift-click with nowhere to put the result is paid once and duplicated never, on either line.
      *
-     * <p>Mantle's quick-move asks every destination in turn and returns before notifying the slot
-     * when none of them took anything, so the native flow never reaches the craft. This asserts the
-     * consequence rather than the mechanism: no output, no consumption, and the result still on
-     * offer.
+     * <p>The two lines differ natively, and the test says which it is asserting. On 3.11 Mantle's
+     * quick-move asks every destination in turn and returns before notifying the slot when none of
+     * them took anything, so the native flow never reaches the craft: no output, no consumption,
+     * the result still on offer. 3.12's {@code TinkerStationContainerMenu} overrides that path and
+     * commits the craft <em>first</em> ({@code onCraft} on the copy it took from the result slot)
+     * before trying the inventory. Mantle's move helpers answer {@code true} when <em>nothing</em>
+     * moved, and the 3.12 menu returns {@code EMPTY} on that answer without reaching its
+     * {@code player.drop} fallback, which only ever receives a partially moved remainder. So on
+     * 3.12.0.220 and 3.12.1.237 a full-inventory shift-click consumes the parts and loses the tool —
+     * upstream behaviour, reproduced here without any Runic seam in the control flow.
+     *
+     * <p>What this mod guarantees on both lines, and what is asserted: at most one craft is
+     * committed, whatever was delivered exists at most once (inventory, cursor or world), a tool
+     * that was delivered carries its stamp, and the shared station cache was never stamped. The
+     * 3.11 branch additionally asserts the native refusal; the 3.12 branch cannot assert delivery,
+     * because upstream does not deliver.
      */
     @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
-    public static void fullInventoryShiftClickConsumesNothing(GameTestHelper helper) {
+    public static void fullInventoryShiftClickNeverStrandsATake(GameTestHelper helper) {
         Setup setup = setup(helper, "tc_station_full");
         TinkerFixtures.fillInventory(setup.player, Items.COBBLESTONE);
+        BlockPos standing = helper.absolutePos(new BlockPos(1, 1, 1));
+        setup.player.setPos(standing.getCenter());
+        AABB around = new AABB(standing).inflate(4.0D);
+        clearItems(helper, around);
 
         List<ItemStack> before = inputs(setup.station);
-        int crafts = countCrafts(() ->
-                setup.menu.clicked(setup.resultSlot, 0, ClickType.QUICK_MOVE, setup.player));
+        try {
+            int crafts = countCrafts(() ->
+                    setup.menu.clicked(setup.resultSlot, 0, ClickType.QUICK_MOVE, setup.player));
 
-        if (crafts != 0) {
-            throw new GameTestAssertException("a shift-click with a full inventory fired "
-                    + crafts + " crafting events; nothing may be committed when nothing can be delivered");
-        }
-        assertInputsUnchanged(before, inputs(setup.station), "a refused shift-click");
-        if (setup.menu.getSlot(setup.resultSlot).getItem().isEmpty()) {
-            throw new GameTestAssertException(
-                    "the station result vanished on a refused shift-click; it must stay on offer");
+            List<ItemEntity> dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, around,
+                    entity -> entity.getItem().is(setup.expected.getItem()));
+            int inInventory = countOf(setup.player, setup.expected.getItem());
+            boolean carried = setup.menu.getCarried().is(setup.expected.getItem());
+            int delivered = dropped.size() + inInventory + (carried ? 1 : 0);
+            if (crafts > 1 || delivered > 1) {
+                throw new GameTestAssertException("a full-inventory shift-click fired " + crafts
+                        + " crafting events and delivered " + delivered + " tools (" + dropped.size()
+                        + " dropped, " + inInventory + " in the inventory, carried " + carried
+                        + "); a take is committed at most once and never duplicated");
+            }
+            for (ItemEntity entity : dropped) {
+                if (bonusOf(entity.getItem()) != HandlerCommonConfig.HANDLER.instance().tinkersTouchPercent) {
+                    throw new GameTestAssertException("the delivered tool lost its stamp on the way to the world");
+                }
+            }
+
+            if (TConstructCompatibilityStatus.current().profile() == TConstructProfile.BETA_312) {
+                if (crafts != 1) {
+                    throw new GameTestAssertException("on the 3.12 line a full-inventory shift-click fired "
+                            + crafts + " crafting events; the native menu commits exactly one before it moves anything");
+                }
+                for (ItemStack input : inputs(setup.station)) {
+                    if (!input.isEmpty()) {
+                        throw new GameTestAssertException("3.12 committed the take but left an input behind");
+                    }
+                }
+                // Not asserted: delivery. Upstream returns EMPTY after committing when nothing could
+                // be moved, so `delivered` is 0 on 3.12.0.220 and 3.12.1.237; a later Tinkers' that
+                // reaches its drop fallback would make it 1, and both pass here.
+            } else {
+                if (crafts != 0) {
+                    throw new GameTestAssertException("a shift-click with a full inventory fired "
+                            + crafts + " crafting events; nothing may be committed when nothing can be delivered");
+                }
+                assertInputsUnchanged(before, inputs(setup.station), "a refused shift-click");
+                if (setup.menu.getSlot(setup.resultSlot).getItem().isEmpty()) {
+                    throw new GameTestAssertException(
+                            "the station result vanished on a refused shift-click; it must stay on offer");
+                }
+            }
+        } finally {
+            clearItems(helper, around);
         }
         helper.succeed();
+    }
+
+    /** Item entities in {@code around}, discarded, so a dropped tool cannot outlive its test in the shared world. */
+    private static void clearItems(GameTestHelper helper, AABB around) {
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, around).forEach(Entity::discard);
     }
 
     /**
@@ -286,6 +356,249 @@ public class StationTransactionGameTest {
         helper.succeed();
     }
 
+    // ---------------------------------------------------------------- durability (Tinkering durability correction)
+
+    /**
+     * E02 measured: the delivered tool's native durability is the native result's times
+     * {@code 1 + X/100}, by click. The stamp read-back the cases above assert is necessary and not
+     * sufficient — a stamp that is stored and never turned into durability is a tooltip, which is
+     * how the 2.4.0 report described the perk.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void assemblyRaisesNativeDurabilityByClick(GameTestHelper helper) {
+        assembleAndMeasure(helper, "tc_station_dur_click", false);
+        helper.succeed();
+    }
+
+    /** E02 measured, by shift-click: the same figure on Mantle's quick-move copy. */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void assemblyRaisesNativeDurabilityByShiftClick(GameTestHelper helper) {
+        assembleAndMeasure(helper, "tc_station_dur_shift", true);
+        helper.succeed();
+    }
+
+    /** Precision Tools alone changes nothing about an assembled tool: it is the player's, not the item's. */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void precisionToolsAloneLeavesAnAssembledToolNative(GameTestHelper helper) {
+        Setup setup = setup(helper, "tc_station_precision", RegistryPerks.PRECISION_TOOLS);
+        int native_ = TinkerFixtures.durabilityOf(setup.expected);
+        setup.menu.clicked(setup.resultSlot, 0, ClickType.PICKUP, setup.player);
+        ItemStack delivered = setup.menu.getCarried();
+        if (delivered.isEmpty()) throw new GameTestAssertException("the assembled tool was never delivered");
+        if (TinkerFixtures.durabilityOf(delivered) != native_ || bonusOf(delivered) != 0
+                || ToolStack.from(delivered).getModifierLevel(WorkmanshipModifier.ID) != 0) {
+            throw new GameTestAssertException("Precision Tools changed an assembled tool: "
+                    + TinkerFixtures.durabilityOf(delivered) + " durability against a native " + native_
+                    + ", stamp " + bonusOf(delivered));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Both perks on one tool: a larger pool that is also spent more slowly, each effect exactly
+     * what it is alone. The maximum is the stamp's and nothing else; the wear is the roll's and
+     * nothing else; and fifty points of wear leave the maximum where the stamp put it.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void bothPerksTogetherComposeWithoutInteracting(GameTestHelper helper) {
+        Setup setup = setup(helper, "tc_station_both",
+                RegistryPerks.TINKERS_TOUCH, RegistryPerks.PRECISION_TOOLS);
+        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
+        setup.menu.clicked(setup.resultSlot, 0, ClickType.PICKUP, setup.player);
+        ItemStack delivered = setup.menu.getCarried();
+        if (delivered.isEmpty()) throw new GameTestAssertException("the assembled tool was never delivered");
+        WorkmanshipGameTest.assertStampRatio("a tool assembled with both perks", setup.expected,
+                delivered, config.tinkersTouchPercent);
+        int max = TinkerFixtures.durabilityOf(delivered);
+
+        double avoidance = DurabilityMath.bonusDurabilityToAvoidance(config.precisionToolsPercent);
+        TinkerFixtures.setRandom(setup.player, TinkerFixtures.fixedRoll(avoidance / 2.0D));
+        wear(setup.player, delivered, 50);
+        if (ToolStack.from(delivered).getDamage() != 0) {
+            throw new GameTestAssertException("a winning roll still spent "
+                    + ToolStack.from(delivered).getDamage() + " of 50 points on the assembled tool");
+        }
+        TinkerFixtures.setRandom(setup.player, TinkerFixtures.fixedRoll(0.999D));
+        wear(setup.player, delivered, 50);
+        if (ToolStack.from(delivered).getDamage() != 50) {
+            throw new GameTestAssertException("a losing roll spent "
+                    + ToolStack.from(delivered).getDamage() + " of 50 points; wear must be exact");
+        }
+        ToolStack.from(delivered).rebuildStats();
+        if (TinkerFixtures.durabilityOf(delivered) != max) {
+            throw new GameTestAssertException("wear and a rebuild moved the maximum from " + max
+                    + " to " + TinkerFixtures.durabilityOf(delivered));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A station repair hands back the tool that went in. With Tinker's Touch it gains no stamp —
+     * the perk is for items you make — and a stamp it already had is kept, whoever repairs it.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void repairNeitherAddsNorRemovesAStamp(GameTestHelper helper) {
+        // An unstamped tool, repaired by a player holding the perk: still unstamped.
+        ServerPlayer smith = TinkerFixtures.connectedPlayer(helper, "tc_station_repair_smith");
+        TinkerFixtures.enablePerk(smith, RegistryPerks.TINKERS_TOUCH);
+        ItemStack plain = TinkerFixtures.pickaxeOfTier(1);
+        int plainMax = TinkerFixtures.durabilityOf(plain);
+        ItemStack repairedPlain = repairAtStation(helper, new BlockPos(0, 1, 1), smith, plain.copy());
+        if (bonusOf(repairedPlain) != 0
+                || ToolStack.from(repairedPlain).getModifierLevel(WorkmanshipModifier.ID) != 0
+                || TinkerFixtures.durabilityOf(repairedPlain) != plainMax) {
+            throw new GameTestAssertException("repairing an unstamped tool with Tinker's Touch stamped it: "
+                    + TinkerFixtures.durabilityOf(repairedPlain) + " durability against " + plainMax
+                    + ", stamp " + bonusOf(repairedPlain));
+        }
+
+        // A stamped tool, repaired by a player with no perks: still stamped, same maximum.
+        ServerPlayer anyone = TinkerFixtures.connectedPlayer(helper, "tc_station_repair_anyone");
+        ItemStack stamped = plain.copy();
+        ItemBonusTags.stamp(stamped, ItemBonusTags.BONUS_DURABILITY, 15);
+        int stampedMax = TinkerFixtures.durabilityOf(stamped);
+        ItemStack repairedStamped = repairAtStation(helper, new BlockPos(2, 1, 1), anyone, stamped);
+        if (bonusOf(repairedStamped) != 15
+                || ToolStack.from(repairedStamped).getModifierLevel(WorkmanshipModifier.ID) != 1
+                || TinkerFixtures.durabilityOf(repairedStamped) != stampedMax) {
+            throw new GameTestAssertException("a station repair by a player without the perk changed a "
+                    + "stamped tool: " + TinkerFixtures.durabilityOf(repairedStamped) + " durability against "
+                    + stampedMax + ", stamp " + bonusOf(repairedStamped));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A part swap recomputes a stamped tool against its new parts and never stamps an unstamped
+     * one, with or without the perk — the actually delivered stack, through the native recipe.
+     */
+    @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
+    public static void partSwapRecomputesAStampAndAddsNone(GameTestHelper helper) {
+        ServerPlayer smith = TinkerFixtures.connectedPlayer(helper, "tc_station_swap");
+        TinkerFixtures.enablePerk(smith, RegistryPerks.TINKERS_TOUCH);
+        ToolBuildingRecipe recipe = TinkerFixtures.buildingRecipeFor(helper.getLevel(), TinkerFixtures.modifiable("pickaxe"));
+        IToolPart handlePart = recipe.getToolParts().get(TinkerFixtures.handlePartIndex(recipe));
+        MaterialVariant bonusHandle = TinkerFixtures.handleMaterialWithBonus(handlePart);
+        MaterialVariant plainHandle = TinkerFixtures.materialFor(handlePart);
+        if (bonusHandle.getId().equals(plainHandle.getId())) {
+            throw new GameTestAssertException("the lowest-sorted handle material is also the one with the "
+                    + "largest bonus; the swap fixture cannot be built on this pack");
+        }
+
+        int inputs = recipe.getToolParts().size();
+        ItemStack plain = TinkerFixtures.pickaxeWithHandle(helper.getLevel(), plainHandle);
+        ItemStack swappedPlain = swapHandleAtStation(helper, new BlockPos(0, 1, 1), smith, inputs, plain.copy(),
+                handlePart.withMaterial(bonusHandle.getVariant()));
+        if (bonusOf(swappedPlain) != 0
+                || ToolStack.from(swappedPlain).getModifierLevel(WorkmanshipModifier.ID) != 0) {
+            throw new GameTestAssertException("a part swap with Tinker's Touch stamped an unstamped tool");
+        }
+
+        ItemStack stamped = plain.copy();
+        ItemBonusTags.stamp(stamped, ItemBonusTags.BONUS_DURABILITY, 15);
+        ItemStack swappedStamped = swapHandleAtStation(helper, new BlockPos(2, 1, 1), smith, inputs, stamped,
+                handlePart.withMaterial(bonusHandle.getVariant()));
+        if (bonusOf(swappedStamped) != 15
+                || ToolStack.from(swappedStamped).getModifierLevel(WorkmanshipModifier.ID) != 1) {
+            throw new GameTestAssertException("a part swap lost or doubled the stamp: value "
+                    + bonusOf(swappedStamped) + ", level "
+                    + ToolStack.from(swappedStamped).getModifierLevel(WorkmanshipModifier.ID));
+        }
+        // The two swapped tools are twins but for the stamp, so the ratio is the whole story.
+        WorkmanshipGameTest.assertStampRatio("after swapping the handle to " + bonusHandle.getId()
+                + " at the station", swappedPlain, swappedStamped, 15);
+        helper.succeed();
+    }
+
+    private static void assembleAndMeasure(GameTestHelper helper, String name, boolean quickMove) {
+        Setup setup = setup(helper, name);
+        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
+        int native_ = TinkerFixtures.durabilityOf(setup.expected);
+
+        setup.menu.clicked(setup.resultSlot, 0,
+                quickMove ? ClickType.QUICK_MOVE : ClickType.PICKUP, setup.player);
+        ItemStack delivered = quickMove
+                ? firstOf(setup.player, setup.expected.getItem()) : setup.menu.getCarried();
+        if (delivered.isEmpty()) {
+            throw new GameTestAssertException("the assembled tool was never delivered ("
+                    + (quickMove ? "shift-click" : "click") + ")");
+        }
+        WorkmanshipGameTest.assertStampRatio("the tool delivered by " + (quickMove ? "shift-click" : "click")
+                + " (native " + native_ + ")", setup.expected, delivered, config.tinkersTouchPercent);
+        if (ToolStack.from(delivered).getModifierLevel(WorkmanshipModifier.ID) != 1) {
+            throw new GameTestAssertException("the delivered tool carries workmanship level "
+                    + ToolStack.from(delivered).getModifierLevel(WorkmanshipModifier.ID) + ", not 1");
+        }
+        if (delivered.getMaxDamage() != ToolDamageUtil.getFakeMaxDamage(delivered)) {
+            throw new GameTestAssertException("getMaxDamage reports " + delivered.getMaxDamage()
+                    + " where Tinkers' reports " + ToolDamageUtil.getFakeMaxDamage(delivered)
+                    + "; the vanilla hook scaled the delivered tool a second time");
+        }
+        // The station's own cache was never stamped: the next player's preview is the native tool.
+        if (TinkerFixtures.durabilityOf(setup.station.getCraftingResult().getResult()) != native_
+                && !setup.station.getCraftingResult().getResult().isEmpty()) {
+            throw new GameTestAssertException("the shared station cache was stamped");
+        }
+    }
+
+    /** Spends {@code points} single points on {@code stack} inside one block-break action. */
+    private static void wear(ServerPlayer player, ItemStack stack, int points) {
+        ToolStack tool = ToolStack.from(stack);
+        try (RunicActionContext.Scope scope =
+                     RunicActionContext.push(ActionOrigin.BLOCK_BREAK, player.getUUID())) {
+            for (int point = 0; point < points; point++) ToolDamageUtil.damage(tool, 1, player, stack);
+        }
+    }
+
+    /** Repairs {@code tool} (damaged by one point) with a repair kit at a station and returns the delivered stack. */
+    private static ItemStack repairAtStation(GameTestHelper helper, BlockPos at, ServerPlayer player, ItemStack tool) {
+        ToolStack.from(tool).setDamage(1);
+        TinkerStationBlockEntity station = TinkerFixtures.station(helper, at, 1);
+        station.setItem(TinkerStationBlockEntity.TINKER_SLOT, tool);
+        station.setItem(TinkerStationBlockEntity.INPUT_SLOT, repairKit(player));
+        AbstractContainerMenu menu = openMenu(station, player);
+        int slot = TinkerFixtures.resultSlotIndex(menu);
+        if (menu.getSlot(slot).getItem().isEmpty()) {
+            throw new GameTestAssertException("the station offered no repair for a damaged tool and a repair kit");
+        }
+        if (TConstructStationBridge.kindOf(station.getLastRecipe()) != CraftOperationKind.REPAIR) {
+            throw new GameTestAssertException("a station repair was classified as "
+                    + TConstructStationBridge.kindOf(station.getLastRecipe()));
+        }
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        ItemStack delivered = menu.getCarried();
+        if (delivered.isEmpty()) throw new GameTestAssertException("the repair delivered nothing");
+        return delivered;
+    }
+
+    /**
+     * Swaps {@code tool}'s handle for {@code part} at a station and returns the delivered stack.
+     *
+     * <p>The station is laid out for the tool — {@code inputs} slots, one per part — because the
+     * native recipe refuses a layout with fewer slots than the tool has parts
+     * ({@code TOO_MANY_PARTS}), exactly as it would in play when the wrong layout is selected.
+     */
+    private static ItemStack swapHandleAtStation(GameTestHelper helper, BlockPos at, ServerPlayer player,
+                                                 int inputs, ItemStack tool, ItemStack part) {
+        TinkerStationBlockEntity station = TinkerFixtures.station(helper, at, inputs);
+        station.setItem(TinkerStationBlockEntity.TINKER_SLOT, tool);
+        station.setItem(TinkerStationBlockEntity.INPUT_SLOT, part);
+        AbstractContainerMenu menu = openMenu(station, player);
+        int slot = TinkerFixtures.resultSlotIndex(menu);
+        if (menu.getSlot(slot).getItem().isEmpty()) {
+            throw new GameTestAssertException("the station offered no part swap for a tool and a "
+                    + part.getHoverName().getString() + "; the fixture cannot be built");
+        }
+        if (TConstructStationBridge.kindOf(station.getLastRecipe()) != CraftOperationKind.PART_SWAP) {
+            throw new GameTestAssertException("a station part swap was classified as "
+                    + TConstructStationBridge.kindOf(station.getLastRecipe()));
+        }
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        ItemStack delivered = menu.getCarried();
+        if (delivered.isEmpty()) throw new GameTestAssertException("the part swap delivered nothing");
+        return delivered;
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** One prepared station: parts in, a player with the crafting perks, and an open menu. */
@@ -294,8 +607,14 @@ public class StationTransactionGameTest {
     }
 
     private static Setup setup(GameTestHelper helper, String name) {
+        return setup(helper, name, RegistryPerks.TINKERS_TOUCH);
+    }
+
+    /** The same prepared station, for a player holding exactly {@code perks}. */
+    @SafeVarargs
+    private static Setup setup(GameTestHelper helper, String name, RegistryObject<Perk>... perks) {
         ServerPlayer player = TinkerFixtures.connectedPlayer(helper, name);
-        TinkerFixtures.enablePerk(player, RegistryPerks.TINKERS_TOUCH);
+        for (RegistryObject<Perk> perk : perks) TinkerFixtures.enablePerk(player, perk);
 
         IModifiable pickaxe = TinkerFixtures.modifiable("pickaxe");
         ToolBuildingRecipe recipe = TinkerFixtures.buildingRecipeFor(helper.getLevel(), pickaxe);

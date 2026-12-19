@@ -18,7 +18,7 @@ public class HandlerTitlesConfig {
 
     @SerialEntry(comment = "Titles list")
     // Every title defined here are the default titles from the original mod
-    public List<TitleModel> titleList = List.of(new TitleModel(),
+    public List<TitleModel> titleList = withImmersiveDefaults(List.of(new TitleModel(),
             new TitleModel("fighter", List.of("skill/Strength/greater_or_equal/16"), false),
             new TitleModel("fighter_great", List.of("skill/Strength/greater_or_equal/32"), false),
             new TitleModel("warrior", List.of("skill/Constitution/greater_or_equal/16"), false),
@@ -119,5 +119,28 @@ public class HandlerTitlesConfig {
 
             // Explorer title (showcases the BlockMined condition)
             new TitleModel("spelunker", List.of("BlockMined/minecraft:ancient_debris/greater_or_equal/16"), false)
-    );
+    ));
+
+    /**
+     * The Immersive series' craft titles (2.3.0), added only when the mod that awards the advancement is
+     * installed. A boss-kill title for an absent mod simply never passes, but an advancement condition
+     * for an id the server does not know logs an error on every scan, so these are not shipped blind.
+     * Each asks for the mod's own mastery advancement and the aptitude the craft lives under.
+     */
+    static List<TitleModel> withImmersiveDefaults(List<TitleModel> defaults) {
+        List<TitleModel> all = new java.util.ArrayList<>(defaults);
+        if (com.otectus.runicskills.integration.ImmersivePresence.isLoaded(com.otectus.runicskills.integration.ImmersivePresence.SMITHING)) {
+            all.add(new TitleModel("master_smith", List.of("advancement/immersive_smithing:master_smith/equals/true", "skill/Tinkering/greater_or_equal/16"), false));
+        }
+        if (com.otectus.runicskills.integration.ImmersivePresence.isLoaded(com.otectus.runicskills.integration.ImmersivePresence.TANNING)) {
+            all.add(new TitleModel("master_tanner", List.of("advancement/immersive_tanning:master_tanner/equals/true", "skill/Tinkering/greater_or_equal/16"), false));
+        }
+        if (com.otectus.runicskills.integration.ImmersivePresence.isLoaded(com.otectus.runicskills.integration.ImmersivePresence.JEWELRY)) {
+            all.add(new TitleModel("master_jeweler", List.of("advancement/immersive_jewelry:masterwork/equals/true", "skill/Fortune/greater_or_equal/16"), false));
+        }
+        if (com.otectus.runicskills.integration.ImmersivePresence.isLoaded(com.otectus.runicskills.integration.ImmersivePresence.ENCHANTING)) {
+            all.add(new TitleModel("runebinder", List.of("advancement/immersive_enchanting:perfect_binding/equals/true", "skill/Magic/greater_or_equal/16"), false));
+        }
+        return List.copyOf(all);
+    }
 }

@@ -112,7 +112,7 @@ public class OverlaySkillGui implements IGuiOverlay {
     }
 
     public static void showWarning(String skill) {
-        List<Skills> requirements = HandlerSkill.getValue(skill);
+        List<Skills> requirements = HandlerSkill.resolveDisplayRequirements(skill);
         if (requirements == null || requirements.isEmpty()) {
             // No requirements registered for this item; nothing to render.
             skills = null;

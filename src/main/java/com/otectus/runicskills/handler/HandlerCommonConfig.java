@@ -626,6 +626,354 @@ public class HandlerCommonConfig {
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean tconstructCompatibilityDiagnostics = true;
 
+    // ---- Immersive series (Smithing, Tanning, Jewelry, Enchanting, Apotheosis) — since 2.3.0 ----------------
+    // Presence registers the integration; these switches decide behaviour and are read live at every
+    // entry point (the RS10-011 rule), so /skillsreload takes effect in both directions. Perks and Powers
+    // of an absent mod are unregistered or inert respectively; see docs/IMMERSIVE_INTEGRATION.md.
+
+    @SerialEntry(comment = "Master toggle for the Immersive Smithing integration: quench rewards, quality perks, forge recipe gates, the metal-cost and time assistance perks and the smithing tool gates. Presence alone registers it; this decides whether it does anything.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersiveSmithingIntegration = true;
+
+    @SerialEntry(comment = "Master toggle for the Immersive Tanning integration: fleshing and stitching rewards, quality perks, bench recipe gates and the fleshing time perk.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersiveTanningIntegration = true;
+
+    @SerialEntry(comment = "Master toggle for the Immersive Enchanting integration: ritual difficulty relief, the Frayed rescue and refund perks, ritual tier gates, and the re-homed Enchanting Lore perks (Lapis Conservation, Elder Knowledge, Enchantment Insight, Tome of Knowledge), which a ritual otherwise bypasses.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersiveEnchantingIntegration = true;
+
+    @SerialEntry(comment = "Master toggle for the Immersive Jewelry integration: setting rewards, quality perks, the stack-aware jewelry requirements (form, metal, gem rarity), craft and wear gates and the difficulty relief perk.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersiveJewelryIntegration = true;
+
+    @SerialEntry(comment = "Master toggle for the Immersive Apotheosis integration: the Practiced Hands assistance perk on performed stations. Runic Skills' own Apotheosis gates and perks are governed by enableApotheosisIntegration.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersiveApotheosisIntegration = true;
+
+    @SerialEntry(comment = "Should the Immersive perks (ims_, imt_, ime_, imj_, ima_) be active? Off leaves gates and rewards working and makes only those perks inert; they stay registered so saves keep resolving.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersivePerks = true;
+
+    @SerialEntry(comment = "Should the Artisan Powers (Quenching Breath, Tanner's Rhythm, Lapidary Trance, Runebinder's Focus) be available? Off hides them without disturbing anything else.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersivePowers = true;
+
+    @SerialEntry(comment = "Enable the reviewed Immersive gates: INTERACT_BLOCK requirements on the stations, tier requirements on smithing tools and jeweler's tools, and the stack-aware requirements on finished jewelry. Explicit item locks and pack gate rules are enforced either way and outrank these.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableImmersiveLockItems = true;
+
+    @SerialEntry(comment = "Scales every generated Immersive requirement (stations, tools and jewelry) before the skill-cap scaling. 1 is the reviewed table; 0 disables nothing, it only lowers the numbers to their floor of 2.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 4.0f)
+    @Clamp(min = 0.0, max = 4.0)
+    public float immersiveLevelMultiplier = 1.0f;
+
+    @SerialEntry(comment = "Should the Immersive stations refuse to make what the player could not use? The forge, the leatherworker's bench and the jeweler's bench then leave such recipes off their lists with the requirement as the reason, before any material is spent. Needs Immersive 1.1.0 or newer; older builds have no seam and are reported as such.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean immersiveCraftGates = true;
+
+    @SerialEntry(comment = "Should Immersive Enchanting offers be gated by Magic level? An offer's power band (its displayed cost against the table's full power) maps to the six immersiveRitualBand*MagicLevel values; a locked offer is shown locked in the preview and refused before anything is charged. Needs Immersive Enchanting 1.1.0 or newer.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean immersiveRitualTierGates = true;
+
+    @SerialEntry(comment = "Magic level required for an Immersive Enchanting offer in power band 0 of 5 (band 5 is a full-power offer). 0 leaves the band ungated. Scaled to the configured skill cap like every other requirement.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int immersiveRitualBand0MagicLevel = 0;
+
+    @SerialEntry(comment = "Magic level required for an Immersive Enchanting offer in power band 1 of 5 (band 5 is a full-power offer). 0 leaves the band ungated. Scaled to the configured skill cap like every other requirement.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int immersiveRitualBand1MagicLevel = 0;
+
+    @SerialEntry(comment = "Magic level required for an Immersive Enchanting offer in power band 2 of 5 (band 5 is a full-power offer). 0 leaves the band ungated. Scaled to the configured skill cap like every other requirement.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int immersiveRitualBand2MagicLevel = 6;
+
+    @SerialEntry(comment = "Magic level required for an Immersive Enchanting offer in power band 3 of 5 (band 5 is a full-power offer). 0 leaves the band ungated. Scaled to the configured skill cap like every other requirement.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int immersiveRitualBand3MagicLevel = 12;
+
+    @SerialEntry(comment = "Magic level required for an Immersive Enchanting offer in power band 4 of 5 (band 5 is a full-power offer). 0 leaves the band ungated. Scaled to the configured skill cap like every other requirement.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int immersiveRitualBand4MagicLevel = 18;
+
+    @SerialEntry(comment = "Magic level required for an Immersive Enchanting offer in power band 5 of 5 (band 5 is a full-power offer). 0 leaves the band ungated. Scaled to the configured skill cap like every other requirement.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int immersiveRitualBand5MagicLevel = 24;
+
+    @SerialEntry(comment = "Experience points a quench at the Smith's Trough awards at an overall quality score of 50 (half at 0, one and a half at 100, scaled up to fourfold by the metal used). Immersive Smithing awards none of its own. 0 disables it; Faulty work never pays.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 100)
+    @Clamp(min = 0, max = 100)
+    public int immersiveSmithingExperience = 6;
+
+    @SerialEntry(comment = "Should the Immersive compatibility summary be logged at startup and reported by /skills integrations status? It names each mod, its version, and every seam this build wanted that the installed version lacks.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean immersiveCompatibilityDiagnostics = true;
+
+    @SerialEntry(comment = "True Temper reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imsTrueTemperRequiredLevel = 12;
+
+    @SerialEntry(comment = "True Temper: forge (durability) score added to every piece you quench that is not Faulty.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 30)
+    @Clamp(min = 1, max = 30)
+    public int imsTrueTemperPoints = 5;
+
+    @SerialEntry(comment = "Keen Edge reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imsKeenEdgeRequiredLevel = 12;
+
+    @SerialEntry(comment = "Keen Edge: anvil (efficacy) score added to every piece you quench that is not Faulty.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 30)
+    @Clamp(min = 1, max = 30)
+    public int imsKeenEdgePoints = 5;
+
+    @SerialEntry(comment = "Second Heat reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imsSecondHeatRequiredLevel = 20;
+
+    @SerialEntry(comment = "Second Heat: chance that a Faulty quench is rescued to Crude, keeping its scores.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imsSecondHeatPercent = 25;
+
+    @SerialEntry(comment = "Frugal Smith reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imsFrugalSmithRequiredLevel = 10;
+
+    @SerialEntry(comment = "Frugal Smith: share of the recipe's metal units the forge does not charge, never below one unit. Needs Immersive Smithing 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 90)
+    @Clamp(min = 1, max = 90)
+    public int imsFrugalSmithPercent = 10;
+
+    @SerialEntry(comment = "Patient Grinder reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imsPatientGrinderRequiredLevel = 10;
+
+    @SerialEntry(comment = "Patient Grinder: experience levels taken off every Smith's Grindstone refinement, never below zero. Needs Immersive Smithing 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 10)
+    @Clamp(min = 1, max = 10)
+    public int imsPatientGrinderLevels = 1;
+
+    @SerialEntry(comment = "Steady Hammer reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imsSteadyHammerRequiredLevel = 8;
+
+    @SerialEntry(comment = "Steady Hammer: extra forge and anvil time, as a share of the tool tier's allowance; the server's maxAssistTimeMultiplier caps it. Needs Immersive Smithing 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imsSteadyHammerPercent = 20;
+
+    @SerialEntry(comment = "Clean Flesh reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imtCleanFleshRequiredLevel = 6;
+
+    @SerialEntry(comment = "Clean Flesh: fleshing score added before a hide's Integrity is rounded. Needs Immersive Tanning 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 30)
+    @Clamp(min = 1, max = 30)
+    public int imtCleanFleshPoints = 5;
+
+    @SerialEntry(comment = "Tight Stitch reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imtTightStitchRequiredLevel = 12;
+
+    @SerialEntry(comment = "Tight Stitch: Workmanship added to every piece you stitch. Needs Immersive Tanning 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 30)
+    @Clamp(min = 1, max = 30)
+    public int imtTightStitchPoints = 5;
+
+    @SerialEntry(comment = "Thrifty Cutter reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imtThriftyCutterRequiredLevel = 8;
+
+    @SerialEntry(comment = "Thrifty Cutter: chance that a stitched piece refunds leather scraps, one per leather used. Needs Immersive Tanning 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imtThriftyCutterPercent = 20;
+
+    @SerialEntry(comment = "Sure Hand reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imtSureHandRequiredLevel = 6;
+
+    @SerialEntry(comment = "Sure Hand: extra fleshing time as a share of the configured allowance; the server's maxAssistTimeMultiplier caps it. Needs Immersive Tanning 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imtSureHandPercent = 20;
+
+    @SerialEntry(comment = "Steadfast Binding reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imeSteadfastBindingRequiredLevel = 18;
+
+    @SerialEntry(comment = "Steadfast Binding: once per this many seconds, a Frayed ritual binds its full plan anyway.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 10, max = 3600)
+    @Clamp(min = 10, max = 3600)
+    public int imeSteadfastBindingCooldownSeconds = 300;
+
+    @SerialEntry(comment = "Thrifty Ritual reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imeThriftyRitualRequiredLevel = 12;
+
+    @SerialEntry(comment = "Thrifty Ritual: share of the levels and lapis a Failed or Shattered ritual charged that comes back.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imeThriftyRitualPercent = 50;
+
+    @SerialEntry(comment = "Steady Setting reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imjSteadySettingRequiredLevel = 8;
+
+    @SerialEntry(comment = "Steady Setting: setting quality added to every piece you set, in hundredths; Workmanship is recomputed.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 30)
+    @Clamp(min = 1, max = 30)
+    public int imjSteadySettingHundredths = 5;
+
+    @SerialEntry(comment = "Flawless Prong reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imjFlawlessProngRequiredLevel = 16;
+
+    @SerialEntry(comment = "Flawless Prong: chance that one setting defect is removed from a freshly set piece.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imjFlawlessProngPercent = 35;
+
+    @SerialEntry(comment = "Gem Saver reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imjGemSaverRequiredLevel = 10;
+
+    @SerialEntry(comment = "Gem Saver: extra gem dust a stone that shatters on your wheel leaves behind.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 16)
+    @Clamp(min = 1, max = 16)
+    public int imjGemSaverDust = 2;
+
+    @SerialEntry(comment = "Lapidarys Eye reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imjLapidarysEyeRequiredLevel = 14;
+
+    @SerialEntry(comment = "Lapidary's Eye: cut quality added to every stone you cut, in hundredths. Needs Immersive Jewelry 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 30)
+    @Clamp(min = 1, max = 30)
+    public int imjLapidarysEyeHundredths = 5;
+
+    @SerialEntry(comment = "Careful Facets reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imjCarefulFacetsRequiredLevel = 8;
+
+    @SerialEntry(comment = "Careful Facets: share taken off the cutting and setting difficulty; the server's minAssistDifficulty floors it. Needs Immersive Jewelry 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 50)
+    @Clamp(min = 1, max = 50)
+    public int imjCarefulFacetsPercent = 15;
+
+    @SerialEntry(comment = "Practiced Hands reference requirement (the level at a skill cap of 32; scaled to the configured cap).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imaPracticedHandsRequiredLevel = 10;
+
+    @SerialEntry(comment = "Practiced Hands: widening of the performance window on Apotheosis stations, as a share; Immersive Apotheosis clamps it. Needs Immersive Apotheosis 1.1.0.")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 100)
+    @Clamp(min = 1, max = 100)
+    public int imaPracticedHandsPercent = 15;
+
+    @SerialEntry(comment = "Attuned Hands rank 1 reference requirement (skill cap 32).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imeAttunedHandsRank1Level = 6;
+
+    @SerialEntry(comment = "Attuned Hands rank 2 reference requirement (skill cap 32).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imeAttunedHandsRank2Level = 14;
+
+    @SerialEntry(comment = "Attuned Hands rank 3 reference requirement (skill cap 32).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 32)
+    @Clamp(min = 1, max = 32)
+    public int imeAttunedHandsRank3Level = 22;
+
+    @SerialEntry(comment = "Attuned Hands: ritual complexity taken off per rank, as a percentage (three ranks).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 1, max = 25)
+    @Clamp(min = 1, max = 25)
+    public int imeAttunedHandsPercentPerRank = 6;
+
     @SerialEntry(comment = "Ceiling on the extra durability a Runic repair bonus may add to a Tinker's Construct repair, as a share of the native amount. 0.5 means a repair can restore at most half again what the materials paid for.")
     @AutoGen(category = "common", group = "integrations")
     @FloatField(min = 0.0f, max = 1.0f)
@@ -1719,7 +2067,9 @@ public class HandlerCommonConfig {
 
     @SerialEntry(comment = "Trophy Hunter perk: namespaces whose mobs count as 'elite/boss' for the damage bonus")
     public List<String> trophyHunterBossNamespaces = Arrays.asList(
-            "apotheosis", "cataclysm", "iceandfire", "mowziesmobs", "saintsdragons", "bossesofmass");
+            "apotheosis", "cataclysm", "iceandfire", "mowziesmobs", "saintsdragons",
+            "bosses_of_mass_destruction", "block_factorys_bosses", "legendary_monsters",
+            "callfromthedepth_", "deeperdarker", "godforged");
 
     @SerialEntry(comment = "Trophy Hunter perk: min max-health for a non-namespace-matched mob to count as 'elite'")
     @AutoGen(category = "common", group = "perks")
@@ -6646,4 +6996,194 @@ public class HandlerCommonConfig {
     @IntField(min = -1)
     @Clamp(min = -1)
     public int masterSmithRequiredLevel = 24;
+
+    // ── ParCool! 4.x Skill Tree Integration (since 2.4.3) ──
+    @SerialEntry(comment = "Master toggle for ParCool 4.x Skill Tree integration. When true and ParCool 4.x is installed, ParCool's native Skill Tree UI and XP-unlocking are disabled and transferred to Runic Skills' perks, passives, and equipment locks. Read live; /skillsreload takes effect in both directions.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableParCoolIntegration = true;
+
+    @SerialEntry(comment = "When true, Runic Skills perks gate ParCool's 22 learnable Skill Tree actions. When false (with the integration on), ParCool's Skill Tree stays disabled, the ParCool action perks are disabled, and every learnable action is available without learning.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableParCoolActionGating = true;
+
+    @SerialEntry(comment = "When true, ParCool's parent -> child skill tree dependencies are enforced on Runic Skills perks, and disabling a parent perk cascades to its unlocked descendants.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean parcoolEnforceSkillTreePrerequisites = true;
+
+    @SerialEntry(comment = "When true, active ParCool action perks count toward maxActivePerks / perksPerGlobalLevel budgets. False by default so parkour unlocks do not reduce combat/crafting perk slots on capped packs.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean parcoolPerksCountTowardBudget = false;
+
+    @SerialEntry(comment = "Enable reviewed skill requirements on ParCool parkour gear (Traceur's Gloves, Traceur's Boots, Grappling Hook).")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableParCoolLockItems = true;
+
+    @SerialEntry(comment = "Log ParCool integration status at startup and report it in /skills integrations status.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean parcoolCompatibilityDiagnostics = true;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Crawl (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolCrawlRequiredLevel = 2;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Hide In Block (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHideInBlockRequiredLevel = 6;
+
+    @SerialEntry(comment = "Strength level required for ParCool: Charge Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolChargeJumpRequiredLevel = 6;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Slide (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolSlideRequiredLevel = 8;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Hang On (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHangOnRequiredLevel = 2;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Slide Down (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolSlideDownRequiredLevel = 6;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Hang Down (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHangDownRequiredLevel = 8;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Climb Up (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolClimbUpRequiredLevel = 10;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Pole Climb (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolPoleClimbRequiredLevel = 14;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Fast Run (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolFastRunRequiredLevel = 2;
+
+    @SerialEntry(comment = "Constitution level required for ParCool: Fast Swim (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolFastSwimRequiredLevel = 5;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Trick Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolTrickJumpRequiredLevel = 5;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Vault (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolVaultRequiredLevel = 6;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Dive (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolDiveRequiredLevel = 6;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Wall Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolWallJumpRequiredLevel = 8;
+
+    @SerialEntry(comment = "Strength level required for ParCool: Long Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolLongJumpRequiredLevel = 10;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Breakfall (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolBreakfallRequiredLevel = 12;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Skydive (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolSkydiveRequiredLevel = 12;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Dodge (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolDodgeRequiredLevel = 14;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Wall Run (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolWallRunRequiredLevel = 14;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Horizontal Wall Run (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHorizontalWallRunRequiredLevel = 16;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Castaway (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolCastawayRequiredLevel = 18;
+
+    @SerialEntry(comment = "ParCool Max Stamina passive total bonus at max passive level.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 8000.0f)
+    @Clamp(min = 0.0, max = 8000.0)
+    public float parcoolMaxStaminaValue = 1600.0f;
+
+    @SerialEntry(comment = "ParCool Max Stamina passive levels. Don't modify the length of the array!")
+    public int[] parcoolMaxStaminaPassiveLevels = new int[]{2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32};
+
+    @SerialEntry(comment = "ParCool Stamina Recovery passive total bonus at max passive level.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 100.0f)
+    @Clamp(min = 0.0, max = 100.0)
+    public float parcoolStaminaRecoveryValue = 8.0f;
+
+    @SerialEntry(comment = "ParCool Stamina Recovery passive levels. Don't modify the length of the array!")
+    public int[] parcoolStaminaRecoveryPassiveLevels = new int[]{4, 8, 12, 16, 20, 24, 28, 32};
+
+    @SerialEntry(comment = "ParCool Fast Run Speed passive total bonus at max passive level.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 0.2f)
+    @Clamp(min = 0.0, max = 0.2)
+    public float parcoolFastRunSpeedValue = 0.016f;
+
+    @SerialEntry(comment = "ParCool Fast Run Speed passive levels. Don't modify the length of the array!")
+    public int[] parcoolFastRunSpeedPassiveLevels = new int[]{4, 8, 12, 16, 20, 24, 28, 32};
 }

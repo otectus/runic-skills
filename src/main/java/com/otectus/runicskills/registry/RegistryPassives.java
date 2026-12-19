@@ -10,6 +10,11 @@ import com.otectus.runicskills.integration.ArsNouveauIntegration;
 import com.otectus.runicskills.integration.ArsNouveauPassiveHelper;
 import com.otectus.runicskills.integration.IronsSpellbooksIntegration;
 import com.otectus.runicskills.integration.IronsSpellsPassiveHelper;
+import com.otectus.runicskills.integration.ParCoolActionCatalog;
+import com.otectus.runicskills.integration.ParCoolPresence;
+import com.otectus.runicskills.integration.ParCoolSkillTreeModel;
+import com.otectus.runicskills.integration.parcool.ParCoolActionBridge;
+import com.otectus.runicskills.integration.parcool.ParCoolPassiveHelper;
 import com.otectus.runicskills.registry.skill.Skill;
 import com.otectus.runicskills.registry.passive.Passive;
 import net.minecraft.core.Registry;
@@ -112,6 +117,11 @@ public class RegistryPassives {
     public static final RegistryObject<Passive> REPAIR_EFFICIENCY = registerPassive("repair_efficiency", () -> register("repair_efficiency", RegistrySkills.TINKERING::get, HandlerResources.create("textures/skill/tinkering/passive_repair_efficiency.png"), RegistryAttributes.REPAIR_EFFICIENCY.get(), "96a891fe-5919-418d-8205-f50464391560", HandlerCommonConfig.HANDLER.instance().repairEfficiencyValue, HandlerCommonConfig.HANDLER.instance().repairEfficiencyPassiveLevels));
     public static final RegistryObject<Passive> CRAFTING_LUCK = registerPassive("crafting_luck", () -> register("crafting_luck", RegistrySkills.TINKERING::get, HandlerResources.create("textures/skill/tinkering/passive_crafting_luck.png"), RegistryAttributes.CRAFTING_LUCK.get(), "96a891fe-5919-418d-8205-f50464391561", HandlerCommonConfig.HANDLER.instance().craftingLuckValue, HandlerCommonConfig.HANDLER.instance().craftingLuckPassiveLevels));
 
+    // ParCool! 4.x Integration - Conditional passives
+    public static final RegistryObject<Passive> PARCOOL_MAX_STAMINA = !ParCoolPresence.isSkillTreeSupported() ? null : registerPassive("parcool_max_stamina", ParCoolPassiveHelper::createMaxStaminaPassive);
+    public static final RegistryObject<Passive> PARCOOL_STAMINA_RECOVERY = !ParCoolPresence.isSkillTreeSupported() ? null : registerPassive("parcool_stamina_recovery", ParCoolPassiveHelper::createStaminaRecoveryPassive);
+    public static final RegistryObject<Passive> PARCOOL_FAST_RUN_SPEED = !ParCoolPresence.isSkillTreeSupported() ? null : registerPassive("parcool_fast_run_speed", ParCoolPassiveHelper::createFastRunSpeedPassive);
+
     private static Passive register(String name, Supplier<Skill> skillSupplier, ResourceLocation texture, Attribute attribute, String attributeUuid, Object attributeValue, int... levelsRequired) {
         ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, name);
         return new Passive(key, skillSupplier, texture, attribute, attributeUuid, attributeValue, levelsRequired);
@@ -177,15 +187,31 @@ public class RegistryPassives {
                 HandlerCommonConfig.HANDLER.instance().disabledPassives);
     }
 
+    private static boolean isParCoolStaminaPassiveInactive(Passive passive) {
+        return passive != null
+                && RunicSkills.MOD_ID.equals(passive.getMod())
+                && ParCoolSkillTreeModel.isParCoolStaminaPassive(passive.getName())
+                && ParCoolPresence.isSkillTreeSupported()
+                && !ParCoolActionBridge.usesParCoolStamina();
+    }
+
     public static boolean isDisabled(Passive passive) {
         if (passive == null) return false;
+        if (RunicSkills.MOD_ID.equals(passive.getMod())
+                && ParCoolActionCatalog.isParCoolPassive(passive.getName())
+                && !HandlerCommonConfig.HANDLER.instance().enableParCoolIntegration) {
+            return true;
+        }
+        if (isParCoolStaminaPassiveInactive(passive)) return true;
         if (isDisabled(passive.getName())) return true;
         return isDisabled(passive.getMod() + ":" + passive.getName());
     }
 
-    // UI visibility: hidden only when disabled AND hideDisabledPassives is on.
+    // UI visibility: hidden when disabled AND hideDisabledPassives is on, or when ParCool's
+    // active stamina mode does not use ParCool stamina/recovery attributes.
     public static boolean isHiddenFromUi(Passive passive) {
-        return HandlerCommonConfig.HANDLER.instance().hideDisabledPassives && isDisabled(passive);
+        return isParCoolStaminaPassiveInactive(passive)
+                || (HandlerCommonConfig.HANDLER.instance().hideDisabledPassives && isDisabled(passive));
     }
 }
 

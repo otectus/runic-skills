@@ -14,23 +14,34 @@ import com.otectus.runicskills.registry.RegistrySkills;
 import com.otectus.runicskills.registry.skill.Skill;
 import io.redspace.ironsspellbooks.api.events.*;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.api.spells.CastType;
+import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.api.spells.SchoolType;
+import io.redspace.ironsspellbooks.api.spells.SpellSlot;
+import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.compat.Curios;
 import io.redspace.ironsspellbooks.damage.SpellDamageSource;
 import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider;
+import com.otectus.runicskills.integration.lock.LockAction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import top.theillusivec4.curios.api.CuriosApi;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -205,7 +216,8 @@ public class IronsSpellbooksIntegration {
         }
 
         if (player.isCreative()) return;
-        if (!allowsCast(player, spellId, nativeSpellLevel(player, event), true)) {
+        if (!allowsCast(player, spellId, nativeSpellLevel(player, event), true)
+                || !allowsCastingImplement(player, spellId, event.getCastSource())) {
             event.setCanceled(true);
         }
     }
@@ -296,6 +308,133 @@ public class IronsSpellbooksIntegration {
         return metadata.orElse(0);
     }
 
+    private record ImplementCandidate(ItemStack stack, LockAction action) {
+    }
+
+    /**
+     * Enforces item locks on the spellbook, scroll, or imbued implement backing a keybind or
+     * direct cast so offhand/imbued keybind casts cannot bypass hand/equipment requirements.
+     */
+    private static boolean allowsCastingImplement(Player player, String spellId, CastSource castSource) {
+        if (player == null || castSource == null || spellId == null || spellId.isBlank()) return true;
+        if (!HandlerCommonConfig.HANDLER.instance().enableItemLocks) return true;
+        SkillCapability provider = SkillCapability.get(player);
+        if (provider == null) return true;
+
+        if (castSource == CastSource.SPELLBOOK) {
+            ItemStack book = Utils.getPlayerSpellbookStack(player);
+            if (book != null && !book.isEmpty()) {
+                return provider.canUseItem(player, book,
+                        IronsSpellbooksLockProvider.castImplementActionForSlot(Curios.SPELLBOOK_SLOT));
+            }
+            return true;
+        }
+
+        if (castSource == CastSource.SCROLL) {
+            return allowsHeldImplementForSpell(player, provider, spellId, false);
+        }
+
+        if (castSource == CastSource.SWORD) {
+            SpellSelectionManager manager = new SpellSelectionManager(player);
+            SpellSelectionManager.SelectionOption selected = manager.getSelection();
+            if (selected != null && selected.getCastSource() == CastSource.SWORD
+                    && selected.spellData != null && selected.spellData.getSpell() != null
+                    && spellId.equals(selected.spellData.getSpell().getSpellId())) {
+                ItemStack selectedStack = resolveCastSlotStack(player, selected.slot);
+                if (!selectedStack.isEmpty() && containerContainsSpell(selectedStack, spellId)) {
+                    return provider.canUseItem(player, selectedStack,
+                            IronsSpellbooksLockProvider.castImplementActionForSlot(selected.slot));
+                }
+            }
+            return allowsHeldImplementForSpell(player, provider, spellId, true);
+        }
+
+        return true;
+    }
+
+    private static boolean allowsHeldImplementForSpell(Player player, SkillCapability provider,
+                                                       String spellId, boolean includeWorn) {
+        java.util.List<ImplementCandidate> candidates = new java.util.ArrayList<>();
+        collectIfContainsSpell(player.getMainHandItem(), LockAction.USE, spellId, candidates);
+        collectIfContainsSpell(player.getOffhandItem(), LockAction.USE, spellId, candidates);
+        if (includeWorn) {
+            for (EquipmentSlot slot : new EquipmentSlot[]{
+                    EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                collectIfContainsSpell(player.getItemBySlot(slot), LockAction.EQUIP, spellId, candidates);
+            }
+            if (com.otectus.runicskills.handler.HandlerCurios.isModLoaded()) {
+                CuriosApi.getCuriosInventory(player).ifPresent(curios -> curios.getCurios().forEach((id, handler) -> {
+                    if (Curios.SPELLBOOK_SLOT.equals(id)) return;
+                    var stacks = handler.getStacks();
+                    for (int i = 0; i < stacks.getSlots(); i++) {
+                        collectIfContainsSpell(stacks.getStackInSlot(i), LockAction.EQUIP, spellId, candidates);
+                    }
+                }));
+            }
+        }
+        if (candidates.isEmpty()) return true;
+        ImplementCandidate firstDenied = null;
+        for (ImplementCandidate candidate : candidates) {
+            if (provider.canUseItemSilent(player, candidate.stack(), candidate.action())) {
+                return true;
+            }
+            if (firstDenied == null) firstDenied = candidate;
+        }
+        if (firstDenied != null) {
+            provider.canUseItem(player, firstDenied.stack(), firstDenied.action());
+            return false;
+        }
+        return true;
+    }
+
+    private static void collectIfContainsSpell(ItemStack stack, LockAction action, String spellId,
+                                               java.util.List<ImplementCandidate> out) {
+        if (stack != null && !stack.isEmpty() && containerContainsSpell(stack, spellId)) {
+            out.add(new ImplementCandidate(stack, action));
+        }
+    }
+
+    private static ItemStack resolveCastSlotStack(Player player, String slot) {
+        if (player == null || slot == null || slot.isBlank()) return ItemStack.EMPTY;
+        if (SpellSelectionManager.MAINHAND.equals(slot)) return player.getMainHandItem();
+        if (SpellSelectionManager.OFFHAND.equals(slot)) return player.getOffhandItem();
+        for (EquipmentSlot eq : new EquipmentSlot[]{
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            if (eq.getName().equals(slot)) return player.getItemBySlot(eq);
+        }
+        int sep = slot.lastIndexOf('_');
+        if (sep > 0 && com.otectus.runicskills.handler.HandlerCurios.isModLoaded()) {
+            String identifier = slot.substring(0, sep);
+            try {
+                int index = Integer.parseInt(slot.substring(sep + 1));
+                ItemStack[] found = { ItemStack.EMPTY };
+                CuriosApi.getCuriosInventory(player).ifPresent(curios ->
+                        curios.getStacksHandler(identifier).ifPresent(handler -> {
+                            var stacks = handler.getStacks();
+                            if (index >= 0 && index < stacks.getSlots()) {
+                                found[0] = stacks.getStackInSlot(index);
+                            }
+                        }));
+                return found[0];
+            } catch (NumberFormatException ignored) {
+                return ItemStack.EMPTY;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean containerContainsSpell(ItemStack stack, String spellId) {
+        if (stack == null || stack.isEmpty() || !ISpellContainer.isSpellContainer(stack)) return false;
+        ISpellContainer container = ISpellContainer.get(stack);
+        if (container == null) return false;
+        for (SpellSlot slot : container.getActiveSpells()) {
+            if (slot != null && slot.getSpell() != null && spellId.equals(slot.getSpell().getSpellId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Says which gate refused a spellbook, when one did.
      *
@@ -316,7 +455,10 @@ public class IronsSpellbooksIntegration {
         if (id == null) return;
         var required = com.otectus.runicskills.handler.HandlerSkill.getValue(id.toString());
         if (required == null || required.isEmpty()) return;
-        if (!com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.isBook(id.getPath())) return;
+        if (!com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.isBook(id.getPath())
+                && !com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.metadataSource().isSpellBook(id.toString())) {
+            return;
+        }
         var highest = required.stream().max(java.util.Comparator.comparingInt(
                 com.otectus.runicskills.common.model.Skills::getSkillLvl)).orElse(null);
         if (highest == null) return;

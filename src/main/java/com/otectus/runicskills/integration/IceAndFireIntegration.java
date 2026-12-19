@@ -94,6 +94,7 @@ public class IceAndFireIntegration {
         // classification leaves non-gear (food, scales, blood, blocks) untouched. Curated entries win
         // because they are added first and the discovery pass skips ids already present.
         generateDiscoveredItems(items, multiplier);
+        generateEpicKnightsAddonItems(items, multiplier);
 
         RunicSkills.getLOGGER().debug("Ice and Fire Integration: Generated {} lock items", items.size());
         return items;
@@ -121,18 +122,61 @@ public class IceAndFireIntegration {
     }
 
     /** Base lock level for an iceandfire item, derived from its material/creature family. */
-    private static int iceFireFamilyBase(String path) {
-        String p = path.toLowerCase(java.util.Locale.ROOT);
-        if (p.contains("dragonsteel")) return 28;
-        if (p.contains("dragonbone")) return 22;
-        if (p.contains("deathworm")) return 16;
-        if (p.contains("myrmex")) return 14;
-        if (p.contains("cockatrice") || p.contains("stymphalian") || p.contains("amphithere")
-                || p.contains("siren") || p.contains("gorgon") || p.contains("pixie")) return 14;
-        if (p.contains("troll")) return 12;
-        if (p.contains("hippogryph") || p.contains("hippocampus")) return 10;
-        if (p.contains("dragon")) return 20; // generic dragon-themed gear
-        return 12; // unknown family but gear-like -> moderate requirement
+    static int iceFireFamilyBase(String path) {
+        return com.otectus.runicskills.integration.lock.DeeperDarkerLockRules.iceFireFamilyBase(path);
+    }
+
+    /**
+     * Locks gear from {@code epic_knights_ice_and_fire} using Ice &amp; Fire's own material progression
+     * (Dragonsteel 28, Dragonbone/Elemental Dragon 22, Myrmex Venom 16, Myrmex 14). Falls back to native
+     * item types for Epic Knights weapon/shield classes whose names omit underscores (e.g. {@code estoc},
+     * {@code zweihander}, {@code heatershield}) while leaving crafting materials unlocked.
+     */
+    private static void generateEpicKnightsAddonItems(List<LockItem> items, float multiplier) {
+        final String addonNs = "epic_knights_ice_and_fire";
+        if (!ModList.get().isLoaded(addonNs)) return;
+        HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
+        List<String> disabledMods = cfg.disabledDiscoveredLockMods != null
+                ? cfg.disabledDiscoveredLockMods : List.of();
+        if (disabledMods.contains(addonNs) || disabledMods.contains("epic_knights")) return;
+        List<String> disabledItems = cfg.disabledDiscoveredLockItems != null
+                ? cfg.disabledDiscoveredLockItems : List.of();
+
+        int added = 0;
+        for (ResourceLocation id : LockGen.itemsInNamespace(addonNs)) {
+            String idStr = id.toString();
+            if (disabledItems.contains(idStr)) continue;
+            int base = iceFireFamilyBase(id.getPath());
+            LockItem lock = LockGen.gearLock(idStr, base, multiplier);
+            if (lock == null && !LockGen.isNeverGear(id.getPath())) {
+                net.minecraft.world.item.Item item = ForgeRegistries.ITEMS.getValue(id);
+                if (item != null) {
+                    int primary = LockGen.scaled(base, multiplier);
+                    int secondary = LockGen.scaled(Math.round(base * 0.7f), multiplier);
+                    if (item instanceof net.minecraft.world.item.ArmorItem
+                            || item instanceof net.minecraft.world.item.ShieldItem) {
+                        lock = skillPairRule(idStr, "endurance", primary, "constitution", secondary);
+                    } else if (item instanceof net.minecraft.world.item.TieredItem) {
+                        lock = skillPairRule(idStr, "strength", primary, "dexterity", secondary);
+                    }
+                }
+            }
+            if (lock != null) {
+                items.add(lock);
+                added++;
+            }
+        }
+        if (added > 0) {
+            RunicSkills.getLOGGER().debug("Ice and Fire Integration: Epic Knights addon locked {} item(s)", added);
+        }
+    }
+
+    private static LockItem skillPairRule(String itemId, String primarySkill, int primaryLvl,
+                                          String secondarySkill, int secondaryLvl) {
+        List<LockItem.Skill> skills = new ArrayList<>(2);
+        if (primaryLvl >= 2) skills.add(new LockItem.Skill(primarySkill, primaryLvl));
+        if (secondaryLvl >= 2) skills.add(new LockItem.Skill(secondarySkill, secondaryLvl));
+        return skills.isEmpty() ? null : new LockItem(itemId, skills.toArray(new LockItem.Skill[0]));
     }
 
     // --- Myrmex Equipment (Level 14-16) ---

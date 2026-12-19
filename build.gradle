@@ -88,12 +88,63 @@ sourceSets {
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
 }
+// Immersive series (Smithing, Tanning, Jewelry, Enchanting, Apotheosis): sibling repositories with no
+// Maven coordinate. tools/sync_immersive_libs.py copies their built jars into libs/ (gitignored) and
+// the local.mods Ivy repository below gives each file a coordinate fg.deobf can remap. A jar that is
+// absent excludes exactly the Runic packages that name that mod's classes, so a fresh clone still
+// builds (the MCA: Reputation precedent) and the shipped jar simply lacks that one integration;
+// -PrequireImmersive=true turns the warning into a failure for release builds. Runtime presence is
+// opt-in through -PimmersiveProfile=true, narrowed with -PimmersiveMods=smithing,tanning,... .
+def immersiveMods = [
+        smithing  : [artifact: 'immersive-smithing',   version: immersive_smithing_version],
+        tanning   : [artifact: 'immersive-tanning',    version: immersive_tanning_version],
+        jewelry   : [artifact: 'immersive-jewelry',    version: immersive_jewelry_version],
+        enchanting: [artifact: 'immersive-enchanting', version: immersive_enchanting_version],
+        apotheosis: [artifact: 'immersive-apotheosis', version: immersive_apotheosis_version],
+]
+def immersivePresent = [] as Set
+def immersiveMissing = [] as Set
+immersiveMods.each { name, mod ->
+    def jar = file("libs/${mod.artifact}-${mod.version}.jar")
+    if (jar.exists()) {
+        immersivePresent << name
+    } else {
+        immersiveMissing << name
+        sourceSets.main.java.exclude "com/otectus/runicskills/integration/immersive/${name}/**"
+        sourceSets.gametest.java.exclude "com/otectus/runicskills/gametest/immersive/${name}/**"
+    }
+}
+if (!immersiveMissing.isEmpty()) {
+    def message = "Immersive series jars missing from libs/: ${immersiveMissing.join(', ')}. Build the sibling " +
+            "repositories and run `python3 tools/sync_immersive_libs.py`; until then the matching " +
+            "integration/immersive/<mod> packages are left out of this build."
+    if (project.findProperty('requireImmersive') == 'true') throw new GradleException(message)
+    logger.warn(message)
+}
+def immersiveProfile = project.findProperty('immersiveProfile') == 'true'
+def immersiveRuntime = immersiveProfile
+        ? ((project.findProperty('immersiveMods') ?: immersivePresent.join(',')).toString().split(',')
+                .collect { it.trim() }.findAll { !it.isEmpty() } as Set)
+        : ([] as Set)
+immersiveRuntime.each { name ->
+    if (!immersiveMods.containsKey(name)) throw new GradleException("Unknown -PimmersiveMods entry '${name}'; expected any of ${immersiveMods.keySet()}")
+    if (!immersivePresent.contains(name)) throw new GradleException("-PimmersiveProfile asked for '${name}' but libs/${immersiveMods[name].artifact}-${immersiveMods[name].version}.jar is absent")
+}
+
 configurations {
     // Give the stub the Minecraft/Forge classes its signatures reference.
     legendarytabsApiCompileOnly.extendsFrom(minecraft)
     l2tabsApiCompileOnly.extendsFrom(minecraft)
     customnpcsApiCompileOnly.extendsFrom(minecraft)
     jeiApiCompileOnly.extendsFrom(minecraft)
+    // The 3.12 Tinkers' artifact, for checkMixinRemapping and nothing else. MixToolDamageUtil312
+    // targets the five-parameter `damage` overload that exists on that line and not on the 3.11
+    // compile pin, so the lint needs the other jar to resolve the selector against; putting a
+    // second TConstruct on any source set's classpath would be two versions of one class tree.
+    tconstructBetaLint {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 minecraft {
@@ -163,6 +214,23 @@ minecraft {
                 if (project.findProperty('progressionClientPhase') == 'scales') args '--width', '1920', '--height', '1080'
                 else args '--width', '1280', '--height', '800'
             }
+            // Live Scorched Guns check (validation/ScorchedGunsLiveChecks): a real client joins the
+            // dedicated server at -PgunLiveRemote and fires through Scorched Guns' own input path. Run
+            // it with -PscgunsProfile=true and the server's Scorched Guns build; the server must op the
+            // player, lock both test guns at Strength 10 and sit in -PgunLiveServerDir, whose lock file
+            // the check rewrites to exercise /skillsreload. -PgunLiveMode=baseline only records what a
+            // qualified Survival shooter and a Creative shooter get, for comparing two server builds.
+            if (project.findProperty('gunLiveValidation') == 'true') {
+                workingDirectory project.file(project.findProperty('gunLiveClientDirectory') ?: 'build/scguns-live-client')
+                property 'runicskills.gunLiveValidation', 'true'
+                property 'runicskills.gunLiveRemote', project.findProperty('gunLiveRemote') ?: '127.0.0.1:25599'
+                property 'runicskills.gunLiveServerDir', project.file(project.findProperty('gunLiveServerDir') ?: 'build/scguns-live-server').absolutePath
+                property 'runicskills.gunLiveMode', project.findProperty('gunLiveMode') ?: 'full'
+                mods { runicskills_validation { source sourceSets.validation } }
+                args '--username', project.findProperty('gunLiveName') ?: 'RunicGunner'
+                args '--quickPlayMultiplayer', project.findProperty('gunLiveRemote') ?: '127.0.0.1:25599'
+                args '--width', '854', '--height', '480'
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
             property 'mixin.env.remapRefMap', 'true'
@@ -196,7 +264,11 @@ minecraft {
             def profile = "${project.findProperty('tinkersProfile') ?: 'absent'}-" +
                     "${project.findProperty('ironsProfile') == 'true' ? 'irons' : 'no-irons'}-" +
                     "${project.findProperty('codexProfile') == 'true' ? 'codex-' : ''}" +
-                    "${project.findProperty('spartanProfile') == 'true' ? 'spartan-' : ''}${addons}"
+                    "${project.findProperty('spartanProfile') == 'true' ? 'spartan-' : ''}" +
+                    "${project.findProperty('parcoolProfile') == 'true' ? 'parcool-' : ''}" +
+                    "${project.findProperty('scgunsProfile') == 'true' ? 'scguns-' + (project.findProperty('scgunsFile') ?: '5630448') + '-' : ''}" +
+                    "${project.findProperty('cgmProfile') == 'true' ? 'cgm-' + (project.findProperty('cgmFile') ?: '5212457') + '-' : ''}" +
+                    "${project.findProperty('immersiveProfile') == 'true' ? 'immersive-' + ((project.findProperty('immersiveMods') ?: 'all').toString().replace(',', '_')) + '-' : ''}${addons}"
             args '--world', "gametest-${profile.replaceAll('[^a-zA-Z0-9_-]', '_')}"
         }
 
@@ -339,6 +411,7 @@ dependencies {
     def codexRuntime = project.findProperty('codexProfile') == 'true'
     def ironsRuntime = project.findProperty('ironsProfile') == 'true' || codexRuntime
     def arsRuntime = runtimeAddonSlugs.contains('ars')
+    def parcoolRuntime = project.findProperty('parcoolProfile') == 'true'
 
     minecraft 'net.minecraftforge:forge:' + minecraft_version + '-' + forge_version
 
@@ -403,12 +476,20 @@ dependencies {
         runtimeOnly fg.deobf("maven.modrinth:spartan-weaponry:4U6gwadt")
     }
 
+    // ParCool! 1.20.1-4.0.2.0 (SkillTree v4). Compile-only: all com.alrex imports are confined to
+    // integration/parcool/, mixin/parcool/, and gametest/parcool/, and ParCoolPresence probes for
+    // SkillTree.class at runtime so ParCool 3.x and absent installs degrade cleanly.
+    compileOnly fg.deobf("maven.modrinth:parcool:MaD724Ko")
+    if (parcoolRuntime) {
+        runtimeOnly fg.deobf("maven.modrinth:parcool:MaD724Ko")
+    }
+
     // Compile against the lowest supported public API even when a companion selects a newer
     // runtime. Iron's 3.16.3 declares curios [5.14.1+1.20.1,), so the Iron's runtime profile has
     // to raise this too or FML aborts mod loading before a single gametest runs; the compile pin
     // deliberately stays at the lowest supported API.
     compileOnly(fg.deobf("top.theillusivec4.curios:curios-forge:5.9.1+1.20.1:api"))
-    runtimeOnly fg.deobf(arsRuntime || ironsRuntime
+    runtimeOnly fg.deobf(arsRuntime || ironsRuntime || parcoolRuntime
             ? "maven.modrinth:curios:5.14.1+1.20.1"
             : "top.theillusivec4.curios:curios-forge:5.9.1+1.20.1")
 
@@ -424,12 +505,56 @@ dependencies {
     // Timeless and classics: zero compatibility
     compileOnly fg.deobf("curse.maven:timeless-and-classics-zero-1028108:5529117")
 
-    // MrCrayfish's Gun Mod compatibility
-    compileOnly fg.deobf("curse.maven:mrcrayfishs-gun-mod-unofficial-945471:5212457")
+    // MrCrayfish's Gun Mod compatibility (the unofficial 1.20.1 port). File 5212457 is 1.4.17 (March
+    // 2024); the newest build is 1.4.20, file 8399743 (July 2026). Both post GunFireEvent.Pre on the
+    // client (ShootingHandler.fire, before the cooldown and the shoot packet) and on the server
+    // (ServerPlayHandler.handleShoot, before cooldown, projectile and ammunition), behind the same
+    // ServerPlayHandler / ShootTracker / C2SMessageShoot surface Scorched Guns kept when it forked it.
+    //
+    // Runtime reproduction profile: runGameTestServer with -PcgmProfile=true runs the Gun Mod
+    // GameTests (gametest/cgm, registered by CrayfishGunGameTests) against the compile pin, and
+    // -PcgmFile=<CurseForge file id> selects another build, on the same terms as -PscgunsFile below.
+    def cgmPin = '5212457'
+    def cgmProfile = project.findProperty('cgmProfile') == 'true'
+    def cgmFile = (project.findProperty('cgmFile') ?: cgmPin).toString()
+    if (cgmFile != cgmPin && !cgmProfile) {
+        throw new GradleException("-PcgmFile needs -PcgmProfile=true as well; it selects the Gun Mod build that profile runs")
+    }
+    compileOnly fg.deobf("curse.maven:mrcrayfishs-gun-mod-unofficial-945471:${cgmFile}")
+    if (cgmProfile) {
+        runtimeOnly fg.deobf("curse.maven:mrcrayfishs-gun-mod-unofficial-945471:${cgmFile}")
+        logger.lifecycle("MrCrayfish's Gun Mod runtime profile: CurseForge file ${cgmFile}${cgmFile == cgmPin ? ' (the compile pin)' : ''}")
+    }
     runtimeOnly fg.deobf("curse.maven:framework-549225:5388226")
 
-    // Scorched Guns 2 compatibility
-    compileOnly fg.deobf("curse.maven:scorched-guns-802940:5630448")
+    // Scorched Guns 2 compatibility. File 5630448 is the August 2024 build (its mods.toml still says
+    // 0.1.5, hence the [0.1.5,) floor in this mod's mods.toml); the current release is 0.5.5, file
+    // 7232063 (November 2025). Every symbol this mod names -- GunFireEvent(Player, ItemStack),
+    // getStack(), isClient(), the Pre/Post subclasses, and the ServerPlayHandler / ShootTracker /
+    // C2SMessageShoot surface the GameTests drive -- is identical in both, and both post Pre on the
+    // client (ShootingHandler.fire, before the shoot packet) and on the server
+    // (ServerPlayHandler.handleShoot, before cooldown, projectile and ammunition). Scorched Guns
+    // requires Framework, which the CGM line above already puts on the runtime classpath; its Curios
+    // requirement is client-side only, so the gameTestServer needs nothing more.
+    //
+    // Runtime reproduction profile: runGameTestServer with -PscgunsProfile=true runs the Scorched
+    // Guns GameTests (gametest/scguns, registered by ScorchedGunsGameTests) against the compile pin;
+    // adding -PscgunsFile=7232063 runs them against the current release instead. Off by default so
+    // the absence path stays the one the plain run exercises. ForgeGradle deobfuscates one version
+    // per module, so a run against another build compiles against that build as well (which is
+    // also the compile-time half of the API comparison); a build that passes neither property
+    // compiles against the pin.
+    def scgunsPin = '5630448'
+    def scgunsProfile = project.findProperty('scgunsProfile') == 'true'
+    def scgunsFile = (project.findProperty('scgunsFile') ?: scgunsPin).toString()
+    if (scgunsFile != scgunsPin && !scgunsProfile) {
+        throw new GradleException("-PscgunsFile needs -PscgunsProfile=true as well; it selects the Scorched Guns build that profile runs")
+    }
+    compileOnly fg.deobf("curse.maven:scorched-guns-802940:${scgunsFile}")
+    if (scgunsProfile) {
+        runtimeOnly fg.deobf("curse.maven:scorched-guns-802940:${scgunsFile}")
+        logger.lifecycle("Scorched Guns runtime profile: CurseForge file ${scgunsFile}${scgunsFile == scgunsPin ? ' (the compile pin)' : ''}")
+    }
 
     // Apotheosis / Apothic Attributes compatibility
     compileOnly fg.deobf("curse.maven:placebo-283644:6274231")
@@ -488,6 +613,26 @@ dependencies {
         }
     }
 
+    // Immersive series compile and runtime wiring; see the immersiveMods block near the source sets.
+    immersivePresent.each { name ->
+        def mod = immersiveMods[name]
+        compileOnly fg.deobf("local.mods:${mod.artifact}:${mod.version}")
+    }
+    immersiveRuntime.each { name ->
+        def mod = immersiveMods[name]
+        runtimeOnly fg.deobf("local.mods:${mod.artifact}:${mod.version}")
+    }
+    if (immersiveRuntime.contains('apotheosis') || immersiveRuntime.contains('enchanting')) {
+        // Immersive Apotheosis requires Apotheosis (and its Placebo and Apothic Attributes); Immersive
+        // Enchanting's Apotheosis adapter is exercised by the same stack. The pins are the compileOnly ones.
+        runtimeOnly fg.deobf("curse.maven:placebo-283644:6274231")
+        runtimeOnly fg.deobf("curse.maven:apothic-attributes-898963:5634071")
+        runtimeOnly fg.deobf("curse.maven:apotheosis-313970:6461960")
+    }
+    if (!immersiveRuntime.isEmpty()) {
+        logger.lifecycle("Immersive runtime profile: ${immersiveRuntime.sort().join(', ')}")
+    }
+
     // Tinker's Construct compatibility. Compile-only, and always against the STABLE pin: shared
     // code has to build against the lowest supported API, so a 3.12-only signature cannot be
     // reached by accident. Runtime jars come from the -PtinkersProfile switch below, never here,
@@ -499,6 +644,15 @@ dependencies {
     // match the SlimeKnights pins; these remain compileOnly, never duplicate runtime mods.
     compileOnly fg.deobf("maven.modrinth:mantle:E5Nuh0oh")           // 1.20.1-1.11.97
     compileOnly fg.deobf("maven.modrinth:tinkers-construct:kJ9LD194") // 1.20.1-3.11.2.166
+    // Lint-only (see the configurations block): the beta pin, so the 3.12-shaped wear redirect's
+    // selector is checked against the class it actually targets instead of failing to resolve.
+    // The RAW artifact, deliberately not fg.deobf: ForgeGradle resolves every deobf request through
+    // one shared obfuscated configuration, where Gradle's conflict resolution picks the highest
+    // slimeknights.tconstruct:TConstruct and then serves that jar under the stable profile's 3.11
+    // coordinate too — the stable GameTest server booted 3.12 against Mantle 1.11.97 and refused to
+    // start. The lint only needs class names and Tinkers'-declared member names, and production
+    // jars keep both (only vanilla-inherited members are SRG-renamed), so the raw jar is enough.
+    tconstructBetaLint "slimeknights.tconstruct:TConstruct:${tconstruct_beta_version}"
 
     // Tinkers' add-ons (S5). Compile-only, one coordinate per add-on whose API an adapter under
     // integration/tconstruct/addons/ actually names; runtime jars come from -PtinkersAddons below.
@@ -531,7 +685,9 @@ dependencies {
     // Both Iron's and Ars need the pinned Forge 1.20.1 GeckoLib 4.8.4. The immutable
     // Modrinth version ID selects Forge; the ambiguous version string also names Fabric jars.
     // Select it once when either companion is present, retaining the base 4.4.7 runtime otherwise.
-    runtimeOnly fg.deobf(ironsRuntime || arsRuntime
+    // The Scorched Guns profile needs it as well: four of 0.5.5's gun models use the 1.21.0 geometry
+    // format, which 4.4.7 refuses, so a client crashes loading resources (servers load no models).
+    runtimeOnly fg.deobf(ironsRuntime || arsRuntime || scgunsProfile
             ? "maven.modrinth:geckolib:aC5KMoNg"
             : "curse.maven:geckolib-388172:5460309")
 
@@ -758,12 +914,23 @@ tasks.named('jar', Jar).configure {
     finalizedBy 'reobfJar'
 }
 
-// The distributable. jarJar packages the reobfuscated `jar` output plus META-INF/jarjar/, and
-// reobfJarJar reobfuscates it in its own right, so it is a superset of the slim jar and not a
-// second build of it. Taking the unclassified archive name is what makes the file named in the
+// The distributable. Taking the unclassified archive name is what makes the file named in the
 // README the one that actually contains MixinExtras.
+//
+// ForgeGradle's jarJar does NOT package the reobfuscated `jar` output: it packages main's compiled
+// output, which is Mojang-named, inherits only `jar`'s manifest, and adds META-INF/jarjar/. The file
+// it writes is a development artifact until reobfJarJar renames it to SRG in place, and that rename
+// used to happen only when `assemble` was in the task graph. `jarJar` invoked on its own — as the
+// Tinkers' GameTest CI job does before uploading build/libs/*.jar, and as any local run mirroring that
+// job does — left a Mojang-named runicskills-<version>.jar under the distributable's name, and 2.4.1
+// shipped exactly that file: in production every @Shadow failed to attach ("@Shadow method
+// getCurrentItemAttackStrengthDelay in runicskills.mixins.json:MixPlayerAction was not located in the
+// target class") and the game could not start. finalizedBy makes the rename part of producing the
+// file at all, the same contract `jar` has with reobfJar; verifyShippedRefmap then proves it on the
+// bytes.
 tasks.named('jarJar', Jar).configure {
     archiveClassifier = ''
+    finalizedBy 'reobfJarJar'
 }
 
 // Same goal as the manifest timestamp: identical inputs, identical archive bytes. Applied to
@@ -917,6 +1084,33 @@ tasks.register('checkSidedImports') {
     def gametestSpartanAllowlist = [
             'src/gametest/java/com/otectus/runicskills/gametest/spartanweaponry',
     ].collect { file(it).canonicalPath }
+    def parcoolForbidden = [
+            ~/^\s*import\s+com\.alrex\..*/,
+    ]
+    def parcoolAllowlist = [
+            'src/main/java/com/otectus/runicskills/integration/parcool',
+            'src/main/java/com/otectus/runicskills/mixin/parcool',
+    ].collect { file(it).canonicalPath }
+    def gametestParcoolAllowlist = [
+            'src/gametest/java/com/otectus/runicskills/gametest/parcool',
+    ].collect { file(it).canonicalPath }
+    // The Immersive series, on the same terms, one package per mod: integration/immersive/<mod>/ is
+    // reached only through tryLoadIntegration and gametest/immersive/<mod>/ only through
+    // ImmersiveGameTests, so a com.otectus.immersive<mod> import anywhere else would fail every
+    // install without that one mod — and one mod's package has no business naming another's types.
+    def immersiveForbidden = [
+            smithing  : ~/^\s*import\s+com\.otectus\.immersivesmithing\..*/,
+            tanning   : ~/^\s*import\s+com\.otectus\.immersivetanning\..*/,
+            jewelry   : ~/^\s*import\s+com\.otectus\.immersivejewelry\..*/,
+            enchanting: ~/^\s*import\s+com\.otectus\.immersiveenchanting\..*/,
+            apotheosis: ~/^\s*import\s+com\.otectus\.immersiveapotheosis\..*/,
+    ]
+    def immersiveAllowlist = immersiveForbidden.keySet().collectEntries { name ->
+        [(name): [file("src/main/java/com/otectus/runicskills/integration/immersive/${name}").canonicalPath]]
+    }
+    def gametestImmersiveAllowlist = immersiveForbidden.keySet().collectEntries { name ->
+        [(name): [file("src/gametest/java/com/otectus/runicskills/gametest/immersive/${name}").canonicalPath]]
+    }
     // Gametests get the same treatment: Tinkers'-dependent tests live under gametest/tconstruct/
     // and are registered conditionally (TConstructGameTests), so nothing else there may name the
     // mod — an import elsewhere would load the class in the M0 run and fail the whole batch.
@@ -937,7 +1131,9 @@ tasks.register('checkSidedImports') {
         def tconstructViolations = []
         def addonViolations = []
         def codexViolations = []
-    def spartanViolations = []
+        def spartanViolations = []
+        def parcoolViolations = []
+        def immersiveViolations = []
         javaRoot.eachFileRecurse { f ->
             if (!f.isFile() || !f.name.endsWith('.java')) return
             def path = f.canonicalPath
@@ -948,6 +1144,7 @@ tasks.register('checkSidedImports') {
             def isAddon = addonAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isCodex = codexAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isSpartan = spartanAllowlist.any { path == it || path.startsWith(it + File.separator) }
+            def isParcool = parcoolAllowlist.any { path == it || path.startsWith(it + File.separator) }
             f.eachLine { line, n ->
                 if (!isClient && forbidden.any { line ==~ it }) {
                     violations << "${f.path}:${n}: ${line.trim()}"
@@ -967,6 +1164,13 @@ tasks.register('checkSidedImports') {
                 if (!isSpartan && spartanForbidden.any { line ==~ it }) {
                     spartanViolations << "${f.path}:${n}: ${line.trim()}"
                 }
+                if (!isParcool && parcoolForbidden.any { line ==~ it }) {
+                    parcoolViolations << "${f.path}:${n}: ${line.trim()}"
+                }
+                immersiveForbidden.each { name, pattern ->
+                    def allowed = immersiveAllowlist[name].any { path == it || path.startsWith(it + File.separator) }
+                    if (!allowed && line ==~ pattern) immersiveViolations << "${f.path}:${n}: ${line.trim()}"
+                }
             }
         }
         gametestRoot.eachFileRecurse { f ->
@@ -976,6 +1180,7 @@ tasks.register('checkSidedImports') {
             def isGametestAddon = gametestAddonAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isGametestCodex = gametestCodexAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isGametestSpartan = gametestSpartanAllowlist.any { path == it || path.startsWith(it + File.separator) }
+            def isGametestParcool = gametestParcoolAllowlist.any { path == it || path.startsWith(it + File.separator) }
             f.eachLine { line, n ->
                 if (!isGametestTconstruct && tconstructForbidden.any { line ==~ it }) {
                     tconstructViolations << "${f.path}:${n}: ${line.trim()}"
@@ -988,6 +1193,13 @@ tasks.register('checkSidedImports') {
                 }
                 if (!isGametestSpartan && spartanForbidden.any { line ==~ it }) {
                     spartanViolations << "${f.path}:${n}: ${line.trim()}"
+                }
+                if (!isGametestParcool && parcoolForbidden.any { line ==~ it }) {
+                    parcoolViolations << "${f.path}:${n}: ${line.trim()}"
+                }
+                immersiveForbidden.each { name, pattern ->
+                    def allowed = gametestImmersiveAllowlist[name].any { path == it || path.startsWith(it + File.separator) }
+                    if (!allowed && line ==~ pattern) immersiveViolations << "${f.path}:${n}: ${line.trim()}"
                 }
             }
         }
@@ -1030,6 +1242,19 @@ tasks.register('checkSidedImports') {
                             "mixin/spartanweaponry/ or gametest/spartanweaponry/ (they would break\n" +
                             "every install that does not have Spartan Weaponry):\n  " +
                             spartanViolations.join('\n  '))
+        }
+        if (!parcoolViolations.isEmpty()) {
+            throw new GradleException(
+                    "ParCool imports outside integration/parcool/, mixin/parcool/ or\n" +
+                            "gametest/parcool/ (they would break every install that does not have ParCool):\n  " +
+                            parcoolViolations.join('\n  '))
+        }
+        if (!immersiveViolations.isEmpty()) {
+            throw new GradleException(
+                    "Immersive series imports outside integration/immersive/<mod>/ or\n" +
+                            "gametest/immersive/<mod>/ for that same mod (they would break every\n" +
+                            "install that does not have that one Immersive mod):\n  " +
+                            immersiveViolations.join('\n  '))
         }
     }
 }
@@ -1538,12 +1763,17 @@ tasks.register('checkMixinRemapping') {
     // that mod declares, and without its jar the selector is UNRESOLVED and downgraded to a warning
     // by the @Pseudo rule below. With it on the list, a renamed or reshaped tryCast is a build
     // failure instead of a hook that silently stops applying.
-    def targetArtifacts = { configurations.compileClasspath.files.findAll { it.name ==~ /(?i)^(TConstruct|Mantle|apprentices?[-_]codex|spartan[-_]?weaponry)-.*\.jar$/ } }
+    def targetArtifacts = { configurations.compileClasspath.files.findAll { it.name ==~ /(?i)^(TConstruct|Mantle|apprentices?[-_]codex|spartan[-_]?weaponry|parcool)-.*\.jar$/ } }
+    // The second Tinkers' line. A selector that resolves against neither artifact is a violation
+    // as before; one that resolves against this artifact alone is a 3.12-only hook, which the
+    // plugin offers only on that profile (TConstructProfile.allowsMixin).
+    def betaArtifacts = { configurations.tconstructBetaLint.files.findAll { it.name ==~ /(?i)^TConstruct-.*\.jar$/ } }
 
     // Configuration-time inputs so the task is up-to-date aware.
     inputs.dir mixinRoot
     inputs.file srgFile
     inputs.files targetArtifacts
+    inputs.files betaArtifacts
 
     doLast {
         // ---- the injector annotations this check understands -------------------------------------
@@ -1703,35 +1933,51 @@ tasks.register('checkMixinRemapping') {
         }
         def refMappings = new groovy.json.JsonSlurper().parseText(refmapFile.text).mappings ?: [:]
 
-        // ---- class pool ---------------------------------------------------------------------------
-        def jars = []
-        configurations.compileClasspath.files.each { f ->
-            if (f.isFile() && f.name.endsWith('.jar')) {
-                try { jars << new java.util.jar.JarFile(f) } catch (ignored) { }
+        // ---- class pools --------------------------------------------------------------------------
+        // Two pools, consulted in order: the compile classpath (Minecraft, Forge, the 3.11 Tinkers'
+        // pin and every other compile-time dependency), then the 3.12 Tinkers' artifact on its own.
+        // A class in the beta pool shadows nothing — it is only read when the primary pool holds no
+        // declarer for the member — so every verdict for a 3.11 selector is exactly what it was.
+        def openJars = { Collection<File> files ->
+            def out = []
+            files.each { f ->
+                if (f.isFile() && f.name.endsWith('.jar')) {
+                    try { out << new java.util.jar.JarFile(f) } catch (ignored) { }
+                }
+            }
+            return out
+        }
+        def jars = openJars(configurations.compileClasspath.files)
+        def betaJars = openJars(betaArtifacts())
+        def classReader = { List pool ->
+            def cache = [:]
+            return { String internal ->
+                if (cache.containsKey(internal)) return cache[internal]
+                def node = null
+                for (jar in pool) {
+                    def entry = jar.getEntry(internal + '.class')
+                    if (entry == null) continue
+                    def bytes = jar.getInputStream(entry).bytes
+                    node = new org.objectweb.asm.tree.ClassNode()
+                    new org.objectweb.asm.ClassReader(bytes).accept(node,
+                            org.objectweb.asm.ClassReader.SKIP_CODE |
+                                    org.objectweb.asm.ClassReader.SKIP_DEBUG |
+                                    org.objectweb.asm.ClassReader.SKIP_FRAMES)
+                    break
+                }
+                cache[internal] = node
+                return node
             }
         }
-        def classCache = [:]
-        def readClass = { String internal ->
-            if (classCache.containsKey(internal)) return classCache[internal]
-            def node = null
-            for (jar in jars) {
-                def entry = jar.getEntry(internal + '.class')
-                if (entry == null) continue
-                def bytes = jar.getInputStream(entry).bytes
-                node = new org.objectweb.asm.tree.ClassNode()
-                new org.objectweb.asm.ClassReader(bytes).accept(node,
-                        org.objectweb.asm.ClassReader.SKIP_CODE |
-                                org.objectweb.asm.ClassReader.SKIP_DEBUG |
-                                org.objectweb.asm.ClassReader.SKIP_FRAMES)
-                break
-            }
-            classCache[internal] = node
-            return node
-        }
+        def readClass = classReader(jars)
+        // The beta pool falls back to the primary one for vanilla ancestors, so a 3.12 class that
+        // overrides a vanilla member still finds the vanilla declarer that decides its obfuscation.
+        def readBetaOnly = classReader(betaJars)
+        def readBetaClass = { String internal -> readBetaOnly(internal) ?: readClass(internal) }
         // Every class in the hierarchy that DECLARES this member. A Tinkers' class overriding a
         // vanilla method declares it too, and is still SRG-renamed because vanilla declared it first —
         // so the vanilla ancestor, when one exists, is the answer that decides obfuscation.
-        def declarersOf = { String owner, String name, String desc, boolean isField ->
+        def declarersIn = { Closure read, String owner, String name, String desc, boolean isField ->
             def found = []
             def seen = new HashSet()
             def queue = [owner]
@@ -1739,7 +1985,7 @@ tasks.register('checkMixinRemapping') {
             while (!queue.isEmpty()) {
                 def cur = queue.remove(0)
                 if (cur == null || !seen.add(cur)) continue
-                def node = readClass(cur)
+                def node = read(cur)
                 if (node == null) { if (cur == owner) missingRoot = true; continue }
                 def members = isField ? node.fields : node.methods
                 if (members.any { it.name == name && (desc == null || it.desc == desc) }) found << cur
@@ -1747,6 +1993,13 @@ tasks.register('checkMixinRemapping') {
                 if (node.interfaces) queue.addAll(node.interfaces)
             }
             return [declarers: found, missingRoot: missingRoot]
+        }
+        def declarersOf = { String owner, String name, String desc, boolean isField ->
+            declarersIn(readClass, owner, name, desc, isField)
+        }
+        def betaDeclarersOf = { String owner, String name, String desc, boolean isField ->
+            betaJars.isEmpty() ? [declarers: [], missingRoot: true]
+                    : declarersIn(readBetaClass, owner, name, desc, isField)
         }
 
         // ---- parse the mixin sources ---------------------------------------------------------------
@@ -1901,6 +2154,7 @@ tasks.register('checkMixinRemapping') {
         // ---- verdicts ---------------------------------------------------------------------------
         def violations = []
         def warnings = []
+        def betaOnlyRefs = []
         refs.each { ref ->
             def entries = refMappings[ref.mixin] ?: [:]
             ref.selectors.each { sel ->
@@ -1944,11 +2198,24 @@ tasks.register('checkMixinRemapping') {
                 def declarers = []
                 boolean missingRoot = false
                 boolean anyFound = false
+                boolean betaOnly = false
                 owners.each { o ->
                     def r = declarersOf(o, name, desc, isField)
+                    if (r.declarers.isEmpty()) {
+                        // Not on the compile line: the 3.12 shape of a seam, or a typo. The beta
+                        // artifact decides which.
+                        def b = betaDeclarersOf(o, name, desc, isField)
+                        if (!b.declarers.isEmpty()) {
+                            betaOnly = true
+                            r = b
+                        }
+                    }
                     if (r.missingRoot) missingRoot = true
                     if (!r.declarers.isEmpty()) anyFound = true
                     declarers.addAll(r.declarers)
+                }
+                if (betaOnly) {
+                    betaOnlyRefs << "${ref.file}:${ref.line}: ${ref.ann} '${sel}' resolves against the 3.12 artifact only"
                 }
                 if (missingRoot && !anyFound) {
                     // UNRESOLVED. For a @Mixin target this is a defect: the mixin cannot be verified
@@ -2003,7 +2270,9 @@ tasks.register('checkMixinRemapping') {
         }
 
         jars.each { try { it.close() } catch (ignored) { } }
+        betaJars.each { try { it.close() } catch (ignored) { } }
 
+        betaOnlyRefs.each { logger.lifecycle("checkMixinRemapping 3.12-only: ${it}") }
         warnings.each { logger.lifecycle("checkMixinRemapping WARNING: ${it}") }
         if (!parseViolations.isEmpty()) {
             throw new GradleException(
@@ -2041,21 +2310,33 @@ tasks.named('check').configure { dependsOn 'checkMixinRemapping' }
 // mixinextras-forge is now the requirement, not the anomaly (RS10-042). It also checks that the
 // file it just vetted is the one README tells players to download, because a build that ships a
 // good jar under a name nobody is pointed at fixes nothing.
+//
+// And it checks the bytecode itself is reobfuscated. A correct refmap only covers what Mixin reads
+// from annotation strings; @Shadow members and every ordinary call into Minecraft are renamed in the
+// class files by reobfJarJar, and nothing above notices when that rename never happened. 2.4.1
+// shipped a jar with a perfect refmap, MixinExtras bundled and the right name, every class still
+// Mojang-named, and it crashed at startup on clients and dedicated servers alike.
 tasks.register('verifyShippedRefmap') {
     group = 'verification'
-    description = 'Fails the build if the shipped jar lacks the SRG refmap entries or the bundled MixinExtras production needs'
+    description = 'Fails the build if the shipped jar is not reobfuscated, or lacks the SRG refmap entries or the bundled MixinExtras production needs'
 
-    dependsOn 'jarJar'
+    // reobfJarJar, not jarJar: the file jarJar writes is Mojang-named until reobfJarJar rewrites it
+    // in place, and verifying it in between is how an unreobfuscated jar passed this task.
+    dependsOn 'reobfJarJar', 'createSrgToMcp'
 
     def jarProvider = tasks.named('jarJar').flatMap { it.archiveFile }
     def slimProvider = tasks.named('jar').flatMap { it.archiveFile }
     def apRefmap = file('build/tmp/compileJava/compileJava-refmap.json')
     def mixinRoot = file('src/main/java/com/otectus/runicskills/mixin')
     def readmeFile = file('README.md')
+    // SRG -> Mojang for every member production renames; inverted below into "this Mojang name
+    // should not survive reobfuscation".
+    def srgTable = file('build/createSrgToMcp/output.srg')
 
     inputs.file jarProvider
     inputs.dir mixinRoot
     inputs.file readmeFile
+    inputs.file srgTable
 
     doLast {
         def jarFile = jarProvider.get().asFile
@@ -2136,6 +2417,118 @@ tasks.register('verifyShippedRefmap') {
                 }
                 logger.lifecycle("verifyShippedRefmap: ${jarFile.name}, ${shippedMappings.size()} refmap classes, " +
                         "${checked} Tinkers' SRG entries")
+            }
+
+            // 3. The class files must be reobfuscated. Invert the SRG table into the Mojang names of
+            // the members production renames, then look for any of them in the shipped bytecode. The
+            // lookup is exact (owner, name and descriptor of the declaring class), so it cannot
+            // misfire: no class declares one member under both names, and a reference made through a
+            // subclass is simply not counted. An unreobfuscated jar has thousands of exact hits and no
+            // SRG names at all; a reobfuscated one has the reverse.
+            if (!srgTable.isFile()) {
+                problems << "no SRG table at ${srgTable} — run createSrgToMcp; without it reobfuscation cannot be verified"
+            } else {
+                def mojangMethods = [:]   // "owner name desc" -> SRG name
+                def mojangFields = [:]    // "owner name"      -> SRG name
+                srgTable.eachLine { line ->
+                    def p = line.split(' ')
+                    if (p.length >= 5 && p[0] == 'MD:') {
+                        def srg = p[1].substring(p[1].lastIndexOf('/') + 1)
+                        def cut = p[3].lastIndexOf('/')
+                        if (srg ==~ /m_\d+_/) mojangMethods[p[3].substring(0, cut) + ' ' + p[3].substring(cut + 1) + ' ' + p[4]] = srg
+                    } else if (p.length >= 3 && p[0] == 'FD:') {
+                        def srg = p[1].substring(p[1].lastIndexOf('/') + 1)
+                        def cut = p[2].lastIndexOf('/')
+                        if (srg ==~ /f_\d+_/) mojangFields[p[2].substring(0, cut) + ' ' + p[2].substring(cut + 1)] = srg
+                    }
+                }
+                def unmapped = []          // calls and field accesses
+                def unmappedShadows = []   // listed first: these are what stop the game starting
+                def unmappedCount = 0
+                def srgReferences = 0
+                def classesScanned = 0
+                def shadowsChecked = 0
+                def flag = { where, what, srg ->
+                    unmappedCount++
+                    def line = "${where}: ${what} (production name ${srg})".toString()
+                    if (where.toString().endsWith('@Shadow')) unmappedShadows << line
+                    else if (unmapped.size() < 10) unmapped << line
+                }
+                def method = { where, owner, name, desc ->
+                    if (name ==~ /m_\d+_/) { srgReferences++; return }
+                    def srg = mojangMethods["${owner} ${name} ${desc}".toString()]
+                    if (srg != null) flag(where, "${owner}.${name}${desc}", srg)
+                }
+                def field = { where, owner, name ->
+                    if (name ==~ /f_\d+_/) { srgReferences++; return }
+                    def srg = mojangFields["${owner} ${name}".toString()]
+                    if (srg != null) flag(where, "${owner}.${name}", srg)
+                }
+                def handle = { where, org.objectweb.asm.Handle h ->
+                    if (h.tag <= org.objectweb.asm.Opcodes.H_PUTSTATIC) field(where, h.owner, h.name)
+                    else method(where, h.owner, h.name, h.desc)
+                }
+                def shadowed = { List annotations ->
+                    (annotations ?: []).any { it.desc == 'Lorg/spongepowered/asm/mixin/Shadow;' }
+                }
+                zip.entries().each { entry ->
+                    if (entry.isDirectory() || !entry.name.endsWith('.class')) return
+                    def node = new org.objectweb.asm.tree.ClassNode()
+                    new org.objectweb.asm.ClassReader(zip.getInputStream(entry).bytes).accept(node,
+                            org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES)
+                    classesScanned++
+                    def where = node.name
+                    // A @Shadow is declared in the mixin class under the name it has in the target, so
+                    // it is checked against every @Mixin target. It is the member that failed to
+                    // attach in 2.4.1, and the reason that jar could not start at all.
+                    def targets = []
+                    ((node.invisibleAnnotations ?: []) + (node.visibleAnnotations ?: [])).each { a ->
+                        if (a.desc != 'Lorg/spongepowered/asm/mixin/Mixin;' || a.values == null) return
+                        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                            if (a.values[i] == 'value') a.values[i + 1].each { targets << it.internalName }
+                            if (a.values[i] == 'targets') a.values[i + 1].each { targets << it.replace('.', '/') }
+                        }
+                    }
+                    if (!targets.isEmpty()) {
+                        node.methods.each { m ->
+                            if (!shadowed(m.visibleAnnotations) && !shadowed(m.invisibleAnnotations)) return
+                            shadowsChecked++
+                            targets.each { t -> method("${where} @Shadow", t, m.name, m.desc) }
+                        }
+                        node.fields.each { f ->
+                            if (!shadowed(f.visibleAnnotations) && !shadowed(f.invisibleAnnotations)) return
+                            shadowsChecked++
+                            targets.each { t -> field("${where} @Shadow", t, f.name) }
+                        }
+                    }
+                    node.methods.each { m ->
+                        m.instructions.each { insn ->
+                            if (insn instanceof org.objectweb.asm.tree.MethodInsnNode) {
+                                method(where, insn.owner, insn.name, insn.desc)
+                            } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode) {
+                                field(where, insn.owner, insn.name)
+                            } else if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode) {
+                                insn.bsmArgs.each { if (it instanceof org.objectweb.asm.Handle) handle(where, it) }
+                            } else if (insn instanceof org.objectweb.asm.tree.LdcInsnNode
+                                    && insn.cst instanceof org.objectweb.asm.Handle) {
+                                handle(where, insn.cst)
+                            }
+                        }
+                    }
+                }
+                if (unmappedCount > 0) {
+                    def listed = unmappedShadows + unmapped
+                    problems << ("${unmappedCount} member reference(s) still carry the Mojang name of a member production " +
+                            "renames, so this jar was not reobfuscated (reobfJarJar never rewrote it). In production each " +
+                            "@Shadow below fails to attach and each call throws:\n      " + listed.join('\n      ') +
+                            (unmappedCount > listed.size() ? "\n      … and ${unmappedCount - listed.size()} more" : ''))
+                }
+                if (srgReferences == 0) {
+                    problems << "no SRG-named (m_*/f_*) member reference in any of ${classesScanned} classes — " +
+                            "this jar cannot have been reobfuscated"
+                }
+                logger.lifecycle("verifyShippedRefmap: ${classesScanned} classes, ${srgReferences} SRG member references, " +
+                        "${shadowsChecked} @Shadow members, ${unmappedCount} Mojang-named references to renamed members")
             }
         } finally {
             zip.close()

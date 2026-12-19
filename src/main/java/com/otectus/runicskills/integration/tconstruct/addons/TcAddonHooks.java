@@ -264,7 +264,10 @@ public final class TcAddonHooks {
     public static boolean active(ServerPlayer player, RegistryObject<Perk> perk, Capability capability) {
         if (player == null || player instanceof FakePlayer || perk == null) return false;
         if (!HandlerCommonConfig.HANDLER.instance().enableTConstructPerks) return false;
-        if (!TConstructCompatibilityStatus.current().supports(capability)) return false;
+        TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
+        // The add-on perks are part of the native content the profile has to have verified, on top
+        // of their own add-on capability; see Capability.NATIVE_CONTENT.
+        if (!status.supports(Capability.NATIVE_CONTENT) || !status.supports(capability)) return false;
         return perk.get().isEnabled(player);
     }
 

@@ -278,6 +278,48 @@ public class PackMuleGameTest {
         h.assertTrue(p.getInventory().items.stream().anyMatch(v -> v.getCount() == 256), "output did not aggregate in player inventory");
         h.succeed();
     }
+    /**
+     * Structure generation loads every chest, frame and entity item through {@code ItemStack.of}
+     * on worker threads, and mods pass it whatever tag they hold. Vanilla answers a bad tag with
+     * EMPTY; the count hooks must never turn that into an uncaught exception (2.4.3 regression
+     * guard for a structure-mod crash present since 2.2.0). Runs under every stack provider.
+     */
+    @GameTest(template = "empty")
+    public static void itemLoadingNeverThrowsWhereVanillaWouldNot(GameTestHelper h) {
+        h.assertTrue(ItemStack.of(null).isEmpty(), "ItemStack.of(null) must be EMPTY, as in vanilla");
+        for (int count : new int[]{0, -1, Integer.MIN_VALUE}) {
+            var tag = new ItemStack(Items.STONE).save(new CompoundTag());
+            tag.putInt("Count", count);
+            h.assertTrue(ItemStack.of(tag).isEmpty(), "non-positive integer count must load empty: " + count);
+            h.assertTrue(com.otectus.runicskills.common.inventory.StackDataRecovery.preserveInvalid(tag) == null,
+                    "non-positive integer count must not be quarantined: " + count);
+        }
+        var intOne = new ItemStack(Items.STONE).save(new CompoundTag());
+        intOne.putInt("Count", 1);
+        h.assertTrue(ItemStack.of(intOne).getCount() == 1, "an integer Count of 1 must load as 1");
+
+        var overRange = new ItemStack(Items.COBBLESTONE).save(new CompoundTag());
+        overRange.putInt("Count", Integer.MAX_VALUE);
+        overRange.getCompound("tag").putString("identity", "parallel structure load");
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            var loads = new java.util.ArrayList<java.util.concurrent.Future<ItemStack>>();
+            for (int i = 0; i < 64; i++) loads.add(pool.submit(() -> ItemStack.of(overRange.copy())));
+            for (var load : loads) {
+                try { load.get(30, java.util.concurrent.TimeUnit.SECONDS); }
+                catch (java.util.concurrent.ExecutionException failure) {
+                    throw new net.minecraft.gametest.framework.GameTestAssertException(
+                            "concurrent ItemStack.of threw: " + failure.getCause());
+                } catch (InterruptedException | java.util.concurrent.TimeoutException failure) {
+                    throw new net.minecraft.gametest.framework.GameTestAssertException("concurrent load stalled: " + failure);
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void malformedCountsAndCreativeForgeryCannotGrantItems(GameTestHelper h) {
         if (capacityDeferred(h)) return;
@@ -350,7 +392,9 @@ public class PackMuleGameTest {
     public static void stackRepresentationOwnershipMatchesTheInstalledMods(GameTestHelper h) {
         var provider = StackRepresentationProvider.selected();
         h.assertTrue(!StackRepresentationProvider.selectionDetail().isBlank(), "no selection diagnostic");
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("biggerstacks")) {
+        boolean foreignStackMod = net.minecraftforge.fml.ModList.get().isLoaded("biggerstacks")
+                || net.minecraftforge.fml.ModList.get().isLoaded("megastacks");
+        if (!foreignStackMod) {
             h.assertTrue(provider == StackRepresentationProvider.RUNIC, "unexpected owner " + provider);
             h.assertTrue(provider.ownsNbtCount() && provider.ownsNetworkCount(), "Runic count hooks inactive");
             h.assertTrue(provider.maxRepresentableCount() == StackCapacityMath.MAX_SERIALIZED_COUNT, "Runic bound changed");
@@ -362,7 +406,7 @@ public class PackMuleGameTest {
             h.assertTrue(StackRepresentationProvider.selected() == provider, "the perk changed the wire format");
         } else {
             h.assertTrue(!provider.ownsNbtCount() && !provider.ownsNetworkCount(),
-                    "a second count codec was installed alongside Bigger Stacks");
+                    "a second count codec was installed alongside a foreign stack mod");
             h.assertTrue(!provider.grantsPackMuleCapacity() && !PlayerStackPolicy.deferralReason().isEmpty(),
                     "Pack Mule was layered on a foreign provider without a reported reason");
             ServerPlayer delegated = player(h, "pack_repr_delegated", 3);

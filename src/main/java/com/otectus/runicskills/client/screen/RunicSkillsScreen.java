@@ -3,6 +3,7 @@ package com.otectus.runicskills.client.screen;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.otectus.runicskills.common.progression.ProgressionHooks;
 import com.otectus.runicskills.common.progression.ProgressionService;
+import com.otectus.runicskills.common.progression.SkillCapHooks;
 import com.otectus.runicskills.client.core.SortPassives;
 import com.otectus.runicskills.client.core.SortPerks;
 import com.otectus.runicskills.client.core.Utils;
@@ -22,6 +23,7 @@ import com.otectus.runicskills.network.packet.common.SetPlayerTitleSP;
 import com.otectus.runicskills.common.util.SkillLevelUpMath;
 import com.otectus.runicskills.network.packet.common.SkillLevelUpSP;
 import com.otectus.runicskills.network.packet.common.TogglePerkSP;
+import com.otectus.runicskills.registry.ContentGateHooks;
 import com.otectus.runicskills.registry.RegistryPassives;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.RegistrySkills;
@@ -205,10 +207,12 @@ public class RunicSkillsScreen extends Screen {
     }
 
     private void updatePowersButton() {
+        if (this.openPowers == null) return;
         // Detail and title pages already use this header corner for their own controls.
-        this.openPowers.visible = this.selectedPage == PAGE_OVERVIEW;
-        this.openPowers.active = this.minecraft.player != null && SkillCapability.getLocal() != null;
-        if (!this.openPowers.visible) this.openPowers.setFocused(false);
+        boolean onOverview = this.selectedPage == PAGE_OVERVIEW;
+        this.openPowers.visible = onOverview;
+        this.openPowers.active = onOverview && this.minecraft.player != null && SkillCapability.getLocal() != null;
+        if (!onOverview) this.openPowers.setFocused(false);
     }
 
     /**
@@ -332,7 +336,7 @@ public class RunicSkillsScreen extends Screen {
                     false);
             guiGraphics.drawString(client.font,
                     Component.translatable("screen.skill.experience", Utils.numberFormat(skillLevel),
-                            HandlerCommonConfig.HANDLER.instance().skillMaxLevel),
+                            SkillCapHooks.skillCap(client.player, skill)),
                     textX,
                     levelY,
                     Color.WHITE.getRGB(),
@@ -375,7 +379,7 @@ public class RunicSkillsScreen extends Screen {
         guiGraphics.drawString(client.font, Component.translatable(key).withStyle(ChatFormatting.BOLD), panelX + 34, panelY + 8, Utils.FONT_COLOR, false);
         guiGraphics.drawString(client.font,
                 Component.translatable("screen.perk.level_and_rank", Utils.numberFormat(skillLevel),
-                        HandlerCommonConfig.HANDLER.instance().skillMaxLevel, rank),
+                        SkillCapHooks.skillCap(client.player, skill), rank),
                 panelX + 34,
                 panelY + 18,
                 Utils.FONT_COLOR,
@@ -513,19 +517,21 @@ public class RunicSkillsScreen extends Screen {
     private void drawLevelUpButton(GuiGraphics guiGraphics, DetailPageState detailState, int panelX, int panelY, int mouseX, int mouseY) {
         Area bounds = levelUpButtonBounds(panelX, panelY);
         int skillLevel = detailState.skillLevel();
-        int frame = skillLevel < HandlerCommonConfig.HANDLER.instance().skillMaxLevel ? (this.pulseOn ? 6 : 0) : 12;
+        int skillCap = SkillCapHooks.skillCap(client.player, detailState.skill());
+        int globalCap = SkillCapHooks.globalCap(client.player);
+        int frame = skillLevel < skillCap ? (this.pulseOn ? 6 : 0) : 12;
         boolean canLevelUpSkill = canLevelUp(detailState.skill(), skillLevel);
 
         guiGraphics.blit(HandlerResources.PERK_PAGE[PAGE_DETAIL], panelX + 153, panelY + 14, 177 + frame, 1, 6, 6);
 
         if (bounds.contains(mouseX, mouseY)) {
-            if (detailState.capability().getGlobalLevel() >= com.otectus.runicskills.common.progression.LevelCaps.global()) {
+            if (detailState.capability().getGlobalLevel() >= globalCap) {
                 Utils.drawToolTip(guiGraphics,
-                        Component.translatable("tooltip.skill.global_max_level", com.otectus.runicskills.common.progression.LevelCaps.global())
+                        Component.translatable("tooltip.skill.global_max_level", globalCap)
                                 .withStyle(ChatFormatting.RED),
                         mouseX,
                         mouseY);
-            } else if (skillLevel < HandlerCommonConfig.HANDLER.instance().skillMaxLevel) {
+            } else if (skillLevel < skillCap) {
                 ChatFormatting color = canLevelUpSkill ? ChatFormatting.GREEN : ChatFormatting.RED;
                 Utils.drawToolTip(guiGraphics,
                         Component.translatable("tooltip.skill.level_up",
@@ -608,7 +614,7 @@ public class RunicSkillsScreen extends Screen {
         guiGraphics.blit(perk.getTexture(), iconLayout.textureX(), iconLayout.textureY(), 0.0F, 0.0F, 16, 16, 16, 16);
         guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, toggleState, 24, 24, 72, 72);
 
-        if (!perk.getToggle()) {
+        if (!perk.getToggle() || com.otectus.runicskills.integration.ParCoolActionCatalog.isBlockedByPrerequisite(capability, perk)) {
             guiGraphics.pose().pushPose();
             RenderSystem.enableBlend();
             guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, 48.0F, 24, 24, 72, 72);
@@ -742,6 +748,9 @@ public class RunicSkillsScreen extends Screen {
         // re-walk detailState.visibleRows() by index — in agreement. Pagination re-clamps below.
         passives.removeIf(RegistryPassives::isHiddenFromUi);
         perks.removeIf(RegistryPerks::isHiddenFromUi);
+        // Perks an addon restricts to other players (another class's perks, 2.4.0) are not part of
+        // this player's tree at all, so they are removed before pagination like hidden ones.
+        perks.removeIf(perk -> !ContentGateHooks.perkAvailable(client.player, perk));
 
         switch (HandlerConfigClient.sortPassive.get()) {
             case ByName -> passives.sort(new SortPassiveByName());
@@ -843,6 +852,7 @@ public class RunicSkillsScreen extends Screen {
         this.perkActualPage = 0;
         this.scrollingDropDown = false;
         this.searchTitle.setFocused(false);
+        updatePowersButton();
         Utils.playSound();
     }
 
@@ -963,6 +973,7 @@ public class RunicSkillsScreen extends Screen {
         if (titleButtonBounds(panelX, panelY, innerWidth).contains(mouseX, mouseY)) {
             this.selectedPage = PAGE_TITLES;
             this.searchTitle.setFocused(true);
+            updatePowersButton();
             Utils.playSound();
             return true;
         }
@@ -1003,6 +1014,7 @@ public class RunicSkillsScreen extends Screen {
         if (backButtonBounds(panelX, panelY).contains(mouseX, mouseY)) {
             this.perkActualPage = 0;
             this.selectedPage = PAGE_OVERVIEW;
+            updatePowersButton();
             Utils.playSound();
             return true;
         }
@@ -1027,8 +1039,8 @@ public class RunicSkillsScreen extends Screen {
         }
 
         if (levelUpButtonBounds(panelX, panelY).contains(mouseX, mouseY)
-                && detailState.capability().getGlobalLevel() < com.otectus.runicskills.common.progression.LevelCaps.global()
-                && detailState.skillLevel() < HandlerCommonConfig.HANDLER.instance().skillMaxLevel
+                && detailState.capability().getGlobalLevel() < SkillCapHooks.globalCap(client.player)
+                && detailState.skillLevel() < SkillCapHooks.skillCap(client.player, detailState.skill())
                 && canLevelUp(detailState.skill(), detailState.skillLevel())) {
             Utils.playSound();
             // Compatibility only. The authoritative post is the server one in ProgressionService,
@@ -1108,6 +1120,7 @@ public class RunicSkillsScreen extends Screen {
             this.perkActualPage = 0;
             this.selectedPage = PAGE_OVERVIEW;
             this.searchTitle.setFocused(false);
+            updatePowersButton();
             Utils.playSound();
             return true;
         }

@@ -117,4 +117,74 @@ class StackCapacityMathTest {
         // No mod list outside a game, so nothing else can claim the representation.
         assertEquals(StackRepresentationProvider.RUNIC, selected);
     }
+
+    @Test void providerSelectionHandlesAbsentMegaStacksBiggerStacksAndOverlaps() {
+        var absent = StackRepresentationProvider.evaluate(null, null);
+        assertEquals(StackRepresentationProvider.RUNIC, absent.provider());
+        assertTrue(absent.provider().ownsNbtCount());
+        assertTrue(absent.provider().ownsNetworkCount());
+        assertTrue(absent.provider().grantsPackMuleCapacity());
+        assertTrue(absent.detail().contains("no other stack-representation mod"));
+
+        var megaExact = StackRepresentationProvider.evaluate(null,
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.MEGA_STACKS,
+                        StackRepresentationProvider.VERIFIED_MEGA_STACKS,
+                        StackRepresentationProvider.INSPECTED_MEGA_STACKS_SHA256));
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, megaExact.provider());
+        assertFalse(megaExact.provider().ownsNbtCount());
+        assertFalse(megaExact.provider().ownsNetworkCount());
+        assertFalse(megaExact.provider().grantsPackMuleCapacity());
+        assertEquals(Integer.MAX_VALUE, megaExact.provider().maxRepresentableCount());
+        assertTrue(megaExact.detail().contains("Mega Stacks 1.0.0"));
+        assertTrue(megaExact.detail().contains("matching the inspected artifact"));
+
+        var megaRemapped = StackRepresentationProvider.evaluate(null,
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.MEGA_STACKS,
+                        StackRepresentationProvider.VERIFIED_MEGA_STACKS,
+                        "deadbeef"));
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, megaRemapped.provider());
+        assertTrue(megaRemapped.detail().contains("Mega Stacks 1.0.0"));
+        assertTrue(megaRemapped.detail().contains("Sinytra Connector"));
+
+        var megaUnverified = StackRepresentationProvider.evaluate(null,
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.MEGA_STACKS, "2.0.0", "abcd"));
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, megaUnverified.provider());
+        assertFalse(megaUnverified.provider().ownsNbtCount());
+        assertFalse(megaUnverified.provider().ownsNetworkCount());
+        assertFalse(megaUnverified.provider().grantsPackMuleCapacity());
+        assertTrue(megaUnverified.detail().contains("Mega Stacks 2.0.0"));
+        assertTrue(megaUnverified.detail().contains("1.0.0"));
+
+        var biggerExact = StackRepresentationProvider.evaluate(
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.BIGGER_STACKS,
+                        StackRepresentationProvider.VERIFIED_BIGGER_STACKS,
+                        StackRepresentationProvider.INSPECTED_BIGGER_STACKS_SHA256),
+                null);
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, biggerExact.provider());
+        assertTrue(biggerExact.detail().contains("Bigger Stacks 1.20.1-2026.06.17"));
+
+        var biggerUnverified = StackRepresentationProvider.evaluate(
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.BIGGER_STACKS, "1.0.3", "1234"),
+                null);
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, biggerUnverified.provider());
+
+        var both = StackRepresentationProvider.evaluate(
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.BIGGER_STACKS,
+                        StackRepresentationProvider.VERIFIED_BIGGER_STACKS,
+                        "1111"),
+                new StackRepresentationProvider.DetectedMod(
+                        StackRepresentationProvider.MEGA_STACKS,
+                        StackRepresentationProvider.VERIFIED_MEGA_STACKS,
+                        "2222"));
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, both.provider());
+        assertFalse(both.provider().grantsPackMuleCapacity());
+        assertTrue(both.detail().contains("Bigger Stacks"));
+        assertTrue(both.detail().contains("Mega Stacks"));
+    }
 }

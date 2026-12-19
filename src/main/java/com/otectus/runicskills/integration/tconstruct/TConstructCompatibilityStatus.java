@@ -70,6 +70,22 @@ public final class TConstructCompatibilityStatus {
          */
         KEYSTONE,
 
+        /**
+         * The Tinkers'-specific content layered on the seams above: the sixteen {@code tc_}
+         * perks, the twelve Artifice Powers, the keystone service and the add-on perks.
+         *
+         * <p>Gated as a whole on the line it was verified against, separately from the seams it
+         * rests on, because the two are different claims. {@link #WEAR_AVOIDANCE} being supported
+         * on a newer build says the redirect matched; Slime Steward reading an overslime shield
+         * through that build's modifier API is a second question nobody has asked yet. The core
+         * Tinkering perks — Precision Tools, Lucky Break, Tinker's Touch and the rest of the
+         * {@code WearAvoidance} sum — need only the seams, so they work wherever the seams do; this
+         * entry is what keeps everything else dormant until it is read, and what tells an operator
+         * on 3.12 why {@code WEAR_AVOIDANCE: SUPPORTED} and a silent Repair Memory are not a
+         * contradiction.
+         */
+        NATIVE_CONTENT,
+
         // -- Add-on capabilities (S5, spec sections 10.3 and 12) ------------------------------
         //
         // One per add-on perk, and each is a separate question on purpose. "TCIntegrations is

@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "स्वचालित प्रतिबंध मोड (LIVE / FROZEN)",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's Codex एकीकरण",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "स्पेल डिस्पेंसर स्वचालन नीति (DEVICE / ONLINE_OWNER)"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "स्पेल डिस्पेंसर स्वचालन नीति (DEVICE / ONLINE_OWNER)",
+  "screen.runicskills.powers.narration.equip": "%s सुसज्जित करें",
+  "screen.runicskills.powers.narration.unequip": "%s हटाएं"
 }

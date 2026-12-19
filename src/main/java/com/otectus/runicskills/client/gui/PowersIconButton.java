@@ -1,15 +1,18 @@
 package com.otectus.runicskills.client.gui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
-/** A native-resolution icon with vanilla button keyboard, sound, tooltip and narration behavior. */
+/**
+ * Texture-backed overview button opening the Runic Powers catalogue.
+ *
+ * <p>Preserves the 20x20 footprint, tooltip, narration, click sound, and native 16x16 rune emblem.
+ */
 public final class PowersIconButton extends Button {
     public static final int SIZE = 20;
-    private static final ResourceLocation ICON = new ResourceLocation("runicskills", "textures/gui/powers.png");
 
     public PowersIconButton(int x, int y, OnPress onPress) {
         super(x, y, SIZE, SIZE, Component.translatable("screen.runicskills.powers.open"),
@@ -21,17 +24,22 @@ public final class PowersIconButton extends Button {
     public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int x = getX();
         int y = getY();
-        int edge = !this.active ? 0xFF57535C : isFocused() ? 0xFFF1D590
-                : isHovered() ? 0xFF9CE4D9 : 0xFF8C8696;
-        graphics.fill(x, y, x + SIZE, y + SIZE, 0xFF211D2B);
-        graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1,
-                this.active && isHoveredOrFocused() ? 0xFF454153 : 0xFF312D3D);
-        graphics.fill(x, y, x + SIZE, y + 1, edge);
-        graphics.fill(x, y + SIZE - 1, x + SIZE, y + SIZE, edge);
-        graphics.fill(x, y + 1, x + 1, y + SIZE - 1, edge);
-        graphics.fill(x + SIZE - 1, y + 1, x + SIZE, y + SIZE - 1, edge);
-        if (!this.active) graphics.setColor(0.45F, 0.45F, 0.45F, 1.0F);
-        graphics.blit(ICON, x + 2, y + 2, 0.0F, 0.0F, 16, 16, 16, 16);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        PowersGuiSprites.Sprite background = !this.active ? PowersGuiSprites.BTN_DISABLED
+                : isFocused() ? PowersGuiSprites.BTN_FOCUSED
+                : isHovered() ? PowersGuiSprites.BTN_HOVER
+                : PowersGuiSprites.BTN_NORMAL;
+
+        RenderSystem.enableBlend();
+        try {
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            PowersGuiSprites.blitSprite(graphics, PowersGuiSprites.BUTTON_TEXTURE, x, y, background);
+            if (!this.active) {
+                graphics.setColor(0.55F, 0.55F, 0.55F, 0.70F);
+            }
+            graphics.blit(PowersGuiSprites.RUNE_ICON, x + 2, y + 2, 0.0F, 0.0F, 16, 16, 16, 16);
+        } finally {
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+        }
     }
 }

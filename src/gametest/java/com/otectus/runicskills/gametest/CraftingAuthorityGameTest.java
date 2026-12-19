@@ -155,7 +155,9 @@ public class CraftingAuthorityGameTest {
      */
     @GameTest(template = EMPTY)
     public static void nonServerPlayerGetsNothing(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
+        // Use makeMockSurvivalPlayer() rather than makeMockPlayer(): Mojang's makeMockPlayer()
+        // overrides isLocalPlayer()=true, causing ParCool to read unloaded client config on servers.
+        Player player = helper.makeMockSurvivalPlayer();
         player.getInventory().clearContent();
 
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
