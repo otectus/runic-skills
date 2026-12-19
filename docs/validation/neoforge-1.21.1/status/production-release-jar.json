@@ -1,0 +1,1671 @@
+{
+  "schema_version": 1,
+  "runic_version": "2.4.1",
+  "stack_representation": "RUNIC",
+  "summary": {
+    "absent": 49,
+    "omitted": 10,
+    "distinguished": 2
+  },
+  "integrations": [
+    {
+      "id": "curios",
+      "name": "Curios API",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "curios": "9.5.1+1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "yacl",
+      "name": "YetAnotherConfigLib",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "yet_another_config_lib_v3": "3.8.2+1.21.1-neoforge"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "kubejs",
+      "name": "KubeJS",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "kubejs": "2101.7.2-build.381"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "jei",
+      "name": "Just Enough Items",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "jei": "19.64.0.455"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "l2tabs",
+      "name": "L2Tabs (inside L2Library)",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "l2tabs": "3.0.6+7"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "legendarytabs",
+      "name": "Legendary Tabs",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "legendarytabs": "1.21.1-2.0"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "customnpcs",
+      "name": "CustomNPCs Unofficial",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "customnpcs": "1.21.1.20241226"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "ftbquests",
+      "name": "FTB Quests",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "ftbquests": "2101.1.38"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "irons_spellbooks",
+      "name": "Iron's Spells 'n Spellbooks",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "irons_spellbooks": "1.21.1-3.16.3"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "ars_nouveau",
+      "name": "Ars Nouveau",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "ars_nouveau": "5.13.5"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "apprenticecodex",
+      "name": "Apprentice's Codex",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "apprenticecodex": "1.0.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "apotheosis",
+      "name": "Apotheosis",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "apotheosis": "8.9.0"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "apothic_attributes",
+      "name": "Apothic Attributes",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "apothic_attributes": "2.11.0"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "apothic_enchanting",
+      "name": "Apothic Enchanting",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "apothic_enchanting": "1.6.4"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "bettercombat",
+      "name": "Better Combat",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "bettercombat": "2.4.0+1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "simplyswords",
+      "name": "Simply Swords",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "simplyswords": "1.70.2-1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "simplymore",
+      "name": "Simply More",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "simplymore": "1.2.3"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "spartan_weaponry_unofficial",
+      "name": "Spartan Weaponry (unofficial NeoForge port)",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "spartan_weaponry_unofficial": "1.2.3"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "tide",
+      "name": "Tide",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "tide": "2.1.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "starcatcher",
+      "name": "Starcatcher",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "starcatcher": "3.3.10-NEOFORGE-1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "overgeared",
+      "name": "Overgeared",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "overgeared": "1.21.1-1.6.20"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "minecolonies",
+      "name": "MineColonies",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "minecolonies": "1.1.1403-1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "mcareputation",
+      "name": "MCA Reputation",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "mcareputation": "0.6.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "tacz",
+      "name": "Timeless and Classics Zero",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "tacz": "1.2.0"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "pointblank",
+      "name": "Vic's Point Blank",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "pointblank": "2.2.0"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "cgm",
+      "name": "MrCrayfish's Gun Mod (unofficial NeoForge port)",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "cgm": "1.4.21+NeoForge+1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "scguns",
+      "name": "Scorched Guns",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "scguns": "1.5"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "biggerstacks",
+      "name": "Bigger Stacks (unofficial 1.21.1)",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "biggerstacks": "1.21.1-1.0.2"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "locks",
+      "name": "Locks Reforged",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "locks": "1.8.2"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "iceandfire",
+      "name": "Ice and Fire CE",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "iceandfire": "2.2"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "epic_knights",
+      "name": "Epic Knights and eligible siblings",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "darkagesarmory": "1.5",
+        "magistuarmory": "10.17",
+        "magistuarmoryaddon": "2.5",
+        "antiquelegacy": "1.14"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "aquaculture",
+      "name": "Aquaculture 2",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "aquaculture": "2.7.22"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "galosphere",
+      "name": "Galosphere",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "galosphere": "1.5.5"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "undergarden",
+      "name": "The Undergarden",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "undergarden": "0.9.6"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "deeperdarker",
+      "name": "Deeper and Darker",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "deeperdarker": "1.4.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "dragonsteel",
+      "name": "Dragonsteel",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "dragonsteel": "0.0.3-1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "cataclysm",
+      "name": "L_Ender's Cataclysm",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "cataclysm": "3.33"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "mowziesmobs",
+      "name": "Mowzie's Mobs",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "mowziesmobs": "1.8.2"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "siegemachines",
+      "name": "Medieval Siege Machines",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "siegemachines": "1.33"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "fantasy_armor",
+      "name": "Fantasy Armor",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "fantasy_armor": "1.3.1-1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "naturesaura",
+      "name": "Nature's Aura",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "naturesaura": "41.10"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "bosses_of_mass_destruction",
+      "name": "Bosses of Mass Destruction",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "bosses_of_mass_destruction": "1.3.3"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "nichirin_dynasty",
+      "name": "Nichirin Dynasty",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "nichirin_dynasty": "1.5"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "samurai_dynasty",
+      "name": "Epic Samurais",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "samurai_dynasty": "0.1.4-1.21.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "call_of_yucutan",
+      "name": "Call of Yucatan (unofficial port)",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "call_of_yucutan": "1.0.13-neoforge-1.21.1-hotfix.1"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "morevanillatools",
+      "name": "MoreVanillaTools",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "morevanillatools": "21.1.3"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "farmersdelight",
+      "name": "Farmer's Delight and its Delight add-ons",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "dungeonsdelight": "1.5.0",
+        "fruitsdelight": "1.2.14",
+        "rusticdelight": "1.7.1",
+        "farmersdelight": "1.3.4",
+        "vintagedelight": "0.3.3"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "brewinandchewin",
+      "name": "Brewin' and Chewin'",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "brewinandchewin": "4.5.0"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "letsdo",
+      "name": "Let's Do series",
+      "state": "absent",
+      "installed": {},
+      "verified": {
+        "farm_and_charm": "1.1.29",
+        "candlelight": "2.1.15",
+        "brewery": "2.1.13",
+        "herbalbrews": "1.1.4",
+        "bakery": "2.1.11",
+        "vinery": "1.5.6",
+        "meadow": "1.4.10",
+        "beachparty": "2.1.5"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "not installed"
+    },
+    {
+      "id": "modernfoundry",
+      "name": "Modern Foundry",
+      "state": "distinguished",
+      "installed": {},
+      "verified": {
+        "modernfoundry": "1.21.1-4.1.6-NeoForge"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "related project, not an integration target of this edition"
+    },
+    {
+      "id": "mantle",
+      "name": "Mantle",
+      "state": "distinguished",
+      "installed": {},
+      "verified": {
+        "mantle": "1.12.35"
+      },
+      "version_verified": false,
+      "hooks": [],
+      "detail": "related project, not an integration target of this edition"
+    },
+    {
+      "id": "tconstruct",
+      "name": "Tinkers' Construct and its add-ons",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "Tinkers' Construct has no NeoForge 1.21.1 release (the Mantle 1.21.1 alpha alone does not make it available), so this edition omits the Tinkers' integration and its add-on bindings."
+    },
+    {
+      "id": "immersive",
+      "name": "Immersive series",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "The Immersive series (Smithing, Tanning, Jewelry, Enchanting, Apotheosis) has no NeoForge 1.21.1 release, so this edition omits its integration."
+    },
+    {
+      "id": "traveloptics",
+      "name": "T.O. Magic 'n Extras",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "T.O. Magic 'n Extras' only NeoForge 1.21.1 file is an upstream alpha labelled \"DEPRECATED DONT USE\" with substantial content missing, so this edition omits the integration written for 6.3.0."
+    },
+    {
+      "id": "jewelcraft",
+      "name": "Jewelcraft (Jusey1)",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "Jewelcraft (Jusey1) has no NeoForge 1.21.1 release; similarly named jewellery mods are different projects."
+    },
+    {
+      "id": "morevanillaarmor",
+      "name": "MoreVanillaArmor (MelanX)",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "MoreVanillaArmor (MelanX) has no NeoForge 1.21.1 release; the MoreVanillaTools half of that adapter is kept."
+    },
+    {
+      "id": "saintsdragons",
+      "name": "Saints Dragons",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "Saints' Dragons has no NeoForge 1.21.1 release, so its native adapter and its Starcatcher data fix are omitted."
+    },
+    {
+      "id": "stalwart_dungeons",
+      "name": "Stalwart Dungeons",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "Stalwart Dungeons has no NeoForge 1.21.1 release, so its gear table and perks are omitted."
+    },
+    {
+      "id": "jet_and_elias",
+      "name": "Jet and Elia's Armors",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "No NeoForge 1.21.1 file of the original Jet and Elia's Armors was established, so its namespace lock profile is omitted."
+    },
+    {
+      "id": "epic_knights_addons",
+      "name": "Epic Knights: Japanese Armory and Ice and Fire",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "The only 1.21.1 Japanese Armory port is Fabric, and no NeoForge 1.21.1 release of the Ice and Fire add-on was established; the other Epic Knights siblings keep their namespace profile."
+    },
+    {
+      "id": "spartan_addons",
+      "name": "Spartan Weaponry add-ons",
+      "state": "omitted",
+      "installed": {},
+      "verified": {},
+      "version_verified": false,
+      "hooks": [],
+      "detail": "Spartan Shields, Spartan Weaponry: Ice and Fire and SpartanCataclysm have no established NeoForge 1.21.1 builds; a base Spartan Weaponry port does not establish its add-ons."
+    }
+  ],
+  "mixins": [
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixAbstractArrowAccess",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.projectile.AbstractArrow"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.projectile.AbstractArrow"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixAbstractContainerMenu",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.AbstractContainerMenu"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.AbstractContainerMenu"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixAbstractFurnaceBlockEntity",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity"
+      ],
+      "merged": [
+        "net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixAbstractMagicProjectile",
+      "decision": "absent",
+      "detail": "absent: irons_spellbooks absent",
+      "targets": [
+        "io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixAbstractMinecart",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.vehicle.AbstractMinecart"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.vehicle.AbstractMinecart"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixAnvilMenu",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.AnvilMenu"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.AnvilMenu"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixApothEnchantmentMenu",
+      "decision": "absent",
+      "detail": "absent: apothic_enchanting absent",
+      "targets": [
+        "dev.shadowsoffire.apothic_enchanting.table.ApothEnchantmentMenu"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixArsSpellPayment",
+      "decision": "absent",
+      "detail": "absent: ars_nouveau absent",
+      "targets": [
+        "com.hollingsworth.arsnouveau.api.spell.SpellResolver"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixBrewingStandBlockEntity",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.level.block.entity.BrewingStandBlockEntity"
+      ],
+      "merged": [
+        "net.minecraft.world.level.block.entity.BrewingStandBlockEntity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixCraftingMenu",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.CraftingMenu"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.CraftingMenu"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixCreativeSlotCodec",
+      "decision": "applied",
+      "detail": "applied: stack representation RUNIC",
+      "targets": [
+        "net.minecraft.world.item.ItemStack$3"
+      ],
+      "merged": [
+        "net.minecraft.world.item.ItemStack$3"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixCreeperHeadProjectile",
+      "decision": "absent",
+      "detail": "absent: irons_spellbooks absent",
+      "targets": [
+        "io.redspace.ironsspellbooks.entity.spells.creeper_head.CreeperHeadProjectile"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixDamageStages",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.LivingEntity"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.LivingEntity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixDispenserBlock",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.level.block.DispenserBlock"
+      ],
+      "merged": [
+        "net.minecraft.world.level.block.DispenserBlock"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixEnchantmentMenu",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.EnchantmentMenu"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.EnchantmentMenu"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixEntityLegacyImport",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.Entity"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.Entity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixExperienceOrb",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.ExperienceOrb"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.ExperienceOrb"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixGrindstoneMenu",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.GrindstoneMenu"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.GrindstoneMenu"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixHopperBlockEntity",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.level.block.entity.HopperBlockEntity"
+      ],
+      "merged": [
+        "net.minecraft.world.level.block.entity.HopperBlockEntity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixInvWrapper",
+      "decision": "applied",
+      "detail": "applied: stack representation RUNIC",
+      "targets": [
+        "net.neoforged.neoforge.items.wrapper.InvWrapper"
+      ],
+      "merged": [
+        "net.neoforged.neoforge.items.wrapper.InvWrapper"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixInventory",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.player.Inventory"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.player.Inventory"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixItemEnchantments",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.item.enchantment.ItemEnchantments"
+      ],
+      "merged": [
+        "net.minecraft.world.item.enchantment.ItemEnchantments"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixItemStack",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.item.ItemStack"
+      ],
+      "merged": [
+        "net.minecraft.world.item.ItemStack"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixItemStackMaxDamage",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.item.ItemStack"
+      ],
+      "merged": [
+        "net.minecraft.world.item.ItemStack"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixLivingEntity",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.LivingEntity"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.LivingEntity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixLivingEntityAccess",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.LivingEntity"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.LivingEntity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPackMuleDrops",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPackMuleMenu",
+      "decision": "applied",
+      "detail": "applied: stack representation RUNIC",
+      "targets": [
+        "net.minecraft.world.inventory.AbstractContainerMenu"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.AbstractContainerMenu"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPackMulePacketListener",
+      "decision": "applied",
+      "detail": "applied: stack representation RUNIC",
+      "targets": [
+        "net.minecraft.server.network.ServerGamePacketListenerImpl"
+      ],
+      "merged": [
+        "net.minecraft.server.network.ServerGamePacketListenerImpl"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPathingStuckHandler",
+      "decision": "absent",
+      "detail": "absent: minecolonies absent",
+      "targets": [
+        "com.minecolonies.core.entity.pathfinding.navigation.PathingStuckHandler"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPlayer",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.Entity"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.Entity"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPlayerAction",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPlayerDamageStages",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPlayerOffhandSlot",
+      "decision": "absent",
+      "detail": "absent: bettercombat absent",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPotionItem",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.item.PotionItem"
+      ],
+      "merged": [
+        "net.minecraft.world.item.PotionItem"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixPowderSnowBlock",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.level.block.PowderSnowBlock"
+      ],
+      "merged": [
+        "net.minecraft.world.level.block.PowderSnowBlock"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixReforgingResultSlot",
+      "decision": "absent",
+      "detail": "absent: apotheosis absent",
+      "targets": [
+        "dev.shadowsoffire.apotheosis.affix.reforging.ReforgingMenu$ReforgingResultSlot"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixResultSlot",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.ResultSlot"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.ResultSlot"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixSalvagingMenu",
+      "decision": "absent",
+      "detail": "absent: apotheosis absent",
+      "targets": [
+        "dev.shadowsoffire.apotheosis.affix.salvaging.SalvagingMenu"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixServerPlayerGameMode",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.server.level.ServerPlayerGameMode"
+      ],
+      "merged": [
+        "net.minecraft.server.level.ServerPlayerGameMode"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixShulkerBullet",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.projectile.ShulkerBullet"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.projectile.ShulkerBullet"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixSlot",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.inventory.Slot"
+      ],
+      "merged": [
+        "net.minecraft.world.inventory.Slot"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixSuspiciousStewItem",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.item.SuspiciousStewItem"
+      ],
+      "merged": [
+        "net.minecraft.world.item.SuspiciousStewItem"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixThrownPotion",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.projectile.ThrownPotion"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.projectile.ThrownPotion"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixTrueInvisibilityEffect",
+      "decision": "absent",
+      "detail": "absent: irons_spellbooks absent",
+      "targets": [
+        "io.redspace.ironsspellbooks.effect.TrueInvisibilityEffect"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.MixVillager",
+      "decision": "applied",
+      "detail": "applied: decided by the plugin",
+      "targets": [
+        "net.minecraft.world.entity.npc.Villager"
+      ],
+      "merged": [
+        "net.minecraft.world.entity.npc.Villager"
+      ],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.WallOfFireEntityAccess",
+      "decision": "absent",
+      "detail": "absent: irons_spellbooks absent",
+      "targets": [
+        "io.redspace.ironsspellbooks.entity.spells.wall_of_fire.WallOfFireEntity"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.apprenticecodex.MixSpellDispenserCastHelper",
+      "decision": "absent",
+      "detail": "absent: apprenticecodex absent",
+      "targets": [
+        "jp.aquafactory.apprenticecodex.block.spelldispenser.SpellDispenserCastHelper"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixGemMomentum",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.power.powers.MomentumPower"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixGemWearContext",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.power.GemPowerComponent"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixManualGemEffect",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.power.powers.ImmolationPower",
+        "net.sweenus.simplyswords.power.powers.WardPower"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixManualWeaponInput",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.server.level.ServerPlayerGameMode"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixMimicryTimeline",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.rosemarythyme.simplymore.effect.MimicryEffect"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixMimicryTransition",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.rosemarythyme.simplymore.item.uniques.MimicryItem"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixNativeGemEffect",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.power.powers.EchoPower",
+        "net.sweenus.simplyswords.power.powers.FloatPower",
+        "net.sweenus.simplyswords.power.powers.FreezePower",
+        "net.sweenus.simplyswords.power.powers.NullificationPower",
+        "net.sweenus.simplyswords.power.powers.OnslaughtPower",
+        "net.sweenus.simplyswords.power.powers.RadiancePower",
+        "net.sweenus.simplyswords.power.powers.ShieldingPower",
+        "net.sweenus.simplyswords.power.powers.SlowPower",
+        "net.sweenus.simplyswords.power.powers.StoneskinPower",
+        "net.sweenus.simplyswords.power.powers.SwiftnessPower",
+        "net.sweenus.simplyswords.power.powers.TrailblazePower",
+        "net.sweenus.simplyswords.power.powers.WeakenPower",
+        "net.sweenus.simplyswords.power.powers.WildfirePower",
+        "net.sweenus.simplyswords.power.powers.ZephyrPower"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixNativeGemHealing",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.power.powers.BerserkPower"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixNativeGemSummon",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.world.DancingBladeManager",
+        "net.sweenus.simplyswords.world.GoatStampedeManager",
+        "net.sweenus.simplyswords.world.NecromanticArsenalManager",
+        "net.sweenus.simplyswords.world.SnifferSlamManager",
+        "net.sweenus.simplyswords.world.WingBuffetManager",
+        "net.sweenus.simplyswords.world.WolfPackManager"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixNativeShieldDisable",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixPassiveGemEffect",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.power.powers.FrostWardPower",
+        "net.sweenus.simplyswords.power.powers.UnstablePower"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixPlayerWeaponWear",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixPrimaryWeaponHit",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.world.entity.player.Player"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixReleasedWeapon",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.world.item.ItemStack"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixReturnedWeaponPickup",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.entity.ThrownSpearEntity",
+        "net.sweenus.simplyswords.entity.ThrownSwordEntity"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixSwordMiningWear",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.world.item.Item"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixSwordOrdinaryWear",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.minecraft.world.item.SwordItem"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixWeaponActivation",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.api.SimplySwordsAPI"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixWeaponKeyInput",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.world.PlayerWeaponAbilityManager"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.simplyswords.MixWeaponManaPayment",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "net.sweenus.simplyswords.util.WeaponManaCost"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideBaitContents",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.data.rods.BaitContents$Mutable"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideBaitLifecycle",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.registries.entities.misc.fishing.TideFishingHook"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideCastLifecycle",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.registries.items.TideFishingRodItem"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideFishingHook",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.registries.entities.misc.fishing.TideFishingHook"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideFishingRodItem",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.registries.items.TideFishingRodItem"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideNormalWindow",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.data.minigame.FishCatchMinigame"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideSpeciesRoll",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.data.TideFishingManager"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    },
+    {
+      "mixin": "com.otectus.runicskills.mixin.tide.MixTideSpeciesWeight",
+      "decision": "absent",
+      "detail": "absent: verified artifact (IntegrationModule version and SHA-256) not installed",
+      "targets": [
+        "com.li64.tide.data.fishing.FishData"
+      ],
+      "merged": [],
+      "verified": true,
+      "failures": []
+    }
+  ]
+}

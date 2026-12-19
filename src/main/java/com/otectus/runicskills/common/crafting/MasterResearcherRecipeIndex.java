@@ -86,11 +86,12 @@ public final class MasterResearcherRecipeIndex {
      * <p>Takes an {@link Iterable} rather than the {@link RecipeManager} so the isolation can be
      * tested against a deliberately hostile recipe without registering one with the server.
      */
-    public static MasterResearcherRecipeIndex build(Iterable<? extends Recipe<?>> recipes) {
+    public static MasterResearcherRecipeIndex build(Iterable<? extends net.minecraft.world.item.crafting.RecipeHolder<?>> recipes) {
         ReverseIndex<Item, ResourceLocation> index = new ReverseIndex<>(FALLBACK_CAPACITY);
         List<ResourceLocation> ids = new ArrayList<>();
-        for (Recipe<?> recipe : recipes) {
-            ResourceLocation id = recipe.getId();
+        for (net.minecraft.world.item.crafting.RecipeHolder<?> holder : recipes) {
+            Recipe<?> recipe = holder.value();
+            ResourceLocation id = holder.id();
             ids.add(id);
             try {
                 for (Ingredient ingredient : recipe.getIngredients()) {

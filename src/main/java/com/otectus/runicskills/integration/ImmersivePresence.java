@@ -1,7 +1,7 @@
 package com.otectus.runicskills.integration;
 
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.forgespi.language.IModInfo;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.language.IModInfo;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,9 +32,14 @@ public final class ImmersivePresence {
     private ImmersivePresence() {
     }
 
-    /** Whether the named Immersive mod is loaded. */
+    /**
+     * Always {@code false} on this edition: the Immersive series has no NeoForge 1.21.1 release and this
+     * edition carries none of its adapters, so a jar with one of these ids must not register the
+     * series' presence-gated perks and titles or switch on its station gates, which would be selectable
+     * and inert. See {@link OmittedIntegrations#IMMERSIVE}.
+     */
     public static boolean isLoaded(String modId) {
-        return ModList.get() != null && ModList.get().isLoaded(modId);
+        return false;
     }
 
     /** Whether any mod of the series is loaded. */

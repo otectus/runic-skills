@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -111,13 +111,13 @@ public final class AutoGateGenerator {
         for (CalibrationCorpus.Anchor anchor : corpus.anchors()) {
             ResourceLocation anchorId = ResourceLocation.tryParse(anchor.id());
             if (anchorId == null) continue;
-            if ("item".equals(anchor.kind()) && ForgeRegistries.ITEMS.containsKey(anchorId)) {
-                Item item = ForgeRegistries.ITEMS.getValue(anchorId);
+            if ("item".equals(anchor.kind()) && BuiltInRegistries.ITEM.containsKey(anchorId)) {
+                Item item = BuiltInRegistries.ITEM.get(anchorId);
                 if (item != null) {
                     anchorDescriptors.put(anchor.id(), DescriptorFactory.forItem(anchorId, item, recipes));
                 }
-            } else if ("block".equals(anchor.kind()) && ForgeRegistries.BLOCKS.containsKey(anchorId)) {
-                Block block = ForgeRegistries.BLOCKS.getValue(anchorId);
+            } else if ("block".equals(anchor.kind()) && BuiltInRegistries.BLOCK.containsKey(anchorId)) {
+                Block block = BuiltInRegistries.BLOCK.get(anchorId);
                 if (block != null) {
                     anchorDescriptors.put(anchor.id(), DescriptorFactory.forBlock(anchorId, block, recipes));
                 }
@@ -129,8 +129,8 @@ public final class AutoGateGenerator {
 
         int produced = 0;
         if (settings.items()) {
-            for (ResourceLocation id : sorted(ForgeRegistries.ITEMS.getKeys())) {
-                Item item = ForgeRegistries.ITEMS.getValue(id);
+            for (ResourceLocation id : sorted(BuiltInRegistries.ITEM.keySet())) {
+                Item item = BuiltInRegistries.ITEM.get(id);
                 if (item == null) continue;
                 GateTarget target = GateTarget.item(id);
                 GateEvidence row = considerItem(id, item, target, settings, prior, packExclusions,
@@ -144,8 +144,8 @@ public final class AutoGateGenerator {
             }
         }
         if (settings.blocks()) {
-            for (ResourceLocation id : sorted(ForgeRegistries.BLOCKS.getKeys())) {
-                Block block = ForgeRegistries.BLOCKS.getValue(id);
+            for (ResourceLocation id : sorted(BuiltInRegistries.BLOCK.keySet())) {
+                Block block = BuiltInRegistries.BLOCK.get(id);
                 if (block == null) continue;
                 GateTarget target = GateTarget.block(id);
                 GateEvidence row = considerBlock(id, block, target, settings, prior, packExclusions,
@@ -174,8 +174,8 @@ public final class AutoGateGenerator {
         Map<String, String> fingerprints = new TreeMap<>();
         fingerprints.put("config", settings.fingerprint());
         fingerprints.put("calibration", corpus.fingerprint());
-        fingerprints.put("items", String.valueOf(ForgeRegistries.ITEMS.getKeys().size()));
-        fingerprints.put("blocks", String.valueOf(ForgeRegistries.BLOCKS.getKeys().size()));
+        fingerprints.put("items", String.valueOf(BuiltInRegistries.ITEM.keySet().size()));
+        fingerprints.put("blocks", String.valueOf(BuiltInRegistries.BLOCK.keySet().size()));
         fingerprints.put("recipes", String.valueOf(recipes.size()));
         fingerprints.put("explicit_rules", String.valueOf(explicitIndex.revision())
                 + "/" + explicitIndex.size());
@@ -399,7 +399,7 @@ public final class AutoGateGenerator {
             }
             ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
             if (id == null) continue;
-            Item item = ForgeRegistries.ITEMS.getValue(id);
+            Item item = BuiltInRegistries.ITEM.get(id);
             if (item == null) continue;
             ContentDescriptor descriptor = DescriptorFactory.forItem(id, item, RecipeEvidence.empty());
             if (!descriptor.role().gateEligible()) continue;

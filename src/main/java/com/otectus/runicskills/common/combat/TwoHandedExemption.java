@@ -8,12 +8,12 @@ import net.minecraft.world.entity.player.Player;
  * The single question every Titan's Grip hook asks: may this player wield a two-handed weapon
  * alongside a shield, right now?
  *
- * <p>The perk's description has promised that since it was written; nothing implemented it. Two
- * mods stand in the way and they do it in different places — Better Combat hides the off-hand stack
- * from {@link Player#getItemBySlot}, Spartan Weaponry leaves the stack alone but punishes the
- * player for holding it. One predicate answers both, and the two hooks that act on it
- * ({@code mixin.MixPlayerOffhandSlot}, {@code mixin.spartanweaponry.MixTwoHandedWeaponTrait}) share
- * this decision rather than each re-deriving it.
+ * <p>The perk's description has promised that since it was written; nothing implemented it. On
+ * Forge 1.20.1 two mods stood in the way in different places: Better Combat hides the off-hand stack
+ * from {@link Player#getItemBySlot}, and Spartan Weaponry's two-handed trait penalised holding it.
+ * The NeoForge 1.21.1 Spartan port has no such trait (its two-handed weapons are Better Combat
+ * weapon attributes), so the hook that acts on this decision is {@code mixin.MixPlayerOffhandSlot}
+ * alone; the predicate stays one rule so a second hook can share it rather than re-derive it.
  *
  * <p><b>Every side, and every screen.</b> The capability is attached on the client as well and
  * synced to its owner, so a client evaluating {@code getItemBySlot} for its own player reaches the

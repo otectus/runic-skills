@@ -46,7 +46,7 @@ class ContentStatusTest {
             Pattern.compile("Map\\.entry\\(\"([a-z0-9_]+)\",\\s*ContentStatus\\.([A-Z_]+)\\)");
 
     private static File root() {
-        return new File(System.getProperty("user.dir"));
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir());
     }
 
     private static String read(String relativePath) throws IOException {

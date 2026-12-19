@@ -113,7 +113,7 @@ public final class PowerRuntime {
                 return amount;
             }
             long debuffs = target.getActiveEffects().stream().filter(effect ->
-                    effect.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL).count();
+                    effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL).count();
             return debuffs < mark.threshold() ? amount : (float) (amount * (1 - mark.fraction()));
         }
 
@@ -458,21 +458,21 @@ public final class PowerRuntime {
      */
     public static final class TimedModifiers {
 
-        private record Entry(WeakReference<LivingEntity> target, Attribute attribute,
-                             UUID id, long expiresAt) {}
+        private record Entry(WeakReference<LivingEntity> target, net.minecraft.core.Holder<Attribute> attribute,
+                             net.minecraft.resources.ResourceLocation id, long expiresAt) {}
 
         private static final Map<String, Entry> STORE = new HashMap<>();
 
-        private static String key(LivingEntity target, UUID id) {
+        private static String key(LivingEntity target, net.minecraft.resources.ResourceLocation id) {
             return id + "@" + target.getUUID();
         }
 
         /**
          * Applies (or refreshes) a transient modifier that will be removed at {@code expiresAt}.
-         * Re-applying with the same UUID replaces the existing modifier rather than stacking,
+         * Re-applying with the same id replaces the existing modifier rather than stacking,
          * because {@code addTransientModifier} throws on a duplicate id.
          */
-        public static synchronized void apply(LivingEntity target, Attribute attribute, UUID id,
+        public static synchronized void apply(LivingEntity target, net.minecraft.core.Holder<Attribute> attribute, net.minecraft.resources.ResourceLocation id,
                                               String name, double amount,
                                               AttributeModifier.Operation operation, long expiresAt) {
             if (target == null || attribute == null || id == null || !Double.isFinite(amount)) return;
@@ -480,12 +480,12 @@ public final class PowerRuntime {
             if (instance == null) return;
             AttributeModifier existing = instance.getModifier(id);
             if (existing != null) instance.removeModifier(existing);
-            instance.addTransientModifier(new AttributeModifier(id, name, amount, operation));
+            instance.addTransientModifier(new AttributeModifier(id, amount, operation));
             STORE.put(key(target, id), new Entry(new WeakReference<>(target), attribute, id, expiresAt));
         }
 
         /** Removes a modifier ahead of its expiry. */
-        public static synchronized void remove(LivingEntity target, Attribute attribute, UUID id) {
+        public static synchronized void remove(LivingEntity target, net.minecraft.core.Holder<Attribute> attribute, net.minecraft.resources.ResourceLocation id) {
             if (target == null || attribute == null || id == null) return;
             AttributeInstance instance = target.getAttribute(attribute);
             if (instance != null) {
@@ -496,8 +496,8 @@ public final class PowerRuntime {
             STORE.remove(key(target, id));
         }
 
-        private static void clampHealth(LivingEntity target, Attribute attribute) {
-            if (attribute == net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH
+        private static void clampHealth(LivingEntity target, net.minecraft.core.Holder<Attribute> attribute) {
+            if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
                     && target.getHealth() > target.getMaxHealth()) target.setHealth(target.getMaxHealth());
         }
 

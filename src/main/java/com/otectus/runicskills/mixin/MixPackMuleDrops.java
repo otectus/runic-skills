@@ -25,7 +25,7 @@ public abstract class MixPackMuleDrops {
         if (source.getCount() <= natural) {
             ItemStack owned = source.copy();
             ItemEntity entity = original.call(source, name);
-            if (!owned.isEmpty() && (entity == null || (!player.level().isClientSide() && !entity.isAddedToWorld()
+            if (!owned.isEmpty() && (entity == null || (!player.level().isClientSide() && !entity.isAddedToLevel()
                     && player.captureDrops() == null))) InventoryReconciliation.recover(player, owned);
             return entity;
         }
@@ -33,7 +33,7 @@ public abstract class MixPackMuleDrops {
         for (int left = source.getCount(); left > 0; left -= Math.min(left, natural)) {
             ItemStack part = source.copyWithCount(Math.min(left, natural));
             ItemEntity entity = original.call(part, name);
-            if (entity == null || (!player.level().isClientSide() && !entity.isAddedToWorld() && player.captureDrops() == null)) InventoryReconciliation.recover(player, part);
+            if (entity == null || (!player.level().isClientSide() && !entity.isAddedToLevel() && player.captureDrops() == null)) InventoryReconciliation.recover(player, part);
             else if (first == null) first = entity;
         }
         return first;

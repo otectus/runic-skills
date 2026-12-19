@@ -16,10 +16,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -51,8 +51,8 @@ public class MasterArtificerGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        return new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        return new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
     }
 
     /**
@@ -114,7 +114,7 @@ public class MasterArtificerGameTest {
 
     /** Grants the perk by hand: the skill level it gates on, and rank 1. */
     private static void enable(ServerPlayer player, Perk perk) {
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("the test player has no skill capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.getLvl()));
         capability.setPerkRank(perk, 1);

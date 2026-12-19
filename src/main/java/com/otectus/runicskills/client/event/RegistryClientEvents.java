@@ -10,9 +10,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
 import java.util.Objects;
@@ -34,9 +34,15 @@ public class RegistryClientEvents {
                         itemStack.getCount(), capacity).withStyle(ChatFormatting.GRAY));
             }
             if (com.otectus.runicskills.client.tooltip.StackRequirementTooltip.append(itemStack, tooltips)) return;
-            ResourceLocation location = ForgeRegistries.ITEMS.getKey(itemStack.getItem());
+            ResourceLocation location = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
             if (location == null) return; // unregistered/modded item: no lock entry possible, don't NPE the tooltip
             List<Skills> list = HandlerSkill.getValue(location.toString());
+            if ((list == null || list.isEmpty()) && itemStack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
+                ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
+                if (blockId != null) {
+                    list = HandlerSkill.resolveBlockDisplayRequirements(blockId);
+                }
+            }
             if (list != null && !list.isEmpty() && HandlerCommonConfig.HANDLER.instance().enableItemLocks) {
                 // Capability may not be synced yet when a tooltip renders pre-join; treat
                 // as "requirement not met" and colour red rather than NPE the tooltip.

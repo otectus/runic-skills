@@ -7,11 +7,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
 /**
@@ -34,8 +34,9 @@ public class SaintsDragonsIntegration {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String MOD_ID = "saintsdragons";
 
+    /** Always false on this edition: see {@link OmittedIntegrations#SAINTS_DRAGONS}. */
     public static boolean isModLoaded() {
-        return ModList.get().isLoaded(MOD_ID);
+        return false;
     }
 
     public SaintsDragonsIntegration() {
@@ -49,7 +50,7 @@ public class SaintsDragonsIntegration {
      * mod-gated — they live in CombatEventHandler (always-available).
      */
     @SubscribeEvent(priority = EventPriority.NORMAL)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         if (!isModLoaded()) return;
         Entity src = event.getSource().getEntity();
         if (!(src instanceof Player player) || player.isCreative() || player instanceof FakePlayer) return;
@@ -70,7 +71,7 @@ public class SaintsDragonsIntegration {
                 event.setAmount(DamageMath.safeAmount(event.getAmount(), dmg + dmg * (float) (pct / 100.0)));
                 // Fire-secondary: ignite for at least 2 s, scaling with rank percent.
                 int seconds = Math.max(2, 2 + (int) (pct / 25.0));
-                target.setSecondsOnFire(seconds);
+                target.igniteForSeconds(seconds);
             }
         }
     }

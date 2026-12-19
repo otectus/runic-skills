@@ -11,22 +11,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Shared server damage budget; callers must establish native success and recipient permission. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class RunicGuard {
     public static final TagKey<DamageType> BYPASSES_GUARD = TagKey.create(Registries.DAMAGE_TYPE,
-            new ResourceLocation(RunicSkills.MOD_ID, "bypasses_guard"));
+            ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "bypasses_guard"));
     private static final int MAX_RECIPIENTS = 4096;
     private static final Map<LivingEntity, GuardBudget> POOLS = new WeakHashMap<>();
 
@@ -82,10 +83,10 @@ public final class RunicGuard {
                 pool == null ? 0 : pool.ticksLeft(now));
     }
     private static void sync(LivingEntity entity, GuardBudget pool) {
-        if (ServerNetworking.instance == null || entity.level().isClientSide) return;
+        if (com.otectus.runicskills.RunicSkills.server == null || entity.level().isClientSide) return;
         // Unconnected test players are not in the server's tracking set.
         if (entity instanceof ServerPlayer player && player.connection == null) return;
-        ServerNetworking.instance.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), state(entity, pool));
+        ServerNetworking.sendToTrackingAndSelf(state(entity, pool), entity);
     }
 
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {
@@ -95,8 +96,7 @@ public final class RunicGuard {
                 ServerNetworking.sendToPlayer(state(entity, pool), player);
         }
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         var it = POOLS.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();

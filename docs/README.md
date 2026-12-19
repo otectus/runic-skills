@@ -1,5 +1,25 @@
 # Runic Skills documentation
 
+## NeoForge 1.21.1 edition
+
+This branch is the NeoForge 1.21.1 edition (2.4.8), a port of the Forge 1.20.1 line. Read these first:
+
+| Document | Answers |
+| --- | --- |
+| [`NEOFORGE_1_21_1_PARITY.md`](NEOFORGE_1_21_1_PARITY.md) | What the edition keeps, replaces and omits relative to the Forge line, item by item: toolchain, content, platform mapping, player-state migration, network, Pack Mule, the mixin ledger and every integration |
+| [`MIGRATING_TO_NEOFORGE_1_21_1.md`](MIGRATING_TO_NEOFORGE_1_21_1.md) | Moving a Forge 1.20.1 world, its configuration, datapacks and scripts to this edition |
+| [`VALIDATION_NEOFORGE_1_21_1.md`](VALIDATION_NEOFORGE_1_21_1.md) | What was run against which artifacts, the results, the defects validation found, and what remains unverified |
+| [`../compat/neoforge-1.21.1.json`](../compat/neoforge-1.21.1.json) | Every integration's status and exact artifacts (generated; `checkCompatManifest` keeps it current) |
+| [`POWERS_UI_SPRITES.md`](POWERS_UI_SPRITES.md) | Texture-atlas coordinates and nine-slice reference for `PowersIconButton` and `PowersScreen` |
+
+Every other document in this folder was written for the Forge 1.20.1 line. Read it as a description
+of the behaviour this edition ports, and check the parity ledger wherever it names a Forge mechanism
+(capabilities, `SimpleChannel`, SRG names, refmaps, jar-in-jar). The documents about Tinkers'
+Construct (`TCONSTRUCT_*.md`, `PACK_VERIFICATION.md`, `tconstruct/`) and the Immersive series
+(`IMMERSIVE_INTEGRATION.md`) describe integrations this edition omits; their content is dormant here.
+
+## Forge 1.20.1 line
+
 Current development (2.3.0): [the Immersive series integration](IMMERSIVE_INTEGRATION.md),
 [the compatibility ledger](COMPATIBILITY_LEDGER_2.2.1.md),
 [automatic gates](AUTOMATIC_GATES.md) and the [Apprentice's Codex integration](APPRENTICE_CODEX.md).

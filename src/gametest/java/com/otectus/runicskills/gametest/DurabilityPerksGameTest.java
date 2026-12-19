@@ -16,7 +16,6 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,10 +23,9 @@ import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.UUID;
 
@@ -54,9 +52,6 @@ public class DurabilityPerksGameTest {
 
     /** Enough single-point hits that a 10% rate is distinguishable from 0%, 5% or 20%. */
     private static final int HITS = 10_000;
-
-    /** Seeded so a failure is reproducible; the rate, not the seed, is what is asserted. */
-    private static final long SEED = 1234L;
 
     /** A container synchronizer that sends nothing, for a player with nowhere to send it. */
     private static final ContainerSynchronizer SILENT = new ContainerSynchronizer() {
@@ -96,7 +91,7 @@ public class DurabilityPerksGameTest {
         PerkEffectsHandler handler = new PerkEffectsHandler();
         for (int tick = 1; tick <= 120; tick++) {
             player.tickCount = tick;
-            handler.onAttributeTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+            handler.onAttributeTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
         }
 
         if (pickaxe.getDamageValue() != 500) {
@@ -268,7 +263,7 @@ public class DurabilityPerksGameTest {
     /** A damaged pickaxe carrying Mending, the only item vanilla's orb repair will look at. */
     private static ItemStack mendingPickaxe() {
         ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-        pickaxe.enchant(Enchantments.MENDING, 1);
+        pickaxe.enchant(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.MENDING), 1);
         pickaxe.setDamageValue(100);
         return pickaxe;
     }
@@ -290,16 +285,30 @@ public class DurabilityPerksGameTest {
     }
 
     /** Damage actually spent by {@link #HITS} single-point hits from a seeded random source. */
+    /**
+     * Durability points actually spent over {@link #HITS} one-point hits through the native
+     * {@code ItemStack.hurtAndBreak}.
+     *
+     * <p>Counted per hit rather than read off the final damage value: on 1.21.1 the damage component
+     * is clamped to the item's maximum and a stack that reaches it breaks and shrinks, so ten thousand
+     * points cannot accumulate on one diamond pickaxe (1561). The stack is repaired well before it
+     * would break, which keeps every hit on the same live, eligible item.
+     */
     private static int damageAfterHits(ItemStack stack, ServerPlayer player) {
-        RandomSource random = RandomSource.create(SEED);
+        int spent = 0;
+        int ceiling = stack.getMaxDamage() - 2;
         for (int i = 0; i < HITS; i++) {
-            stack.hurt(1, random, player);
+            if (stack.getDamageValue() >= ceiling) stack.setDamageValue(0);
+            int before = stack.getDamageValue();
+            stack.hurtAndBreak(1, player.serverLevel(), player, item -> {});
+            if (stack.isEmpty()) throw new GameTestAssertException("the fixture stack broke; the helper must repair it first");
+            spent += stack.getDamageValue() - before;
         }
-        return stack.getDamageValue();
+        return spent;
     }
 
     /** Gives the player the perk: its skill at the required level, and one rank taken. */
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
         SkillCapability capability = capabilityOf(player);
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
@@ -313,8 +322,8 @@ public class DurabilityPerksGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
         // A player built outside the login flow has no connection, and picking up an orb makes the
         // inventory menu broadcast its slots. Swallow the broadcast rather than the whole test.
         player.containerMenu.setSynchronizer(SILENT);
@@ -322,7 +331,7 @@ public class DurabilityPerksGameTest {
     }
 
     private static SkillCapability capabilityOf(ServerPlayer player) {
-        return player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        return java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
     }
 }

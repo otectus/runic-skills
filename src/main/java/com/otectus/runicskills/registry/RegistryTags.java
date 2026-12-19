@@ -45,7 +45,7 @@ public class RegistryTags {
         public static final TagKey<Item> KEYSTONE_ELIGIBLE = tag("keystone_eligible");
 
         public static TagKey<Item> tag(String name) {
-            return ItemTags.create(new ResourceLocation(RunicSkills.MOD_ID, name));
+            return ItemTags.create(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name));
         }
     }
 
@@ -56,7 +56,7 @@ public class RegistryTags {
         public static final TagKey<Block> PATHS = tag("paths");
 
         public static TagKey<Block> tag(String name) {
-            return BlockTags.create(new ResourceLocation(RunicSkills.MOD_ID, name));
+            return BlockTags.create(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name));
         }
     }
 
@@ -76,7 +76,7 @@ public class RegistryTags {
 
         public static TagKey<net.minecraft.world.damagesource.DamageType> tag(String name) {
             return TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                    new ResourceLocation(RunicSkills.MOD_ID, name));
+                    ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name));
         }
     }
 
@@ -93,7 +93,7 @@ public class RegistryTags {
 
         public static TagKey<net.minecraft.world.level.levelgen.structure.Structure> tag(String name) {
             return TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    new ResourceLocation(RunicSkills.MOD_ID, name));
+                    ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name));
         }
     }
 }

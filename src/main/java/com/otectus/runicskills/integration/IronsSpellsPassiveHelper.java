@@ -15,30 +15,30 @@ import net.minecraft.resources.ResourceLocation;
 public class IronsSpellsPassiveHelper {
 
     public static Passive createSpellPowerPassive() {
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, "spell_power");
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "spell_power");
         return new Passive(key, RegistrySkills.MAGIC::get,
                 HandlerResources.create("textures/skill/magic/passive_spell_power.png"),
-                AttributeRegistry.SPELL_POWER.get(),
+                AttributeRegistry.SPELL_POWER,
                 "96a891fe-5919-418d-8205-f50464391520",
                 HandlerCommonConfig.HANDLER.instance().ironsSpellPowerValue,
                 HandlerCommonConfig.HANDLER.instance().ironsSpellPowerPassiveLevels);
     }
 
     public static Passive createMaxManaPassive() {
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, "max_mana");
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "max_mana");
         return new Passive(key, RegistrySkills.INTELLIGENCE::get,
                 HandlerResources.create("textures/skill/intelligence/passive_max_mana.png"),
-                AttributeRegistry.MAX_MANA.get(),
+                AttributeRegistry.MAX_MANA,
                 "96a891fe-5919-418d-8205-f50464391521",
                 HandlerCommonConfig.HANDLER.instance().ironsMaxManaValue,
                 HandlerCommonConfig.HANDLER.instance().ironsMaxManaPassiveLevels);
     }
 
     public static Passive createCastTimeReductionPassive() {
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, "cast_time_reduction");
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "cast_time_reduction");
         return new Passive(key, RegistrySkills.WISDOM::get,
                 HandlerResources.create("textures/skill/wisdom/passive_cast_time_reduction.png"),
-                AttributeRegistry.CAST_TIME_REDUCTION.get(),
+                AttributeRegistry.CAST_TIME_REDUCTION,
                 "96a891fe-5919-418d-8205-f50464391522",
                 HandlerCommonConfig.HANDLER.instance().ironsCastTimeReductionValue,
                 HandlerCommonConfig.HANDLER.instance().ironsCastTimeReductionPassiveLevels);

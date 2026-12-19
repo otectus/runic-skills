@@ -19,11 +19,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.*;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.*;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 import java.util.function.Consumer;
@@ -38,22 +38,22 @@ public class TideCatchGameTest {
         }
         helper.assertTrue(TideJournal.availability(true,true).available(), "Journal and native weighting seams verified");
         var level=helper.getLevel(); var cfg=HandlerCommonConfig.HANDLER.instance();
-        var player=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"tide_journal"));
-        player.connection=new ServerGamePacketListenerImpl(level.getServer(),new Connection(PacketFlow.SERVERBOUND),player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_journal");
         var pos=helper.absolutePos(net.minecraft.core.BlockPos.ZERO); player.setPos(pos.getX()+1,pos.getY()+2,pos.getZ()+1);
         var cap=SkillCapability.get(player);
         for(var skill:com.otectus.runicskills.registry.RegistrySkills.getCachedValues()) cap.setSkillLevel(skill,cfg.skillMaxLevel);
         cap.setPerkRank(RegistryPerks.TIDE_READ_THE_WATER.get(),1); cap.setPerkRank(RegistryPerks.TIDE_FIELD_NATURALIST.get(),1);
         cap.equipPower(RegistryPowers.TIDE_ANGLERS_ALMANAC.get()); cap.equipPower(RegistryPowers.TIDE_FAVOR_FROM_THE_DEEP.get());
         ItemStack rod=new ItemStack(Items.FISHING_ROD); player.setItemInHand(InteractionHand.MAIN_HAND,rod);
-        player.getInventory().add(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide:fishing_journal"))));
+        player.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("tide:fishing_journal"))));
         Class<?> nativeJournal=Class.forName("com.li64.tide.data.player.TidePlayerData");
         Object journal=nativeJournal.getMethod("getOrCreate",ServerPlayer.class).invoke(null,player);
-        var candidates=ForgeRegistries.ITEMS.getValues().stream().filter(item->{
+        var candidates=BuiltInRegistries.ITEM.stream().filter(item->{
             Object data=TideJournalAccess.data(new ItemStack(item));
-            return TideJournalAccess.isJournalFish(data) && TideJournalAccess.key(data).equals(ForgeRegistries.ITEMS.getKey(item));
+            return TideJournalAccess.isJournalFish(data) && TideJournalAccess.key(data).equals(BuiltInRegistries.ITEM.getKey(item));
         }).limit(70).toList();
         helper.assertTrue(candidates.size()>=50,"Native catalogue has enough distinct canonical fish for milestone fixtures");
+        List<Runnable> oceanRestore=new ArrayList<>();
         try {
             var tagBefore=player.getPersistentData().copy();
             var empty=TideJournal.query(player,TideJournal.NONE,0,0,false);
@@ -74,14 +74,34 @@ public class TideCatchGameTest {
                     helper.assertTrue(player.getPersistentData().equals(snapshot),"Milestone inspection never changes native journal state");
                 }
             }
+            // The selection cast happens in the same ocean the deliveries above used, so the known species
+            // face the conditions they were caught under rather than the GameTest world's default biome.
+            oceanRestore.addAll(fillBiome(level,player.blockPosition(),"minecraft:ocean",3));
             Entity hook=cast(player,rod); prepareFish(hook); Object context=TideJournalAccess.context(hook);
             var known=TideJournalAccess.known(player);
             Object selectionContext=context;
-            var selected=known.entrySet().stream().filter(e->TideJournalAccess.eligible(e.getValue(),selectionContext)).findFirst().orElseThrow().getKey();
+            var eligibleKnown=known.entrySet().stream().filter(e->TideJournalAccess.eligible(e.getValue(),selectionContext)).toList();
+            if (eligibleKnown.isEmpty()) {
+                // The fixture's first fifty species all want water above y 40, which the GameTest floor
+                // (y -60) is not; learn one the cast can actually catch, through Tide's own journal.
+                var catchable=BuiltInRegistries.ITEM.stream().filter(item->{
+                    Object data=TideJournalAccess.data(new ItemStack(item));
+                    return TideJournalAccess.isJournalFish(data) && TideJournalAccess.key(data).equals(BuiltInRegistries.ITEM.getKey(item))
+                            && TideJournalAccess.eligible(data,selectionContext);
+                }).findFirst();
+                helper.assertTrue(catchable.isPresent(),"no catalogue species is eligible for the fixture cast");
+                journal=nativeJournal.getMethod("getOrCreate",ServerPlayer.class).invoke(null,player);
+                nativeJournal.getMethod("unlockFish",net.minecraft.core.Holder.class,ServerPlayer.class).invoke(journal,catchable.get().builtInRegistryHolder(),player);
+                nativeJournal.getMethod("syncTo",ServerPlayer.class).invoke(journal,player);
+                known=TideJournalAccess.known(player);
+                eligibleKnown=known.entrySet().stream().filter(e->TideJournalAccess.eligible(e.getValue(),selectionContext)).toList();
+                helper.assertTrue(!eligibleKnown.isEmpty(),"a species learned through the native journal is not known to the journal view");
+            }
+            var selected=eligibleKnown.get(0).getKey();
             hook.discard();
             var selectedPage=TideJournal.query(player,selected,0,0,true);
             helper.assertTrue(selectedPage.selected().equals(selected),"Only a server-known species can be selected");
-            helper.assertTrue(TideJournal.query(player,new ResourceLocation("minecraft:diamond"),0,0,true).selected().equals(selected),"Uncaught arbitrary request cannot replace the selection");
+            helper.assertTrue(TideJournal.query(player,ResourceLocation.parse("minecraft:diamond"),0,0,true).selected().equals(selected),"Uncaught arbitrary request cannot replace the selection");
             hook=cast(player,rod); prepareFish(hook); context=TideJournalAccess.context(hook);
             helper.assertTrue(cap.getPowerWindowExpiry(TideJournal.FAVOR)==0,"Accepted selected cast consumes Favor once");
             Object manager=Class.forName("com.li64.tide.Tide").getField("FISHING_MANAGER").get(null);
@@ -99,24 +119,26 @@ public class TideCatchGameTest {
             helper.assertTrue(TideJournal.weightedEntries()==after,"A repeated roll on the same cast cannot reuse Favor");
             helper.assertTrue(cap.powerCooldowns.containsKey(TideJournal.FAVOR),"Native consumption preserves Power cooldown debt");
             RunicSkills.getLOGGER().info("FOUR_MOD_TEST Journal: native unknown/known snapshots, 10/25/50 milestones, Almanac, selection rejection, real species weighting and replay exclusion passed");
-        } finally { if(player.fishing!=null) player.fishing.discard(); TideJournal.clear(cap,null); }
+        } catch (RuntimeException failure) {
+            if (failure instanceof net.minecraft.gametest.framework.GameTestAssertException) throw failure;
+            throw GameTestHolders.describe(failure);
+        } finally { if(player.fishing!=null) player.fishing.discard(); TideJournal.clear(cap,null); oceanRestore.forEach(Runnable::run); }
         helper.succeed();
     }
     private static final class WindowConnection extends Connection {
         float area = Float.NaN;
         WindowConnection() { super(PacketFlow.SERVERBOUND); }
-        @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {
-            if (packet instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket payload
-                    && new ResourceLocation("tide:messages").equals(payload.getIdentifier())) {
-                var copy = new net.minecraft.network.FriendlyByteBuf(payload.getData().copy());
-                try {
-                    copy.readVarInt();
-                    if (copy.readableBytes() == 11 && copy.readByte() == 0) {
-                        copy.readByte(); copy.readByte(); area = copy.readFloat();
-                    }
-                } finally { copy.release(); }
+        // The three-argument overload is the one ServerCommonPacketListenerImpl calls.
+        @Override public void send(net.minecraft.network.protocol.Packet<?> packet,
+                                   @org.jetbrains.annotations.Nullable net.minecraft.network.PacketSendListener listener, boolean flush) {
+            // Tide 2.1.1 for NeoForge sends the minigame window as a typed payload, MinigameClientMsg
+            // (event, display, behavior, area, speed); event 0 opens it.
+            if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket payload
+                    && payload.payload() instanceof com.li64.tide.network.messages.MinigameClientMsg window
+                    && window.event() == 0) {
+                area = window.area();
             }
-            super.send(packet);
+            super.send(packet, listener, flush);
         }
     }
     @GameTest(template="empty", timeoutTicks=200)
@@ -124,10 +146,19 @@ public class TideCatchGameTest {
         if (!ModList.get().isLoaded("tide")) {
             RunicSkills.getLOGGER().info("FOUR_MOD_TEST SKIP nativeWindowAndTwoMediumCharges: Tide absent"); helper.succeed(); return;
         }
+        // With Starcatcher installed Tide hands its minigame to Starcatcher, so there is no native window
+        // to widen: the assistance must say so rather than claim a seam it cannot use.
+        if ((Boolean) Class.forName("com.li64.tide.compat.CompatHelper").getMethod("useStarcatcherMinigame").invoke(null)) {
+            var delegated = TideNormalWindow.availability(false);
+            helper.assertTrue(!delegated.available() && delegated.explanation().contains("native minigame provider"),
+                    "With Starcatcher's minigame in use the normal window must report the native provider is absent: " + delegated);
+            RunicSkills.getLOGGER().info("FOUR_MOD_TEST nativeWindowAndTwoMediumCharges: Tide delegates its minigame to Starcatcher; normal-window assistance correctly unavailable");
+            helper.succeed(); return;
+        }
         helper.assertTrue(TideNormalWindow.availability(false).available(), "Native normal-window packet seam is verified");
         var level = helper.getLevel(); var cfg = HandlerCommonConfig.HANDLER.instance();
-        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tide_window"));
-        var connection = new WindowConnection(); player.connection = new ServerGamePacketListenerImpl(level.getServer(), connection, player);
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tide_window"), net.minecraft.server.level.ClientInformation.createDefault());
+        var connection = new WindowConnection(); MockPlayers.attachConnection(player, connection);
         var pos = helper.absolutePos(net.minecraft.core.BlockPos.ZERO); player.setPos(pos.getX()+1, pos.getY()+2, pos.getZ()+1);
         var cap = SkillCapability.get(player); var power = RegistryPowers.TIDE_BETWEEN_EMBER_AND_STAR.get();
         boolean perks = cfg.tidePerks, powers = cfg.tidePowers, minigame = cfg.tideMinigameAssistance;
@@ -139,7 +170,7 @@ public class TideCatchGameTest {
             for (var skill : com.otectus.runicskills.registry.RegistrySkills.getCachedValues()) cap.setSkillLevel(skill, cfg.skillMaxLevel);
             cap.equipPower(RegistryPowers.TIDE_UNBROKEN_THREAD.get()); cap.equipPower(RegistryPowers.TIDE_KEEPER_OF_THE_BANKS.get()); cap.equipPower(power);
             Class.forName("com.li64.tide.data.rods.CustomRodManager").getMethod("setHook", ItemStack.class, ItemStack.class)
-                    .invoke(null, rod, new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide:void_hook"))));
+                    .invoke(null, rod, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("tide:void_hook"))));
             Entity hook = cast(player, rod); prepareFish(hook);
             Object instance = game.getMethod("create", Player.class).invoke(null, player);
             float baseline = connection.area; helper.assertTrue(Float.isFinite(baseline), "Read the actual native encoded window packet");
@@ -197,8 +228,7 @@ public class TideCatchGameTest {
             helper.succeed(); return;
         }
         var level = helper.getLevel(); var cfg = HandlerCommonConfig.HANDLER.instance();
-        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tide_keeper"));
-        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_keeper");
         var pos = helper.absolutePos(net.minecraft.core.BlockPos.ZERO); player.setPos(pos.getX()+1, pos.getY()+2, pos.getZ()+1);
         var cap = SkillCapability.get(player); var power = RegistryPowers.TIDE_KEEPER_OF_THE_BANKS.get();
         String id = TideKeeperOfTheBanks.ID, baitId = TideKeeperOfTheBanks.BAIT;
@@ -245,14 +275,14 @@ public class TideCatchGameTest {
                 rod=new ItemStack(Items.FISHING_ROD); player.setItemInHand(InteractionHand.MAIN_HAND,rod);
                 int count=scenario.equals("last_unit")?1:4;
                 if (!scenario.equals("no_bait")) keyType.getMethod("set",ItemStack.class,Object.class).invoke(key,rod,
-                        contentsType.getConstructor(List.class).newInstance(List.of(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide","bait")),count))));
+                        contentsType.getConstructor(List.class).newInstance(List.of(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tide","bait")),count))));
                 Entity hook=cast(player,rod); prepareFish(hook);
                 set(hook,"hookedItems",List.of(new ItemStack(Items.COD),new ItemStack(Items.SALMON)));
                 Consumer<EntityJoinLevelEvent> listener=event->{
                     if (event.getEntity() instanceof ItemEntity) {
                         if (scenario.equals("rejected")) event.setCanceled(true);
                         if (scenario.equals("unrelated")) try {
-                            var dummy=new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide","bait")),4);
+                            var dummy=new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tide","bait")),4);
                             Object mutable=Class.forName("com.li64.tide.data.rods.BaitContents$Mutable").getConstructor(contentsType)
                                     .newInstance(contentsType.getConstructor(List.class).newInstance(List.of(dummy)));
                             mutable.getClass().getMethod("shrinkAll").invoke(mutable);
@@ -261,9 +291,9 @@ public class TideCatchGameTest {
                         player.getRandom().setSeed(scenario.equals("failed_roll")?0:scenario.equals("shared_cap")?6144:4096);
                     }
                 };
-                MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,false,EntityJoinLevelEvent.class,listener);
+                NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,false,EntityJoinLevelEvent.class,listener);
                 try { rod.getItem().getClass().getMethod("retrieveHook",ItemStack.class,Player.class,Level.class).invoke(rod.getItem(),rod,player,level); }
-                finally { MinecraftForge.EVENT_BUS.unregister(listener); }
+                finally { NeoForge.EVENT_BUS.unregister(listener); }
                 int remaining=baitCount(keyType.getMethod("get",ItemStack.class).invoke(key,rod));
                 boolean preserved=scenario.equals("success") || scenario.equals("unrelated");
                 int expected=scenario.equals("no_bait") || scenario.equals("last_unit")?0:count-2+(preserved?1:0);
@@ -279,12 +309,12 @@ public class TideCatchGameTest {
                 if(state.equals("prerequisite_loss")) cap.unequipPower(RegistryPowers.TIDE_UNBROKEN_THREAD.get());
                 var lifecycle=new TidePowers();
                 switch(state) {
-                    case "logout" -> lifecycle.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
-                    case "login" -> lifecycle.login(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
-                    case "death" -> lifecycle.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
-                    case "dimension" -> lifecycle.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
+                    case "logout" -> lifecycle.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
+                    case "login" -> lifecycle.login(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
+                    case "death" -> lifecycle.death(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
+                    case "dimension" -> lifecycle.dimension(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
                     case "unequip" -> cap.unequipPower(power);
-                    default -> lifecycle.tick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,player));
+                    default -> lifecycle.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
                 }
                 helper.assertTrue(cap.getPowerWindowExpiry(id)==0 && cap.getPowerWindowExpiry(baitId)==0 && cap.powerCooldowns.get(id)==debt,"Both charges clear, debt remains: "+state);
                 cap.setSkillLevel(power.getGoverningSkill(),cfg.skillMaxLevel);
@@ -303,28 +333,16 @@ public class TideCatchGameTest {
         Entity hook=cast(player,rod); prepareFish(hook);
         set(hook,"hookedItems",fish.stream().map(ItemStack::new).toList());
         var level=player.serverLevel(); var pos=hook.blockPosition();
-        var target=level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
-                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,new ResourceLocation(biome)));
         List<Runnable> restore=new ArrayList<>();
         Consumer<EntityJoinLevelEvent> listener=event->{ if(reject && event.getEntity() instanceof ItemEntity) event.setCanceled(true); };
-        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,false,EntityJoinLevelEvent.class,listener);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,false,EntityJoinLevelEvent.class,listener);
         try {
             // BiomeManager samples neighboring quart cells with seed-dependent offsets. A
             // single fillbiome cell is not enough to fix the biome observed at this block.
-            for(int qx=(pos.getX()>>2)-1;qx<=(pos.getX()>>2)+1;qx++)
-                for(int qy=(pos.getY()>>2)-1;qy<=(pos.getY()>>2)+1;qy++)
-                    for(int qz=(pos.getZ()>>2)-1;qz<=(pos.getZ()>>2)+1;qz++) {
-                        var section=level.getChunk(qx>>2,qz>>2).getSection(level.getSectionIndex(qy<<2));
-                        @SuppressWarnings("unchecked") var cells=(net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>)section.getBiomes();
-                        int x=qx&3,y=qy&3,z=qz&3;
-                        var original=cells.get(x,y,z);
-                        restore.add(()->cells.set(x,y,z,original));
-                        cells.set(x,y,z,target);
-                    }
-            if (!level.getBiome(pos).is(new ResourceLocation(biome))) throw new IllegalStateException("Fixture biome was not applied");
+            restore.addAll(fillBiome(level,pos,biome,1));
             rod.getItem().getClass().getMethod("retrieveHook",ItemStack.class,Player.class,Level.class).invoke(rod.getItem(),rod,player,level);
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(listener);
+            NeoForge.EVENT_BUS.unregister(listener);
             restore.forEach(Runnable::run);
         }
     }
@@ -335,8 +353,7 @@ public class TideCatchGameTest {
             helper.succeed(); return;
         }
         var level=helper.getLevel();
-        var player=new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tide_power_test"));
-        player.connection=new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_power_test");
         var pos=helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
         player.setPos(pos.getX()+1, pos.getY()+2, pos.getZ()+1);
         var cap=SkillCapability.get(player); var cfg=HandlerCommonConfig.HANDLER.instance();
@@ -377,11 +394,11 @@ public class TideCatchGameTest {
                 if (state.equals("skill_loss")) cap.setSkillLevel(power.getGoverningSkill(),1);
                 var lifecycle=new TidePowers();
                 switch(state) {
-                    case "logout" -> lifecycle.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
-                    case "login" -> lifecycle.login(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
-                    case "death" -> lifecycle.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
-                    case "dimension" -> lifecycle.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
-                    default -> lifecycle.tick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,player));
+                    case "logout" -> lifecycle.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
+                    case "login" -> lifecycle.login(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
+                    case "death" -> lifecycle.death(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
+                    case "dimension" -> lifecycle.dimension(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
+                    default -> lifecycle.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
                 }
                 helper.assertTrue(cap.getPowerWindowExpiry(id)==0 && cap.powerCooldowns.get(id)==debt,"Charge cleanup must retain cooldown: "+state);
                 cap.setSkillLevel(power.getGoverningSkill(),cfg.skillMaxLevel);
@@ -403,8 +420,7 @@ public class TideCatchGameTest {
             helper.succeed(); return;
         }
         var level=helper.getLevel(); var cfg=HandlerCommonConfig.HANDLER.instance();
-        var player=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"tide_thread_test"));
-        player.connection=new ServerGamePacketListenerImpl(level.getServer(),new Connection(PacketFlow.SERVERBOUND),player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_thread_test");
         var pos=helper.absolutePos(net.minecraft.core.BlockPos.ZERO); player.setPos(pos.getX()+1,pos.getY()+2,pos.getZ()+1);
         var cap=SkillCapability.get(player); var power=RegistryPowers.TIDE_UNBROKEN_THREAD.get(); String id=power.getName();
         boolean perks=cfg.tidePerks,powers=cfg.tidePowers; String mode=cfg.tideIntegrationMode;
@@ -438,11 +454,11 @@ public class TideCatchGameTest {
                 if (state.equals("skill_loss")) cap.setSkillLevel(power.getGoverningSkill(),1);
                 var lifecycle=new TidePowers();
                 switch(state) {
-                    case "logout" -> lifecycle.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
-                    case "login" -> lifecycle.login(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
-                    case "death" -> lifecycle.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
-                    case "dimension" -> lifecycle.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
-                    default -> lifecycle.tick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,player));
+                    case "logout" -> lifecycle.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
+                    case "login" -> lifecycle.login(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
+                    case "death" -> lifecycle.death(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
+                    case "dimension" -> lifecycle.dimension(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
+                    default -> lifecycle.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
                 }
                 helper.assertTrue(cap.getPowerWindowExpiry(id)==0 && cap.powerCooldowns.get(id)==debt,"Thread cleanup retains cooldown: "+state);
                 cap.setSkillLevel(power.getGoverningSkill(),cfg.skillMaxLevel);
@@ -463,8 +479,7 @@ public class TideCatchGameTest {
         }
         helper.assertTrue(TideBaitkeeper.available(),"Pinned Tide applies both native bait hooks");
         var level=helper.getLevel(); var cfg=HandlerCommonConfig.HANDLER.instance();
-        var player=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"tide_bait_test"));
-        player.connection=new ServerGamePacketListenerImpl(level.getServer(),new Connection(PacketFlow.SERVERBOUND),player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_bait_test");
         var pos=helper.absolutePos(net.minecraft.core.BlockPos.ZERO); player.setPos(pos.getX()+1,pos.getY()+2,pos.getZ()+1);
         var cap=SkillCapability.get(player); var perk=RegistryPerks.TIDE_BAITKEEPER.get();
         String mode=cfg.tideIntegrationMode; boolean perks=cfg.tidePerks; int chance=cfg.tideBaitkeeperPercent;
@@ -473,14 +488,18 @@ public class TideCatchGameTest {
         try {
             for (var skill:com.otectus.runicskills.registry.RegistrySkills.getCachedValues()) cap.setSkillLevel(skill,cfg.skillMaxLevel);
             cfg.tideBaitkeeperPercent=25;
-            for (String scenario:List.of("multi","last_unit","last_unit_multi","unpurchased","failed_roll","off","perks_off","rejected","not_fish","changed_rod","unrelated")) {
+            StringBuilder baitReport=new StringBuilder(); List<String> baitFailures=new ArrayList<>();
+            // "off" runs first: with the integration off the retrieval is Tide's alone, so what it leaves of
+            // the three-slot fixture is the native baseline every other three-slot scenario is measured against.
+            int nativeRemaining=-1;
+            for (String scenario:List.of("off","multi","last_unit","last_unit_multi","unpurchased","failed_roll","perks_off","rejected","not_fish","changed_rod","unrelated")) {
                 cfg.tideIntegrationMode=scenario.equals("off")?"off":"auto"; cfg.tidePerks=!scenario.equals("perks_off");
                 cap.setPerkRank(perk,scenario.equals("unpurchased")?0:1);
                 List<ItemStack> baits=new ArrayList<>();
                 int slots=scenario.startsWith("last_unit")?1:3, count=scenario.startsWith("last_unit")?1:4;
                 String[] ids={"bait","lucky_bait","magnetic_bait"};
                 for(int i=0;i<slots;i++) {
-                    var bait=new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide",ids[i])),count);
+                    var bait=new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tide",ids[i])),count);
                     helper.assertTrue((Boolean)Class.forName("com.li64.tide.util.BaitUtils").getMethod("isBait",ItemStack.class).invoke(null,bait),"Fixture uses registered native bait");
                     baits.add(bait);
                 }
@@ -491,30 +510,35 @@ public class TideCatchGameTest {
                 int outputs=scenario.equals("last_unit")?1:3;
                 List<ItemStack> catches=new ArrayList<>(); for(int i=0;i<outputs;i++) catches.add(new ItemStack(scenario.equals("not_fish")?Items.STICK:Items.COD));
                 set(hook,"hookedItems",catches);
-                if(scenario.equals("changed_rod")) rod.getOrCreateTag().putBoolean("runic_test_changed",true);
+                if(scenario.equals("changed_rod")) com.otectus.runicskills.common.util.StackData.editCustom(rod, tag -> tag.putBoolean("runic_test_changed",true));
                 Consumer<EntityJoinLevelEvent> listener=event->{
                     if(scenario.equals("rejected") && event.getEntity() instanceof ItemEntity) event.setCanceled(true);
                     if(scenario.equals("unrelated")) try {
-                        var dummy=new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide","bait")),4);
+                        var dummy=new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tide","bait")),4);
                         Object mutable=Class.forName("com.li64.tide.data.rods.BaitContents$Mutable").getConstructor(contentsType).newInstance(contentsType.getConstructor(List.class).newInstance(List.of(dummy)));
                         mutable.getClass().getMethod("shrinkAll").invoke(mutable);
                         Object result=mutable.getClass().getMethod("toImmutable").invoke(mutable);
                         helper.assertTrue(baitCount(result)==3,"Nested unrelated native bait operation must not receive conservation");
                     } catch(ReflectiveOperationException e) { throw new RuntimeException(e); }
                 };
-                MinecraftForge.EVENT_BUS.addListener(listener);
+                NeoForge.EVENT_BUS.addListener(listener);
                 long seed=scenario.equals("failed_roll")?0:4096;
                 player.getRandom().setSeed(seed);
                 try { rod.getItem().getClass().getMethod("retrieveHook",ItemStack.class,Player.class,Level.class).invoke(rod.getItem(),rod,player,level); }
-                finally { MinecraftForge.EVENT_BUS.unregister(listener); }
+                finally { NeoForge.EVENT_BUS.unregister(listener); }
                 boolean attempted=Set.of("multi","last_unit","last_unit_multi","failed_roll","unrelated").contains(scenario);
-                int expected=switch(scenario) { case "multi","unrelated"->4; case "last_unit"->1; case "last_unit_multi"->0; default->3; };
-                helper.assertTrue(baitCount(keyType.getMethod("get",ItemStack.class).invoke(key,rod))==expected,"Native bait quantity for "+scenario+" must preserve at most one actual unit");
+                int remaining=baitCount(keyType.getMethod("get",ItemStack.class).invoke(key,rod));
+                if (scenario.equals("off")) nativeRemaining=remaining;
+                // Baitkeeper keeps at most one actual unit of what Tide itself would consume, and only when the roll succeeds.
+                int expected=switch(scenario) { case "multi","unrelated"->nativeRemaining+1; case "last_unit"->1; case "last_unit_multi"->0; default->nativeRemaining; };
+                baitReport.append(scenario).append('=').append(remaining).append('/').append(expected).append(' ');
+                if (remaining!=expected) { baitFailures.add(scenario); continue; }
                 var expectedRandom=net.minecraft.util.RandomSource.create(seed);
                 if(attempted) expectedRandom.nextDouble();
                 helper.assertTrue(player.getRandom().nextDouble()==expectedRandom.nextDouble(),"At most one bait roll across every slot/output: "+scenario);
                 helper.assertTrue(TideCatchBridge.activeCount()==0,"Bait operation leaves no cast context");
             }
+            helper.assertTrue(baitFailures.isEmpty(),"Native bait quantity must preserve at most one actual unit; remaining/expected per scenario: "+baitReport);
             RunicSkills.getLOGGER().info("FOUR_MOD_TEST Baitkeeper: 11 native scenarios passed; multi-slot/output, last unit, failed roll/delivery, unrelated consumption and one-roll budget");
         } finally {
             cfg.tideIntegrationMode=mode; cfg.tidePerks=perks; cfg.tideBaitkeeperPercent=chance;
@@ -536,8 +560,7 @@ public class TideCatchGameTest {
         }
         helper.assertTrue(TideManyWaters.available(), "Native catch and preparation capabilities are verified");
         var level=helper.getLevel(); var cfg=HandlerCommonConfig.HANDLER.instance();
-        var player=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"tide_habitats"));
-        player.connection=new ServerGamePacketListenerImpl(level.getServer(),new Connection(PacketFlow.SERVERBOUND),player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_habitats");
         var pos=helper.absolutePos(net.minecraft.core.BlockPos.ZERO); player.setPos(pos.getX()+1,pos.getY()+2,pos.getZ()+1);
         var cap=SkillCapability.get(player); var perk=RegistryPerks.TIDE_MANY_WATERS.get(); String id=TideManyWaters.ID;
         String mode=cfg.tideIntegrationMode; boolean perks=cfg.tidePerks,powers=cfg.tidePowers;
@@ -578,11 +601,11 @@ public class TideCatchGameTest {
                 if (state.equals("skill_loss")) cap.setSkillLevel(com.otectus.runicskills.registry.RegistrySkills.ENDURANCE.get(),1);
                 var lifecycle=new TidePowers();
                 switch(state) {
-                    case "logout" -> lifecycle.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
-                    case "login" -> lifecycle.login(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
-                    case "death" -> lifecycle.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
-                    case "dimension" -> lifecycle.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
-                    default -> lifecycle.tick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,player));
+                    case "logout" -> lifecycle.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
+                    case "login" -> lifecycle.login(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
+                    case "death" -> lifecycle.death(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,player.damageSources().generic()));
+                    case "dimension" -> lifecycle.dimension(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(player,Level.OVERWORLD,Level.NETHER));
+                    default -> lifecycle.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
                 }
                 helper.assertTrue(cap.getPowerWindowExpiry(id)==0, "Lifecycle clears the pending charge: "+state);
                 helper.assertTrue(player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(key).equals(saved), "Lifecycle preserves habitat debt: "+state);
@@ -607,6 +630,29 @@ public class TideCatchGameTest {
             if(player.fishing!=null) player.fishing.discard();
         }
         helper.succeed();
+    }
+    /**
+     * Sets the biome cells within {@code radius} quart cells of {@code pos} and returns the undo steps.
+     * BiomeManager samples neighbouring quart cells with seed-dependent offsets, so a single cell is not
+     * enough to fix the biome observed at a block.
+     */
+    private static List<Runnable> fillBiome(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, String biome, int radius) {
+        var target=level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,ResourceLocation.parse(biome)));
+        List<Runnable> restore=new ArrayList<>();
+        int minQy=level.getMinBuildHeight()>>2, maxQy=(level.getMaxBuildHeight()-1)>>2;
+        for(int qx=(pos.getX()>>2)-radius;qx<=(pos.getX()>>2)+radius;qx++)
+            for(int qy=Math.max(minQy,(pos.getY()>>2)-radius);qy<=Math.min(maxQy,(pos.getY()>>2)+radius);qy++)
+                for(int qz=(pos.getZ()>>2)-radius;qz<=(pos.getZ()>>2)+radius;qz++) {
+                    var section=level.getChunk(qx>>2,qz>>2).getSection(level.getSectionIndex(qy<<2));
+                    @SuppressWarnings("unchecked") var cells=(net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>)section.getBiomes();
+                    int x=qx&3,y=qy&3,z=qz&3;
+                    var original=cells.get(x,y,z);
+                    restore.add(()->cells.set(x,y,z,original));
+                    cells.set(x,y,z,target);
+                }
+        if (!level.getBiome(pos).is(ResourceLocation.parse(biome))) throw new IllegalStateException("Fixture biome was not applied");
+        return restore;
     }
     private static Entity cast(ServerPlayer player,ItemStack rod) throws Exception {
         rod.getItem().getClass().getMethod("castHook",ItemStack.class,Player.class,Level.class,float.class).invoke(rod.getItem(),rod,player,player.level(),1f);
@@ -634,8 +680,7 @@ public class TideCatchGameTest {
         }
         helper.assertTrue(TideCatchBridge.available(), "Pinned Tide must apply all native catch bridge hooks");
         var level=helper.getLevel();
-        var player=new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tide_catch_test"));
-        player.connection=new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        var player = MockPlayers.connectedServerPlayer(helper, "tide_catch_test");
         var pos=helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
         player.setPos(pos.getX()+1, pos.getY()+2, pos.getZ()+1);
         var cap=SkillCapability.get(player);
@@ -655,7 +700,7 @@ public class TideCatchGameTest {
                 ItemStack rod=new ItemStack(Items.FISHING_ROD);
                 String medium=scenario.equals("void") ? "VOID" : scenario.contains("lava") ? "LAVA" : "WATER";
                 if (scenario.equals("lava") || scenario.equals("void")) {
-                    Item accessory=ForgeRegistries.ITEMS.getValue(new ResourceLocation("tide", scenario.equals("lava") ? "lavaproof_hook" : "void_hook"));
+                    Item accessory=BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tide", scenario.equals("lava") ? "lavaproof_hook" : "void_hook"));
                     helper.assertTrue(accessory != null && accessory != Items.AIR, "Native attachment must exist");
                     Class.forName("com.li64.tide.data.rods.CustomRodManager").getMethod("setHook", ItemStack.class, ItemStack.class).invoke(null, rod, new ItemStack(accessory));
                 }
@@ -677,7 +722,7 @@ public class TideCatchGameTest {
                 hook.getEntityData().set(accessor,((Enum<?>)catchType).ordinal());
                 set(hook,"medium",Class.forName("com.li64.tide.data.fishing.mediums.FishingMedium").getField(medium).get(null));
                 if (scenario.equals("pulled")) set(hook,"hookedIn",new ItemEntity(level,player.getX(),player.getY(),player.getZ(),new ItemStack(Items.STICK)));
-                if (scenario.equals("changed_rod")) rod.getOrCreateTag().putString("runic_test_changed_attachment", "changed");
+                if (scenario.equals("changed_rod")) com.otectus.runicskills.common.util.StackData.editCustom(rod, tag -> tag.putString("runic_test_changed_attachment", "changed"));
                 if (scenario.equals("removed_rod")) player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
                 if (scenario.equals("disabled_midcast")) cfg.tideIntegrationMode="off";
                 if (scenario.equals("gate_raised")) {
@@ -687,12 +732,12 @@ public class TideCatchGameTest {
                 Consumer<EntityJoinLevelEvent> rejection = event -> {
                     if (event.getEntity() instanceof ItemEntity) event.setCanceled(true);
                 };
-                if (scenario.equals("rejected_delivery")) MinecraftForge.EVENT_BUS.addListener(rejection);
+                if (scenario.equals("rejected_delivery")) NeoForge.EVENT_BUS.addListener(rejection);
                 try {
                     // Native XP uses the hook's RNG; seed only the player's conservation roll.
                     player.getRandom().setSeed(4096);
                     rod.getItem().getClass().getMethod("retrieveHook", ItemStack.class, Player.class, Level.class).invoke(rod.getItem(),rod,player,level);
-                } finally { if (scenario.equals("rejected_delivery")) MinecraftForge.EVENT_BUS.unregister(rejection); }
+                } finally { if (scenario.equals("rejected_delivery")) NeoForge.EVENT_BUS.unregister(rejection); }
                 boolean fish=Set.of("success","unpurchased","lava","void","offhand").contains(scenario);
                 helper.assertTrue(TideCatchBridge.fishCommits()==before+(fish?1:0), "Exactly one eligible cast commit: " + scenario);
                 int expectedWear=switch(scenario) { case "success","lava","void","empty","offhand","removed_rod" -> 0; case "pulled" -> 3; default -> 1; };
@@ -705,7 +750,7 @@ public class TideCatchGameTest {
             for (var skill : com.otectus.runicskills.registry.RegistrySkills.getCachedValues()) cap.setSkillLevel(skill,cfg.skillMaxLevel);
             cap.setPerkRank(RegistryPerks.UNBREAKING_MASTERY.get(),1); cap.setPerkRank(patient,1);
             ItemStack cappedRod=new ItemStack(Items.FISHING_ROD);
-            cappedRod.enchant(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING,1);
+            cappedRod.enchant(com.otectus.runicskills.gametest.GameTestHolders.enchantment(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING),1);
             player.setItemInHand(InteractionHand.MAIN_HAND,cappedRod);
             helper.assertTrue(com.otectus.runicskills.common.durability.WearAvoidance.avoidance(player,cappedRod)==.9,"Fixture reaches the existing ordinary wear cap");
             Entity cappedHook=cast(player,cappedRod);

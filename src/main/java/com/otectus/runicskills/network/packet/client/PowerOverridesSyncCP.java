@@ -1,5 +1,8 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.powers.PowerOverrideLimits;
 import com.otectus.runicskills.network.ServerNetworking;
 import com.otectus.runicskills.registry.powers.PowerOverrides;
@@ -8,15 +11,11 @@ import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
-
 /**
  * Server → client: pushes {@link PowerOverrides} loaded from datapack JSON. Sent on player
  * login and after {@code /skillsreload}. Mirrors {@link PerkGroupsSyncCP}.
@@ -24,7 +23,17 @@ import java.util.function.Supplier;
  * The client uses overrides for tooltip rendering (showing tuned values) and for prediction
  * in the equip UI; server-side gating still wins.
  */
-public class PowerOverridesSyncCP {
+public class PowerOverridesSyncCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<PowerOverridesSyncCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "power_overrides_sync_cp"));
+    public static final StreamCodec<FriendlyByteBuf, PowerOverridesSyncCP> STREAM_CODEC =
+            StreamCodec.ofMember(PowerOverridesSyncCP::toBytes, PowerOverridesSyncCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<PowerOverridesSyncCP> type() {
+        return TYPE;
+    }
+
 
     private final List<PowerOverrides> overrides;
 
@@ -84,14 +93,13 @@ public class PowerOverridesSyncCP {
         }
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+    public void handle(IPayloadContext context) {
+
+        {
             Map<ResourceLocation, PowerOverrides> next = new HashMap<>();
             for (PowerOverrides ov : this.overrides) next.put(ov.id(), ov);
             PowerOverridesManager.replaceAll(next);
-        });
-        context.setPacketHandled(true);
+        }
     }
 
     public static void sendToPlayer(ServerPlayer player) {

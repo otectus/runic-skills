@@ -9,7 +9,7 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.*;
+import net.neoforged.neoforge.gametest.*;
 import io.netty.buffer.Unpooled;
 import java.util.*;
 
@@ -62,7 +62,7 @@ public class ResolvedLocks220GameTest {
     public static void nativeMaterialsPreserveStartersAndFamilyProgression(GameTestHelper h) {
         long before = HandlerSkill.revision();
         new com.otectus.runicskills.registry.events.PlayerLifecycleHandler().onDatapackSync(
-                new net.minecraftforge.event.OnDatapackSyncEvent(h.getLevel().getServer().getPlayerList(), null));
+                new net.neoforged.neoforge.event.OnDatapackSyncEvent(h.getLevel().getServer().getPlayerList(), null));
         h.assertTrue(HandlerSkill.revision() > before, "datapack reload left stale resolved rules");
         var wood = NativeMaterialLocks.resolve("minecraft:wooden_sword", Items.WOODEN_SWORD, 12, 1);
         var stone = NativeMaterialLocks.resolve("minecraft:stone_sword", Items.STONE_SWORD, 12, 1);
@@ -73,7 +73,7 @@ public class ResolvedLocks220GameTest {
         if (com.otectus.runicskills.integration.SpartanIntegration.isAnyLoaded()) {
             var generated = com.otectus.runicskills.integration.SpartanIntegration.generateLockItems();
             for (String id : List.of("spartanweaponry:wooden_rapier", "spartanweaponry:wooden_dagger", "spartanshields:wooden_basic_shield", "spartanshields:wooden_tower_shield")) {
-                if (!net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(new ResourceLocation(id))) continue;
+                if (!net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id))) continue;
                 h.assertTrue(generated.stream().anyMatch(r -> id.equals(r.Item) && r.Allow), "Spartan starter relocked: " + id);
             }
         }

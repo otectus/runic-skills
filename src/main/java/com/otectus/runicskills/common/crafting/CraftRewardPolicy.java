@@ -7,8 +7,8 @@ import com.otectus.runicskills.common.rules.PackRuleIndex;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.Optional;
 
@@ -59,9 +59,9 @@ public final class CraftRewardPolicy {
 
         // A stack that carries an inventory, a tank or an energy buffer duplicates its CONTENTS
         // when it is copied, which is a larger reward than the item and is invisible in the item.
-        if (result.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent()
-                || result.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent()
-                || result.getCapability(ForgeCapabilities.ENERGY).isPresent()) {
+        if ((result.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM) != null)
+                || (result.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null)
+                || (result.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM) != null)) {
             return 0;
         }
 
@@ -70,7 +70,7 @@ public final class CraftRewardPolicy {
         // NBT on a result means the craft carried something forward — an enchantment, a stored
         // position, a written page. Copying it copies that too. A pack that knows its own recipe is
         // harmless can lift this one.
-        if (result.hasTag() && !packAllowed) return 0;
+        if (com.otectus.runicskills.common.util.StackData.hasData(result) && !packAllowed) return 0;
 
         // Everything consumed was one item type: the compression shape, whatever the recipe id
         // says. Lifted by the tag because a pack may legitimately ship a one-ingredient recipe that
@@ -93,7 +93,7 @@ public final class CraftRewardPolicy {
         String provider = EquipmentProfileService.profile(result)
                 .map(EquipmentProfile::providerId).orElse(null);
         Optional<PackRule> rule = PackRuleIndex.get()
-                .craftRewardPolicy(provider, ForgeRegistries.ITEMS.getKey(result.getItem()));
+                .craftRewardPolicy(provider, BuiltInRegistries.ITEM.getKey(result.getItem()));
         return rule.isPresent() && !rule.get().allowExtraOutput();
     }
 }

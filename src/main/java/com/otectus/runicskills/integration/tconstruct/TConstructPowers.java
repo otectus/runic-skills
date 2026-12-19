@@ -2,7 +2,6 @@ package com.otectus.runicskills.integration.tconstruct;
 
 import com.otectus.runicskills.common.util.DurationMath;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
-import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus.Capability;
 import com.otectus.runicskills.registry.powers.Power;
 import com.otectus.runicskills.registry.powers.PowerOverridesManager;
 import com.otectus.runicskills.registry.powers.PowerTier;
@@ -61,7 +60,7 @@ public final class TConstructPowers {
      * @param description the override keys the tooltip formats, in the order the lang string wants
      *                    them; the literal {@code "icd"} stands for the cooldown in seconds
      */
-    public record Definition(PowerTier tier, int icdTicks, Capability capability,
+    public record Definition(PowerTier tier, int icdTicks, String capability,
                              Map<String, Double> defaults, List<String> description) {
     }
 
@@ -85,49 +84,49 @@ public final class TConstructPowers {
         Map<String, Definition> table = new LinkedHashMap<>();
 
         // ── Marks (§11.2) ──
-        table.put(FIRST_HEAT, new Definition(PowerTier.MARK, 100, Capability.CLASSIFICATION,
+        table.put(FIRST_HEAT, new Definition(PowerTier.MARK, 100, "CLASSIFICATION",
                 values("damage_percent", 10.0, "hits", 3.0, "window_seconds", 8.0,
                         "prepared_seconds", 5.0, "readiness", 0.90),
                 List.of("hits", "window_seconds", "damage_percent", "prepared_seconds", "icd")));
-        table.put(PLUMB_LINE, new Definition(PowerTier.MARK, 120, Capability.CLASSIFICATION,
+        table.put(PLUMB_LINE, new Definition(PowerTier.MARK, 120, "CLASSIFICATION",
                 values("mining_percent", 10.0, "actions", 3.0, "window_seconds", 6.0,
                         "prepared_seconds", 4.0),
                 List.of("actions", "window_seconds", "mining_percent", "prepared_seconds", "icd")));
-        table.put(QUENCH, new Definition(PowerTier.MARK, 600, Capability.STATION_TRANSACTIONS,
+        table.put(QUENCH, new Definition(PowerTier.MARK, 600, "STATION_TRANSACTIONS",
                 values("reduction_percent", 15.0, "duration_seconds", 6.0,
                         "min_restored_points", 10.0, "min_restored_percent", 5.0),
                 List.of("reduction_percent", "duration_seconds", "icd")));
-        table.put(WORKING_MEMORY, new Definition(PowerTier.MARK, 600, Capability.STATION_TRANSACTIONS,
+        table.put(WORKING_MEMORY, new Definition(PowerTier.MARK, 600, "STATION_TRANSACTIONS",
                 values("repair_percent", 10.0, "window_seconds", 120.0),
                 List.of("repair_percent", "window_seconds", "icd")));
 
         // ── Seals (§11.3) ──
-        table.put(HAMMER_AND_TONGS, new Definition(PowerTier.SEAL, 200, Capability.CLASSIFICATION,
+        table.put(HAMMER_AND_TONGS, new Definition(PowerTier.SEAL, 200, "CLASSIFICATION",
                 values("damage_percent", 15.0, "window_seconds", 6.0, "min_blocked", 2.0),
                 List.of("min_blocked", "damage_percent", "window_seconds", "icd")));
-        table.put(TEMPER_RESERVE, new Definition(PowerTier.SEAL, 1200, Capability.WEAR_AVOIDANCE,
+        table.put(TEMPER_RESERVE, new Definition(PowerTier.SEAL, 1200, "WEAR_AVOIDANCE",
                 values("avoidance_points", 15.0, "duration_seconds", 20.0,
                         "min_restored_points", 10.0, "min_restored_percent", 10.0),
                 List.of("avoidance_points", "duration_seconds", "icd")));
-        table.put(RESONANT_RETURN, new Definition(PowerTier.SEAL, 300, Capability.PROJECTILES,
+        table.put(RESONANT_RETURN, new Definition(PowerTier.SEAL, 300, "PROJECTILES",
                 values("damage_percent", 15.0, "window_seconds", 8.0),
                 List.of("window_seconds", "damage_percent", "icd")));
-        table.put(WORKSHOP_AEGIS, new Definition(PowerTier.SEAL, 400, Capability.WORKSHOP,
+        table.put(WORKSHOP_AEGIS, new Definition(PowerTier.SEAL, 400, "WORKSHOP",
                 values("reduction_percent", 10.0, "duration_seconds", 6.0),
                 List.of("reduction_percent", "duration_seconds", "icd")));
 
         // ── Crowns (§11.4) ──
-        table.put(GREAT_WORK, new Definition(PowerTier.CROWN, 3600, Capability.STATION_TRANSACTIONS,
+        table.put(GREAT_WORK, new Definition(PowerTier.CROWN, 3600, "STATION_TRANSACTIONS",
                 values("mining_percent", 10.0, "avoidance_points", 10.0, "duration_seconds", 60.0,
                         "sequence_seconds", 300.0),
                 List.of("sequence_seconds", "duration_seconds", "mining_percent",
                         "avoidance_points", "icd")));
-        table.put(LAST_TEMPER, new Definition(PowerTier.CROWN, 3600, Capability.WEAR_AVOIDANCE,
+        table.put(LAST_TEMPER, new Definition(PowerTier.CROWN, 3600, "WEAR_AVOIDANCE",
                 values(), List.of("icd")));
-        table.put(FOUNDRY_HEART, new Definition(PowerTier.CROWN, 6000, Capability.WORKSHOP,
+        table.put(FOUNDRY_HEART, new Definition(PowerTier.CROWN, 6000, "WORKSHOP",
                 values("progress_percent", 15.0, "duration_seconds", 30.0, "operations", 10.0),
                 List.of("operations", "progress_percent", "duration_seconds", "icd")));
-        table.put(MANY_HANDS, new Definition(PowerTier.CROWN, 3600, Capability.WORKSHOP,
+        table.put(MANY_HANDS, new Definition(PowerTier.CROWN, 3600, "WORKSHOP",
                 values("repair_percent", 10.0, "duration_seconds", 60.0, "window_seconds", 60.0,
                         "max_contributors", 4.0),
                 List.of("window_seconds", "repair_percent", "duration_seconds", "icd")));
@@ -206,55 +205,14 @@ public final class TConstructPowers {
     // ── Availability ────────────────────────────────────────────────────────────────────────────
 
     /**
-     * Why {@code power} cannot act right now, or {@code null} when nothing is in the way.
-     *
-     * <p>Read by {@code PowerEligibility} for the equip decision and by the dispatcher before every
-     * effect, so the two can never disagree about whether a Power is working. The order matters:
-     * an operator's switch is a different answer from a missing mod, and both are different from a
-     * seam that did not apply, which is the whole point of §14.4's six states.
-     */
-    public static Unavailable unavailable(Power power) {
-        Definition definition = definition(power == null ? null : power.getName());
-        if (definition == null) return null;
-        if (!HandlerCommonConfig.HANDLER.instance().enableTConstructPowers) {
-            return Unavailable.DISABLED_BY_CONFIG;
-        }
-        TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
-        // The seam the Power triggers from, and the native content it belongs to: a 3.12 install
-        // can have the first without the second (Capability.NATIVE_CONTENT), and a Power that
-        // fired there would be running logic nobody has read against that line.
-        return status.supports(Capability.NATIVE_CONTENT) && status.supports(definition.capability())
-                ? null : Unavailable.MISSING_CAPABILITY;
-    }
-
-    /** The two ways an Artifice Power can be unavailable while still being registered. */
-    public enum Unavailable {
-
-        /** {@code enableTConstructPowers} is off. */
-        DISABLED_BY_CONFIG,
-
-        /** The native seam this Power needs is absent, unverified or did not apply. */
-        MISSING_CAPABILITY
-    }
-
-    /**
-     * The sentence the diagnostic and the tooltip show for an unavailable Power.
-     *
-     * <p>The capability's own reason, which already says whether Tinkers' is missing, whether the
-     * version is unrecognised or which hook failed — repeating that in a second vocabulary is how
-     * two explanations of one fact drift apart.
+     * Why an Artifice Power is unavailable on this edition: always, because Tinkers' Construct has no
+     * NeoForge 1.21.1 release. The definitions above stay so the registered Powers keep their tier,
+     * cooldown and tooltip values, and loadouts that hold one keep resolving; {@code PowerAvailability}
+     * reports them as {@code OMITTED_INTEGRATION}.
      */
     public static String reason(Power power) {
-        Definition definition = definition(power == null ? null : power.getName());
-        if (definition == null) return "";
-        if (!HandlerCommonConfig.HANDLER.instance().enableTConstructPowers) {
-            return "enableTConstructPowers is off";
-        }
-        TConstructCompatibilityStatus status = TConstructCompatibilityStatus.current();
-        if (!status.supports(Capability.NATIVE_CONTENT)) {
-            return status.entry(Capability.NATIVE_CONTENT).reason();
-        }
-        return status.entry(definition.capability()).reason();
+        return definition(power == null ? null : power.getName()) == null ? ""
+                : com.otectus.runicskills.integration.OmittedIntegrations.TINKERS.reason();
     }
 
     // ── Presentation ────────────────────────────────────────────────────────────────────────────

@@ -13,14 +13,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.ExplosionEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.HashSet;
 import java.util.List;
@@ -103,7 +103,7 @@ public class ExplosionPerkHandler {
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
         double everywhere = 0.0;
         double foundation = 0.0;
-        for (Player builder : nearbyBuilders(level, event.getExplosion().getPosition())) {
+        for (Player builder : nearbyBuilders(level, event.getExplosion().center())) {
             if (RegistryPerks.ARCHITECT != null && RegistryPerks.ARCHITECT.get().isEnabled(builder)) {
                 // The best-protected builder present sets the odds; two of them do not double it.
                 everywhere = Math.max(everywhere, config.architectPercent / 100.0);
@@ -150,7 +150,7 @@ public class ExplosionPerkHandler {
         if (affected.isEmpty()) return;
 
         Level level = event.getLevel();
-        Vec3 centre = event.getExplosion().getPosition();
+        Vec3 centre = event.getExplosion().center();
         // Derive the original reach from what the explosion actually destroyed, since the radius
         // field is not readable — the furthest affected block is the blast's own answer.
         double reach = 0;
@@ -213,7 +213,7 @@ public class ExplosionPerkHandler {
      * separates a trap from a swing.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onTrapDamage(LivingHurtEvent event) {
+    public void onTrapDamage(RunicHurtEvent event) {
         if (event.getEntity() == null || event.getEntity().level().isClientSide()) return;
         if (RegistryPerks.TRAP_MAKER == null) return;
 

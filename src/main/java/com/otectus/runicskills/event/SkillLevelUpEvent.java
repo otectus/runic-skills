@@ -2,9 +2,7 @@ package com.otectus.runicskills.event;
 
 import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
-
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /**
  * Fired on the Forge bus from {@code ProgressionService.setSkillLevel} when a player's skill level
  * is about to change: after the requested level has been clamped to the configured range, and
@@ -29,8 +27,7 @@ import net.minecraftforge.eventbus.api.Cancelable;
  *
  * <p>Public API since 1.2.0.
  */
-@Cancelable
-public class SkillLevelUpEvent extends PlayerEvent {
+public class SkillLevelUpEvent extends PlayerEvent implements net.neoforged.bus.api.ICancellableEvent {
     private final Skill skill;
     private final int oldLevel;
     private final int newLevel;

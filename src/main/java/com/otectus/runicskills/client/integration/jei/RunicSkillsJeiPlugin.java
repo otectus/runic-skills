@@ -18,7 +18,7 @@ import java.util.List;
 public final class RunicSkillsJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
-        return new ResourceLocation(RunicSkills.MOD_ID, "inventory_controls");
+        return ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "inventory_controls");
     }
 
     @Override

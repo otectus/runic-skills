@@ -13,13 +13,18 @@ import com.otectus.runicskills.registry.RegistryAttributes;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.RunicAttributeModifiers;
 import com.otectus.runicskills.registry.RegistrySkills;
-import dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper;
-import dev.shadowsoffire.apotheosis.adventure.event.GetItemSocketsEvent;
-import dev.shadowsoffire.apotheosis.adventure.event.ItemSocketingEvent;
-import dev.shadowsoffire.apotheosis.adventure.loot.LootRarity;
-import dev.shadowsoffire.apotheosis.adventure.socket.gem.GemInstance;
-import dev.shadowsoffire.placebo.events.GetEnchantmentLevelEvent;
+import dev.shadowsoffire.apotheosis.affix.AffixHelper;
+import dev.shadowsoffire.apotheosis.event.CanSocketGemEvent;
+import dev.shadowsoffire.apotheosis.event.GetItemSocketsEvent;
+import dev.shadowsoffire.apotheosis.event.ItemSocketingEvent;
+import dev.shadowsoffire.apotheosis.loot.LootRarity;
+import dev.shadowsoffire.apotheosis.loot.RarityRegistry;
+import dev.shadowsoffire.apotheosis.socket.SocketHelper;
+import dev.shadowsoffire.apotheosis.socket.gem.GemItem;
+import dev.shadowsoffire.apotheosis.socket.gem.Purity;
+import dev.shadowsoffire.apotheosis.socket.gem.UnsocketedGem;
 import dev.shadowsoffire.placebo.reload.DynamicHolder;
+import net.neoforged.neoforge.event.enchanting.GetEnchantmentLevelEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,15 +33,14 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
@@ -44,9 +48,18 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
- * Handles integration with Apotheosis mod.
- * Provides: affix rarity gating, gem socket bonus, gem attunement perk.
+ * Handles integration with Apotheosis 8 (NeoForge 1.21.1).
+ * Provides: affix rarity gating, gem purity gating, gem socket bonus, gem attunement perk.
+ *
+ * <p>What changed from the Apotheosis 7 line this was written for: the {@code adventure} packages
+ * are gone (affixes, loot and sockets are top-level modules); affix-item rarities are datapack
+ * entries ({@code apotheosis:common} to {@code apotheosis:mythic}, no ancient by default); gems no
+ * longer have a rarity but a {@link Purity} (cracked, chipped, flawed, normal, flawless, perfect);
+ * socketing posts {@link CanSocketGemEvent} (cancel to refuse) and {@link ItemSocketingEvent} (the
+ * result); and enchantment-level queries go through NeoForge's own {@link GetEnchantmentLevelEvent}
+ * rather than Placebo's.
  */
 public class ApotheosisIntegration {
 
@@ -138,15 +151,31 @@ public class ApotheosisIntegration {
      */
     private int getRequiredFortuneLevelForGem(ItemStack stack) {
         if (!HandlerCommonConfig.HANDLER.instance().apothEnableGemRarityGating) return 0;
-        GemInstance gem = GemInstance.unsocketed(stack);
-        if (!gem.isValidUnsocketed()) return 0;
-        DynamicHolder<LootRarity> rarityHolder = gem.rarity();
-        if (!rarityHolder.isBound() || rarityHolder.getId() == null) return 0;
-        return rarityLevel(rarityHolder.getId());
+        UnsocketedGem gem = UnsocketedGem.of(stack);
+        if (!gem.isValid() || gem.purity() == null) return 0;
+        return purityLevel(gem.purity());
     }
 
-    /** B3 fix: canonical rarity names treated as "rare or higher" for affix-affinity counting. */
-    private static final Set<String> RARE_OR_HIGHER = Set.of("rare", "epic", "mythic", "ancient");
+    /**
+     * Required Fortune level for a gem of {@code purity}.
+     *
+     * <p>Apotheosis 8 replaced gem rarity with purity, six tiers to rarity's six, and converts an
+     * Apotheosis 7 gem's rarity to the purity in the same position (common gems become cracked,
+     * ancient ones perfect). The gem-gating configuration is keyed by those positions, so each purity
+     * reads the level its predecessor rarity had: a gem that needed Fortune 30 before the update needs
+     * it after.
+     */
+    private static int purityLevel(Purity purity) {
+        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
+        return switch (purity) {
+            case CRACKED -> 0;
+            case CHIPPED -> config.apothRarityUncommonLevel;
+            case FLAWED -> config.apothRarityRareLevel;
+            case NORMAL -> config.apothRarityEpicLevel;
+            case FLAWLESS -> config.apothRarityMythicLevel;
+            case PERFECT -> config.apothRarityAncientLevel;
+        };
+    }
 
     private boolean canPlayerUseAffixItem(Player player, ItemStack stack) {
         int requiredLevel = getRequiredFortuneLevel(stack);
@@ -164,7 +193,7 @@ public class ApotheosisIntegration {
         if (!isActive()) return;
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.isCreative() || player instanceof FakePlayer) return;
-        if (event.getSlot().getType() != EquipmentSlot.Type.ARMOR) return;
+        if (event.getSlot().getType() != EquipmentSlot.Type.HUMANOID_ARMOR) return;
 
         ItemStack item = event.getTo();
         // Compute the gate decision (required level + rarity name) BEFORE any mutation of the
@@ -199,7 +228,7 @@ public class ApotheosisIntegration {
     // only registered when Apotheosis is loaded, so referencing AffixHelper stays server-safe. The
     // line identifies the gate source so players can tell it apart from manual / integration locks.
     @SubscribeEvent
-    public void onItemTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+    public void onItemTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
         if (!isActive()) return;
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) return;
@@ -229,13 +258,13 @@ public class ApotheosisIntegration {
             event.setCanceled(true);
             if (player instanceof ServerPlayer serverPlayer) {
                 int required = getRequiredFortuneLevel(event.getItemStack());
-                SkillOverlayCP.send(serverPlayer, new ResourceLocation("apotheosis", "affix_item").toString());
+                SkillOverlayCP.send(serverPlayer, ResourceLocation.fromNamespaceAndPath("apotheosis", "affix_item").toString());
             }
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onAttackWithAffixItem(net.minecraftforge.event.entity.player.AttackEntityEvent event) {
+    public void onAttackWithAffixItem(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
         if (!isActive()) return;
         Player player = event.getEntity();
         if (player.isCreative() || player instanceof FakePlayer) return;
@@ -243,16 +272,16 @@ public class ApotheosisIntegration {
         if (!canPlayerUseAffixItem(player, player.getMainHandItem())) {
             event.setCanceled(true);
             if (player instanceof ServerPlayer serverPlayer) {
-                SkillOverlayCP.send(serverPlayer, new ResourceLocation("apotheosis", "affix_item").toString());
+                SkillOverlayCP.send(serverPlayer, ResourceLocation.fromNamespaceAndPath("apotheosis", "affix_item").toString());
             }
         }
     }
 
-    // ── Gem rarity gating — block socketing a gem too powerful for the player's Fortune level ──
-    // Gems aren't affix items, so the affix-rarity gating above never covers them. CanSocket is an
-    // @HasResult event consumed by Apotheosis's SocketingRecipe; setting DENY blocks the socket.
+    // ── Gem purity gating — block socketing a gem too powerful for the player's Fortune level ──
+    // Gems aren't affix items, so the affix-rarity gating above never covers them. CanSocketGemEvent
+    // is consumed by Apotheosis's socketing recipe; cancelling it refuses the socket.
     @SubscribeEvent
-    public void onCanSocketGem(ItemSocketingEvent.CanSocket event) {
+    public void onCanSocketGem(CanSocketGemEvent event) {
         if (!isActive()) return;
         // Who is socketing: whoever's container click is being processed on this thread.
         // SocketingRecipe is only ever reached from inside AbstractContainerMenu.clicked, so the
@@ -266,9 +295,9 @@ public class ApotheosisIntegration {
         SkillCapability cap = SkillCapability.get(player);
         if (cap == null) return; // capability race — fail open, matching the affix-gating path
         if (cap.getSkillLevel(RegistrySkills.FORTUNE.get()) >= required) return;
-        event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
-        DynamicHolder<LootRarity> rarityHolder = GemInstance.unsocketed(event.getInputGem()).rarity();
-        String rarityName = rarityHolder.isBound() ? rarityHolder.get().toComponent().getString() : "Unknown";
+        event.setCanceled(true);
+        Purity purity = UnsocketedGem.of(event.getInputGem()).purity();
+        String rarityName = purity != null ? purity.toComponent().getString() : "Unknown";
         // "You need Fortune %s to socket %s gems!" → required level + gem rarity name.
         NoticeOverlayCP.send(player, "overlay.runicskills.gem_rarity_gated", String.valueOf(required), rarityName);
     }
@@ -328,20 +357,26 @@ public class ApotheosisIntegration {
     // and a mixin — can reach them without pulling Apotheosis classes into their own signatures.
 
     /**
-     * Raises {@code stack}'s rarity by one tier if it is an Apotheosis gem that has one to spare.
+     * Raises {@code stack}'s tier by one if it is an Apotheosis gem that has one to spare. A gem's
+     * tier is its {@link Purity} in Apotheosis 8 (its rarity in 7), so this is one purity step.
      *
      * @return true if the gem was upgraded
      */
     public static boolean upgradeGemRarity(ItemStack stack) {
         if (!isActive() || stack.isEmpty()) return false;
-        GemInstance gem = GemInstance.unsocketed(stack);
-        if (!gem.isValidUnsocketed() || gem.isMaxRarity()) return false;
-        DynamicHolder<LootRarity> rarity = gem.rarity();
-        if (!rarity.isBound()) return false;
-        LootRarity next = rarity.get().next();
-        if (next == null || next == rarity.get()) return false;
-        AffixHelper.setRarity(stack, next);
+        UnsocketedGem gem = UnsocketedGem.of(stack);
+        if (!gem.isValid() || gem.isPerfect() || gem.purity() == null) return false;
+        Purity next = gem.purity().next();
+        if (next == null || next == gem.purity()) return false;
+        GemItem.setPurity(stack, next);
         return true;
+    }
+
+    /** The rarity one above {@code rarity} in Apotheosis 8's sorted order, or null at the top. */
+    private static LootRarity nextRarity(LootRarity rarity) {
+        var sorted = RarityRegistry.getSortedRarities();
+        int index = sorted.indexOf(rarity);
+        return index < 0 || index + 1 >= sorted.size() ? null : sorted.get(index + 1);
     }
 
     /**
@@ -357,35 +392,43 @@ public class ApotheosisIntegration {
         if (!isActive() || stack.isEmpty() || !AffixHelper.hasAffixes(stack)) return false;
         DynamicHolder<LootRarity> rarity = AffixHelper.getRarity(stack);
         if (rarity == null || !rarity.isBound()) return false;
-        LootRarity next = rarity.get().next();
+        // Apotheosis 7's LootRarity.next(); 8 keeps the order in its registry instead.
+        LootRarity next = nextRarity(rarity.get());
         if (next == null || next == rarity.get()) return false;
         AffixHelper.setRarity(stack, next);
         return true;
     }
 
-    // ── APOTHEOSIS_WISDOM — raise the effective enchantment cap on the holder's gear ──
-    // Apotheosis/Placebo route every effective-enchantment-level query through Placebo's
-    // GetEnchantmentLevelEvent (this is the same event Apotheosis itself uses to apply its
-    // own cap extensions). Bumping the present enchantments' levels here raises the effective
-    // cap for that query — the faithful "Apotheosis enchantment cap increased by %s." The cap
-    // mechanic itself is global, so a per-player effect has no other hook; the event carries
-    // only the stack, so we attribute via the existing recent-interactor owner lookup.
+    // ── APOTHEOSIS_WISDOM — raise the effective enchantment levels on the holder's gear ──
+    // On 1.20.1 this listened to Placebo's GetEnchantmentLevelEvent, which Placebo posted from the
+    // stack's effective-level accessors: the level an enchantment works at in play, not the level
+    // stored on the item and not the enchanting table's cap. NeoForge 1.21.1 posts its own
+    // GetEnchantmentLevelEvent from exactly those accessors (IItemStackExtension#getEnchantmentLevel
+    // and #getAllEnchantments, which EnchantmentHelper and Apotheosis's own gem bonuses use), and
+    // Placebo 9 no longer has one, so that is the layer this stays on. Stored enchantments, tooltips
+    // and the table are untouched, as before. The event carries only the stack, so the owner is the
+    // player wearing that exact stack. Nothing here queries an enchantment level, so the handler
+    // cannot re-enter the event it is answering.
     @SubscribeEvent
     public void onGetEnchantmentLevel(GetEnchantmentLevelEvent event) {
         if (!isActive()) return;
         if (RegistryPerks.APOTHEOSIS_WISDOM == null) return;
         ItemStack stack = event.getStack();
-        if (stack.isEmpty() || event.getEnchantments().isEmpty()) return;
+        var enchantments = event.getEnchantments();
+        if (stack.isEmpty() || enchantments.keySet().isEmpty()) return;
         int add = Math.round(HandlerCommonConfig.HANDLER.instance().apotheosisWisdomAmplifier);
         if (add <= 0) return;
         Player owner = findItemOwner(stack);
         if (owner == null || owner instanceof FakePlayer || !RegistryPerks.APOTHEOSIS_WISDOM.get().isEnabled(owner)) return;
         // Only raise enchantments already present (lvl > 0); never introduce new ones.
-        event.getEnchantments().replaceAll((ench, lvl) -> lvl > 0 ? lvl + add : lvl);
+        for (var enchantment : java.util.List.copyOf(enchantments.keySet())) {
+            int level = enchantments.getLevel(enchantment);
+            if (level > 0) enchantments.set(enchantment, level + add);
+        }
     }
 
     // ── 1.2.0: Gem-Threaded Armor — apply transient ARMOR modifier scaling with equipped socket count ──
-    private static final UUID APOTH_GEM_THREADED_UUID = RunicAttributeModifiers.APOTH_GEM_THREADED;
+    private static final net.minecraft.resources.ResourceLocation APOTH_GEM_THREADED_UUID = RunicAttributeModifiers.APOTH_GEM_THREADED;
 
     @SubscribeEvent
     public void onEquipChangeGemThreaded(LivingEquipmentChangeEvent event) {
@@ -405,11 +448,10 @@ public class ApotheosisIntegration {
         int totalSockets = countEquippedSockets(player);
         double bonus = totalSockets * HandlerCommonConfig.HANDLER.instance().gemThreadedArmorPerSocket;
         if (bonus > 0) {
-            if (existing == null || existing.getAmount() != bonus) {
+            if (existing == null || existing.amount() != bonus) {
                 if (existing != null) armor.removeModifier(existing);
-                armor.addTransientModifier(new AttributeModifier(APOTH_GEM_THREADED_UUID,
-                        "runicskills:gem_threaded_armor", bonus,
-                        AttributeModifier.Operation.ADDITION));
+                armor.addTransientModifier(new AttributeModifier(APOTH_GEM_THREADED_UUID, bonus,
+                        AttributeModifier.Operation.ADD_VALUE));
             }
         } else if (existing != null) {
             armor.removeModifier(existing);
@@ -422,7 +464,7 @@ public class ApotheosisIntegration {
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = player.getItemBySlot(slot);
             if (stack.isEmpty() || !AffixHelper.hasAffixes(stack)) continue;
-            count += dev.shadowsoffire.apotheosis.adventure.socket.SocketHelper.getSockets(stack);
+            count += SocketHelper.getSockets(stack);
         }
         return count;
     }
@@ -450,7 +492,7 @@ public class ApotheosisIntegration {
     // ── Gem Attunement Perk ──
 
     @SubscribeEvent
-    public void onItemSocketing(ItemSocketingEvent.ModifyResult event) {
+    public void onItemSocketing(ItemSocketingEvent event) {
         if (!isActive()) return;
         if (RegistryPerks.GEM_ATTUNEMENT == null) return;
 
@@ -484,19 +526,18 @@ public class ApotheosisIntegration {
     // ════════════════════════════════════════════════════════════════════════
     // ── Phase 2a: Affix Affinity + Enchanting Power scaling ──
     // ════════════════════════════════════════════════════════════════════════
-    // The ten Apothic Attributes (attributeslib) perks that used to live in this tick handler
+    // The ten Apothic Attributes (apothic_attributes) perks that used to live in this tick handler
     // moved to ApothicAttributesPerksIntegration (1.5.3, M-5) so an AttributesLib version
     // mismatch can no longer take down affix-rarity / gem gating with it. This handler keeps
     // only Apotheosis-typed work: Affix Affinity (vanilla ATTACK_DAMAGE, but counts affixed
     // gear via AffixHelper) and the Enchanting Power scaling.
 
-    private static final UUID APOTH_AFFIX_AFFINITY_DMG_UUID = RunicAttributeModifiers.APOTH_AFFIX_AFFINITY;
-    private static final UUID APOTH_ENCHANTING_POWER_UUID = RunicAttributeModifiers.APOTH_ENCHANTING_POWER;
+    private static final net.minecraft.resources.ResourceLocation APOTH_AFFIX_AFFINITY_DMG_UUID = RunicAttributeModifiers.APOTH_AFFIX_AFFINITY;
+    private static final net.minecraft.resources.ResourceLocation APOTH_ENCHANTING_POWER_UUID = RunicAttributeModifiers.APOTH_ENCHANTING_POWER;
 
     @SubscribeEvent
-    public void onPlayerTickPhase2a(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onPlayerTickPhase2a(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide) return;
         if ((player.tickCount % 10) != 0) return;
 
@@ -519,11 +560,10 @@ public class ApotheosisIntegration {
                     : 0.0;
             AttributeModifier existing = attack.getModifier(APOTH_AFFIX_AFFINITY_DMG_UUID);
             if (bonus > 0) {
-                if (existing == null || existing.getAmount() != bonus) {
+                if (existing == null || existing.amount() != bonus) {
                     if (existing != null) attack.removeModifier(existing);
-                    attack.addTransientModifier(new AttributeModifier(APOTH_AFFIX_AFFINITY_DMG_UUID,
-                            "runicskills:affix_affinity", bonus,
-                            AttributeModifier.Operation.MULTIPLY_BASE));
+                    attack.addTransientModifier(new AttributeModifier(APOTH_AFFIX_AFFINITY_DMG_UUID, bonus,
+                            AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
                 }
             } else if (existing != null) {
                 attack.removeModifier(existing);
@@ -545,31 +585,24 @@ public class ApotheosisIntegration {
                     + capability.getSkillLevel(RegistrySkills.WISDOM.get());
             enchantingPower = Math.max(0, levels) * c.apothEnchantingScalePerLevel;
         }
-        TransientModifiers.reconcile(player, RegistryAttributes.ENCHANTING_POWER.get(),
+        TransientModifiers.reconcile(player, RegistryAttributes.ENCHANTING_POWER,
                 APOTH_ENCHANTING_POWER_UUID, "runicskills:apoth_enchanting_scaling",
                 scalingWanted && enchantingPower > 0, enchantingPower,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
     }
 
     /** Counts equipped items of Rare rarity or higher. B3 fix: name-keyed instead of ordinal. */
     private static int countRareAffixItems(Player player) {
         int count = 0;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (stack.isEmpty() || !AffixHelper.hasAffixes(stack)) continue;
-            DynamicHolder<LootRarity> rarityHolder = AffixHelper.getRarity(stack);
-            if (!rarityHolder.isBound()) continue;
-            ResourceLocation id = rarityHolder.getId();
-            if (id != null && RARE_OR_HIGHER.contains(id.getPath())) {
-                count++;
-            }
+            if (com.otectus.runicskills.integration.apotheosis.ApotheosisGear.rareOrBetter(player.getItemBySlot(slot))) count++;
         }
         return count;
     }
 
     /** Affix Affinity damage-reduction side: apply on incoming damage. */
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onLivingHurtAffixAffinity(LivingHurtEvent event) {
+    public void onLivingHurtAffixAffinity(RunicHurtEvent event) {
         if (!isActive()) return;
         if (RegistryPerks.AFFIX_AFFINITY == null) return;
         if (!(event.getEntity() instanceof Player player) || player.isCreative()) return;

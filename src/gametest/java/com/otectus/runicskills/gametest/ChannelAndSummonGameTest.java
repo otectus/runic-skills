@@ -20,13 +20,12 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(RunicSkills.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -39,8 +38,8 @@ public class ChannelAndSummonGameTest {
         equip(player, RegistryPowers.SIPHON_BOND.get());
         player.setHealth(10);
         LivingEntity target = EntityType.IRON_GOLEM.create(helper.getLevel());
-        Arrow ordinary = new Arrow(helper.getLevel(), player);
-        MinecraftForge.EVENT_BUS.post(new LivingDamageEvent(target,
+        Arrow ordinary = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        NeoForge.EVENT_BUS.post(new RunicDamageEvent(target,
                 player.damageSources().arrow(ordinary, player), 4));
         helper.assertTrue(player.getHealth() == 10, "an unchannelled projectile must not siphon health");
 
@@ -48,30 +47,30 @@ public class ChannelAndSummonGameTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         helper.startSequence().thenExecuteFor(22, () -> handler.onPlayerTick(
-                new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player))).thenExecute(() -> {
-            Arrow launched = new Arrow(helper.getLevel(), player);
-            MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(launched, helper.getLevel()));
+                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player))).thenExecute(() -> {
+            Arrow launched = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(launched, helper.getLevel()));
             CompoundTag saved = launched.saveWithoutId(new CompoundTag());
-            Arrow reloaded = new Arrow(helper.getLevel(), player);
+            Arrow reloaded = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             reloaded.load(saved);
             reloaded.setOwner(player);
             // Reloading also posts the join event; this must not add the channel a second time.
-            MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(reloaded, helper.getLevel()));
-            LivingHurtEvent hurt = new LivingHurtEvent(target, player.damageSources().arrow(reloaded, player), 10);
-            MinecraftForge.EVENT_BUS.post(hurt);
+            NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(reloaded, helper.getLevel()));
+            RunicHurtEvent hurt = new RunicHurtEvent(target, player.damageSources().arrow(reloaded, player), 10);
+            NeoForge.EVENT_BUS.post(hurt);
             helper.assertTrue(Math.abs(hurt.getAmount() - 10.4f) < 0.001,
                     "one second's channel bonus must survive NBT and apply exactly once");
             helper.assertTrue(player.getHealth() == 10, "siphon must wait for post-mitigation damage");
-            MinecraftForge.EVENT_BUS.post(new LivingDamageEvent(target,
+            NeoForge.EVENT_BUS.post(new RunicDamageEvent(target,
                     player.damageSources().arrow(reloaded, player), 4));
             helper.assertTrue(player.getHealth() == 11, "channelled health damage must siphon 25 percent");
             target.setHealth(1);
-            MinecraftForge.EVENT_BUS.post(new LivingDamageEvent(target,
+            NeoForge.EVENT_BUS.post(new RunicDamageEvent(target,
                     player.damageSources().arrow(reloaded, player), 40));
             helper.assertTrue(player.getHealth() == 11.25f,
                     "overkill must not heal more than the victim's remaining health can supply");
             SkillCapability.get(player).unequipPower(RegistryPowers.SIPHON_BOND.get());
-            MinecraftForge.EVENT_BUS.post(new LivingDamageEvent(target,
+            NeoForge.EVENT_BUS.post(new RunicDamageEvent(target,
                     player.damageSources().arrow(reloaded, player), 4));
             helper.assertTrue(player.getHealth() == 11.25f, "unequipping must immediately stop siphon");
             player.stopUsingItem();
@@ -86,11 +85,11 @@ public class ChannelAndSummonGameTest {
             @Override public LivingEntity getOwner() { return player; }
         };
         LivingEntity target = EntityType.IRON_GOLEM.create(helper.getLevel());
-        MinecraftForge.EVENT_BUS.post(new LivingHurtEvent(target, wolf.damageSources().mobAttack(wolf), 1000));
+        NeoForge.EVENT_BUS.post(new RunicHurtEvent(target, wolf.damageSources().mobAttack(wolf), 1000));
         helper.assertTrue(!wolf.getPersistentData().contains("runicskills:lingering_binding_damage"),
                 "pre-armor damage must not enter the summon bank");
-        LivingDamageEvent committed = new LivingDamageEvent(target, wolf.damageSources().mobAttack(wolf), 10);
-        MinecraftForge.EVENT_BUS.post(committed);
+        RunicDamageEvent committed = new RunicDamageEvent(target, wolf.damageSources().mobAttack(wolf), 10);
+        NeoForge.EVENT_BUS.post(committed);
         float earned = wolf.getPersistentData().getFloat("runicskills:lingering_binding_damage");
         helper.assertTrue(earned > 0 && earned == Math.min(committed.getAmount(), target.getHealth()),
                 "an eligible owned summon must bank the committed health damage before saving");
@@ -101,7 +100,7 @@ public class ChannelAndSummonGameTest {
         reloaded.load(saved);
         helper.assertTrue(reloaded.getPersistentData().getFloat("runicskills:lingering_binding_damage") == earned,
                 "earned summon damage must survive entity reload");
-        MinecraftForge.EVENT_BUS.post(new LivingDamageEvent(target,
+        NeoForge.EVENT_BUS.post(new RunicDamageEvent(target,
                 reloaded.damageSources().mobAttack(reloaded), 1000));
         helper.assertTrue(reloaded.getPersistentData().getFloat("runicskills:lingering_binding_damage") == 100,
                 "the per-summon damage bank must remain bounded");

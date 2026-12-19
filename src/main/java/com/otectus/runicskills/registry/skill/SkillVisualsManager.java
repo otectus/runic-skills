@@ -1,7 +1,7 @@
 package com.otectus.runicskills.registry.skill;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.util.thread.EffectiveSide;
+import net.neoforged.fml.util.thread.EffectiveSide;
 import java.util.Map;
 
 /** Independent immutable server/client snapshots, including in an integrated-server JVM. */

@@ -45,7 +45,7 @@ class DurationUnitConsistencyTest {
             "HandlerCommonConfig.java", "RegistryPerks.java");
 
     private static File mainRoot() {
-        return new File(System.getProperty("user.dir"), "src/main/java/com/otectus/runicskills");
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(), "src/main/java/com/otectus/runicskills");
     }
 
     private static String read(File file) throws IOException {

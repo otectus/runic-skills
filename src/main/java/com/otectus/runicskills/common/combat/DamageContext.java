@@ -19,7 +19,7 @@ import java.util.function.BiConsumer;
  * {@code ThreadLocal<Boolean>} in each of the four Power handlers ({@code IN_REFLECT},
  * {@code IN_ECHO}, {@code IN_BURST}, {@code IN_SPLASH}). Bulwark's reflect, Chain Lightning Strike
  * and every Iron's Spellbooks Power had no guard at all. Because {@code LivingEntity#hurt} fires
- * the whole {@code LivingHurtEvent} chain again, a guard that only excludes its own feature still
+ * the whole {@code RunicHurtEvent} chain again, a guard that only excludes its own feature still
  * lets a Cleave splash trigger a spell Power, whose chained hit triggers a reflect, whose hit
  * triggers another splash — a mutually recursive tree of damage dispatches that no single feature
  * could see (RS-014, RS-205-08/09). This class replaces all of those guards with a stack that

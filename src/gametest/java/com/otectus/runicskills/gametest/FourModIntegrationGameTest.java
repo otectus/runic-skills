@@ -11,36 +11,35 @@ import com.otectus.runicskills.registry.powers.*;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.List;
 import java.util.UUID;
 
 @GameTestHolder(RunicSkills.MOD_ID)
-@net.minecraftforge.gametest.PrefixGameTestTemplate(false)
+@net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)
 public class FourModIntegrationGameTest {
     private static ServerPlayer player(GameTestHelper helper, String name) {
-        return new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+        return new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), com.otectus.runicskills.gametest.MockPlayers.profileName(name)), net.minecraft.server.level.ClientInformation.createDefault());
     }
     @GameTest(template = "empty")
     public static void integrationDiagnosticPermissions(GameTestHelper helper) throws Exception {
         var player=player(helper,"integration_commands");
-        player.connection=new net.minecraft.server.network.ServerGamePacketListenerImpl(helper.getLevel().getServer(),
-                new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),player);
+        MockPlayers.attachConnection(player);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(net.minecraft.world.item.Items.FISHING_ROD));
         var dispatcher=helper.getLevel().getServer().getCommands();
         var source=player.createCommandSourceStack().withSuppressedOutput().withPermission(0);
-        helper.assertTrue(dispatcher.performPrefixedCommand(source,"skills integrations status")==1,"Self status is available without operator permission");
-        helper.assertTrue(dispatcher.performPrefixedCommand(source,"skills integrations inspect hand")==1,"Self hand inspection is available without operator permission");
-        helper.assertTrue(dispatcher.performPrefixedCommand(source,"skills integrations dump")==0,"Export requires operator permission");
-        helper.assertTrue(dispatcher.performPrefixedCommand(source,"skills integrations explain @s fishing_cast")==0,"Detailed player inspection requires operator permission");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), source,"skills integrations status")==1,"Self status is available without operator permission");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), source,"skills integrations inspect hand")==1,"Self hand inspection is available without operator permission");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), source,"skills integrations dump")==0,"Export requires operator permission");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), source,"skills integrations explain @s fishing_cast")==0,"Detailed player inspection requires operator permission");
         var operator=source.withPermission(2);
-        helper.assertTrue(dispatcher.performPrefixedCommand(operator,"skills integrations explain @s fishing_cast")==1,"Operator action explanation executes");
-        helper.assertTrue(dispatcher.performPrefixedCommand(operator,"skills integrations explain @s unknown_action")==0,"Unknown actions are rejected");
-        helper.assertTrue(dispatcher.performPrefixedCommand(operator,"skills integrations dump")==1,"Operator report exports");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), operator,"skills integrations explain @s fishing_cast")==1,"Operator action explanation executes");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), operator,"skills integrations explain @s unknown_action")==0,"Unknown actions are rejected");
+        helper.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(helper.getLevel().getServer(), operator,"skills integrations dump")==1,"Operator report exports");
         var report=com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
-                helper.getLevel().getServer().getServerDirectory().toPath().resolve("debug/runicskills-integrations.json"))).getAsJsonObject();
+                helper.getLevel().getServer().getServerDirectory().resolve("debug/runicskills-integrations.json"))).getAsJsonObject();
         helper.assertTrue(report.getAsJsonObject("modules").size()==4 && !report.has("players") && !report.has("inventories"),"Report contains module evidence without player inventories");
         helper.succeed();
     }
@@ -104,7 +103,7 @@ public class FourModIntegrationGameTest {
             RunicSkills.getLOGGER().info("FOUR_MOD_TEST SKIP measuredCastNativeDurationAndToggle: verified Tide hook absent");
             helper.succeed(); return;
         }
-        var rods = ForgeRegistries.ITEMS.getValues().stream()
+        var rods = BuiltInRegistries.ITEM.stream()
                 .filter(com.otectus.runicskills.integration.tide.TideFishingOrigin::isNativeRod).toList();
         helper.assertTrue(!rods.isEmpty(), "Verified Tide profile must contain native rods");
         helper.assertTrue(rods.contains(net.minecraft.world.item.Items.FISHING_ROD), "Tide replaces the vanilla wooden rod");
@@ -127,7 +126,7 @@ public class FourModIntegrationGameTest {
                 helper.assertTrue(perk.isEnabled(player), "Purchased perk must be enabled in auto mode");
                 int actual = (int) method.invoke(item, rod, player);
                 helper.assertTrue(actual == IntegrationLimits.preparation(nativeTicks, .10),
-                        "Native rod " + ForgeRegistries.ITEMS.getKey(item) + " returned " + actual + " from " + nativeTicks);
+                        "Native rod " + BuiltInRegistries.ITEM.getKey(item) + " returned " + actual + " from " + nativeTicks);
                 cfg.tideIntegrationMode = "observe";
                 helper.assertTrue((int) method.invoke(item, rod, player) == nativeTicks, "Observation mode must retain native duration");
                 cap.setPerkRank(perk, 0); cfg.tideIntegrationMode = "auto";

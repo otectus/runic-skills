@@ -1,16 +1,12 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.capability.SkillCapability;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
-
 /**
  * One bit about somebody else: whether the player with this network id holds Titan's Grip.
  *
@@ -33,7 +29,7 @@ import java.util.function.Supplier;
  * tracking client by vanilla equipment sync, so the client re-derives the weapon and shield halves
  * of the rule itself and this packet stays a fact about the build rather than a snapshot of a hand
  * that changes several times a second. {@code TitansGripSync} sends it on
- * {@link net.minecraftforge.event.entity.player.PlayerEvent.StartTracking} and on any change, and
+ * {@link net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking} and on any change, and
  * on nothing else.
  *
  * <p><b>Client state.</b> Stored on the receiving client's own copy of the subject's
@@ -46,7 +42,17 @@ import java.util.function.Supplier;
  * server, where the real capability answers; a forged or missing packet can change what a bystander
  * sees and nothing else.
  */
-public record TitansGripSyncCP(int entityId, boolean held) {
+public record TitansGripSyncCP(int entityId, boolean held) implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<TitansGripSyncCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "titans_grip_sync_cp"));
+    public static final StreamCodec<FriendlyByteBuf, TitansGripSyncCP> STREAM_CODEC =
+            StreamCodec.ofMember(TitansGripSyncCP::toBytes, TitansGripSyncCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<TitansGripSyncCP> type() {
+        return TYPE;
+    }
+
 
     public TitansGripSyncCP(FriendlyByteBuf buffer) {
         this(buffer.readVarInt(), buffer.readBoolean());
@@ -57,30 +63,5 @@ public record TitansGripSyncCP(int entityId, boolean held) {
         buffer.writeBoolean(held);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        // DistExecutor keeps the client-only body in a separate method reference, so the dedicated
-        // server never resolves Minecraft.class when this record is loaded to register the channel.
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> this::apply));
-        context.setPacketHandled(true);
-    }
 
-    /**
-     * Applies the flag to the addressed entity, or drops the packet.
-     *
-     * <p>Three things can legitimately be absent by the time this runs on the client thread: the
-     * level (world unload), the entity (it left the tracking range in the same tick the packet was
-     * in flight, or its id was already recycled onto something else) and the capability (attachment
-     * has not happened yet). None of them is an error, and none of them may throw out of the
-     * network handler.
-     */
-    private void apply() {
-        Minecraft client = Minecraft.getInstance();
-        if (client.level == null) return;
-        Entity entity = client.level.getEntity(entityId);
-        if (!(entity instanceof Player player)) return;
-        SkillCapability capability = SkillCapability.get(player);
-        if (capability == null) return;
-        capability.setRemoteTitansGrip(held);
-    }
 }

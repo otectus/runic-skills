@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * The one place this mod decides how much durability a player does not spend.
@@ -150,7 +150,7 @@ public final class WearAvoidance {
         // Unbreaking, which is what makes this different from the blanket reduction above.
         if (RegistryPerks.UNBREAKING_MASTERY != null
                 && RegistryPerks.UNBREAKING_MASTERY.get().isEnabled(user)
-                && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, stack) > 0) {
+                && com.otectus.runicskills.common.util.Enchants.level(user, Enchantments.UNBREAKING, stack) > 0) {
             avoided += config.unbreakingMasteryPercent / 100.0D;
         }
 
@@ -276,7 +276,7 @@ public final class WearAvoidance {
 
     /** A Locks Reforged lock pick, the tool Lock Expert makes go further. */
     public static boolean isLockPick(ItemStack stack) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && "locks".equals(id.getNamespace()) && id.getPath().endsWith("_lock_pick");
     }
 
@@ -297,7 +297,7 @@ public final class WearAvoidance {
                 || item instanceof BrushItem) {
             return true;
         }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
         if (id == null) return false;
         String path = id.getPath();
         return path.contains("gadget") || path.contains("mechanical") || path.contains("clockwork")

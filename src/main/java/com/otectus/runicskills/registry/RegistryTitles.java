@@ -11,11 +11,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.IForgeRegistry;
-import net.minecraftforge.registries.RegistryBuilder;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.RegistryBuilder;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,15 +25,15 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class RegistryTitles {
-    public static final ResourceKey<Registry<Title>> TITLES_KEY = ResourceKey.createRegistryKey(new ResourceLocation(RunicSkills.MOD_ID, "titles"));
+    public static final ResourceKey<Registry<Title>> TITLES_KEY = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "titles"));
     public static final DeferredRegister<Title> TITLES = DeferredRegister.create(TITLES_KEY, RunicSkills.MOD_ID);
     // disableSync(): contents are config-derived and must not join the login handshake.
     // See RegistryPerks for the full rationale (RS-015).
-    public static final Supplier<IForgeRegistry<Title>> TITLES_REGISTRY = TITLES.makeRegistry(() -> new RegistryBuilder<Title>().disableSaving().disableSync());
+    public static final Registry<Title> TITLES_REGISTRY = TITLES.makeRegistry(builder -> builder.sync(false));
 
-    public static final RegistryObject<Title> TITLELESS = TITLES.register("titleless", () -> register("titleless", true));
+    public static final DeferredHolder<Title, Title> TITLELESS = TITLES.register("titleless", () -> register("titleless", true));
     /** Derived from op status, so it is revocable — de-opping takes it back (RS-056). */
-    public static final RegistryObject<Title> ADMIN = TITLES.register("administrator", () -> register("administrator", false, true));
+    public static final DeferredHolder<Title, Title> ADMIN = TITLES.register("administrator", () -> register("administrator", false, true));
 
     public static void load(IEventBus eventBus) {
         mergeDefaultsIntoConfig();
@@ -133,7 +132,7 @@ public class RegistryTitles {
                 RunicSkills.getLOGGER().warn("Duplicate or reserved title id '{}' in titleList; ignoring entry.", title.TitleId);
                 continue;
             }
-            Title registered = TITLES_REGISTRY.get().getValue(new ResourceLocation(RunicSkills.MOD_ID, title.TitleId));
+            Title registered = TITLES_REGISTRY.get(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, title.TitleId));
             if (registered == null) {
                 RunicSkills.getLOGGER().warn(
                         "Title '{}' is new since startup; the title registry is frozen, so it will only take effect after a restart.",
@@ -157,7 +156,7 @@ public class RegistryTitles {
     }
 
     private static Title register(String name, boolean requirement, boolean revocable) {
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, name);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name);
         return new Title(key, requirement, true, revocable);
     }
 
@@ -166,7 +165,7 @@ public class RegistryTitles {
 
     public static List<Title> getCachedValues() {
         if (cachedValues == null) {
-            cachedValues = List.copyOf(TITLES_REGISTRY.get().getValues());
+            cachedValues = List.copyOf(TITLES_REGISTRY.stream().toList());
         }
         return cachedValues;
     }
@@ -227,7 +226,7 @@ public class RegistryTitles {
 
     public static void serverPlayerTitles(ServerPlayer serverPlayer) {
         if (!serverPlayer.isDeadOrDying())
-            serverPlayer.getCapability(RegistryCapabilities.SKILL).ifPresent(capability -> {
+            { com.otectus.runicskills.common.capability.SkillCapability capability = com.otectus.runicskills.common.capability.SkillCapability.get(serverPlayer); if (capability != null) {
                 for (TitleModel titleModel : HandlerTitlesConfig.HANDLER.instance().titleList) {
                     // 1.3.5 defense-in-depth: after the load() dedup + field-replacement,
                     // every TitleModel here SHOULD have non-null _title. Guard anyway —
@@ -244,7 +243,7 @@ public class RegistryTitles {
                     title.setRequirement(serverPlayer, titleModel.CheckRequirements(serverPlayer));
                 }
                 ADMIN.get().setRequirement(serverPlayer, serverPlayer.hasPermissions(2));
-            });
+            } }
     }
 }
 

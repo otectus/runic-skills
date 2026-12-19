@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SoundSubtitleLangTest {
 
     private static File root() {
-        return new File(System.getProperty("user.dir"));
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir());
     }
 
     private static JsonObject parse(File file) throws IOException {

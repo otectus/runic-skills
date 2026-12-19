@@ -23,13 +23,12 @@ import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("runicskills")
 @PrefixGameTestTemplate(false)
@@ -40,7 +39,7 @@ public class ProgressionCombatAuditGameTest {
                 RegistryPowers.WARMAGES_COVENANT.get(), RegistryPowers.THE_STILL_MIND.get())) {
             helper.assertTrue("irons_spellbooks".equals(power.requiredModId),
                     "spell-only Crown falsely advertises standalone behavior: " + power.getName());
-            if (!net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks")) {
+            if (!net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")) {
                 helper.assertTrue(com.otectus.runicskills.registry.powers.PowerAvailability.reason(power)
                                 == PowerEligibility.Reason.MISSING_DEPENDENCY,
                         "an unavailable spell-only Crown can still be selected");
@@ -69,7 +68,7 @@ public class ProgressionCombatAuditGameTest {
             helper.assertTrue(passive.getLevel(player) == 2 && passive.getEffectiveLevel(player) == 1,
                     "lowered skill must preserve allocation but suppress ineligible ranks");
             double actual = player.getAttribute(passive.attribute)
-                    .getModifier(java.util.UUID.fromString(passive.attributeUuid)).getAmount();
+                    .getModifier(com.otectus.runicskills.registry.RunicAttributeModifiers.passiveModifierId(passive)).amount();
             helper.assertTrue(Math.abs(actual - passive.getValue() / 2) < .0001,
                     "attribute must derive from the effective rank");
             CompoundTag saved = cap.serializeNBT();
@@ -110,8 +109,8 @@ public class ProgressionCombatAuditGameTest {
         var victim = EntityType.IRON_GOLEM.create(helper.getLevel());
         VanillaPowerEventDispatcher handler = new VanillaPowerEventDispatcher();
         for (int hit = 1; hit <= 8; hit++) {
-            var arrow = new Arrow(helper.getLevel(), player);
-            var event = new LivingHurtEvent(victim, player.damageSources().arrow(arrow, player), 10);
+            var arrow = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            var event = new RunicHurtEvent(victim, player.damageSources().arrow(arrow, player), 10);
             handler.onProjectileHurt(event);
             float expected = hit % 4 == 0 ? 14 : 10;
             helper.assertTrue(Math.abs(event.getAmount() - expected) < .001,
@@ -125,8 +124,8 @@ public class ProgressionCombatAuditGameTest {
     public static void barrageEchoReachesHealthThroughTheNativeHurtPipeline(GameTestHelper helper) {
         ServerPlayer player = player(helper, "barrage_health");
         // The optional Apothic default crit roll changes exact native damage independently of Barrage.
-        var critChance = net.minecraftforge.registries.ForgeRegistries.ATTRIBUTES.getValue(
-                new net.minecraft.resources.ResourceLocation("attributeslib", "crit_chance"));
+        var critChance = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("apothic_attributes", "crit_chance")).orElse(null);
         if (critChance != null && player.getAttribute(critChance) != null)
             player.getAttribute(critChance).setBaseValue(0);
         SkillCapability cap = SkillCapability.get(player);
@@ -140,9 +139,9 @@ public class ProgressionCombatAuditGameTest {
         float before = target.getHealth();
         for (int hit = 0; hit < 10; hit++) {
             // Separate incoming shots are ready; each native hurt starts its own cooldown before
-            // LivingHurtEvent, which is why a nested weaker echo used to be swallowed.
+            // RunicHurtEvent, which is why a nested weaker echo used to be swallowed.
             target.invulnerableTime = 0;
-            Arrow arrow = new Arrow(helper.getLevel(), player);
+            Arrow arrow = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             helper.assertTrue(target.hurt(player.damageSources().arrow(arrow, player), 2), "native shot was refused");
         }
         helper.assertTrue(Math.abs(before - target.getHealth() - 21.5f) < .001,
@@ -158,17 +157,17 @@ public class ProgressionCombatAuditGameTest {
         PowerRuntime.ProcWindows.open(player.getUUID(), RegistryPowers.PHASE_RECOIL.get().getName(),
                 player.level().getGameTime() + 100);
         VanillaPowerEventDispatcher handler = new VanillaPowerEventDispatcher();
-        Arrow arrow = new Arrow(helper.getLevel(), player);
+        Arrow arrow = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         arrow.setDeltaMovement(new Vec3(1, 0, 0));
         handler.onProjectileLaunched(new EntityJoinLevelEvent(arrow, helper.getLevel()));
         helper.assertTrue(Math.abs(arrow.getDeltaMovement().x - 1.15) < .001, "fresh launch did not gain recoil");
-        Arrow loaded = new Arrow(helper.getLevel(), player);
+        Arrow loaded = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         loaded.load(arrow.saveWithoutId(new CompoundTag()));
         loaded.setOwner(player);
         handler.onProjectileLaunched(new EntityJoinLevelEvent(loaded, helper.getLevel()));
         helper.assertTrue(Math.abs(loaded.getDeltaMovement().x - 1.15) < .001,
                 "rejoining amplified a saved projectile twice");
-        Arrow oldSave = new Arrow(helper.getLevel(), player);
+        Arrow oldSave = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         oldSave.setDeltaMovement(new Vec3(1, 0, 0));
         handler.onProjectileLaunched(new EntityJoinLevelEvent(oldSave, helper.getLevel(), true));
         helper.assertTrue(oldSave.getDeltaMovement().x == 1, "a legacy disk-loaded projectile was treated as a new launch");
@@ -176,7 +175,9 @@ public class ProgressionCombatAuditGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    // setupTicks: the crosshair query reads entity sections, which a freshly placed test box may not
+    // have made queryable on its first tick when many boxes are placed at once.
+    @GameTest(template = "empty", setupTicks = 10)
     public static void trueshotKeepsItsLaunchAimThroughProjectileSave(GameTestHelper helper) {
         ServerPlayer player = player(helper, "saved_aim");
         player.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 2, 1))));
@@ -188,15 +189,21 @@ public class ProgressionCombatAuditGameTest {
         helper.getLevel().addFreshEntity(target);
         VanillaPowerEventDispatcher handler = new VanillaPowerEventDispatcher();
         try {
-            Arrow launched = new Arrow(helper.getLevel(), player);
+            Arrow launched = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             handler.onProjectileLaunched(new EntityJoinLevelEvent(launched, helper.getLevel()));
-            helper.assertTrue(launched.getPersistentData().hasUUID("runicskills:trueshot_target"),
-                    "launch aim was not recorded on the projectile");
-            Arrow reloaded = new Arrow(helper.getLevel(), player);
+            if (!launched.getPersistentData().hasUUID("runicskills:trueshot_target")) {
+                var power = RegistryPowers.TRUESHOT.get();
+                throw new net.minecraft.gametest.framework.GameTestAssertException("launch aim was not recorded on the projectile; equipped="
+                        + com.otectus.runicskills.common.capability.SkillCapability.get(player).isPowerEquipped(power)
+                        + " eligibility=" + com.otectus.runicskills.registry.powers.PowerEligibility.evaluateActive(player, power)
+                        + " look=" + player.getLookAngle() + " eye=" + player.getEyePosition() + " target=" + target.position()
+                        + " pickable=" + target.isPickable());
+            }
+            Arrow reloaded = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             reloaded.load(launched.saveWithoutId(new CompoundTag()));
             reloaded.setOwner(player);
             handler.onProjectileLaunched(new EntityJoinLevelEvent(reloaded, helper.getLevel(), true));
-            var hit = new LivingHurtEvent(target, player.damageSources().arrow(reloaded, player), 10);
+            var hit = new RunicHurtEvent(target, player.damageSources().arrow(reloaded, player), 10);
             handler.onProjectileHurt(hit);
             helper.assertTrue(Math.abs(hit.getAmount() - 11.5) < .001, "reloading erased a valid launch-time aim");
         } finally {
@@ -240,19 +247,19 @@ public class ProgressionCombatAuditGameTest {
         int targets = HandlerCommonConfig.HANDLER.instance().bladeStormMinTargets;
         for (int index = 0; index < targets; index++) {
             var enemy = EntityType.IRON_GOLEM.create(helper.getLevel());
-            handler.onLivingHurtStrengthAttacker(new LivingHurtEvent(enemy,
+            handler.onLivingHurtStrengthAttacker(new RunicHurtEvent(enemy,
                     player.damageSources().playerAttack(player), 1));
         }
         var speed = player.getAttribute(Attributes.ATTACK_SPEED);
         helper.assertTrue(speed.getModifier(RunicAttributeModifiers.BLADE_STORM_ATTACK_SPEED) != null,
                 "Blade Storm did not activate after distinct targets");
         cap.setPerkRank(perk, 0);
-        handler.onBladeStormTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        handler.onBladeStormTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
         helper.assertTrue(speed.getModifier(RunicAttributeModifiers.BLADE_STORM_ATTACK_SPEED) == null,
                 "disabled Blade Storm retained its speed bonus");
         cap.setPerkRank(perk, 1);
         handler.onRespawn(new PlayerEvent.PlayerRespawnEvent(player, false));
-        handler.onLivingHurtStrengthAttacker(new LivingHurtEvent(EntityType.IRON_GOLEM.create(helper.getLevel()),
+        handler.onLivingHurtStrengthAttacker(new RunicHurtEvent(EntityType.IRON_GOLEM.create(helper.getLevel()),
                 player.damageSources().playerAttack(player), 1));
         helper.assertTrue(speed.getModifier(RunicAttributeModifiers.BLADE_STORM_ATTACK_SPEED) == null,
                 "the new life inherited enough old hits to immediately activate Blade Storm");

@@ -8,7 +8,6 @@ import com.otectus.runicskills.config.snapshot.ConfigScope;
 import com.otectus.runicskills.config.snapshot.GameplayConfigSnapshot;
 import com.otectus.runicskills.handler.HandlerSkill;
 import com.otectus.runicskills.network.packet.client.ConfigSyncCP;
-import com.otectus.runicskills.network.packet.client.GameplayConfigCP;
 import com.otectus.runicskills.network.packet.client.PerkGroupsSyncCP;
 import com.otectus.runicskills.registry.RegistryAttributes;
 import net.minecraft.commands.CommandSourceStack;

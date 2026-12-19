@@ -11,8 +11,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.UUID;
 
@@ -37,8 +37,8 @@ public final class CodexWorkstationGameTest {
             cfg.enableItemLocks = true;
             HandlerSkill.getSkill();
 
-            Block bench = ForgeRegistries.BLOCKS.getValue(
-                    new ResourceLocation("apprenticecodex", "spellcaster_workbench"));
+            Block bench = BuiltInRegistries.BLOCK.get(
+                    ResourceLocation.fromNamespaceAndPath("apprenticecodex", "spellcaster_workbench"));
             helper.assertTrue(bench != null, "the spellcaster workbench is not registered");
 
             ServerPlayer novice = player(helper, 1);
@@ -55,8 +55,8 @@ public final class CodexWorkstationGameTest {
                     "a fully levelled player was refused a workstation they qualify for");
 
             // A storage block is never gated: taking things out is not a privilege (spec 12.1).
-            Block shelf = ForgeRegistries.BLOCKS.getValue(
-                    new ResourceLocation("apprenticecodex", "personal_shelf_chest"));
+            Block shelf = BuiltInRegistries.BLOCK.get(
+                    ResourceLocation.fromNamespaceAndPath("apprenticecodex", "personal_shelf_chest"));
             if (shelf != null) {
                 helper.assertTrue(capability.canUseBlock(novice, shelf, LockAction.INTERACT_BLOCK),
                         "a storage block was gated");

@@ -4,8 +4,8 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.LockItem;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +26,7 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
     private final String id;
     private final int baseLevel;
     private final List<String> namespaces;
+    private final NativeMaterialLocks.Evidence evidence;
 
     /**
      * @param id         stable provider id (also the config opt-out key for single-namespace providers)
@@ -33,8 +34,14 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
      * @param namespaces item namespaces (== mod ids) this provider covers
      */
     public GenericNamespaceLockProvider(String id, int baseLevel, String... namespaces) {
+        this(id, baseLevel, NativeMaterialLocks.Evidence.NONE, namespaces);
+    }
+
+    public GenericNamespaceLockProvider(
+            String id, int baseLevel, NativeMaterialLocks.Evidence evidence, String... namespaces) {
         this.id = id;
         this.baseLevel = baseLevel;
+        this.evidence = evidence == null ? NativeMaterialLocks.Evidence.NONE : evidence;
         this.namespaces = List.of(namespaces);
     }
 
@@ -51,6 +58,9 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
         List<String> disabled = cfg.disabledDiscoveredLockMods;
         for (String ns : namespaces) {
             if (disabled != null && (disabled.contains(ns) || disabled.contains(id))) continue;
+            // A namespace whose original project this edition omits never activates, even when a
+            // different mod has taken the same id.
+            if (com.otectus.runicskills.integration.OmittedIntegrations.ownerOfMod(ns).isPresent()) continue;
             if (ModList.get().isLoaded(ns)) return true;
         }
         return false;
@@ -69,12 +79,13 @@ public final class GenericNamespaceLockProvider implements LockItemProvider {
                 ? cfg.disabledDiscoveredLockItems : List.of();
 
         List<LockItem> items = new ArrayList<>();
-        for (ResourceLocation rl : ForgeRegistries.ITEMS.getKeys()) {
+        for (ResourceLocation rl : BuiltInRegistries.ITEM.keySet()) {
             String ns = rl.getNamespace();
             if (!namespaces.contains(ns)) continue;
             if (disabled.contains(ns) || disabled.contains(id)) continue;
             if (disabledItems.contains(rl.toString())) continue;
-            var resolution = NativeMaterialLocks.resolve(rl.toString(), ForgeRegistries.ITEMS.getValue(rl), baseLevel, mult);
+            var resolution = NativeMaterialLocks.resolve(
+                    rl.toString(), BuiltInRegistries.ITEM.get(rl), baseLevel, mult, evidence);
             LockItem lock = resolution.rule();
             if (lock != null) lock.Source = id + ":" + resolution.outcome().name().toLowerCase(java.util.Locale.ROOT);
             if (lock != null) items.add(lock);

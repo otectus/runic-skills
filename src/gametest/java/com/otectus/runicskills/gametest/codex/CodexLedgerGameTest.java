@@ -6,8 +6,8 @@ import com.otectus.runicskills.integration.lock.ApprenticeCodexLockProvider;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,12 +37,12 @@ public final class CodexLedgerGameTest {
             List<String> missing = new ArrayList<>();
             int items = 0;
             int blocks = 0;
-            for (ResourceLocation id : ForgeRegistries.ITEMS.getKeys()) {
+            for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
                 if (!"apprenticecodex".equals(id.getNamespace())) continue;
                 items++;
                 if (!ledger.containsKey("item:" + id)) missing.add("item:" + id);
             }
-            for (ResourceLocation id : ForgeRegistries.BLOCKS.getKeys()) {
+            for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
                 if (!"apprenticecodex".equals(id.getNamespace())) continue;
                 blocks++;
                 if (!ledger.containsKey("block:" + id)) missing.add("block:" + id);
@@ -124,7 +124,7 @@ public final class CodexLedgerGameTest {
             cfg.enableApprenticeCodexIntegration = false;
             HandlerSkill.getSkill();
             List<String> gated = new ArrayList<>();
-            for (ResourceLocation id : ForgeRegistries.ITEMS.getKeys()) {
+            for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
                 if (!"apprenticecodex".equals(id.getNamespace())) continue;
                 var required = HandlerSkill.getValue(id.toString());
                 if (required != null && !required.isEmpty()) gated.add(id.toString());

@@ -4,8 +4,8 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.LockItem;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +14,9 @@ public class JewelcraftIntegration {
 
     private static final String MOD_ID = "jewelcraft";
 
+    /** Always false on this edition: see {@link OmittedIntegrations#JEWELCRAFT}. */
     public static boolean isModLoaded() {
-        return ModList.get().isLoaded(MOD_ID);
+        return false;
     }
 
     private enum MetalTier {
@@ -83,7 +84,7 @@ public class JewelcraftIntegration {
     }
 
     private static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 
     private record SkillReq(String skill, int level) {}

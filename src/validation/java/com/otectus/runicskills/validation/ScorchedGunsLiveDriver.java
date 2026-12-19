@@ -18,8 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
 import top.ribs.scguns.client.KeyBinds;
 import top.ribs.scguns.client.handler.ReloadHandler;
 import top.ribs.scguns.client.handler.ShootingHandler;
@@ -46,9 +46,9 @@ import java.util.Map;
  * back from what the server synced to this client.
  */
 final class ScorchedGunsLiveDriver {
-    private static final ResourceLocation SEMI = new ResourceLocation("scguns", "flintlock_pistol");
-    private static final ResourceLocation AUTO = new ResourceLocation("scguns", "greaser_smg");
-    private static final ResourceLocation SEMI_AMMO = new ResourceLocation("scguns", "powder_and_ball");
+    private static final ResourceLocation SEMI = ResourceLocation.fromNamespaceAndPath("scguns", "flintlock_pistol");
+    private static final ResourceLocation AUTO = ResourceLocation.fromNamespaceAndPath("scguns", "greaser_smg");
+    private static final ResourceLocation SEMI_AMMO = ResourceLocation.fromNamespaceAndPath("scguns", "powder_and_ball");
 
     private interface Action {
         boolean run(Minecraft mc, int tick) throws Exception;
@@ -268,8 +268,7 @@ final class ScorchedGunsLiveDriver {
             if (t == 1) {
                 trigger(false);
                 mc.level.disconnect();
-                mc.clearLevel();
-                mc.setScreen(new JoinMultiplayerScreen(new TitleScreen()));
+                mc.disconnect(new JoinMultiplayerScreen(new TitleScreen()));
             }
             return mc.player == null && t > 60;
         });
@@ -277,7 +276,7 @@ final class ScorchedGunsLiveDriver {
             if (t == 1) {
                 String address = System.getProperty("runicskills.gunLiveRemote", "127.0.0.1:25599");
                 ConnectScreen.startConnecting(mc.screen, mc, ServerAddress.parseString(address),
-                        new ServerData("Scorched Guns live check", address, false), false);
+                        new ServerData("Scorched Guns live check", address, ServerData.Type.OTHER), false, null);
             }
             return mc.player != null && SkillCapability.getLocal() != null && HandlerSkill.clientSnapshot() != null
                     && holding(mc, AUTO) && strengthSettled(mc, t);
@@ -459,7 +458,7 @@ final class ScorchedGunsLiveDriver {
 
     private static int ammo(Minecraft mc) {
         ItemStack held = mc.player.getMainHandItem();
-        return held.getTag() == null ? 0 : held.getTag().getInt("AmmoCount");
+        return com.otectus.runicskills.common.util.StackData.customInt(held, "AmmoCount", 0);
     }
 
     /**
@@ -467,8 +466,8 @@ final class ScorchedGunsLiveDriver {
      * stack's {@code DrawnTick} is under 15, which a freshly given gun starts at.
      */
     private static boolean drawn(Minecraft mc) {
-        var tag = mc.player.getMainHandItem().getTag();
-        return tag == null || !tag.contains("DrawnTick") || tag.getInt("DrawnTick") >= 15;
+        var tag = com.otectus.runicskills.common.util.StackData.custom(mc.player.getMainHandItem());
+        return !tag.contains("DrawnTick") || tag.getInt("DrawnTick") >= 15;
     }
 
     private static boolean holding(Minecraft mc, ResourceLocation gun) {
@@ -485,7 +484,7 @@ final class ScorchedGunsLiveDriver {
     }
 
     private static Item item(ResourceLocation id) {
-        return ForgeRegistries.ITEMS.getValue(id);
+        return BuiltInRegistries.ITEM.get(id);
     }
 
     private static String name(Minecraft mc) {
@@ -526,7 +525,7 @@ final class ScorchedGunsLiveDriver {
             mc.setScreen(null);
         }
         mc.setWindowActive(true);
-        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, true, "f_91520_");
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, true, "mouseGrabbed");
     }
 
     private static void look(Minecraft mc) {

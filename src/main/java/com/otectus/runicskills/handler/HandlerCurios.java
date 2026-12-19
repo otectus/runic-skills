@@ -7,13 +7,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.event.CurioEquipEvent;
+import top.theillusivec4.curios.api.event.CurioCanEquipEvent;
+import net.neoforged.neoforge.common.util.TriState;
 import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
 public class HandlerCurios {
@@ -24,7 +25,7 @@ public class HandlerCurios {
     }
 
     @SubscribeEvent
-    public void onCurioCanEquipEvent(CurioEquipEvent event){
+    public void onCurioCanEquipEvent(CurioCanEquipEvent event){
         LivingEntity livingEntity = event.getEntity();
         if (livingEntity instanceof ServerPlayer player) {
             if (!player.isCreative()) {
@@ -35,14 +36,14 @@ public class HandlerCurios {
 
                 try {
                     if (!skillCapability.canUseItem(player, item, com.otectus.runicskills.integration.lock.LockAction.EQUIP)) {
-                        event.setResult(Event.Result.DENY);
+                        event.setEquipResult(TriState.FALSE);
                     }
                 }
                 // This NullPointerException can happen if this event is triggered before the player fully establish the connection.
                 // Log so unexpected NPEs surface in logs instead of being silently swallowed.
                 catch (NullPointerException e) {
                     LOGGER.warn("Curios canUseItem check threw NPE for {}: defaulting to DENY", player.getName().getString(), e);
-                    event.setResult(Event.Result.DENY);
+                    event.setEquipResult(TriState.FALSE);
                 }
 
             }

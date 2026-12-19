@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "Modus für automatische Sperren (LIVE / FROZEN)",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's-Codex-Integration",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Automatisierungsregel für Zauberspender (DEVICE / ONLINE_OWNER)"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Automatisierungsregel für Zauberspender (DEVICE / ONLINE_OWNER)",
+  "screen.runicskills.powers.narration.equip": "%s ausrüsten",
+  "screen.runicskills.powers.narration.unequip": "%s ablegen"
 }

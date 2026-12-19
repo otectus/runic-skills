@@ -64,7 +64,7 @@ public abstract class MixLivingEntity {
         if (!((Object) this instanceof Player player)) { original.call(drops, spawn); return; }
         original.call(drops, (java.util.function.Consumer<net.minecraft.world.entity.item.ItemEntity>) entity -> {
             spawn.accept(entity);
-            if (!entity.isAddedToWorld()) com.otectus.runicskills.common.inventory.InventoryReconciliation.recover(player, entity.getItem());
+            if (!entity.isAddedToLevel()) com.otectus.runicskills.common.inventory.InventoryReconciliation.recover(player, entity.getItem());
         });
     }
 
@@ -101,7 +101,7 @@ public abstract class MixLivingEntity {
         if (!source.is(RegistryTags.DamageTypes.AFFECTED_BY_MAGIC_RESISTANCE)) return damage;
 
         AttributeInstance magicResist =
-                this.runicskills$self.getAttribute(RegistryAttributes.MAGIC_RESIST.get());
+                this.runicskills$self.getAttribute(RegistryAttributes.MAGIC_RESIST);
         if (magicResist == null) return damage;
 
         double resist = magicResist.getValue();
@@ -144,11 +144,11 @@ public abstract class MixLivingEntity {
         if (incoming == null) return incoming;
         if (!(this.runicskills$self instanceof Player player)) return incoming;
 
-        if (player.level().isClientSide() || player instanceof net.minecraftforge.common.util.FakePlayer) return incoming;
-        if (incoming.getEffect().getCategory() == MobEffectCategory.HARMFUL) {
+        if (player.level().isClientSide() || player instanceof net.neoforged.neoforge.common.util.FakePlayer) return incoming;
+        if (incoming.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
             return runicskills$shortenHarmful(player, incoming);
         }
-        if (incoming.getEffect().getCategory() != MobEffectCategory.BENEFICIAL) return incoming;
+        if (incoming.getEffect().value().getCategory() != MobEffectCategory.BENEFICIAL) return incoming;
         var cfg = HandlerCommonConfig.HANDLER.instance();
         double percent = 0;
         if (RegistryPerks.TEMPORAL_WISDOM.get().isEnabled(player)
@@ -165,7 +165,7 @@ public abstract class MixLivingEntity {
         double flatTicks = 0;
         int amplifier = 0;
         if (origin == com.otectus.runicskills.common.effects.EffectApplicationContext.Origin.POTION) {
-            flatTicks = player.getAttributeValue(RegistryAttributes.BENEFICIAL_EFFECT.get()) * 20.0;
+            flatTicks = player.getAttributeValue(RegistryAttributes.BENEFICIAL_EFFECT) * 20.0;
             if (RegistryPerks.ALCHEMY_MANIPULATION.get().isEnabled(player)) {
                 amplifier = (int) RegistryPerks.ALCHEMY_MANIPULATION.get().getActiveValue(player)[0];
             }

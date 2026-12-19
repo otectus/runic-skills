@@ -17,7 +17,7 @@ import java.util.*;
 /** Reads a detached native journal snapshot. No native getOrCreate, unlock, logCatch or initialization calls. */
 public final class TideJournalAccess {
     private static Object platform;
-    private static Method playerTag, fishData, fishKey, conditions, keep, context, contextHook, visible, original;
+    private static Method playerTag, fishData, fishItem, conditions, keep, context, contextHook, visible, original;
     private static Method conditionTest;
     private static Constructor<?> journal;
     private static Field fishEntries, unlocked;
@@ -30,7 +30,7 @@ public final class TideJournalAccess {
         journal = j.getConstructor(CompoundTag.class); fishEntries = j.getField("fishPlayerData");
         unlocked = Class.forName("com.li64.tide.data.player.TidePlayerData$FishPlayerData").getField("isUnlocked");
         Class<?> f = Class.forName("com.li64.tide.data.fishing.FishData"), c = Class.forName("com.li64.tide.data.fishing.FishingContext");
-        fishData = f.getMethod("get", ItemStack.class); fishKey = f.getMethod("fishKey"); conditions = f.getMethod("conditions");
+        fishData = f.getMethod("get", ItemStack.class); fishItem = f.getMethod("fish"); conditions = f.getMethod("conditions");
         keep = f.getMethod("shouldKeep", c); visible = f.getMethod("hasJournalEntry"); original = f.getMethod("isOriginal");
         context = Class.forName("com.li64.tide.registries.entities.misc.fishing.TideFishingHook").getMethod("getContext");
         contextHook = c.getMethod("hook");
@@ -38,7 +38,7 @@ public final class TideJournalAccess {
         conditionTest = condition.getMethod("test", c); conditionCodec = (Codec<Object>) condition.getField("CODEC").get(null);
     }
     public static Object data(ItemStack stack) { return ((Optional<?>) call(fishData, null, stack)).orElse(null); }
-    public static ResourceLocation key(Object data) { return ((ResourceKey<?>) call(fishKey, data)).location(); }
+    public static ResourceLocation key(Object data) { return TideNativeAccess.speciesId((Holder<?>) call(fishItem, data)); }
     public static boolean isJournalFish(Object data) { return data != null && (boolean) call(visible, data); }
     public static Entity hook(Object context) { return (Entity) call(contextHook, context); }
     public static Object context(Entity hook) { return call(context, hook); }

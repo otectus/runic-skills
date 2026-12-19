@@ -11,15 +11,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.*;
 
 /** A read-only companion page reached from the native journal; all knowledge comes from the server. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
 public final class TideJournalScreen extends Screen {
     private final Screen parent;
     private ResourceLocation focused;
@@ -42,7 +43,7 @@ public final class TideJournalScreen extends Screen {
             try {
                 var field = parent.getClass().getDeclaredField("activeFish"); field.setAccessible(true);
                 Object value = field.get(parent);
-                if (value instanceof ItemStack stack && !stack.isEmpty()) fish = ForgeRegistries.ITEMS.getKey(stack.getItem());
+                if (value instanceof ItemStack stack && !stack.isEmpty()) fish = BuiltInRegistries.ITEM.getKey(stack.getItem());
             } catch (ReflectiveOperationException ignored) { }
             var screen = new TideJournalScreen(parent, fish); Minecraft.getInstance().setScreen(screen); screen.query(0, false);
         }));
@@ -67,7 +68,7 @@ public final class TideJournalScreen extends Screen {
         if (data == null) return;
         int left = 10, top = 52, rowHeight = Math.max(8, Math.min(20,(height-116)/12));
         for (var row : data.entries()) {
-            var item = ForgeRegistries.ITEMS.getValue(row.fish());
+            var item = BuiltInRegistries.ITEM.get(row.fish());
             Component name = item == null ? text("known_fish") : item.getDescription();
             int y = top; top += rowHeight;
             addRenderableWidget(Button.builder(name, b -> { focused = row.fish(); scroll = 0; rebuildWidgets(); })
@@ -90,7 +91,7 @@ public final class TideJournalScreen extends Screen {
     }
     private TideJournal.Entry focused() { return data == null ? null : data.entries().stream().filter(e -> e.fish().equals(focused)).findFirst().orElse(null); }
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
-        renderBackground(g); super.render(g,mx,my,partial);
+        super.render(g,mx,my,partial); // draws renderBackground first, as the 1.20.1 code did explicitly
         g.drawCenteredString(font,title,width/2,10,0xE0D3AA);
         if(data==null) { g.drawCenteredString(font,text("loading"),width/2,55,0xCCCCCC); return; }
         g.drawString(font,text("page",data.known(),data.page()+1,data.pages()),10,32,0xAAAAAA,false);
@@ -102,7 +103,7 @@ public final class TideJournalScreen extends Screen {
             append(lines,row);
         } else lines.add(text(data.message()).getString());
         if(comparison!=null && data.features()>=2) {
-            var item = ForgeRegistries.ITEMS.getValue(comparison.fish());
+            var item = BuiltInRegistries.ITEM.get(comparison.fish());
             if (item != null) { lines.add(text("comparison",item.getDescription()).getString()); append(lines,comparison); }
         }
         var wrapped=new ArrayList<net.minecraft.util.FormattedCharSequence>();
@@ -113,7 +114,11 @@ public final class TideJournalScreen extends Screen {
     private void append(List<String> lines,TideJournal.Entry row) {
         for(var c:row.requirements()) lines.add((data.live()?(c.passed()?"✓ ":"× "):"• ")+c.label()+ (c.requirement().isEmpty()?"":": "+c.requirement()));
     }
-    @Override public boolean mouseScrolled(double x,double y,double amount) { scroll=Math.max(0,scroll-(int)Math.signum(amount)*3); return true; }
+    /** The 1.20.1 in-world gradient rather than 1.21's blur, so the journal looks as it did. */
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
+        com.otectus.runicskills.client.screen.ScreenBackdrop.draw(this, g);
+    }
+    @Override public boolean mouseScrolled(double x,double y,double scrollX,double amount) { scroll=Math.max(0,scroll-(int)Math.signum(amount)*3); return true; }
     @Override public void onClose() { minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 }

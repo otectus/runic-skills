@@ -65,7 +65,7 @@ public abstract class AtomicJsonReloadListener
                 if (value == null || value.isJsonNull())
                     throw new IllegalArgumentException("JSON document must not be empty or null");
                 String path = reading.getPath();
-                ResourceLocation id = new ResourceLocation(reading.getNamespace(),
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(reading.getNamespace(),
                         path.substring(folder.length() + 1, path.length() - ".json".length()));
                 if (next.put(id, value) != null)
                     throw new IllegalArgumentException("duplicate JSON resource " + id);

@@ -3,7 +3,7 @@ package com.otectus.runicskills.config;
 import com.otectus.runicskills.RunicSkills;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.Optional;
 
@@ -27,7 +27,7 @@ public class ConfigParser {
         if (loc == null) {
             return Optional.empty();
         }
-        Item item = ForgeRegistries.ITEMS.getValue(loc);
+        Item item = BuiltInRegistries.ITEM.get(loc);
         if (item == null) {
             RunicSkills.getLOGGER().warn(">> [{}] Item not found in registry: {}", context, loc);
             return Optional.empty();
@@ -52,12 +52,12 @@ public class ConfigParser {
     /**
      * Builds a {@link ResourceLocation}, returning {@code null} (with a WARN) instead of throwing
      * {@code ResourceLocationException} when the namespace/path contain illegal characters. The
-     * earlier {@code new ResourceLocation(parts[0], parts[1])} could crash config loading on a
+     * earlier {@code ResourceLocation.fromNamespaceAndPath(parts[0], parts[1])} could crash config loading on a
      * single typo (e.g. an uppercase letter or space in a modpack-author's entry).
      */
     private static ResourceLocation tryBuild(String namespace, String path, String original, String context) {
         try {
-            return new ResourceLocation(namespace, path);
+            return ResourceLocation.fromNamespaceAndPath(namespace, path);
         } catch (RuntimeException e) {
             RunicSkills.getLOGGER().warn(">> [{}] Invalid resource location '{}': {}", context, original, e.getMessage());
             return null;

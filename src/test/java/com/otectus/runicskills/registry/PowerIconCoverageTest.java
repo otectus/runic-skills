@@ -33,7 +33,7 @@ class PowerIconCoverageTest {
             "(?:issPower|crossPower)\\(\\s*\"([a-z0-9_]+)\"");
 
     private static File root() {
-        return new File(System.getProperty("user.dir"));
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir());
     }
 
     private static File registrySource() {

@@ -14,16 +14,16 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @GameTestHolder(RunicSkills.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class SkillVisualsGameTest {
-    private static final ResourceLocation MAGIC = new ResourceLocation("runicskills", "magic");
-    private static final ResourceLocation ART = new ResourceLocation("pack", "textures/magic.png");
+    private static final ResourceLocation MAGIC = ResourceLocation.fromNamespaceAndPath("runicskills", "magic");
+    private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath("pack", "textures/magic.png");
     private static class Loader extends SkillVisualsReloadListener {
         void reload(Map<ResourceLocation, JsonElement> files) { apply(files, null, null); }
     }
@@ -31,7 +31,7 @@ public final class SkillVisualsGameTest {
     @GameTest(template = "empty")
     public static void visualSnapshotsRoundTripClearAndStayIndependent(GameTestHelper helper) {
         var previous = SkillVisualsManager.serverSnapshot();
-        var visual = new SkillVisuals(ART, null, new ResourceLocation("pack", "textures/background.png"));
+        var visual = new SkillVisuals(ART, null, ResourceLocation.fromNamespaceAndPath("pack", "textures/background.png"));
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             SkillVisualsManager.replaceServer(Map.of(MAGIC, visual));
@@ -59,8 +59,8 @@ public final class SkillVisualsGameTest {
     @GameTest(template = "empty")
     public static void reloadIsAtomicDeterministicAndClearsAcrossListenerInstances(GameTestHelper helper) {
         var previous = SkillVisualsManager.serverSnapshot();
-        var first = new ResourceLocation("pack", "a");
-        var last = new ResourceLocation("pack", "z");
+        var first = ResourceLocation.fromNamespaceAndPath("pack", "a");
+        var last = ResourceLocation.fromNamespaceAndPath("pack", "z");
         try {
             Map<ResourceLocation, JsonElement> reversed = new LinkedHashMap<>();
             reversed.put(last, json("{\"skill\":\"magic\",\"overview_icon\":\"pack:textures/last.png\"}"));

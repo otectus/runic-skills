@@ -22,9 +22,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.fml.ModList;
 
 
 public class Utils {
@@ -41,10 +41,10 @@ public class Utils {
             if (client.player.getGameProfile().getProperties().isEmpty()) {
                 return head;
             }
-            CompoundTag nbt = head.getOrCreateTag();
-            GameProfile gameProfile = client.player.getGameProfile();
-            SkullBlockEntity.updateGameprofile(gameProfile, profile -> nbt.put("SkullOwner", NbtUtils.writeGameProfile(new CompoundTag(), profile)));
-            head.setTag(nbt);
+            // 1.21 stores the owner as the profile component; the client's own profile already carries
+            // its textures, which is what the head renders.
+            head.set(net.minecraft.core.component.DataComponents.PROFILE,
+                    new net.minecraft.world.item.component.ResolvableProfile(client.player.getGameProfile()));
         }
         return head;
     }

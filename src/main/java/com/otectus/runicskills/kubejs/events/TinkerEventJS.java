@@ -1,11 +1,16 @@
 package com.otectus.runicskills.kubejs.events;
 
 import com.otectus.runicskills.common.util.AdvancementAccess;
-import dev.latvian.mods.kubejs.event.EventJS;
+import dev.latvian.mods.kubejs.event.KubeEvent;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
  * What every {@code RunicSkillsEvents.tinker…} listener has in common.
+ *
+ * <p><b>NeoForge 1.21.1:</b> these are kept as documented, inert script contracts. The operations
+ * they describe come from the Tinkers' Construct integration, which this edition omits
+ * (OmittedIntegrations.TINKERS), so nothing posts them; registering them keeps existing pack scripts
+ * that listen to them loading without errors, and they import no Tinkers' API.
  *
  * <p>The three tinkering events are posted only by the authoritative server — §14.5 calls the gate
  * "server-only" and the other two "read-only post-commit" — so unlike {@code skillLevelUp} there is
@@ -16,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
  * server semantics, because §14.5 asks for exactly that and a pack author should not have to learn
  * two spellings of the same question.
  */
-public abstract class TinkerEventJS extends EventJS {
+public abstract class TinkerEventJS implements KubeEvent {
 
     private final ServerPlayer player;
 

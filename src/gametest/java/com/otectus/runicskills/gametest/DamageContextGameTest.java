@@ -23,15 +23,15 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.NeoForge;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +43,7 @@ import java.util.UUID;
  * <p>The 2.0.2 report behind this was a maxed multi-skill build attacking an Iron Golem: a crash
  * during the fight, and then a world that crashed on every load. What could be confirmed from the
  * source is the shape of the risk rather than the exception — several {@code hurt} calls emitted
- * from inside {@code LivingHurtEvent} listeners, each guarded, if at all, only against itself. So
+ * from inside {@code RunicHurtEvent} listeners, each guarded, if at all, only against itself. So
  * what is asserted here is the shape: how many times the event is posted for the entity being hit,
  * and what {@link DamageContext} says each of those posts is. A counter is the only instrument
  * that catches "it fired twice"; an assertion on the final health cannot tell one 10-point hit
@@ -99,7 +99,7 @@ public class DamageContextGameTest {
         // Apothic supplies a default random critical chance even without an earned passive.
         // Disable that unrelated roll on this disposable fixture so both blows have exact damage.
         // Registry lookup keeps the same test executable with the optional mod absent.
-        var critChance = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("attributeslib", "crit_chance"));
+        var critChance = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("apothic_attributes", "crit_chance")).orElse(null);
         if (critChance != null && player.getAttribute(critChance) != null) {
             player.getAttribute(critChance).setBaseValue(0);
             if (player.getAttributeValue(critChance) != 0) {
@@ -124,7 +124,7 @@ public class DamageContextGameTest {
             log.register();
             healthBefore = golem.getHealth();
             // The real trigger: Player#attack posts this event before it deals its own damage.
-            MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(player, golem));
+            NeoForge.EVENT_BUS.post(new AttackEntityEvent(player, golem));
             // The swing itself. The bonus blow above started the golem's damage cooldown, so it is
             // cleared here — vanilla would have dealt the primary first, and this test is not
             // about the order the two arrive in.
@@ -140,7 +140,7 @@ public class DamageContextGameTest {
         List<Hurt> hurts = log.hurts();
         if (hurts.size() != 2) {
             throw new GameTestAssertException("one swing with Limit Breaker should hurt the golem "
-                    + "twice (primary + bonus), but LivingHurtEvent was posted " + hurts.size()
+                    + "twice (primary + bonus), but RunicHurtEvent was posted " + hurts.size()
                     + " times: " + log.describe());
         }
         long bonusHits = hurts.stream()
@@ -201,7 +201,7 @@ public class DamageContextGameTest {
             // ticks of spawn invulnerability, and ServerPlayer#hurt refuses every source while it
             // lasts — so a real hurt() call would never reach the handler under test, and running
             // the player through sixty ticks to burn it down would drag in the whole packet path.
-            MinecraftForge.EVENT_BUS.post(new LivingHurtEvent(player,
+            NeoForge.EVENT_BUS.post(new RunicHurtEvent(player,
                     player.damageSources().mobAttack(zombie), 6.0F));
         } finally {
             zombieLog.unregister();
@@ -231,7 +231,7 @@ public class DamageContextGameTest {
 
     // -- helpers -------------------------------------------------------------------------------
 
-    /** One {@code LivingHurtEvent} post, with what the context said about it at the time. */
+    /** One {@code RunicHurtEvent} post, with what the context said about it at the time. */
     private record Hurt(float amount, DamageContext.Origin origin, int depth) {
     }
 
@@ -252,19 +252,19 @@ public class DamageContextGameTest {
         }
 
         void register() {
-            MinecraftForge.EVENT_BUS.register(this);
+            NeoForge.EVENT_BUS.register(this);
             registered = true;
         }
 
         /** Must run in a {@code finally}: a listener left on the bus would poison later tests. */
         void unregister() {
             if (!registered) return;
-            MinecraftForge.EVENT_BUS.unregister(this);
+            NeoForge.EVENT_BUS.unregister(this);
             registered = false;
         }
 
         @SubscribeEvent(priority = EventPriority.LOWEST)
-        public void onHurt(LivingHurtEvent event) {
+        public void onHurt(RunicHurtEvent event) {
             if (event.getEntity() != subject) return;
             hurts.add(new Hurt(event.getAmount(), DamageContext.current().origin(),
                     DamageContext.depth()));
@@ -316,15 +316,15 @@ public class DamageContextGameTest {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
         ServerPlayer player = blocking
-                ? new ServerPlayer(server, level, profile) {
+                ? new ServerPlayer(server, level, profile, net.minecraft.server.level.ClientInformation.createDefault()) {
                     @Override
                     public boolean isBlocking() {
                         return true;
                     }
                 }
-                : new ServerPlayer(server, level, profile);
+                : new ServerPlayer(server, level, profile, net.minecraft.server.level.ClientInformation.createDefault());
         // A player built outside the login flow has no connection; nothing here may broadcast.
         player.containerMenu.setSynchronizer(SILENT);
         Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(net.minecraft.core.BlockPos.ZERO));
@@ -333,9 +333,9 @@ public class DamageContextGameTest {
     }
 
     /** Gives the player the perk: its skill at the required level, and one rank taken. */
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
         capability.setPerkRank(perk, 1);

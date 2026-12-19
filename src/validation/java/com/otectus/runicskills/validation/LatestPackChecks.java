@@ -38,17 +38,16 @@ final class LatestPackChecks {
         for (String id : List.of("saintsdragons:moop", "tide:shooting_starfish")) check(id, () -> {
             Class<?> api = Class.forName("com.wdiscute.starcatcher.fish.FishApi");
             Object fish = api.getMethod("getFP", Level.class, ResourceLocation.class)
-                    .invoke(null, level, new ResourceLocation(id));
+                    .invoke(null, level, ResourceLocation.parse(id));
             require(fish != null, "Migrated native fish must be present: " + id);
         });
         check("removed_silver_recipes", () -> {
             for (String id : List.of("create:blasting/silver_ingot_compat_galosphere",
                     "create:smelting/silver_ingot_compat_galosphere", "overgeared:silver_ingot_from_cooling_2"))
-                require(server.getRecipeManager().byKey(new ResourceLocation(id)).isEmpty(), "Obsolete recipe must not load: " + id);
+                require(server.getRecipeManager().byKey(ResourceLocation.parse(id)).isEmpty(), "Obsolete recipe must not load: " + id);
         });
         check("native_treasure_and_missing_bob", () -> {
-            var player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "treasure_test"));
-            player.connection = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player);
+            var player = com.otectus.runicskills.gametest.MockPlayers.connectedServerPlayer(level, "treasure_test");
             player.setPos(level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getY(), level.getSharedSpawnPos().getZ());
             require(StarcatcherNativeTreasure.isCurrentProfile(), "Current Starcatcher profile must be recognized");
             require(StarcatcherNativeTreasure.roll(player).isEmpty(), "No bob must grant no treasure");

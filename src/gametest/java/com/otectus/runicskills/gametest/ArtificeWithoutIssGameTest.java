@@ -20,8 +20,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -88,9 +88,9 @@ public class ArtificeWithoutIssGameTest {
     /**
      * Every one of them is answered with a reason, and the reason is the one the catalogue gives.
      *
-     * <p>The verdict differs between M0 and M1; what must not differ is that it is a stated,
-     * lang-keyed refusal rather than an equippable-and-quiet Power, and never an exception from
-     * touching a class that is not on the classpath.
+     * <p>On NeoForge 1.21.1 the verdict is always the omission; what must not differ from the Forge
+     * line is that it is a stated, lang-keyed refusal rather than an equippable-and-quiet Power, and
+     * never an exception from touching a class that is not on the classpath.
      */
     @GameTest(template = EMPTY)
     public static void everyArtificePowerEvaluatesToAStatedReason(GameTestHelper helper) {
@@ -109,17 +109,12 @@ public class ArtificeWithoutIssGameTest {
                         + "; the twelve are implemented and registered, so that verdict is wrong"
                         + " whatever is installed");
             }
-            TConstructPowers.Unavailable unavailable = TConstructPowers.unavailable(power);
-            if (unavailable == TConstructPowers.Unavailable.MISSING_CAPABILITY
-                    && verdict.reason() != PowerEligibility.Reason.MISSING_CAPABILITY) {
-                throw new GameTestAssertException(id + " has no native seam ("
-                        + TConstructPowers.reason(power) + ") but eligibility answered "
-                        + verdict.reason() + "; it must be refused, never silently inert");
-            }
-            if (unavailable == TConstructPowers.Unavailable.DISABLED_BY_CONFIG
-                    && verdict.reason() != PowerEligibility.Reason.DISABLED_BY_CONFIG) {
-                throw new GameTestAssertException(id + " is switched off but eligibility answered "
-                        + verdict.reason());
+            // NeoForge 1.21.1 omits the Tinkers' integration (OmittedIntegrations.TINKERS): every
+            // Artifice Power stays registered, so saves and loadouts resolve, and is refused with the
+            // stated omission reason — never equippable and quietly inert.
+            if (verdict.reason() != PowerEligibility.Reason.OMITTED_INTEGRATION) {
+                throw new GameTestAssertException(id + " is an omitted Tinkers' Power but eligibility answered "
+                        + verdict.reason() + " (" + TConstructPowers.reason(power) + ")");
             }
         }
         helper.succeed();
@@ -177,12 +172,12 @@ public class ArtificeWithoutIssGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        return new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        return new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
     }
 
     private static SkillCapability capabilityOf(ServerPlayer player) {
-        return player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        return java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
     }
 }

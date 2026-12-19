@@ -2,12 +2,13 @@ package com.otectus.runicskills.registry.skill;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.network.packet.client.SkillVisualsSyncCP;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+import net.neoforged.fml.common.EventBusSubscriber;
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class SkillVisualsEvents {
     private SkillVisualsEvents() {}
     @SubscribeEvent

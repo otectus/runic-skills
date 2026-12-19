@@ -8,7 +8,7 @@ import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** A transient next-cast benefit backed by a persisted, four-habitat session budget. */

@@ -12,9 +12,9 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -33,7 +33,7 @@ import java.nio.file.Path;
  * <p><b>It self-skips rather than failing when KubeJS cannot cooperate.</b> Under
  * {@code GameTestServer} there is no guarantee that KubeJS's {@code ServerScriptManager} was
  * created, that the {@code /kubejs} command tree was registered, or that
- * {@code kubejs reload server_scripts} completes before the dispatcher returns. None of those are
+ * {@code kubejs reload server-scripts} completes before the dispatcher returns. None of those are
  * product defects, and turning them into red tests would train people to ignore this file. A skip
  * is logged at WARN naming which precondition was missing, so an unexplained skip is visible in the
  * run log rather than silent.
@@ -127,8 +127,8 @@ public class KubeJSScriptGateGameTest {
     }
 
     private static void reload(MinecraftServer server) {
-        server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack(), "kubejs reload server_scripts");
+        com.otectus.runicskills.gametest.GameTestHolders.command(server, 
+                server.createCommandSourceStack(), "kubejs reload server-scripts");
     }
 
     private static void deleteQuietly(Path script) {

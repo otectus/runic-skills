@@ -1,0 +1,23 @@
+{
+  "values": {
+    "runicskills:skills": 3500,
+    "runicskills:customnpcs_factions": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "customnpcs"
+        }
+      ],
+      "neoforge:value": 3600
+    },
+    "runicskills:customnpcs_quests": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "customnpcs"
+        }
+      ],
+      "neoforge:value": 3601
+    }
+  }
+}

@@ -1,12 +1,13 @@
 package com.otectus.runicskills.common.crafting;
 
 import com.otectus.runicskills.RunicSkills;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * Drops the recipe-derived indices again after mods that rewrite the recipe manager have done so.
  *
@@ -17,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
  * exist (the removed metal and leather equipment recipes) and miss the automatic ones. Invalidating
  * at the lowest priority on the same two events costs one lazy rebuild and closes the window.
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class RecipeRewriteInvalidation {
     private RecipeRewriteInvalidation() {
     }

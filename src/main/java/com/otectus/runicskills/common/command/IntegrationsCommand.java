@@ -6,7 +6,7 @@ import com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /** Read-only self inspection; detailed adapter evidence and export require operator permission. */
 public final class IntegrationsCommand {
@@ -16,6 +16,7 @@ public final class IntegrationsCommand {
                 .then(Commands.literal("status").executes(c -> status(c.getSource(), false)))
                 .then(Commands.literal("validate").requires(s -> s.hasPermission(2)).executes(c -> status(c.getSource(), true)))
                 .then(Commands.literal("dump").requires(s -> s.hasPermission(2)).executes(c -> dump(c.getSource())))
+                .then(Commands.literal("report").requires(s -> s.hasPermission(2)).executes(c -> report(c.getSource())))
                 .then(Commands.literal("explain").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
                                 .then(Commands.argument("action", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -25,7 +26,7 @@ public final class IntegrationsCommand {
                                                 com.mojang.brigadier.arguments.StringArgumentType.getString(c,"action"))))))
                 .then(Commands.literal("inspect").then(Commands.literal("hand").executes(c -> {
                     var stack = c.getSource().getPlayerOrException().getMainHandItem();
-                    var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+                    var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
                     var module = owner(stack);
                     c.getSource().sendSuccess(() -> Component.literal(module.map(m -> id + ": " + m.id)
                             .orElse("No four-mod integration owns this item.")), false);
@@ -36,7 +37,7 @@ public final class IntegrationsCommand {
         if (stack.isEmpty()) return java.util.Optional.empty();
         if (com.otectus.runicskills.integration.tide.TideFishingOrigin.isNativeRod(stack.getItem()))
             return java.util.Optional.of(IntegrationModule.TIDE);
-        var id=ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id=BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id==null ? java.util.Optional.empty() : IntegrationModule.owner(id.getNamespace());
     }
     private static int explain(CommandSourceStack source,net.minecraft.server.level.ServerPlayer player,String rawAction) {
@@ -51,7 +52,7 @@ public final class IntegrationsCommand {
         if (owner.isEmpty()) { source.sendSuccess(() -> Component.literal("No four-mod integration owns this held item."),false); return 1; }
         var module=owner.get();
         var rules=IntegrationRules.current();
-        var decision=rules.index().resolve(module,ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(),
+        var decision=rules.index().resolve(module,BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
                 stack.getTags().map(tag->tag.location().toString()).collect(java.util.stream.Collectors.toSet()),action,
                 com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().skillMaxLevel,false);
         source.sendSuccess(() -> Component.literal("Rule revision "+rules.revision()+": "+decision.rules()+"; proposed requirements "+decision.requirements()
@@ -62,7 +63,7 @@ public final class IntegrationsCommand {
                 action==IntegrationRuleIndex.Action.ATTACK?Capability.ATTACK_GATE:Capability.ABILITY_GATE);
         source.sendSuccess(() -> Component.literal(module.id+" "+rawAction+" gate: "+gate.state()+". "+gate.explanation()),false);
         var provider = new com.otectus.runicskills.integration.lock.RecentEquipmentLockProvider(module);
-        var locks = com.otectus.runicskills.handler.HandlerSkill.getValue(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
+        var locks = com.otectus.runicskills.handler.HandlerSkill.getValue(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         var playerSkills = com.otectus.runicskills.common.capability.SkillCapability.get(player);
         source.sendSuccess(() -> Component.literal("Automatic equipment locks: "
                 + (provider.isActive(com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance()) ? "enabled" : "disabled")
@@ -79,7 +80,7 @@ public final class IntegrationsCommand {
     private static int dump(CommandSourceStack source) {
         var root=new com.google.gson.JsonObject();
         root.addProperty("schema_version",1);
-        root.addProperty("runic_version",net.minecraftforge.fml.ModList.get().getModContainerById("runicskills")
+        root.addProperty("runic_version",net.neoforged.fml.ModList.get().getModContainerById("runicskills")
                 .map(c -> c.getModInfo().getVersion().toString()).orElse("unknown"));
         root.addProperty("configuration_revision",IntegrationRuntime.configurationRevision());
         root.addProperty("rule_revision",IntegrationRules.current().revision());
@@ -116,7 +117,7 @@ public final class IntegrationsCommand {
         root.addProperty("claim_exhaustions",com.otectus.runicskills.common.actions.RunicActionContext.exhaustedRoots());
         root.addProperty("full_specification_complete",false);
         // Fixed report location; no inventories, UUIDs, native item NBT or arbitrary output paths.
-        var path=source.getServer().getServerDirectory().toPath().resolve("debug/runicskills-integrations.json");
+        var path=source.getServer().getServerDirectory().resolve("debug/runicskills-integrations.json");
         try {
             java.nio.file.Files.createDirectories(path.getParent());
             java.nio.file.Files.writeString(path,new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(root)+"\n",java.nio.charset.StandardCharsets.UTF_8);
@@ -124,6 +125,22 @@ public final class IntegrationsCommand {
         source.sendSuccess(() -> Component.literal("Wrote debug/runicskills-integrations.json"),false);
         return 1;
     }
+    /** Recomputes the machine-readable status report (every integration and every mixin) and writes it. */
+    private static int report(CommandSourceStack source) {
+        var path = com.otectus.runicskills.integration.common.IntegrationStatusReport.write(source.getServer());
+        if (path == null) {
+            source.sendFailure(Component.literal("The integration status report could not be written; see the server log."));
+            return 0;
+        }
+        for (var entry : com.otectus.runicskills.integration.common.IntegrationStatusReport.last()) {
+            if (entry.state() == com.otectus.runicskills.integration.common.IntegrationStatusReport.State.ABSENT
+                    || entry.state() == com.otectus.runicskills.integration.common.IntegrationStatusReport.State.OMITTED) continue;
+            source.sendSuccess(() -> Component.literal(entry.spec().id() + ": " + entry.state() + " — " + entry.detail()), false);
+        }
+        source.sendSuccess(() -> Component.literal("Integration status report written to " + path), false);
+        return 1;
+    }
+
     private static int status(CommandSourceStack source, boolean detailed) {
         for (IntegrationModule module : IntegrationModule.values()) {
             var evidence = IntegrationRuntime.localEvidence().get(module);
@@ -139,8 +156,13 @@ public final class IntegrationsCommand {
                 source.sendSuccess(() -> Component.literal("  Unlisted native capabilities remain unavailable. Full integration support is not certified."), false);
             }
         }
-        for (var row : com.otectus.runicskills.integration.immersive.ImmersiveCompatibilityStatus.rows()) {
-            source.sendSuccess(() -> Component.literal("immersive " + row.describe()), false);
+        // Integrations this NeoForge 1.21.1 edition omits, reported whether or not a jar is installed.
+        for (var family : com.otectus.runicskills.integration.OmittedIntegrations.ALL) {
+            source.sendSuccess(() -> Component.literal(family.id() + ": EXCLUDED. " + family.reason()), false);
+        }
+        if (com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
+            source.sendSuccess(() -> Component.literal(
+                    com.otectus.runicskills.integration.ParCoolCompatibilityStatus.describe()), false);
         }
         if (detailed) source.sendSuccess(() -> Component.literal("Action roots reaching their claim limit: "
                 + com.otectus.runicskills.common.actions.RunicActionContext.exhaustedRoots()), false);

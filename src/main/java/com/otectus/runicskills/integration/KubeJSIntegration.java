@@ -6,7 +6,7 @@ import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Presence check and entry points for the KubeJS progression events.

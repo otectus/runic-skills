@@ -1,6 +1,6 @@
 package com.otectus.runicskills.integration;
 
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Whether Better Combat is installed, asked without naming one of its classes.

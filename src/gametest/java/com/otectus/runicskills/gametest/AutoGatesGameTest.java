@@ -21,9 +21,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -126,7 +126,7 @@ public class AutoGatesGameTest {
 
     private static GateRulesLoader.Result parse(Map<String, String> files) {
         Map<ResourceLocation, JsonElement> parsed = new LinkedHashMap<>();
-        files.forEach((name, json) -> parsed.put(new ResourceLocation("gametest", name),
+        files.forEach((name, json) -> parsed.put(ResourceLocation.fromNamespaceAndPath("gametest", name),
                 JsonParser.parseString(json)));
         return GateRulesLoader.parse(parsed);
     }
@@ -149,13 +149,13 @@ public class AutoGatesGameTest {
                 throw new GameTestAssertException("installing a rule set did not move the revision");
             }
             GateRule anvil = GateRuleIndex.get()
-                    .find(GateTarget.block(new ResourceLocation("minecraft", "anvil")),
+                    .find(GateTarget.block(ResourceLocation.fromNamespaceAndPath("minecraft", "anvil")),
                             LockAction.INTERACT_BLOCK)
                     .orElseThrow(() -> new GameTestAssertException("the block rule did not index"));
             if (!anvil.requirements().equals(Map.of("tinkering", 7))) {
                 throw new GameTestAssertException("the rule did not parse as written: " + anvil);
             }
-            if (GateRuleIndex.get().find(GateTarget.block(new ResourceLocation("minecraft", "anvil")),
+            if (GateRuleIndex.get().find(GateTarget.block(ResourceLocation.fromNamespaceAndPath("minecraft", "anvil")),
                     LockAction.MINE_BLOCK).isPresent()) {
                 throw new GameTestAssertException("an interact_block rule answered a mine_block "
                         + "question; a workstation gate must not also forbid breaking the block");
@@ -276,8 +276,8 @@ public class AutoGatesGameTest {
     @GameTest(template = EMPTY)
     public static void everyDiscoverableEntryGetsAnOutcome(GameTestHelper helper) {
         AutoGateCatalog catalog = build(helper, Locale.ROOT);
-        int items = ForgeRegistries.ITEMS.getKeys().size();
-        int blocks = ForgeRegistries.BLOCKS.getKeys().size();
+        int items = BuiltInRegistries.ITEM.keySet().size();
+        int blocks = BuiltInRegistries.BLOCK.keySet().size();
         int spells = com.otectus.runicskills.integration.lock.auto.SpellCatalog.all().values()
                 .stream().mapToInt(List::size).sum();
         if (catalog.evidence().size() != items + blocks + spells) {
@@ -407,7 +407,7 @@ public class AutoGatesGameTest {
 
             HandlerSkill.getSkill();
             var snapshot = HandlerSkill.snapshot();
-            GateTarget anvil = GateTarget.block(new ResourceLocation("minecraft", "anvil"));
+            GateTarget anvil = GateTarget.block(ResourceLocation.fromNamespaceAndPath("minecraft", "anvil"));
             var decided = snapshot.typedVerdict(anvil, LockAction.INTERACT_BLOCK);
             if (!decided.decided() || decided.rule().source() != GateSource.EXPLICIT_RULE) {
                 throw new GameTestAssertException("the authored block rule is not the one enforced: "
@@ -436,7 +436,7 @@ public class AutoGatesGameTest {
             GateRulesLoader.install(parse(Map.of("valid", VALID)));
             HandlerSkill.getSkill();
             var snapshot = HandlerSkill.snapshot();
-            GateTarget sword = GateTarget.item(new ResourceLocation("minecraft", "diamond_sword"));
+            GateTarget sword = GateTarget.item(ResourceLocation.fromNamespaceAndPath("minecraft", "diamond_sword"));
             var allowed = snapshot.typedVerdict(sword, LockAction.ATTACK);
             if (!allowed.decided() || !allowed.rule().allow()) {
                 throw new GameTestAssertException("the authored allow did not decide ATTACK");
@@ -489,7 +489,7 @@ public class AutoGatesGameTest {
                 }
             }
             // The authored datapack rule is not part of the inferred layer and must survive.
-            GateTarget anvil = GateTarget.block(new ResourceLocation("minecraft", "anvil"));
+            GateTarget anvil = GateTarget.block(ResourceLocation.fromNamespaceAndPath("minecraft", "anvil"));
             if (!without.typedVerdict(anvil, LockAction.INTERACT_BLOCK).decided()) {
                 throw new GameTestAssertException("enableAutoGates = false also switched off an "
                         + "authored datapack rule; it disables the inferred layer only");
@@ -551,7 +551,7 @@ public class AutoGatesGameTest {
 
     @GameTest(template = EMPTY)
     public static void theSameIdInTwoRegistriesStaysTwoDistinctTypedTargets(GameTestHelper helper) {
-        ResourceLocation anvil = new ResourceLocation("minecraft", "anvil");
+        ResourceLocation anvil = ResourceLocation.fromNamespaceAndPath("minecraft", "anvil");
         GateTarget asItem = GateTarget.item(anvil);
         GateTarget asBlock = GateTarget.block(anvil);
         if (asItem.equals(asBlock)) {
@@ -590,7 +590,7 @@ public class AutoGatesGameTest {
             }
             if (!"minecraft".equals(id.getNamespace())) continue;
             boolean present = "block".equals(anchor.kind())
-                    ? ForgeRegistries.BLOCKS.containsKey(id) : ForgeRegistries.ITEMS.containsKey(id);
+                    ? BuiltInRegistries.BLOCK.containsKey(id) : BuiltInRegistries.ITEM.containsKey(id);
             if (!present) {
                 throw new GameTestAssertException("vanilla anchor " + anchor.id()
                         + " does not exist in this version; the corpus would silently shrink");
@@ -602,9 +602,8 @@ public class AutoGatesGameTest {
                     + "corpus is too thin for the minimum-sample rule to ever be met");
         }
         // The workstation tag has to be bound, or every block abstains for the wrong reason.
-        if (!ForgeRegistries.BLOCKS.tags().getTag(net.minecraft.tags.BlockTags.create(
-                new ResourceLocation("runicskills", "auto_gate/workstation"))).contains(
-                        net.minecraft.world.level.block.Blocks.ANVIL)) {
+        if (!net.minecraft.world.level.block.Blocks.ANVIL.defaultBlockState().is(net.minecraft.tags.BlockTags.create(
+                ResourceLocation.fromNamespaceAndPath("runicskills", "auto_gate/workstation")))) {
             throw new GameTestAssertException("the reviewed workstation tag did not load, so no "
                     + "block can ever reach the role-confidence floor");
         }
@@ -762,7 +761,7 @@ public class AutoGatesGameTest {
         // diamond_ore carries needs_iron_tool, and minecraft:iron_pickaxe is a reviewed built-in
         // default at Building 8. The harvest gate must land on that same rung.
         GateRule ore = on.byTarget().get(
-                GateTarget.block(new ResourceLocation("minecraft", "diamond_ore")));
+                GateTarget.block(ResourceLocation.fromNamespaceAndPath("minecraft", "diamond_ore")));
         if (ore == null || !ore.requirements().equals(Map.of("building", 8))) {
             throw new GameTestAssertException("diamond_ore should be gated at the Building level of "
                     + "the cheapest pickaxe that can drop it; it got " + ore);
@@ -771,7 +770,7 @@ public class AutoGatesGameTest {
         // Untiered and reviewed-ungated blocks must stay out of it.
         for (String id : List.of("minecraft:coal_ore", "minecraft:stone", "minecraft:iron_ore",
                 "minecraft:dirt", "minecraft:deepslate")) {
-            if (on.byTarget().containsKey(GateTarget.block(new ResourceLocation(id)))) {
+            if (on.byTarget().containsKey(GateTarget.block(ResourceLocation.parse(id)))) {
                 throw new GameTestAssertException(id + " received a harvest gate; vanilla gives it "
                         + "no harvest tier, or it is reviewed as deliberately ungated");
             }
@@ -805,7 +804,7 @@ public class AutoGatesGameTest {
             }
             HandlerSkill.getSkill();
             var decided = HandlerSkill.snapshot().typedVerdict(
-                    GateTarget.block(new ResourceLocation("minecraft", "diamond_ore")),
+                    GateTarget.block(ResourceLocation.fromNamespaceAndPath("minecraft", "diamond_ore")),
                     LockAction.MINE_BLOCK);
             if (!decided.decided() || !decided.rule().requirements().equals(Map.of("fortune", 3))) {
                 throw new GameTestAssertException("the authored rule is not the one enforced: "
@@ -872,8 +871,8 @@ public class AutoGatesGameTest {
                 throw new GameTestAssertException("no inferred equipment rule gates crafting, so "
                         + "the crafting half of this test would prove nothing");
             }
-            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS
-                    .getValue(equipment.target().id());
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .get(equipment.target().id());
             var stack = new net.minecraft.world.item.ItemStack(item);
             String skillId = equipment.requirements().keySet().iterator().next();
             int required = equipment.requirements().get(skillId);

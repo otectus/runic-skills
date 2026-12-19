@@ -3,7 +3,7 @@ package com.otectus.runicskills.integration.lock;
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -329,7 +329,7 @@ public final class ApprenticeCodexLockProvider implements TypedGateProvider {
         // A block's item form is governed by the block rule. Asked of the registry rather than of a
         // maintained list: §13.1 keeps placement gates off by default and gating the item would gate
         // placing it, which is a different action with its own switch.
-        if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id)) {
             return new LedgerRow("item:" + key, "block_item", Outcome.EXEMPT, Map.of(), Set.of(),
                     "the placed block carries the operation gate; placement has its own setting");
         }

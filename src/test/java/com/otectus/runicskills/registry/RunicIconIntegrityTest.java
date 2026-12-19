@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Checks decoded pixels, not PNG compression bytes, against the pinned catalogue of the checked-in art. */
 class RunicIconIntegrityTest {
-    private static final Path ROOT = Path.of(System.getProperty("user.dir"));
+    private static final Path ROOT = Path.of(com.otectus.runicskills.support.ProjectRoot.dir());
     private static final Path ASSETS = ROOT.resolve("src/main/resources/assets/runicskills");
     private static final Path REGISTRIES = ROOT.resolve("src/main/java/com/otectus/runicskills/registry");
 

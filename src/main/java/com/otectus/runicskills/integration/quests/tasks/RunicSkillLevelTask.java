@@ -50,15 +50,15 @@ public class RunicSkillLevelTask extends AbstractRunicTask {
     }
 
     @Override
-    public void writeData(CompoundTag nbt) {
-        super.writeData(nbt);
+    public void writeData(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+        super.writeData(nbt, provider);
         nbt.putString("skill", skillName);
         nbt.putInt("required_level", requiredLevel);
     }
 
     @Override
-    public void readData(CompoundTag nbt) {
-        super.readData(nbt);
+    public void readData(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+        super.readData(nbt, provider);
         skillName = nbt.getString("skill");
         if (skillName.isEmpty()) skillName = "magic";
         requiredLevel = nbt.getInt("required_level");
@@ -66,14 +66,14 @@ public class RunicSkillLevelTask extends AbstractRunicTask {
     }
 
     @Override
-    public void writeNetData(FriendlyByteBuf buffer) {
+    public void writeNetData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.writeNetData(buffer);
         buffer.writeUtf(skillName);
         buffer.writeVarInt(requiredLevel);
     }
 
     @Override
-    public void readNetData(FriendlyByteBuf buffer) {
+    public void readNetData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.readNetData(buffer);
         skillName = buffer.readUtf();
         requiredLevel = buffer.readVarInt();

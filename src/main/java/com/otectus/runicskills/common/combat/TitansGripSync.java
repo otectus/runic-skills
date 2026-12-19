@@ -7,11 +7,12 @@ import com.otectus.runicskills.network.packet.client.TitansGripSyncCP;
 import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Tells everyone who can see a player whether that player holds Titan's Grip.
@@ -45,7 +46,7 @@ import net.minecraftforge.network.PacketDistributor;
  * Spartan Weaponry installed, and on a pack with neither, {@link RegistryPerks#TITANS_GRIP} is null
  * and both methods return before touching the network.
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class TitansGripSync {
 
     private TitansGripSync() {
@@ -80,13 +81,12 @@ public final class TitansGripSync {
         if (!(player instanceof ServerPlayer server) || player instanceof FakePlayer) return false;
         // An offline or test player is not in the server's tracking set; the same guard RunicGuard
         // applies before handing an entity to PacketDistributor.
-        if (server.connection == null || ServerNetworking.instance == null) return false;
+        if (server.connection == null || com.otectus.runicskills.RunicSkills.server == null) return false;
         SkillCapability capability = SkillCapability.get(server);
         if (capability == null) return false;
         boolean now = held(server);
         if (!capability.markTitansGripSent(now)) return false;
-        ServerNetworking.instance.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> server),
-                new TitansGripSyncCP(server.getId(), now));
+        ServerNetworking.sendToTrackingAndSelf(new TitansGripSyncCP(server.getId(), now), server);
         return true;
     }
 

@@ -13,12 +13,12 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ import java.util.Map;
  * GUI options and synthetic player's UI state are changed here, never a user's original save.
  * Screenshots come from Minecraft's actual framebuffer after rendering, not mocked GUI calls.
  */
-@Mod.EventBusSubscriber(modid = "runicskills_validation", value = Dist.CLIENT)
+@EventBusSubscriber(modid = "runicskills_validation", value = Dist.CLIENT)
 public final class InventoryTabsClientChecks {
     private record Tab(AbstractWidget widget, String provider, String id, String className,
                        int x, int y, int width, int height, boolean active, Boolean selected) {
@@ -70,9 +70,8 @@ public final class InventoryTabsClientChecks {
     private InventoryTabsClientChecks() {}
 
     @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (!Boolean.getBoolean("runicskills.tabValidation") || finished
-                || event.phase != TickEvent.Phase.END) return;
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (!Boolean.getBoolean("runicskills.tabValidation") || finished) return;
         var minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
             acknowledgeCopiedWorldWarning(minecraft);
@@ -132,9 +131,8 @@ public final class InventoryTabsClientChecks {
     }
 
     @SubscribeEvent
-    public static void rendered(TickEvent.RenderTickEvent event) {
-        if (!Boolean.getBoolean("runicskills.tabValidation") || finished || !capturePending
-                || event.phase != TickEvent.Phase.END) return;
+    public static void rendered(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (!Boolean.getBoolean("runicskills.tabValidation") || finished || !capturePending) return;
         var minecraft = Minecraft.getInstance();
         try {
             capture(minecraft, steps.get(stepIndex));

@@ -15,8 +15,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(RunicSkills.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -31,17 +31,17 @@ public final class CurseBreakerGameTest {
         if (!perk.isEnabled(player)) throw new GameTestAssertException("could not enable Curse Breaker");
 
         ItemStack cursed = EnchantedBookItem.createForEnchantment(
-                new EnchantmentInstance(Enchantments.BINDING_CURSE, 1));
-        cursed.setHoverName(Component.literal("A kept name"));
+                new EnchantmentInstance(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.BINDING_CURSE), 1));
+        cursed.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("A kept name"));
         GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory());
         menu.getSlot(0).set(cursed);
         ItemStack result = menu.getSlot(2).getItem();
-        if (!result.is(Items.BOOK) || !EnchantmentHelper.getEnchantments(result).isEmpty()
+        if (!result.is(Items.BOOK) || !com.otectus.runicskills.common.util.Enchants.on(result).isEmpty()
                 || !result.getHoverName().getString().equals("A kept name")) {
             throw new GameTestAssertException("Curse Breaker did not produce an uncursed named book: " + result);
         }
         // Preview generation must not mutate the source book before a take.
-        if (EnchantmentHelper.getEnchantments(cursed).getOrDefault(Enchantments.BINDING_CURSE, 0) != 1) {
+        if (com.otectus.runicskills.common.util.Enchants.on(cursed).getOrDefault(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.BINDING_CURSE), 0) != 1) {
             throw new GameTestAssertException("grindstone preview mutated the input book");
         }
         helper.succeed();
@@ -51,12 +51,12 @@ public final class CurseBreakerGameTest {
     public static void cursedBooksKeepTheirCurseWithoutThePerk(GameTestHelper helper) {
         ServerPlayer player = MockPlayers.connectedServerPlayer(helper, "no_curse_breaker_book");
         ItemStack cursed = EnchantedBookItem.createForEnchantment(
-                new EnchantmentInstance(Enchantments.VANISHING_CURSE, 1));
+                new EnchantmentInstance(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.VANISHING_CURSE), 1));
         GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory());
         menu.getSlot(0).set(cursed);
         ItemStack result = menu.getSlot(2).getItem();
         if (!result.is(Items.ENCHANTED_BOOK)
-                || EnchantmentHelper.getEnchantments(result).getOrDefault(Enchantments.VANISHING_CURSE, 0) != 1) {
+                || com.otectus.runicskills.common.util.Enchants.on(result).getOrDefault(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.VANISHING_CURSE), 0) != 1) {
             throw new GameTestAssertException("grindstone removed a curse without Curse Breaker");
         }
         helper.succeed();

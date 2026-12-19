@@ -41,7 +41,7 @@ public final class IronsSpellGate {
     public static java.util.List<String> spellIds() {
         java.util.List<String> ids = new java.util.ArrayList<>();
         try {
-            var registry = SpellRegistry.REGISTRY.get();
+            var registry = SpellRegistry.REGISTRY;
             if (registry == null) return ids;
             for (AbstractSpell spell : registry) {
                 if (spell == null || spell == SpellRegistry.none()) continue;

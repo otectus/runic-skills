@@ -12,7 +12,7 @@ import com.otectus.runicskills.registry.RegistryTitles;
 import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The one place a player's skill level changes.
@@ -126,7 +126,7 @@ public final class ProgressionService {
         try {
         // One event for every path, raising or lowering, so a subscriber that vetoes progression
         // cannot be bypassed by using a command instead of the screen.
-        if (MinecraftForge.EVENT_BUS.post(new SkillLevelUpEvent(player, skill, previous, target))) {
+        if (NeoForge.EVENT_BUS.post(new SkillLevelUpEvent(player, skill, previous, target)).isCanceled()) {
             return Outcome.unchanged(previous, Denial.CANCELLED);
         }
 

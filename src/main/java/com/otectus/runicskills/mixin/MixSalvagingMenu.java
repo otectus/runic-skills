@@ -2,7 +2,7 @@ package com.otectus.runicskills.mixin;
 
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
-import dev.shadowsoffire.apotheosis.adventure.affix.salvaging.SalvagingMenu;
+import dev.shadowsoffire.apotheosis.affix.salvaging.SalvagingMenu;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,7 +30,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SalvagingMenu.class)
 public abstract class MixSalvagingMenu {
 
-    @Inject(method = "giveItem", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "giveItem(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V",
+            at = @At("HEAD"), require = 1)
     private void runicskills$bonusSalvage(Player player, ItemStack stack, CallbackInfo ci) {
         if (player == null || player.level().isClientSide()) return;
         if (stack.isEmpty()) return;

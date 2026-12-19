@@ -1,13 +1,14 @@
 package com.otectus.runicskills.gametest;
 
 import com.otectus.runicskills.RunicSkills;
-import net.minecraftforge.event.RegisterGameTestsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 /** Optional API test classes must never load on the baseline server. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class ArsIntegrationGameTests {
     private ArsIntegrationGameTests() {}
 

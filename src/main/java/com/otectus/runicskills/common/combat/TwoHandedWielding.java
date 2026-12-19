@@ -4,8 +4,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.fml.ModList;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -130,6 +130,6 @@ public final class TwoHandedWielding {
     public static boolean isBlockable(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         return stack.getItem() instanceof ShieldItem
-                || stack.canPerformAction(ToolActions.SHIELD_BLOCK);
+                || stack.canPerformAction(ItemAbilities.SHIELD_BLOCK);
     }
 }

@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.ribs.scguns.common.ShootTracker;
 import top.ribs.scguns.common.network.ServerPlayHandler;
 import top.ribs.scguns.entity.projectile.ProjectileEntity;
@@ -45,7 +45,7 @@ public final class ScorchedGunFireGameTest {
     }
 
     private static final class ScorchedGuns implements GunFireScenarios.GunMod {
-        private static final ResourceLocation GUN = new ResourceLocation("scguns", "flintlock_pistol");
+        private static final ResourceLocation GUN = ResourceLocation.fromNamespaceAndPath("scguns", "flintlock_pistol");
 
         @Override
         public String prefix() {

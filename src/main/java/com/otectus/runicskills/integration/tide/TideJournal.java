@@ -12,15 +12,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import java.util.*;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Server authority for known-fish information, explicit selection and one native species roll. */
 public final class TideJournal {
     public static final String ALMANAC = "tide_anglers_almanac", FAVOR = "tide_favor_from_the_deep";
-    public static final ResourceLocation NONE = new ResourceLocation("minecraft:air");
+    public static final ResourceLocation NONE = ResourceLocation.parse("minecraft:air");
     private static final Map<SkillCapability, Memory> MEMORY = new WeakHashMap<>();
     private static final Map<Entity, WeightedCast> CASTS = new WeakHashMap<>();
     private static final ThreadLocal<Roll> ROLL = new ThreadLocal<>();
@@ -59,7 +59,7 @@ public final class TideJournal {
                 || player.getInventory().offhand.stream().anyMatch(TideJournal::journalItem);
     }
     private static boolean journalItem(net.minecraft.world.item.ItemStack stack) {
-        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && "tide".equals(id.getNamespace()) && Set.of("fishing_journal", "fish_finder").contains(id.getPath());
     }
     public static Page query(ServerPlayer player, ResourceLocation selected, int requestedPage, int filter, boolean select) {
@@ -112,7 +112,7 @@ public final class TideJournal {
         if (!PowerCooldownDebt.checkAndStart(player, power, now, Math.max(1, Math.min(72000,
                 PowerOverridesManager.icdTicksOr(power, power.defaultIcdTicks))))) return;
         cap.setPowerWindow(power.getName(), now + charge); SyncSkillCapabilityCP.send(player);
-        MinecraftForge.EVENT_BUS.post(new PowerProcEvent(player, power, null, null, 0, 128, false, true));
+        NeoForge.EVENT_BUS.post(new PowerProcEvent(player, power, null, null, 0, 128, false, true));
     }
     static void cast(ServerPlayer player, Entity hook) {
         var cap = SkillCapability.get(player); var memory = MEMORY.get(cap);
@@ -139,7 +139,7 @@ public final class TideJournal {
         Roll roll = ROLL.get();
         if (roll == null || roll.context != context || !Double.isFinite(nativeWeight) || nativeWeight <= 0) return nativeWeight;
         try {
-            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(TideJournalAccess.key(data));
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(TideJournalAccess.key(data));
             Object canonical = item == null ? null : TideJournalAccess.data(new net.minecraft.world.item.ItemStack(item));
             if (canonical != null && roll.cast.selection.equals(TideJournalAccess.key(canonical)) && TideJournalAccess.eligible(data, context)) {
                 weightedEntries++; return IntegrationLimits.eligibleSpeciesWeight(nativeWeight, true, 1.10);
@@ -155,7 +155,7 @@ public final class TideJournal {
         if (id == null || ALMANAC.equals(id)) cap.setPowerWindow(ALMANAC, 0);
         if (id == null || FAVOR.equals(id)) {
             cap.setPowerWindow(FAVOR, 0);
-            if (net.minecraftforge.fml.util.thread.EffectiveSide.get().isServer()) CASTS.values().removeIf(c -> c.owner == cap);
+            if (net.neoforged.fml.util.thread.EffectiveSide.get().isServer()) CASTS.values().removeIf(c -> c.owner == cap);
         }
         if (id == null) MEMORY.remove(cap);
     }

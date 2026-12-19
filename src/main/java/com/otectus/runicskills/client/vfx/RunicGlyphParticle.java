@@ -37,7 +37,7 @@ import org.joml.Vector3f;
 public class RunicGlyphParticle extends Particle {
 
     private static final ResourceLocation SHEET =
-            new ResourceLocation(RunicSkills.MOD_ID, "textures/particle/runic_glyphs.png");
+            ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "textures/particle/runic_glyphs.png");
 
     private static final int SHEET_COLS = 4;
     private static final int SHEET_ROWS = 2;
@@ -45,27 +45,21 @@ public class RunicGlyphParticle extends Particle {
     /**
      * Custom render type so the glyph sheet can be bound instead of the particle atlas.
      *
-     * <p>{@code end} restores blend state rather than leaving it on. Every other borrow site in this
-     * mod does the same now; a render type is the easiest place in the codebase to leak it from,
-     * because nothing downstream looks like it belongs to us.
+     * <p>1.21 render types have no {@code end} hook: the particle engine builds and draws the batch
+     * itself, then restores the depth mask and blend after its last type. On 1.20.1 this type's
+     * {@code end} restored them straight away; here the restoration is the engine's, and every
+     * vanilla type sets both explicitly in its own {@code begin}, so nothing downstream inherits them.
      */
     public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType() {
         @Override
-        public void begin(BufferBuilder builder, TextureManager textureManager) {
+        public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
             // depthMask off: glyphs are translucent overlays and should not occlude one another.
             RenderSystem.depthMask(false);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(GameRenderer::getParticleShader);
             RenderSystem.setShaderTexture(0, SHEET);
-            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-        }
-
-        @Override
-        public void end(Tesselator tesselator) {
-            tesselator.end();
-            RenderSystem.depthMask(true);
-            RenderSystem.disableBlend();
+            return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
         }
 
         @Override
@@ -191,10 +185,9 @@ public class RunicGlyphParticle extends Particle {
     }
 
     private void vertex(VertexConsumer buffer, Vector3f at, float u, float v, int light) {
-        buffer.vertex(at.x(), at.y(), at.z())
-                .uv(u, v)
-                .color(this.rCol, this.gCol, this.bCol, this.alpha)
-                .uv2(light)
-                .endVertex();
+        buffer.addVertex(at.x(), at.y(), at.z())
+                .setUv(u, v)
+                .setColor(this.rCol, this.gCol, this.bCol, this.alpha)
+                .setLight(light);
     }
 }

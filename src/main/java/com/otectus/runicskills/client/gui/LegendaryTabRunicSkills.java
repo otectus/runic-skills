@@ -44,7 +44,7 @@ public class LegendaryTabRunicSkills extends TabBase {
     // file at (getIconTexX(), getIconTexY()), which default to 0,0 — correct for a bare icon
     // rather than a region cut from a sheet.
     private static final ResourceLocation ICON =
-            new ResourceLocation("legendarytabs", "textures/gui/skills.png");
+            ResourceLocation.fromNamespaceAndPath("legendarytabs", "textures/gui/skills.png");
 
     // Ids are global across every Legendary Tabs addon, so namespace ours.
     @Override

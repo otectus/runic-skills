@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.lang.reflect.Method;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
@@ -48,7 +48,7 @@ public final class SwordsWear {
     }
     public static boolean manualOrigin() {
         if (Boolean.TRUE.equals(GEM.get()) || SwordsActivations.running() || DamageContext.depth() != 0) return false;
-        if (delegated == null) return !net.minecraftforge.fml.ModList.get().isLoaded("simplyswords");
+        if (delegated == null) return !net.neoforged.fml.ModList.get().isLoaded("simplyswords");
         try { return delegated.invoke(null) == null; }
         catch (ReflectiveOperationException | LinkageError | RuntimeException failure) { failed(); return false; }
     }
@@ -92,7 +92,7 @@ public final class SwordsWear {
         Spend spend = SPEND.get();
         if (spend == null || spend.actor != player || spend.stack != stack || spend.action != RunicActionContext.currentActionId()
                 || !player.isAlive() || Boolean.TRUE.equals(GEM.get())) return 0;
-        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null
                 || (player.getMainHandItem() != stack && player.getOffhandItem() != stack)) return 0;
         var cap = SkillCapability.get(player);

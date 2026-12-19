@@ -1,0 +1,839 @@
+// Repository-specific verification tasks for the NeoForge 1.21.1 edition.
+//
+// The Forge build's checks are kept by intent and rewritten for this toolchain where the old form no
+// longer means anything: there is no SRG and no refmap on NeoForge 1.21.1 (production runs Mojang
+// names), so checkMixinRemapping and verifyShippedRefmap are replaced by checkMixinTargets, which
+// resolves every mixin selector against the real bytecode of its target (Minecraft/NeoForge and the
+// exact third-party file pinned in gradle/dependencies.gradle), and checkShippedMixins, which reads
+// the built jar. All checks are wired into `check`.
+
+buildscript {
+    repositories { mavenCentral() }
+    // ASM reads compiled mixins and their target jars for checkMixinTargets.
+    dependencies {
+        classpath 'org.ow2.asm:asm:9.8'
+        classpath 'org.ow2.asm:asm-tree:9.8'
+    }
+}
+
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
+import org.objectweb.asm.tree.AnnotationNode
+import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.FieldInsnNode
+import org.objectweb.asm.tree.MethodInsnNode
+import org.objectweb.asm.tree.MethodNode
+import org.objectweb.asm.tree.TypeInsnNode
+
+import java.util.zip.ZipFile
+
+// ---------------------------------------------------------------------------------------------------
+// checkMixinTargets
+// ---------------------------------------------------------------------------------------------------
+//
+// For every compiled class under com/otectus/runicskills/mixin (other than the config plugin):
+//   * each @Mixin target class must exist in the target classpath;
+//   * each injector's method selector must match a method declared on the target (Mixin injects only
+//     into declared methods), by name and, when the selector carries one, by descriptor;
+//   * each @At INVOKE / INVOKE_ASSIGN / FIELD / NEW target must occur inside one of the selected
+//     methods (a selector that matches a method without the call site injects nothing);
+//   * each @Shadow, @Accessor and @Invoker must name a member the target (or a superclass) declares.
+// A violation fails the build. The target classpath is the main compile classpath (Minecraft +
+// NeoForge, every compile pin) plus the audit pins, so API-free mixins with string targets are
+// checked against the same file the hook profile names.
+tasks.register('checkMixinTargets') {
+    group = 'verification'
+    description = 'Resolves every mixin target, selector and call site against the pinned target bytecode'
+    dependsOn 'compileJava'
+
+    def mixinClasses = layout.buildDirectory.dir('classes/java/main/com/otectus/runicskills/mixin')
+    def targetJars = project.files(sourceSets.main.compileClasspath, configurations.auditTargets)
+    def report = layout.buildDirectory.file('reports/mixin-targets.txt')
+    inputs.dir mixinClasses
+    inputs.files targetJars
+    outputs.file report
+
+    doLast {
+        // Index every class in the target classpath once: internal name -> loader closure.
+        Map<String, Closure<ClassNode>> index = [:]
+        Map<String, ClassNode> loaded = [:]
+        List<ZipFile> zips = []
+        targetJars.files.each { File f ->
+            if (!f.name.endsWith('.jar') || !f.exists()) return
+            def zip = new ZipFile(f)
+            zips << zip
+            zip.entries().each { e ->
+                if (!e.name.endsWith('.class') || e.name.startsWith('META-INF/')) return
+                String name = e.name[0..-7]
+                if (!index.containsKey(name)) {
+                    index[name] = { ->
+                        def node = new ClassNode()
+                        new ClassReader(zip.getInputStream(e).bytes).accept(node, ClassReader.SKIP_FRAMES)
+                        node
+                    }
+                }
+            }
+        }
+        def node = { String internal ->
+            if (internal == null) return null
+            if (loaded.containsKey(internal)) return loaded[internal]
+            def loader = index[internal]
+            def value = loader == null ? null : loader.call()
+            loaded[internal] = value
+            value
+        }
+        // Members visible on a class: its own and, walking superclasses and interfaces, inherited ones.
+        def hierarchy
+        hierarchy = { String internal, Set<String> seen = new LinkedHashSet<String>() ->
+            if (internal == null || !seen.add(internal)) return seen
+            ClassNode c = node(internal)
+            if (c != null) {
+                hierarchy(c.superName, seen)
+                c.interfaces.each { hierarchy(it, seen) }
+            }
+            seen
+        }
+
+        def annValues = { AnnotationNode a ->
+            Map<String, Object> m = [:]
+            if (a?.values) for (int i = 0; i < a.values.size(); i += 2) m[a.values[i] as String] = a.values[i + 1]
+            m
+        }
+        def annotations = { owner -> ((owner.invisibleAnnotations ?: []) + (owner.visibleAnnotations ?: [])) as List<AnnotationNode> }
+        def shortName = { String desc -> desc.substring(desc.lastIndexOf('/') + 1).replace(';', '') }
+
+        def injectors = ['Inject', 'Redirect', 'ModifyArg', 'ModifyArgs', 'ModifyVariable', 'ModifyConstant',
+                         'WrapMethod', 'WrapOperation', 'ModifyExpressionValue', 'ModifyReturnValue',
+                         'WrapWithCondition', 'ModifyReceiver'] as Set
+
+        // A method selector: "name", "name(desc)ret", "Lowner;name(desc)" or a wildcard "*".
+        def matchSelector = { ClassNode target, String selector ->
+            String s = selector
+            if (s.startsWith('L') && s.contains(';')) s = s.substring(s.indexOf(';') + 1)
+            int paren = s.indexOf('(')
+            String name = paren >= 0 ? s.substring(0, paren) : s
+            String desc = paren >= 0 ? s.substring(paren) : null
+            if (name == '*') return target.methods
+            target.methods.findAll { m -> m.name == name && (desc == null || m.desc == desc) }
+        }
+
+        def atTargets = { AnnotationNode at ->
+            def v = annValues(at)
+            [value: v['value'] as String, target: v['target'] as String, ordinal: (v['ordinal'] ?: -1) as int]
+        }
+
+        // How many instructions in one method match an @At target; -1 for kinds this check does not count.
+        def callSiteCount = { MethodNode m, String kind, String target ->
+            if (target == null) return -1
+            def insns = m.instructions.toArray()
+            switch (kind) {
+                case 'INVOKE': case 'INVOKE_ASSIGN': case 'INVOKE_STRING':
+                    String owner = null, rest = target
+                    if (target.startsWith('L') && target.contains(';')) {
+                        owner = target.substring(1, target.indexOf(';'))
+                        rest = target.substring(target.indexOf(';') + 1)
+                    }
+                    int p = rest.indexOf('(')
+                    String name = p >= 0 ? rest.substring(0, p) : rest
+                    String desc = p >= 0 ? rest.substring(p) : null
+                    return insns.count { insn -> insn instanceof MethodInsnNode && insn.name == name &&
+                            (desc == null || insn.desc == desc) && (owner == null || insn.owner == owner) } as int
+                case 'FIELD':
+                    String owner = target.startsWith('L') && target.contains(';') ? target.substring(1, target.indexOf(';')) : null
+                    String rest = owner == null ? target : target.substring(target.indexOf(';') + 1)
+                    int colon = rest.indexOf(':')
+                    String name = colon >= 0 ? rest.substring(0, colon) : rest
+                    String desc = colon >= 0 ? rest.substring(colon + 1) : null
+                    return insns.count { insn -> insn instanceof FieldInsnNode && insn.name == name &&
+                            (desc == null || insn.desc == desc) && (owner == null || insn.owner == owner) } as int
+                case 'NEW':
+                    String type = target.startsWith('L') ? target.substring(1, target.indexOf(';') > 0 ? target.indexOf(';') : target.length()) : target
+                    if (type.contains('(')) type = type.substring(0, type.indexOf('('))
+                    return insns.count { insn -> insn instanceof TypeInsnNode && insn.opcode == Opcodes.NEW && insn.desc == type } as int
+                default:
+                    return -1
+            }
+        }
+
+        def callSiteExists = { List<MethodNode> methods, String kind, String target ->
+            if (target == null) return true
+            switch (kind) {
+                case 'INVOKE': case 'INVOKE_ASSIGN': case 'INVOKE_STRING':
+                    // Lowner;name(desc)ret, owner optional
+                    String owner = null, rest = target
+                    if (target.startsWith('L') && target.contains(';')) {
+                        owner = target.substring(1, target.indexOf(';'))
+                        rest = target.substring(target.indexOf(';') + 1)
+                    }
+                    int p = rest.indexOf('(')
+                    String name = p >= 0 ? rest.substring(0, p) : rest
+                    String desc = p >= 0 ? rest.substring(p) : null
+                    return methods.any { m -> m.instructions.toArray().any { insn ->
+                        insn instanceof MethodInsnNode && insn.name == name && (desc == null || insn.desc == desc) &&
+                                (owner == null || insn.owner == owner) } }
+                case 'FIELD':
+                    String owner = target.startsWith('L') && target.contains(';') ? target.substring(1, target.indexOf(';')) : null
+                    String rest = owner == null ? target : target.substring(target.indexOf(';') + 1)
+                    int colon = rest.indexOf(':')
+                    String name = colon >= 0 ? rest.substring(0, colon) : rest
+                    String desc = colon >= 0 ? rest.substring(colon + 1) : null
+                    return methods.any { m -> m.instructions.toArray().any { insn ->
+                        insn instanceof FieldInsnNode && insn.name == name && (desc == null || insn.desc == desc) &&
+                                (owner == null || insn.owner == owner) } }
+                case 'NEW':
+                    String type = target.startsWith('L') ? target.substring(1, target.indexOf(';') > 0 ? target.indexOf(';') : target.length()) : target
+                    if (type.contains('(')) type = type.substring(0, type.indexOf('('))
+                    return methods.any { m -> m.instructions.toArray().any { insn -> insn instanceof TypeInsnNode && insn.opcode == Opcodes.NEW && insn.desc == type } }
+                default:
+                    return true
+            }
+        }
+
+        // @Local(argsOnly = true) without an ordinal must name exactly one target argument of its
+        // type; with an ordinal, that many-plus-one arguments of the type must exist.
+        def localArgProblems = { MethodNode handler, List<MethodNode> targetMethods, String owner ->
+            List<String> found = []
+            Type[] args = Type.getArgumentTypes(handler.desc)
+            def invisible = handler.invisibleParameterAnnotations
+            def visible = handler.visibleParameterAnnotations
+            for (int i = 0; i < args.length; i++) {
+                List<AnnotationNode> anns = []
+                if (invisible != null && i < invisible.length && invisible[i] != null) anns.addAll(invisible[i])
+                if (visible != null && i < visible.length && visible[i] != null) anns.addAll(visible[i])
+                AnnotationNode local = anns.find { it.desc == 'Lcom/llamalad7/mixinextras/sugar/Local;' }
+                if (local == null) continue
+                Map values = annValues(local)
+                if (values['argsOnly'] != true || values.containsKey('index') || values.containsKey('name')) continue
+                Type wanted = args[i]
+                if (wanted.internalName.startsWith('com/llamalad7/mixinextras/sugar/ref/')) continue
+                int ordinal = values.containsKey('ordinal') ? (values['ordinal'] as int) : -1
+                for (MethodNode tm : targetMethods) {
+                    int matches = Type.getArgumentTypes(tm.desc).count { it == wanted } as int
+                    if ((ordinal < 0 && matches != 1) || (ordinal >= 0 && matches <= ordinal)) {
+                        String which = ordinal >= 0 ? " ordinal=${ordinal}" : ''
+                        found << ("${handler.name}: @Local(argsOnly) ${wanted.className}${which} matches ${matches} argument(s) of ${owner}.${tm.name}${tm.desc}" as String)
+                    }
+                }
+            }
+            return found
+        }
+
+        def lines = []
+        int failures = 0, checked = 0
+        def root = mixinClasses.get().asFile
+        root.eachFileRecurse { File f ->
+            if (!f.name.endsWith('.class') || f.name == 'RunicSkillsMixinPlugin.class') return
+            def mixin = new ClassNode()
+            new ClassReader(f.bytes).accept(mixin, ClassReader.SKIP_CODE)
+            def mixinAnn = annotations(mixin).find { it.desc == 'Lorg/spongepowered/asm/mixin/Mixin;' }
+            if (mixinAnn == null) return   // a nested helper, not a mixin
+            def mv = annValues(mixinAnn)
+            List<String> targets = []
+            (mv['value'] ?: []).each { Type t -> targets << t.internalName }
+            (mv['targets'] ?: []).each { String t -> targets << t.replace('.', '/') }
+            String mixinName = mixin.name.substring(mixin.name.lastIndexOf('/') + 1)
+            List<String> problems = []
+            targets.each { String targetName ->
+                ClassNode target = node(targetName)
+                if (target == null) { problems << "target class ${targetName} not found"; return }
+                // Shadows, accessors, invokers.
+                mixin.fields.each { fld ->
+                    if (annotations(fld).any { it.desc == 'Lorg/spongepowered/asm/mixin/Shadow;' }) {
+                        def found = hierarchy(targetName).any { h -> node(h)?.fields?.any { it.name == fld.name && it.desc == fld.desc } }
+                        if (!found) problems << "@Shadow field ${fld.name}:${fld.desc} absent from ${targetName}"
+                    }
+                }
+                mixin.methods.each { MethodNode m ->
+                    def anns = annotations(m)
+                    anns.each { AnnotationNode a ->
+                        String simple = shortName(a.desc)
+                        def v = annValues(a)
+                        if (simple == 'Shadow') {
+                            def found = hierarchy(targetName).any { h -> node(h)?.methods?.any { it.name == m.name && it.desc == m.desc } }
+                            if (!found) problems << "@Shadow method ${m.name}${m.desc} absent from ${targetName}"
+                        } else if (simple == 'Accessor' || simple == 'Invoker') {
+                            String member = (v['value'] as String) ?: m.name.replaceFirst(/^(get|set|is|call|invoke)/, '').with { it ? it[0].toLowerCase() + it.substring(1) : it }
+                            def found = hierarchy(targetName).any { h ->
+                                def c = node(h)
+                                simple == 'Accessor' ? c?.fields?.any { it.name == member } : c?.methods?.any { it.name == member }
+                            }
+                            if (!found) problems << "@${simple} ${member} absent from ${targetName}"
+                        } else if (injectors.contains(simple)) {
+                            checked++
+                            List<String> selectors = (v['method'] ?: []) as List<String>
+                            List<MethodNode> selected = []
+                            selectors.each { sel ->
+                                // Mixin applies a selector list to each target and needs one match
+                                // there, so alternatives (trySummon / tryActivate across managers) are
+                                // fine; an SRG name never matches anything on NeoForge 1.21.1.
+                                if (sel ==~ /^[mf]_\d+_.*/) problems << "${m.name}: SRG selector ${sel} cannot match a Mojang-named runtime"
+                                selected.addAll(matchSelector(target, sel))
+                            }
+                            if (!selectors.isEmpty() && selected.isEmpty())
+                                problems << "${m.name}: selector(s) ${selectors} match no method declared by ${targetName}"
+                            // Handler signatures against each selected target method. Mixin rejects a
+                            // mismatch only when it applies the injector, which is at class load in a
+                            // live game; this makes it a build failure instead.
+                            Type[] handlerArgs = Type.getArgumentTypes(m.desc)
+                            selected.each { MethodNode tm ->
+                                Type[] targetArgs = Type.getArgumentTypes(tm.desc)
+                                if (simple == 'Inject') {
+                                    int ci = handlerArgs.findIndexOf { it.internalName.startsWith('org/spongepowered/asm/mixin/injection/callback/CallbackInfo') }
+                                    if (ci < 0) problems << "${m.name}: @Inject handler has no CallbackInfo parameter"
+                                    else if (ci != 0 && (ci != targetArgs.length || (0..<ci).any { handlerArgs[it] != targetArgs[it] }))
+                                        problems << "${m.name}: @Inject handler arguments ${handlerArgs[0..<ci]*.className} do not match ${targetName}.${tm.name}${tm.desc}"
+                                } else if (simple == 'WrapMethod') {
+                                    // Exactly the target's arguments, then the Operation (sugar may follow).
+                                    if (handlerArgs.length < targetArgs.length + 1 || (0..<targetArgs.length).any { handlerArgs[it] != targetArgs[it] }
+                                            || handlerArgs[targetArgs.length].internalName != 'com/llamalad7/mixinextras/injector/wrapoperation/Operation')
+                                        problems << "${m.name}: @WrapMethod handler arguments ${handlerArgs*.className} are not ${targetName}.${tm.name}${tm.desc}'s arguments followed by an Operation"
+                                }
+                            }
+                            problems.addAll(localArgProblems(m, selected, targetName))
+                            // @WrapOperation / @Redirect handlers start with the call site's own operands.
+                            if ((simple == 'WrapOperation' || simple == 'Redirect') && v['at'] instanceof AnnotationNode) {
+                                def t = atTargets(v['at'])
+                                if (t.value == 'INVOKE' && t.target != null) {
+                                    def call = selected.collectMany { tm -> tm.instructions.toArray().findAll { insn ->
+                                        insn instanceof MethodInsnNode && t.target.endsWith(insn.name + insn.desc) &&
+                                                (!t.target.startsWith('L') || t.target.startsWith('L' + insn.owner + ';')) } } .find { true }
+                                    if (call != null) {
+                                        List<Type> operands = []
+                                        if (call.opcode != Opcodes.INVOKESTATIC) operands << Type.getObjectType(call.owner)
+                                        operands.addAll(Type.getArgumentTypes(call.desc) as List)
+                                        boolean prefix = handlerArgs.length >= operands.size() &&
+                                                (0..<operands.size()).every { i -> handlerArgs[i] == operands[i] ||
+                                                        (operands[i].sort == Type.OBJECT && handlerArgs[i].sort == Type.OBJECT) }
+                                        if (!prefix) problems << "${m.name}: @${simple} handler arguments ${handlerArgs*.className} do not start with the operands ${operands*.className} of ${t.target}"
+                                    }
+                                }
+                            }
+                            // Full-code nodes for call-site checks.
+                            if (!selected.isEmpty()) {
+                                def full = new ClassNode()
+                                def bytes = null
+                                index[targetName] // ensure indexed
+                                // Reload the target with code (the cached node is code-complete; SKIP_FRAMES only).
+                                List<MethodNode> bodies = target.methods.findAll { tm -> selected.any { it.name == tm.name && it.desc == tm.desc } }
+                                def ats = []
+                                if (v['at'] instanceof AnnotationNode) ats << v['at']
+                                if (v['at'] instanceof List) ats.addAll(v['at'])
+                                ats.each { AnnotationNode at ->
+                                    def t = atTargets(at)
+                                    if (!callSiteExists(bodies, t.value, t.target)) {
+                                        problems << "${m.name}: @At(${t.value}) ${t.target} not found in ${targetName}.${selectors}"
+                                    } else if (t.ordinal >= 0) {
+                                        // Every selected method must carry the ordinal'th occurrence.
+                                        bodies.each { body ->
+                                            int count = callSiteCount(body, t.value, t.target)
+                                            if (count >= 0 && count <= t.ordinal)
+                                                problems << "${m.name}: @At(${t.value}, ordinal=${t.ordinal}) ${t.target} occurs ${count} time(s) in ${targetName}.${body.name}"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (problems.isEmpty()) lines << "OK    ${mixinName} -> ${targets.join(', ')}"
+            else { failures += problems.size(); problems.each { lines << "FAIL  ${mixinName}: ${it}" } }
+        }
+        zips.each { it.close() }
+        def out = report.get().asFile
+        out.parentFile.mkdirs()
+        out.text = lines.sort().join('\n') + '\n'
+        logger.lifecycle("checkMixinTargets: ${checked} injectors checked, ${failures} problem(s); report ${out}")
+        if (failures > 0) {
+            lines.findAll { it.startsWith('FAIL') }.each { logger.error(it) }
+            throw new GradleException("checkMixinTargets: ${failures} mixin selector(s) do not resolve against their pinned targets")
+        }
+    }
+}
+tasks.register('checkYaclAutogen') {
+    group = 'verification'
+    description = 'Fails the build if a @ListGroup field also declares @AutoGen(group=...)'
+
+    def javaRoot = file('src/main/java/com/otectus/runicskills')
+    inputs.dir javaRoot
+
+    doLast {
+        char QUOTE = '"' as char
+        char ESCAPE = (char) 92
+        char NEWLINE = (char) 10
+        char SPACE = ' ' as char
+        char AT = '@' as char
+        char LPAREN = '(' as char
+        char RPAREN = ')' as char
+
+        // Blank out // and /* */ comments while preserving offsets, so annotation-looking text
+        // inside a comment can never be mistaken for a real annotation. String literals are copied
+        // through verbatim: @SerialEntry(comment = "...") routinely contains quoted parentheses,
+        // escaped quotes, and // sequences.
+        def stripComments = { String src ->
+            def out = new StringBuilder(src.length())
+            int i = 0
+            int n = src.length()
+            while (i < n) {
+                char c = src.charAt(i)
+                if (c == QUOTE) {
+                    int j = i + 1
+                    while (j < n) {
+                        if (src.charAt(j) == ESCAPE) { j += 2; continue }
+                        if (src.charAt(j) == QUOTE) { j++; break }
+                        j++
+                    }
+                    if (j > n) j = n
+                    out.append(src, i, j)
+                    i = j
+                } else if (src.startsWith('//', i)) {
+                    int j = src.indexOf(NEWLINE as String, i)
+                    if (j < 0) j = n
+                    for (int k = i; k < j; k++) out.append(SPACE)
+                    i = j
+                } else if (src.startsWith('/*', i)) {
+                    int j = src.indexOf('*/', i)
+                    j = (j < 0) ? n : j + 2
+                    for (int k = i; k < j; k++) out.append(src.charAt(k) == NEWLINE ? NEWLINE : SPACE)
+                    i = j
+                } else {
+                    out.append(c)
+                    i++
+                }
+            }
+            out.toString()
+        }
+
+        // Accumulate annotations until a declaration terminator, then inspect the collected set.
+        // A state machine rather than one regex: the config POJOs put several annotations on one
+        // line (`@AutoGen(...) @IntField(...)` is common) and spread field declarations over
+        // several lines.
+        def scanFile = { File f ->
+            def hits = []
+            String src = stripComments(f.text)
+            int i = 0
+            int n = src.length()
+            def pending = []
+            int declStart = 0
+            while (i < n) {
+                char c = src.charAt(i)
+                if (c == AT) {
+                    def m = (src.substring(i) =~ /^@(\w+)/)
+                    if (!m.find()) { i++; continue }
+                    String name = m.group(1)
+                    int j = i + m.end()
+                    String args = ''
+                    int k = j
+                    while (k < n && Character.isWhitespace(src.charAt(k))) k++
+                    if (k < n && src.charAt(k) == LPAREN) {
+                        int depth = 0
+                        int start = k
+                        while (k < n) {
+                            char ch = src.charAt(k)
+                            if (ch == QUOTE) {
+                                k++
+                                while (k < n) {
+                                    if (src.charAt(k) == ESCAPE) { k += 2; continue }
+                                    if (src.charAt(k) == QUOTE) break
+                                    k++
+                                }
+                            } else if (ch == LPAREN) {
+                                depth++
+                            } else if (ch == RPAREN) {
+                                depth--
+                                if (depth == 0) { k++; break }
+                            }
+                            k++
+                        }
+                        if (k > n) k = n
+                        args = src.substring(Math.min(start + 1, n), Math.max(start + 1, k - 1))
+                        j = k
+                    }
+                    pending << [name: name, args: args, line: src.substring(0, i).count(NEWLINE as String) + 1]
+                    i = j
+                    declStart = j
+                    continue
+                }
+                if (c == QUOTE) {
+                    i++
+                    while (i < n) {
+                        if (src.charAt(i) == ESCAPE) { i += 2; continue }
+                        if (src.charAt(i) == QUOTE) break
+                        i++
+                    }
+                    i++
+                    continue
+                }
+                if (c == (';' as char) || c == ('{' as char) || c == ('}' as char)) {
+                    if (!pending.isEmpty()) {
+                        def autoGen = pending.find { it.name == 'AutoGen' }
+                        def listGroup = pending.find { it.name == 'ListGroup' }
+                        if (autoGen != null && listGroup != null) {
+                            def gm = (autoGen.args =~ /group\s*=\s*"([^"]*)"/)
+                            if (gm.find() && !gm.group(1).trim().isEmpty()) {
+                                // Field name: last identifier before the initialiser (or the `;`).
+                                String decl = src.substring(Math.min(declStart, i), i)
+                                int eq = decl.indexOf('=')
+                                if (eq >= 0) decl = decl.substring(0, eq)
+                                def names = (decl =~ /(\w+)/).collect { it[1] }
+                                String fieldName = names ? names[-1] : '<unknown>'
+                                hits << "${f.path}:${autoGen.line}: field '${fieldName}' declares " +
+                                        "@AutoGen(group = \"${gm.group(1)}\") together with @ListGroup"
+                            }
+                        }
+                    }
+                    pending.clear()
+                }
+                i++
+            }
+            hits
+        }
+
+        def violations = []
+        javaRoot.eachFileRecurse { f ->
+            if (f.isFile() && f.name.endsWith('.java')) violations.addAll(scanFile(f))
+        }
+        if (!violations.isEmpty()) {
+            throw new GradleException(
+                    "Illegal YACL autogen annotations (the in-game config screen will refuse to open):\n  " +
+                            violations.join('\n  ') +
+                            "\nYACL renders a @ListGroup as its own group, so such a field must use a bare " +
+                            "@AutoGen(category = \"...\") with no group=. Drop the group attribute.")
+        }
+    }
+}
+tasks.named('check').configure { dependsOn 'checkYaclAutogen' }
+
+// Mixin remapping enforcement: the check that would have caught RS10-041 before it shipped.
+//
+// `@Mixin(targets = "…", remap = false)` makes EVERY member reference in that class literal — but a
+// third-party class that OVERRIDES a vanilla method still ships that method SRG-renamed
+// (`releaseUsing` is `m_5551_` inside TConstruct's own jar). Dev and gametests run Mojang-mapped, so a
+// literal name resolves there and only there; production throws InvalidInjectionException at class
+// load, which for Mixin is fatal for the entire config. Nothing in the toolchain noticed: it compiles
+// clean, `runGameTestServer` passes, and the mod is broken for every player.
+//
+// So this task resolves every member a mixin references against the REAL class hierarchy in the deobf
+// artifacts, decides whether that member is vanilla-declared by looking at where it is declared rather
+// than at what it is called, and then demands the naming discipline that follows from the answer:
+//   * declared under net/minecraft/ (directly or by any ancestor) -> obfuscated at runtime -> the
+//     reference must be remapped and the annotation processor must have emitted an SRG refmap entry
+//     for it, OR the selector must carry the SRG name literally alongside the MCP one;
+//   * declared anywhere else -> NOT obfuscated -> the reference must NOT be remapped. This mirror rule
+//     is the silent half: remapping a Tinkers'-declared `@At` target does not crash, it just quietly
+//     stops matching, and the hook disappears with no log line at all.
+//
+// What it CANNOT catch, and what therefore still needs a real launch:
+//   * LVT drift — `@Local` / `@ModifyVariable` ordinals shifting under another mod's transform.
+//   * Reflection-based hooks; nothing here reads a `Class.forName` string.
+//   * Mixins whose target jar is off the compile classpath (reported UNRESOLVED, downgraded to a
+//     warning for `@Pseudo` mixins, where absence is the declared intent).
+//   * Renames in Tinkers' 3.12 — the beta profile is conservative by design and is not compiled here.
+
+// ── Source-level invariants carried over from the Forge 1.20.1 line, adapted to this edition ──
+
+/** Strips comments and string contents so a check reads code, not prose. */
+def codeOf = { String src ->
+    String noBlock = src.replaceAll('(?s)/\\*.*?\\*/', { String m -> m.replaceAll('[^\\n]', ' ') })
+    String noLine = noBlock.replaceAll('//[^\\n]*', '')
+    noLine.replaceAll('"(?:\\\\.|[^"\\\\])*"', '""')
+}
+
+tasks.register('checkSidedImports') {
+    group = 'verification'
+    description = 'Fails when client classes, YACL UI classes or an optional mod\'s API are referenced outside the code allowed to load them.'
+    def javaRoot = file('src/main/java/com/otectus/runicskills')
+    def mixinJson = file('src/main/resources/runicskills.mixins.json')
+    inputs.dir javaRoot
+    inputs.file mixinJson
+    doLast {
+        def rel = { File f -> javaRoot.toPath().relativize(f.toPath()).toString().replace('\\', '/') }
+        // Client classes: the client packages, the client entrypoint and the config's client mixins.
+        def clientDirs = ['client/', 'api/client/']
+        def clientFiles = ['RunicSkillsClient.java'] as Set
+        def parsed = new groovy.json.JsonSlurper().parse(mixinJson, 'UTF-8')
+        (parsed.client ?: []).each { clientFiles << ('mixin/' + (it as String).replace('.', '/') + '.java') }
+        def clientRef = ~/\b(?:net\.minecraft\.client|com\.mojang\.blaze3d)\.[A-Za-z]/
+        // YACL: only its annotations may appear outside the client config UI (they are inert on a server).
+        def yaclExecutable = ~/\bdev\.isxander\.yacl3\.(?:config\.v2\.api\.ConfigClassHandler|config\.v2\.api\.serializer|gui|api)\b/
+        def yaclAllowed = ['client/config/', 'config/controller/', 'config/StringListGroup.java', 'config/LockItemListGroup.java']
+        // Optional mod APIs: each referenced only from the classes that load after its presence check.
+        // A new reference must be added here deliberately, with the guard that makes it safe.
+        def optional = [
+                'io.redspace.ironsspellbooks'        : ['integration/ArsNouveauIntegration.java', 'integration/IronsSpellbooksIntegration.java',
+                                                        'integration/IronsSpellbooksPowerCompat.java', 'integration/IronsSpellsPassiveHelper.java',
+                                                        'integration/apprenticecodex/', 'integration/irons/', 'mixin/WallOfFireEntityAccess.java',
+                                                        'mixin/apprenticecodex/', 'registry/events/IronsSpellbooksPowerEventDispatcher.java',
+                                                        'registry/events/IronsSpellbooksSchoolPowerDispatcher.java'],
+                'com.hollingsworth.arsnouveau'       : ['integration/ArsNouveauIntegration.java', 'integration/ArsNouveauPassiveHelper.java', 'mixin/MixArsSpellPayment.java'],
+                'dev.shadowsoffire.apotheosis'       : ['integration/ApotheosisIntegration.java', 'integration/apotheosis/', 'mixin/MixReforgingResultSlot.java', 'mixin/MixSalvagingMenu.java'],
+                'dev.shadowsoffire.apothic_attributes': ['integration/ApothicAttributesPerksIntegration.java', 'integration/ApothicPassiveHelper.java'],
+                'dev.shadowsoffire.apothic_enchanting': ['mixin/MixApothEnchantmentMenu.java'],
+                'dev.shadowsoffire.placebo'          : ['integration/ApotheosisIntegration.java'],
+                'jp.aquafactory'                     : ['integration/apprenticecodex/', 'mixin/apprenticecodex/'],
+                'net.bettercombat'                   : ['integration/bettercombat/'],
+                'com.li64.tide'                      : ['mixin/tide/'],
+                'net.sweenus.simplyswords'           : ['integration/simplyswords/', 'mixin/simplyswords/'],
+                'net.rosemarythyme.simplymore'       : ['integration/simplyswords/', 'mixin/simplyswords/'],
+                'dev.latvian.mods.kubejs'            : ['kubejs/'],
+                'dev.latvian.mods.rhino'             : ['kubejs/'],
+                'dev.ftb.mods'                       : ['integration/quests/'],
+                'com.minecolonies'                   : ['integration/MineColoniesIntegration.java', 'mixin/MixPathingStuckHandler.java'],
+                'com.tacz'                           : ['integration/TacZIntegration.java'],
+                'com.vicmatskiv.pointblank'          : ['mixin/MixGunItem.java'],
+                'com.mrcrayfish'                     : ['integration/CrayfishGunModIntegration.java'],
+                'top.ribs.scguns'                    : ['integration/ScorchedGuns2Integration.java'],
+                'top.theillusivec4.curios'           : ['handler/HandlerCurios.java', 'integration/IronsSpellbooksIntegration.java', 'integration/irons/'],
+                'mezz.jei'                           : ['client/integration/jei/'],
+                'dev.xkmc.l2tabs'                    : ['client/gui/TabRunicSkills.java', 'client/integration/L2TabsClientIntegration.java', 'integration/l2tabs/'],
+                'dev.xkmc.l2core'                    : ['client/gui/TabRunicSkills.java', 'client/integration/L2TabsClientIntegration.java', 'integration/l2tabs/'],
+                'com.sfiomn.legendarytabs'           : ['client/integration/'],
+                'noppes.npcs'                        : ['client/integration/'],
+                'com.alrex.parcool'                  : ['integration/parcool/', 'mixin/parcool/'],
+                'slimeknights'                       : [],
+                'com.otectus.immersive'              : [],
+                'com.gametechbc.traveloptics'        : [],
+                'com.oblivioussp'                    : [],
+        ]
+        def allowed = { String path, List<String> entries -> entries.any { e -> e.endsWith('/') ? path.startsWith(e) : path == e } }
+        def problems = []
+        javaRoot.eachFileRecurse { File f ->
+            if (!f.isFile() || !f.name.endsWith('.java')) return
+            String path = rel(f)
+            String code = codeOf(f.getText('UTF-8'))
+            boolean client = clientFiles.contains(path) || clientDirs.any { path.startsWith(it) }
+            if (!client && clientRef.matcher(code).find()) problems << "${path}: client class outside the client packages"
+            if (!yaclAllowed.any { path.startsWith(it) || path == it } && yaclExecutable.matcher(code).find())
+                problems << "${path}: YACL executable class outside client/config (a dedicated server without YACL would fail to link it)"
+            optional.each { String prefix, List<String> entries ->
+                if (code.contains(prefix + '.') && !allowed(path, entries)) problems << "${path}: references ${prefix} outside its allowlist"
+            }
+        }
+        if (!problems.isEmpty()) throw new GradleException('Sided or optional references out of place:\n  ' + problems.sort().join('\n  '))
+    }
+}
+
+tasks.register('checkLockProviders') {
+    group = 'verification'
+    description = 'Fails when an integration exposes generateLockItems() without being registered, or a namespace provider names an omitted mod.'
+    def integrationDir = file('src/main/java/com/otectus/runicskills/integration')
+    def registryFile = file('src/main/java/com/otectus/runicskills/integration/lock/LockProviderRegistry.java')
+    def omittedFile = file('src/main/java/com/otectus/runicskills/integration/OmittedIntegrations.java')
+    inputs.dir integrationDir
+    doLast {
+        String registry = codeOf(registryFile.getText('UTF-8'))
+        // Integrations the edition omits keep their classes as inert stubs; they must not be registered.
+        def omittedStubs = ['SaintsDragonsIntegration', 'StalwartDungeonsIntegration'] as Set
+        def problems = []
+        integrationDir.eachFile { File f ->
+            if (!f.isFile() || !f.name.endsWith('.java')) return
+            String name = f.name - '.java'
+            if (omittedStubs.contains(name)) return
+            if ((codeOf(f.getText('UTF-8')) =~ /List<LockItem>\s+generateLockItems\s*\(/).find() && !registry.contains(name))
+                problems << "${name} exposes generateLockItems() but LockProviderRegistry never registers it"
+        }
+        def omittedMods = (omittedFile.getText('UTF-8') =~ /List\.of\(([^)]*)\)/).collect { it[1] }
+                .collectMany { (it =~ /"([a-z0-9_]+)"/).collect { m -> m[1] } } as Set
+        def ids = [] as List
+        def source = registryFile.getText('UTF-8')
+        (source =~ /new GenericNamespaceLockProvider\(([^;]*?)\)\);/).each { m ->
+            def literals = (m[1] =~ /"([a-z0-9_]+)"/).collect { it[1] }
+            if (literals.isEmpty()) return
+            ids << literals[0]
+            literals.drop(1).findAll { omittedMods.contains(it) }.each { problems << "namespace provider ${literals[0]} names omitted mod ${it}" }
+        }
+        ids.groupBy { it }.findAll { it.value.size() > 1 }.each { problems << "namespace provider id ${it.key} is registered ${it.value.size()} times" }
+        if (!problems.isEmpty()) throw new GradleException('Lock providers:\n  ' + problems.join('\n  '))
+    }
+}
+
+tasks.register('checkVersionConsistency') {
+    group = 'verification'
+    description = 'Fails when the version, protocol, YACL pin, hook profiles or four-mod artifact hashes disagree with their declarations.'
+    def versionFile = file('VERSION')
+    def changelogFile = file('CHANGELOG.md')
+    def updateManifest = file('update.json')
+    def readmeFile = file('README.md')
+    def agentGuideFile = file('CLAUDE.md')
+    def networkingSource = file('src/main/java/com/otectus/runicskills/network/ServerNetworking.java')
+    def yaclBridge = file('src/main/java/com/otectus/runicskills/client/config/YaclConfigUiBuilder.java')
+    def hookProfiles = file('src/main/java/com/otectus/runicskills/integration/common/HookProfiles.java')
+    def modules = file('src/main/java/com/otectus/runicskills/integration/common/IntegrationModule.java')
+    def representation = file('src/main/java/com/otectus/runicskills/common/inventory/StackRepresentationProvider.java')
+    def manifestFile = file('compat/neoforge-1.21.1.json')
+    [versionFile, changelogFile, updateManifest, readmeFile, agentGuideFile, networkingSource, hookProfiles, modules, representation, manifestFile]
+            .each { inputs.file(it) }
+    inputs.property 'modVersion', project.mod_version
+    inputs.property 'mcVersion', project.minecraft_version
+    doLast {
+        String declared = project.mod_version.toString().trim()
+        String mc = project.minecraft_version.toString().trim()
+        def problems = []
+        String published = versionFile.exists() ? versionFile.getText('UTF-8').trim() : '<missing VERSION file>'
+        if (published != declared) problems << "VERSION says '${published}' but mod_version is '${declared}'"
+        def top = (changelogFile.getText('UTF-8') =~ /(?m)^## \[(\d[^\]]*)\]/)
+        String changelogTop = top.find() ? top.group(1) : '<no ## [x.y.z] entry>'
+        if (changelogTop != declared) problems << "CHANGELOG.md top entry is '${changelogTop}' but mod_version is '${declared}'"
+        def update = new groovy.json.JsonSlurper().parse(updateManifest, 'UTF-8')
+        ['latest', 'recommended'].each { promo ->
+            def value = update.promos?.get("${mc}-${promo}".toString())
+            if (value != declared) problems << "update.json promo ${mc}-${promo} is '${value}' but mod_version is '${declared}'"
+        }
+        if (!(update[mc]?.get(declared) instanceof String) || update[mc][declared].trim().isEmpty())
+            problems << "update.json has no ${mc} release notes for '${declared}'"
+        def protocol = (networkingSource.getText('UTF-8') =~ /PROTOCOL_VERSION\s*=\s*"(\d+)"/)
+        String actualProtocol = protocol.find() ? protocol.group(1) : '<no PROTOCOL_VERSION literal>'
+        def readme = readmeFile.getText('UTF-8')
+        def row = readme.readLines().find { line ->
+            def columns = line.split('\\|', -1).collect { it.trim() }
+            columns.size() >= 6 && columns[1].startsWith(declared + ' ') && columns[2] == mc
+        }
+        if (row == null) problems << "README.md has no version-matrix row for ${declared} on ${mc}"
+        else if (row.split('\\|', -1).collect { it.trim() }[5] != actualProtocol)
+            problems << "README.md row for ${declared} says protocol ${row.split('\\|', -1)[5].trim()} but ServerNetworking says ${actualProtocol}"
+        (readme =~ /runicskills-(\d+\.\d+\.\d+)-neoforge-[\d.]+\.jar/).each { m ->
+            if (m[1] != declared) problems << "README.md names runicskills-${m[1]}-neoforge jar but mod_version is '${declared}'"
+        }
+        def guide = (agentGuideFile.getText('UTF-8') =~ /(?m)^-\s*\*\*Version\*\*:\s*`?([\w.\-+]+)`?\s*$/)
+        if (!guide.find()) problems << "CLAUDE.md has no '- **Version**: x.y.z' line"
+        else if (guide.group(1) != declared) problems << "CLAUDE.md says version '${guide.group(1)}' but mod_version is '${declared}'"
+        def yaclPin = (yaclBridge.getText('UTF-8') =~ /YACL_COMPILED_VERSION\s*=\s*"([^"]*)"/)
+        if (yaclPin.find() && yaclPin.group(1) != project.yacl_version.toString().trim())
+            problems << "YaclConfigUiBuilder.YACL_COMPILED_VERSION is '${yaclPin.group(1)}' but yacl_version is '${project.yacl_version}'"
+        // Hook profiles, four-mod artifacts and the Bigger Stacks delegation name exact builds; each must be
+        // the build the manifest's pinned jar actually declares (and, where a hash is pinned, that jar's hash).
+        def manifest = new groovy.json.JsonSlurper().parse(manifestFile, 'UTF-8')
+        def versionsByMod = [:]
+        def shaByMod = [:]
+        manifest.artifacts.each { key, artifact ->
+            artifact.mods.each { mod -> versionsByMod.computeIfAbsent(mod.modId) { [] as Set } << mod.version; shaByMod.computeIfAbsent(mod.modId) { [] as Set } << artifact.sha256 }
+        }
+        (hookProfiles.getText('UTF-8') =~ /new Profile\("([a-z0-9_]+)",\s*"([^"]+)"/).each { m ->
+            if (!versionsByMod[m[1]]?.contains(m[2])) problems << "HookProfiles pins ${m[1]} ${m[2]}, but no pinned jar declares that version (${versionsByMod[m[1]]})"
+        }
+        (modules.getText('UTF-8') =~ /[A-Z_]+\("[a-z_]+",\s*"([a-z0-9_]+)",\s*"[^"]*",\s*"([^"]+)",\s*\n?\s*"([0-9a-f]{64})"\)/).each { m ->
+            if (m[1] == 'traveloptics') return
+            if (!versionsByMod[m[1]]?.contains(m[2])) problems << "IntegrationModule pins ${m[1]} ${m[2]}, but the pinned jar declares ${versionsByMod[m[1]]}"
+            if (!shaByMod[m[1]]?.contains(m[3])) problems << "IntegrationModule's SHA-256 for ${m[1]} is not the pinned jar's"
+        }
+        def stacks = representation.getText('UTF-8')
+        def bsVersion = (stacks =~ /VERIFIED_BIGGER_STACKS\s*=\s*"([^"]+)"/)
+        def bsSha = (stacks =~ /INSPECTED_BIGGER_STACKS_SHA256\s*=\s*"([0-9a-f]{64})"/)
+        if (bsVersion.find() && !versionsByMod['biggerstacks']?.contains(bsVersion.group(1)))
+            problems << "StackRepresentationProvider verifies Bigger Stacks ${bsVersion.group(1)}, but the pinned jar declares ${versionsByMod['biggerstacks']}"
+        if (bsSha.find() && !shaByMod['biggerstacks']?.contains(bsSha.group(1)))
+            problems << "StackRepresentationProvider's Bigger Stacks SHA-256 is not the pinned jar's"
+        if (!problems.isEmpty()) throw new GradleException('Version drift:\n  ' + problems.join('\n  '))
+    }
+}
+
+tasks.register('checkLangParity') {
+    group = 'verification'
+    description = 'Fails on a stale locale key, a placeholder-count mismatch against en_us, or a fallback count above its declared baseline.'
+    def langDir = file('src/main/resources/assets/runicskills/lang')
+    def fallbackManifest = file('tools/lang/intentional_fallbacks.json')
+    inputs.dir langDir
+    inputs.file fallbackManifest
+    doLast {
+        def slurper = new groovy.json.JsonSlurper()
+        def english = slurper.parse(new File(langDir, 'en_us.json'), 'UTF-8')
+        def placeholders = { String value ->
+            int count = 0
+            def m = value =~ /%(?:(\d+)\$)?([A-Za-z%])/
+            while (m.find()) if (m.group(2) != '%') count++
+            count
+        }
+        def problems = []
+        def fallbacks = [:]
+        langDir.listFiles({ File f -> f.name.endsWith('.json') && f.name != 'en_us.json' } as FileFilter).sort { it.name }.each { File localeFile ->
+            String locale = localeFile.name - '.json'
+            def translated = slurper.parse(localeFile, 'UTF-8')
+            translated.keySet().findAll { !english.containsKey(it) }.sort().each { problems << "${locale}: stale key '${it}'" }
+            translated.each { key, value ->
+                if (english.containsKey(key) && placeholders(english[key] as String) != placeholders(value as String))
+                    problems << "${locale}: '${key}' has ${placeholders(value as String)} placeholder(s) but en_us has ${placeholders(english[key] as String)}"
+            }
+            fallbacks[locale] = english.keySet().count { !translated.containsKey(it) }
+        }
+        def declared = fallbackManifest.exists() ? (slurper.parse(fallbackManifest, 'UTF-8').missingKeysPerLocale ?: [:]) : [:]
+        fallbacks.each { locale, missing ->
+            def baseline = declared[locale]
+            if (baseline != null && missing > (baseline as int)) problems << "${locale}: ${missing} keys fall back to en_us, above the declared ${baseline}"
+        }
+        if (!problems.isEmpty()) throw new GradleException('Localisation parity:\n  ' + problems.join('\n  '))
+    }
+}
+
+tasks.register('checkMixinInventory') {
+    group = 'verification'
+    description = "Fails when CLAUDE.md's mixin count or target list disagrees with runicskills.mixins.json."
+    def mixinConfig = file('src/main/resources/runicskills.mixins.json')
+    def agentGuide = file('CLAUDE.md')
+    inputs.file mixinConfig
+    inputs.file agentGuide
+    doLast {
+        def parsed = new groovy.json.JsonSlurper().parse(mixinConfig, 'UTF-8')
+        def simple = { String name -> name.substring(name.lastIndexOf('.') + 1).replaceFirst('^Mix', '') }
+        def client = (parsed.client ?: []).collect { simple(it as String) } as Set
+        def common = (parsed.mixins ?: []).collect { simple(it as String) } as Set
+        String guide = agentGuide.getText('UTF-8')
+        def problems = []
+        def counts = (guide =~ /Mixins \((\d+) total: (\d+) client, (\d+) common\)/)
+        if (!counts.find()) problems << "CLAUDE.md has no 'Mixins (N total: N client, N common)' line"
+        else if ((counts.group(1) as int) != client.size() + common.size() || (counts.group(2) as int) != client.size() || (counts.group(3) as int) != common.size())
+            problems << "CLAUDE.md says ${counts.group(1)} (${counts.group(2)} client, ${counts.group(3)} common); runicskills.mixins.json declares ${client.size() + common.size()} (${client.size()} client, ${common.size()} common)"
+        [Client: client, Common: common].each { label, names ->
+            def line = (guide =~ /(?m)^${label} \((\d+)\): (.*)$/)
+            if (!line.find()) { problems << "CLAUDE.md has no '${label} (N): …' line"; return }
+            def listed = line.group(2).split(',').collect { it.trim() }.findAll { !it.isEmpty() } as Set
+            if (listed != names) problems << "CLAUDE.md ${label} list differs: missing ${names - listed}, extra ${listed - names}"
+        }
+        if (!problems.isEmpty()) throw new GradleException('Mixin inventory:\n  ' + problems.join('\n  '))
+    }
+}
+
+tasks.register('checkShippedMixins') {
+    group = 'verification'
+    description = 'Inspects the built jar: every configured mixin class is present, no refmap or bundled MixinExtras ships, and the metadata declares the integrations it links.'
+    dependsOn 'jar'
+    def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+    inputs.file(jarFile)
+    doLast {
+        def problems = []
+        new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
+            def config = zip.getEntry('runicskills.mixins.json')
+            if (config == null) { problems << 'runicskills.mixins.json is not in the jar' }
+            else {
+                def parsed = new groovy.json.JsonSlurper().parse(zip.getInputStream(config), 'UTF-8')
+                if (parsed.refmap != null) problems << "the mixin config names a refmap (${parsed.refmap}); NeoForge 1.21.1 runs Mojang-named"
+                String pkg = parsed.package
+                ((parsed.mixins ?: []) + (parsed.client ?: [])).each { name ->
+                    String entry = (pkg + '.' + name).replace('.', '/') + '.class'
+                    if (zip.getEntry(entry) == null) problems << "configured mixin ${name} is missing from the jar"
+                }
+            }
+            if (zip.entries().find { it.name.startsWith('META-INF/jarjar/') } != null) problems << 'the jar bundles jar-in-jar content; NeoForge provides MixinExtras'
+            if (zip.entries().find { it.name.endsWith('.refmap.json') } != null) problems << 'the jar ships a refmap'
+            def toml = zip.getEntry('META-INF/neoforge.mods.toml')
+            if (toml == null) problems << 'META-INF/neoforge.mods.toml is missing'
+            else {
+                String metadata = zip.getInputStream(toml).getText('UTF-8')
+                rootProject.ext.optionalDependencies.each { dep ->
+                    if (!(metadata =~ /modId\s*=\s*"${java.util.regex.Pattern.quote(dep.modId)}"/).find())
+                        problems << "neoforge.mods.toml does not declare optional dependency ${dep.modId}"
+                }
+            }
+            if (zip.getEntry('runicskills/compat/integrations.json') == null) problems << 'the packaged integration table is missing'
+            ['com/otectus/runicskills/gametest/', 'com/otectus/runicskills/validation/'].each { prefix ->
+                if (zip.entries().find { it.name.startsWith(prefix) } != null) problems << "test-only classes (${prefix}) are in the release jar"
+            }
+        }
+        if (!problems.isEmpty()) throw new GradleException('Shipped jar:\n  ' + problems.join('\n  '))
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn 'checkMixinTargets', 'checkSidedImports', 'checkLockProviders', 'checkVersionConsistency',
+            'checkLangParity', 'checkMixinInventory', 'checkYaclAutogen', 'checkShippedMixins'
+}

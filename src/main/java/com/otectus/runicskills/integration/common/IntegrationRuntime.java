@@ -1,8 +1,8 @@
 package com.otectus.runicskills.integration.common;
 
 import com.otectus.runicskills.handler.HandlerCommonConfig;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.util.thread.EffectiveSide;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.util.thread.EffectiveSide;
 
 import java.io.InputStream;
 import java.nio.file.Files;

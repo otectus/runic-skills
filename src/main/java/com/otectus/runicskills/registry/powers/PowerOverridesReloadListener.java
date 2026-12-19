@@ -47,7 +47,7 @@ public class PowerOverridesReloadListener extends SimpleJsonResourceReloadListen
         boolean capped = false;
         for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
             ResourceLocation id = entry.getKey();
-            if (!RegistryPowers.POWERS_REGISTRY.get().containsKey(id)) {
+            if (!RegistryPowers.POWERS_REGISTRY.containsKey(id)) {
                 skipped++;
                 RunicSkills.getLOGGER().debug("Ignoring power override " + id
                         + ": no Power is registered under that id (data/" + id.getNamespace()

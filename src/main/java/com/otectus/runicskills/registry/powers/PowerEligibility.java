@@ -79,7 +79,12 @@ public final class PowerEligibility {
          * An addon restricts this Power to other players: a class Power for anybody who is not of
          * that class (RunicClasses, since 2.4.0). Decided by {@code ContentGateHooks.powerAvailable}.
          */
-        CLASS_RESTRICTED
+        CLASS_RESTRICTED,
+        /**
+         * Owned by an integration this NeoForge 1.21.1 edition omits (Tinkers' Construct, the
+         * Immersive series, T.O. Magic 'n Extras); see {@code integration.OmittedIntegrations}.
+         */
+        OMITTED_INTEGRATION
     }
 
     /**

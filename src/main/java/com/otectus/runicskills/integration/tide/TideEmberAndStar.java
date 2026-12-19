@@ -10,8 +10,8 @@ import com.otectus.runicskills.registry.powers.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import java.util.*;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
@@ -65,7 +65,7 @@ public final class TideEmberAndStar {
         if (!PowerCooldownDebt.checkAndStart(player, power(), now, cooldown())) return;
         cap.setPowerWindow(ID, now + 2400); cap.setPowerWindow(SECOND, now + 2400);
         SyncSkillCapabilityCP.send(player);
-        MinecraftForge.EVENT_BUS.post(new PowerProcEvent(player, power(), null, null, 0, 128, false, true));
+        NeoForge.EVENT_BUS.post(new PowerProcEvent(player, power(), null, null, 0, 128, false, true));
     }
     private static int cooldown() { return Math.max(1, Math.min(72000, PowerOverridesManager.icdTicksOr(power(), 3600))); }
     public static net.minecraft.network.chat.Component description() {
@@ -74,7 +74,7 @@ public final class TideEmberAndStar {
     public static void clear(SkillCapability cap) {
         if (cap == null) return;
         SEQUENCES.remove(cap); cap.setPowerWindow(ID, 0); cap.setPowerWindow(SECOND, 0);
-        if (net.minecraftforge.fml.util.thread.EffectiveSide.get().isServer()) CASTS.values().removeIf(c -> c.owner == cap);
+        if (net.neoforged.fml.util.thread.EffectiveSide.get().isServer()) CASTS.values().removeIf(c -> c.owner == cap);
     }
     static void tick(ServerPlayer player) {
         var cap = SkillCapability.get(player);

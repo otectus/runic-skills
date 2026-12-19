@@ -1,5 +1,7 @@
 package com.otectus.runicskills.registry.events;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 import com.otectus.runicskills.common.combat.CombatDiagnostics;
 import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.common.combat.DamageContext;
@@ -38,32 +40,33 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.AnvilUpdateEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerXpEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Data-driven effect sites for the formerly-inert perk backlog (1.3.9 completion pass).
  * <p>
@@ -167,12 +170,12 @@ public class PerkEffectsHandler {
     }
 
     /** True when the perk is registered (non-null) and enabled for this player. */
-    private static boolean on(RegistryObject<Perk> perk, Player player) {
+    private static boolean on(DeferredHolder<Perk, Perk> perk, Player player) {
         return perk != null && perk.get() != null && perk.get().isEnabled(player);
     }
 
     /** First active config value of a registered perk, or a fallback. */
-    private static double val(RegistryObject<Perk> perk, Player player, double fallback) {
+    private static double val(DeferredHolder<Perk, Perk> perk, Player player, double fallback) {
         if (perk == null || perk.get() == null) return fallback;
         double[] v = perk.get().getActiveValue(player);
         return v.length > 0 ? v[0] : fallback;
@@ -181,7 +184,7 @@ public class PerkEffectsHandler {
     // ── incoming-damage reduction ──────────────────────────────────────────────
     // A reduction entry: perk + damage-source predicate + config field accessor. Reductions stack
     // additively across all matching entries and are clamped at 80% so nothing grants invulnerability.
-    private record Reduce(RegistryObject<Perk> perk,
+    private record Reduce(DeferredHolder<Perk, Perk> perk,
                           java.util.function.BiPredicate<Player, DamageSource> when,
                           java.util.function.ToDoubleFunction<HandlerCommonConfig> pct) {}
 
@@ -237,7 +240,7 @@ public class PerkEffectsHandler {
     );
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onIncomingDamage(LivingHurtEvent event) {
+    public void onIncomingDamage(RunicHurtEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player instanceof FakePlayer) return;
         Long prevHurtTick = LAST_HURT_TICK.get(player.getUUID());
@@ -370,7 +373,7 @@ public class PerkEffectsHandler {
     // amplifier-typed perks add a flat amount via ADDITION (e.g. "+2 hearts"). A stable per-perk
     // UUID keeps add/remove idempotent. Applied every 20 ticks so conditional perks (Y<30, night,
     // in-air) update without per-tick cost.
-    private record Attr(RegistryObject<Perk> perk, net.minecraft.world.entity.ai.attributes.Attribute attribute,
+    private record Attr(DeferredHolder<Perk, Perk> perk, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
                         net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation op,
                         double scale, java.util.function.ToDoubleFunction<HandlerCommonConfig> value,
                         java.util.function.Predicate<Player> when) {}
@@ -378,28 +381,28 @@ public class PerkEffectsHandler {
     private static final java.util.function.Predicate<Player> ALWAYS = p -> true;
 
     /**
-     * Stable per-perk modifier UUID, cached. nameUUIDFromBytes is an MD5 hash + allocations;
+     * Stable per-perk modifier id, cached. nameUUIDFromBytes is an MD5 hash + allocations;
      * computing it for ~40 entries per player every second showed up as pure waste — the id
      * never changes for a given perk. The derivation and its cache now live in the central owner
      * table, so the id this handler applies and the id the migration purges cannot drift apart
      * (RS10-002).
      */
-    private static java.util.UUID modifierId(String perkId) {
+    private static net.minecraft.resources.ResourceLocation modifierId(String perkId) {
         return com.otectus.runicskills.registry.RunicAttributeModifiers.perkModifierId(perkId);
     }
 
     private static java.util.List<Attr> ATTRS;
     private static java.util.List<Attr> attrs() {
         if (ATTRS == null) {
-            var MUL = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL;
-            var ADD = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION;
+            var MUL = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+            var ADD = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE;
             var SPEED = net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
             var ARMOR = net.minecraft.world.entity.ai.attributes.Attributes.ARMOR;
             var TOUGH = net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS;
             var ATKSPD = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED;
             var HEALTH = net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
             var LUCK = net.minecraft.world.entity.ai.attributes.Attributes.LUCK;
-            var BENEFIT = com.otectus.runicskills.registry.RegistryAttributes.BENEFICIAL_EFFECT.get();
+            var BENEFIT = com.otectus.runicskills.registry.RegistryAttributes.BENEFICIAL_EFFECT;
             ATTRS = java.util.List.of(
                 // movement
                 new Attr(RegistryPerks.SPRINT_MASTER, SPEED, MUL, 0.01, c -> c.sprintMasterPercent, ALWAYS),
@@ -419,15 +422,15 @@ public class PerkEffectsHandler {
                         p -> p.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem),
                 // vitality / reach / luck
                 new Attr(RegistryPerks.VITALITY, HEALTH, ADD, 2.0, c -> c.vitalityAmplifier, ALWAYS), // hearts → HP
-                new Attr(RegistryPerks.BRIDGE_BUILDER, net.minecraftforge.common.ForgeMod.BLOCK_REACH.get(), ADD, 1.0, c -> c.bridgeBuilderAmplifier, ALWAYS),
+                new Attr(RegistryPerks.BRIDGE_BUILDER, net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE, ADD, 1.0, c -> c.bridgeBuilderAmplifier, ALWAYS),
                 new Attr(RegistryPerks.LUCKY_STAR, LUCK, ADD, 0.01, c -> c.luckyStarPercent, p -> p.level().isNight()),
                 // BLESSING_OF_LUCK is not here: it extends how long the Luck EFFECT lasts, which is
                 // not the same as granting more Luck. See extendLuckDuration() (RS10-004).
-                new Attr(RegistryPerks.TELEKINESIS, net.minecraftforge.common.ForgeMod.BLOCK_REACH.get(), ADD, 1.0, c -> c.telekinesisAmplifier, ALWAYS),
+                new Attr(RegistryPerks.TELEKINESIS, net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE, ADD, 1.0, c -> c.telekinesisAmplifier, ALWAYS),
                 // "Block interaction range increased by N blocks" — the same attribute Telekinesis
                 // uses, which is what vanilla means by interaction range (RS10-004).
-                new Attr(RegistryPerks.MECHANICAL_ARM, net.minecraftforge.common.ForgeMod.BLOCK_REACH.get(), ADD, 1.0, c -> c.mechanicalArmAmplifier, ALWAYS),
-                new Attr(RegistryPerks.SWIMMERS_ENDURANCE, net.minecraftforge.common.ForgeMod.SWIM_SPEED.get(), MUL, 0.01, c -> c.swimmersEndurancePercent, ALWAYS),
+                new Attr(RegistryPerks.MECHANICAL_ARM, net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE, ADD, 1.0, c -> c.mechanicalArmAmplifier, ALWAYS),
+                new Attr(RegistryPerks.SWIMMERS_ENDURANCE, net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED, MUL, 0.01, c -> c.swimmersEndurancePercent, ALWAYS),
                 new Attr(RegistryPerks.FLEET_FOOTED, SPEED, MUL, 0.01, c -> c.fleetFootedPercent, Player::isInWater),
                 // WAR_TACTICIAN is not here: "Allies in range gain bonus attack speed" is a buff on
                 // OTHER entities, and granting it to the holder instead was a different perk wearing
@@ -528,7 +531,7 @@ public class PerkEffectsHandler {
             if (arrow.shotFromCrossbow()) return true;
         }
         if (direct != null) {
-            ResourceLocation type = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES
+            ResourceLocation type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
                     .getKey(direct.getType());
             if (ns(type, "tacz") || ns(type, "cgm") || ns(type, "scguns")) return true;
         }
@@ -545,7 +548,7 @@ public class PerkEffectsHandler {
      * the holder inspires the people around them. Only the strongest contributor counts, so a party
      * of five carrying the same perk does not multiply it.
      */
-    private static double alliedAuraBonus(Player attacker, RegistryObject<Perk> perk, double percent) {
+    private static double alliedAuraBonus(Player attacker, DeferredHolder<Perk, Perk> perk, double percent) {
         if (perk == null || percent <= 0) return 0.0;
         double radius = cfg().warTacticianRadiusBlocks > 0 ? cfg().warTacticianRadiusBlocks : 8.0;
         net.minecraft.world.phys.AABB around = attacker.getBoundingBox().inflate(radius);
@@ -588,8 +591,8 @@ public class PerkEffectsHandler {
 
     private static boolean hasFortune(ItemStack tool) {
         return tool != null && !tool.isEmpty()
-                && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                        net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, tool) > 0;
+                && com.otectus.runicskills.common.util.Enchants.level(com.otectus.runicskills.common.util.Enchants.serverAccess(),
+                        net.minecraft.world.item.enchantment.Enchantments.FORTUNE, tool) > 0;
     }
 
     private static boolean standingOnAPath(Player player) {
@@ -631,7 +634,7 @@ public class PerkEffectsHandler {
     /** True while at least one piece of armour the player is wearing is runic. */
     private static boolean wearingRunicArmour(Player player) {
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            if (slot.getType() != EquipmentSlot.Type.ARMOR) continue;
+            if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             if (isRunicItem(player.getItemBySlot(slot))) return true;
         }
         return false;
@@ -669,7 +672,7 @@ public class PerkEffectsHandler {
                                          HandlerCommonConfig c) {
         double radius = c.warTacticianRadiusBlocks > 0 ? c.warTacticianRadiusBlocks : 8.0;
         double amount = on(RegistryPerks.WAR_TACTICIAN, player) ? c.warTacticianPercent / 100.0 : 0.0;
-        java.util.UUID id = com.otectus.runicskills.registry.RunicAttributeModifiers.WAR_TACTICIAN_ALLY;
+        net.minecraft.resources.ResourceLocation id = com.otectus.runicskills.registry.RunicAttributeModifiers.WAR_TACTICIAN_ALLY;
 
         net.minecraft.world.phys.AABB around = player.getBoundingBox().inflate(radius);
         for (Player ally : player.level().getEntitiesOfClass(Player.class, around)) {
@@ -682,11 +685,11 @@ public class PerkEffectsHandler {
                 if (existing != null) inst.removeModifier(existing);
                 continue;
             }
-            if (existing != null && existing.getAmount() == amount) continue;
+            if (existing != null && existing.amount() == amount) continue;
             if (existing != null) inst.removeModifier(existing);
             inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    id, "runicskills:war_tactician", amount,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
+                    id, amount,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         }
     }
 
@@ -716,11 +719,41 @@ public class PerkEffectsHandler {
         player.setRemainingFireTicks(Math.max(0, remaining - burnOff));
     }
 
+    /**
+     * Arcane Barrier — "Create a magical barrier that absorbs %s damage": tops absorption up to the
+     * perk's value once a second.
+     *
+     * <p>Since 1.20.2 absorption is capped by {@code generic.max_absorption}, which is 0 unless
+     * something raises it (the Absorption effect adds its own modifier), so on 1.21.1 a bare
+     * {@code setAbsorptionAmount} grants nothing. The barrier therefore carries its own transient
+     * capacity, under the perk's owned modifier id, sized to the barrier: the cap and the top-up are
+     * one value, and an Absorption effect on top keeps its own share. When the perk switches off the
+     * capacity goes, and any barrier left over is clamped down to what remains.
+     */
+    private static void reconcileArcaneBarrier(Player player) {
+        if (RegistryPerks.ARCANE_BARRIER == null) return;
+        net.minecraft.world.entity.ai.attributes.AttributeInstance capacity =
+                player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION);
+        if (capacity == null) return;
+        double want = on(RegistryPerks.ARCANE_BARRIER, player)
+                ? Math.max(0.0, val(RegistryPerks.ARCANE_BARRIER, player, 0)) : 0.0;
+        net.minecraft.resources.ResourceLocation id = modifierId(String.valueOf(RegistryPerks.ARCANE_BARRIER.getId()));
+        net.minecraft.world.entity.ai.attributes.AttributeModifier existing = capacity.getModifier(id);
+        if (existing == null || existing.amount() != want) {
+            if (existing != null) capacity.removeModifier(existing);
+            if (want > 0.0) capacity.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    id, want, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            // Vanilla re-clamps absorption to its cap only when a mob effect changes, so a lowered
+            // capacity is applied here, exactly as LivingEntity.onAttributeUpdated would.
+            if (player.getAbsorptionAmount() > player.getMaxAbsorption()) player.setAbsorptionAmount(player.getMaxAbsorption());
+        }
+        if (want > 0.0 && player.getAbsorptionAmount() < want) player.setAbsorptionAmount((float) want);
+    }
+
     @SubscribeEvent
-    public void onAttributeTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
-        if (event.side != net.minecraftforge.fml.LogicalSide.SERVER) return;
-        if (!(event.player instanceof net.minecraft.server.level.ServerPlayer player)) return;
+    public void onAttributeTick(PlayerTickEvent.Post event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
         // Fire Proof runs before the throttle: burning off fire is a per-tick job, and sampling it
         // once a second would remove whole seconds of fire at a time.
         if (on(RegistryPerks.FIRE_PROOF, player)) burnOffFireFaster(player, cfg());
@@ -731,7 +764,7 @@ public class PerkEffectsHandler {
             if (a.perk() == null || a.attribute() == null) continue;
             net.minecraft.world.entity.ai.attributes.AttributeInstance inst = player.getAttribute(a.attribute());
             if (inst == null) continue;
-            java.util.UUID id = modifierId(String.valueOf(a.perk().getId()));
+            net.minecraft.resources.ResourceLocation id = modifierId(String.valueOf(a.perk().getId()));
             net.minecraft.world.entity.ai.attributes.AttributeModifier existing = inst.getModifier(id);
             double amount = (on(a.perk(), player) && a.when().test(player))
                     ? a.value().applyAsDouble(c) * a.scale() : 0.0;
@@ -739,10 +772,10 @@ public class PerkEffectsHandler {
             // removing and re-adding churned every tracked attribute (including MAX_HEALTH)
             // each second, forcing recomputes even when nothing changed. The op never varies
             // for a given id, so comparing the amount suffices.
-            if (existing != null && existing.getAmount() == amount) continue;
+            if (existing != null && existing.amount() == amount) continue;
             if (existing != null) inst.removeModifier(existing);
             if (amount != 0.0) inst.addTransientModifier(
-                    new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, "runicskills.perk", amount, a.op()));
+                    new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, amount, a.op()));
         }
         buffNearbyAllies(player, c);
 
@@ -767,10 +800,7 @@ public class PerkEffectsHandler {
                 && GameTimeWindow.elapsed(player.level().getGameTime(), LAST_HURT_TICK.get(player.getUUID())) > 100
                 && player.getHealth() < player.getMaxHealth())
             player.heal((float) val(RegistryPerks.BATTLE_RECOVERY, player, 0));
-        if (on(RegistryPerks.ARCANE_BARRIER, player)) {
-            float want = (float) val(RegistryPerks.ARCANE_BARRIER, player, 0);
-            if (want > 0 && player.getAbsorptionAmount() < want) player.setAbsorptionAmount(want);
-        }
+        reconcileArcaneBarrier(player);
         // NATURES_BLESSING — heal per second while standing on natural blocks.
         if (on(RegistryPerks.NATURES_BLESSING, player) && player.getHealth() < player.getMaxHealth()) {
             net.minecraft.world.level.block.state.BlockState below = player.level().getBlockState(player.blockPosition().below());
@@ -880,8 +910,7 @@ public class PerkEffectsHandler {
         int amount = event.getAmount();
         if (amount <= 0) return;
 
-        double bonus = player.getAttributeValue(
-                com.otectus.runicskills.registry.RegistryAttributes.XP_BONUS.get());
+        double bonus = player.getAttributeValue(com.otectus.runicskills.registry.RegistryAttributes.XP_BONUS);
         java.util.UUID id = player.getUUID();
         double carry = XP_CARRY.getOrDefault(id, 0.0);
         if (bonus <= 0.0 && carry <= 0.0) return;
@@ -938,7 +967,7 @@ public class PerkEffectsHandler {
             for (ItemEntity ie : event.getDrops()) {
                 ItemStack s = ie.getItem();
                 if (s.isEnchantable() && !s.isEnchanted() && player.getRandom().nextDouble() < c.rainbowLootPercent / 100.0)
-                    ie.setItem(net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(player.getRandom(), s, 20, false));
+                    ie.setItem(com.otectus.runicskills.common.util.Enchants.enchantLikeTable(player.getRandom(), s, 20, player.level().registryAccess()));
             }
         }
     }
@@ -957,7 +986,7 @@ public class PerkEffectsHandler {
             target.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
         // TRICK_SHOT — a flaming arrow ignites what it hits (no magnitude field → fixed duration).
         if (on(RegistryPerks.TRICK_SHOT, player) && arrow.isOnFire())
-            target.setSecondsOnFire(5);
+            target.igniteForSeconds(5);
         // RICOCHET — chance to spawn a follow-up arrow toward the nearest other nearby enemy.
         if (on(RegistryPerks.RICOCHET, player) && !arrow.getPersistentData().getBoolean("rs_ricochet")
                 && arrow.level() instanceof ServerLevel sl
@@ -966,7 +995,7 @@ public class PerkEffectsHandler {
                     e -> e != target && e != player && e.isAlive()).stream()
                     .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(target))).orElse(null);
             if (near != null) {
-                net.minecraft.world.entity.projectile.Arrow rico = new net.minecraft.world.entity.projectile.Arrow(sl, player);
+                net.minecraft.world.entity.projectile.Arrow rico = new net.minecraft.world.entity.projectile.Arrow(sl, player, new ItemStack(Items.ARROW), null);
                 rico.setPos(target.getX(), target.getEyeY(), target.getZ());
                 rico.shoot(near.getX() - rico.getX(), near.getY(0.5) - rico.getY(), near.getZ() - rico.getZ(), 1.5f, 1.0f);
                 rico.setBaseDamage(arrow.getBaseDamage());
@@ -977,7 +1006,7 @@ public class PerkEffectsHandler {
         }
     }
 
-    private static void dupDrops(LivingDropsEvent event, Player player, Level level, RegistryObject<Perk> perk, double pct) {
+    private static void dupDrops(LivingDropsEvent event, Player player, Level level, DeferredHolder<Perk, Perk> perk, double pct) {
         if (!on(perk, player) || pct <= 0) return;
         double chance = pct / 100.0;
         for (ItemEntity ie : new ArrayList<>(event.getDrops()))
@@ -985,7 +1014,7 @@ public class PerkEffectsHandler {
                 event.getDrops().add(new ItemEntity(level, ie.getX(), ie.getY(), ie.getZ(), ie.getItem().copy()));
     }
 
-    private static void addGold(LivingDropsEvent event, Player player, Level level, RegistryObject<Perk> perk, double pct, boolean boss) {
+    private static void addGold(LivingDropsEvent event, Player player, Level level, DeferredHolder<Perk, Perk> perk, double pct, boolean boss) {
         if (!on(perk, player) || pct <= 0) return;
         if (player.getRandom().nextDouble() < pct / 100.0) {
             LivingEntity e = event.getEntity();
@@ -1044,7 +1073,7 @@ public class PerkEffectsHandler {
         // suppressed it) meant mining one diamond ore yielded both the ore block and a diamond —
         // a literal duplicator for every block in the game (RS-002).
         if (on(RegistryPerks.SILK_TOUCH_MASTERY, player) && state.getBlock().asItem() != Items.AIR
-                && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                && com.otectus.runicskills.common.util.Enchants.level(player,
                         net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, tool) == 0
                 && player.getRandom().nextDouble() < c.silkTouchMasteryPercent / 100.0) {
             event.setCanceled(true);
@@ -1054,7 +1083,7 @@ public class PerkEffectsHandler {
             level.destroyBlock(pos, false, player);
             Block.popResource(level, pos, new ItemStack(state.getBlock()));
             if (tool.isDamageableItem()) {
-                tool.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(net.minecraft.world.InteractionHand.MAIN_HAND));
+                tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
             }
             player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(state.getBlock()));
             return;
@@ -1097,19 +1126,20 @@ public class PerkEffectsHandler {
 
                 // Give every other mod the same veto it would get on a hand-mined block.
                 BlockEvent.BreakEvent cascade = new BlockEvent.BreakEvent(level, at, ns, player);
-                if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(cascade)) continue;
+                if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(cascade).isCanceled()) continue;
 
                 net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(at);
                 level.destroyBlock(at, false, player);
                 // Drop with the real tool so Fortune and Silk Touch apply, as they do on the
-                // block that started the cascade.
+                // block that started the cascade. NeoForge's tool-aware dropResources fires
+                // BlockDropsEvent and pops the block's experience itself (Forge's did not, which is
+                // why the Forge line popped BreakEvent's experience here); popping it again would
+                // pay every cascaded ore twice.
                 Block.dropResources(ns, level, at, be, player, tool);
-                int exp = cascade.getExpToDrop();
-                if (exp > 0) ns.getBlock().popExperience(level, at, exp);
                 player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(ns.getBlock()));
 
                 mined++;
-                if (tool.isDamageableItem()) tool.hurtAndBreak(1, player, pl -> {});
+                if (tool.isDamageableItem()) tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
                 queue.add(at);
             }
         }
@@ -1117,7 +1147,7 @@ public class PerkEffectsHandler {
 
     private static void oreDrop(ServerPlayer player, ServerLevel level, net.minecraft.core.BlockPos pos,
                                 net.minecraft.world.level.block.state.BlockState state, ItemStack tool,
-                                boolean condition, RegistryObject<Perk> perk, double pct) {
+                                boolean condition, DeferredHolder<Perk, Perk> perk, double pct) {
         if (!condition || !on(perk, player) || pct <= 0) return;
         if (player.getRandom().nextDouble() >= pct / 100.0) return;
         for (ItemStack s : Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, tool))
@@ -1126,13 +1156,13 @@ public class PerkEffectsHandler {
 
     // ── outgoing damage (attacker = player) ───────────────────────────────────────
     private static ResourceLocation heldId(Player p) {
-        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem());
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
     }
     private static boolean ns(ResourceLocation r, String n) { return r != null && r.getNamespace().contains(n); }
     private static boolean path(ResourceLocation r, String s) { return r != null && r.getPath().contains(s); }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onOutgoingDamage(LivingHurtEvent event) {
+    public void onOutgoingDamage(RunicHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof Player player) || player instanceof FakePlayer) return;
         // Only a PRIMARY hit runs the outgoing perk stack. Cleave's splash hits used to be excluded
         // by a guard CombatEventHandler held for its own bonuses and this handler did not, so each
@@ -1166,7 +1196,7 @@ public class PerkEffectsHandler {
             if (on(RegistryPerks.CATACLYSMS_WRATH, player) && ns(held, "cataclysm")) bonus += c.cataclysmsWrathPercent / 100.0;
             if (on(RegistryPerks.DRAGON_BONE_MASTERY, player) && (path(held, "dragon") || path(held, "bone"))) bonus += c.dragonBoneMasteryPercent / 100.0;
             if (on(RegistryPerks.POLEARM_MASTERY, player) && (path(held, "halberd") || path(held, "glaive") || path(held, "spear") || path(held, "lance") || path(held, "pike"))) bonus += c.polearmMasteryPercent / 100.0;
-            if (on(RegistryPerks.SPARTAN_MARKSMANSHIP, player) && ns(held, "spartanweaponry")) bonus += c.spartanMarksmanshipPercent / 100.0;
+            if (on(RegistryPerks.SPARTAN_MARKSMANSHIP, player) && ns(held, com.otectus.runicskills.integration.SpartanIntegration.WEAPONRY)) bonus += c.spartanMarksmanshipPercent / 100.0;
             // PHANTOM_STRIKE — first attack after a dodge hits harder (consumes the dodge window).
             if (on(RegistryPerks.PHANTOM_STRIKE, player)
                     && GameTimeWindow.elapsed(player.level().getGameTime(), LAST_DODGE_TICK.get(player.getUUID())) < 40) {
@@ -1187,8 +1217,8 @@ public class PerkEffectsHandler {
             // there is. Capped, because a heavily enchanted weapon must not compound without end.
             if (on(RegistryPerks.RUNIC_ENCHANTMENT, player) && isRunicItem(player.getMainHandItem())) {
                 int levels = 0;
-                for (int level : net.minecraft.world.item.enchantment.EnchantmentHelper
-                        .getEnchantments(player.getMainHandItem()).values()) {
+                for (int level : com.otectus.runicskills.common.util.Enchants
+                        .on(player.getMainHandItem()).values()) {
                     levels += level;
                 }
                 if (levels > 0) {
@@ -1205,11 +1235,12 @@ public class PerkEffectsHandler {
                 bonus += c.mysticAttunementPercent / 100.0;
         }
         // MYSTIC_ANALYSIS — "Identify enemy weaknesses for bonus type damage". Vanilla's own
-        // classification of a creature is its MobType: it is what Smite and Bane of Arthropods
-        // read, and it is exactly "this thing has a known weakness". A creature vanilla files as
-        // UNDEFINED has none to identify, so the perk pays nothing against it.
+        // classification of a creature was its MobType on 1.20.1 and is its kind tag on 1.21
+        // (undead, arthropod, illager, aquatic: the tags MobType became): it is what Smite and Bane
+        // of Arthropods read, and it is exactly "this thing has a known weakness". A creature in
+        // none of them has none to identify, so the perk pays nothing against it.
         if (on(RegistryPerks.MYSTIC_ANALYSIS, player)
-                && target.getMobType() != net.minecraft.world.entity.MobType.UNDEFINED)
+                && com.otectus.runicskills.common.util.MobKinds.isClassified(target))
             bonus += c.mysticAnalysisPercent / 100.0;
         if (src.is(DamageTypes.MAGIC)) {
             if (on(RegistryPerks.ELDRITCH_POWER, player)) bonus += c.eldritchPowerPercent / 100.0;
@@ -1271,7 +1302,7 @@ public class PerkEffectsHandler {
     /** Blood Fury pays from actual critical health damage after armor/absorption, not from an
      * attempted hit that another listener may still absorb or cancel. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onBloodFuryDamage(LivingDamageEvent event) {
+    public void onBloodFuryDamage(RunicDamageEvent event) {
         if (event.getAmount() <= 0 || !DamageContext.allowsStandardOutgoingModifiers()) return;
         if (!(event.getSource().getDirectEntity() instanceof ServerPlayer player)
                 || event.getSource().getEntity() != player || player instanceof FakePlayer
@@ -1281,9 +1312,9 @@ public class PerkEffectsHandler {
         if (Float.isFinite(steal) && steal > 0) player.heal(steal);
     }
 
-    private static final MobEffect[] BUFFS = {
+    private static final java.util.List<net.minecraft.core.Holder<MobEffect>> BUFFS = java.util.List.of(
             MobEffects.MOVEMENT_SPEED, MobEffects.DIG_SPEED, MobEffects.DAMAGE_BOOST,
-            MobEffects.REGENERATION, MobEffects.DAMAGE_RESISTANCE, MobEffects.LUCK };
+            MobEffects.REGENERATION, MobEffects.DAMAGE_RESISTANCE, MobEffects.LUCK);
 
     @SubscribeEvent
     public void onFinishEating(LivingEntityUseItemEvent.Finish event) {
@@ -1292,7 +1323,7 @@ public class PerkEffectsHandler {
         if (food.getFoodProperties(player) == null) return;
         HandlerCommonConfig c = cfg();
         boolean fish = food.is(ItemTags.FISHES);
-        ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(food.getItem());
+        ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(food.getItem());
 
         double satBonus = 0.0;
         if (on(RegistryPerks.GOURMET, player))      satBonus += c.gourmetPercent / 100.0;
@@ -1312,13 +1343,13 @@ public class PerkEffectsHandler {
             satBonus += c.colonialNourishmentPercent / 100.0;
         if (satBonus > 0) {
             var props = food.getFoodProperties(player);
-            if (props != null) player.getFoodData().eat((int) Math.ceil(props.getNutrition() * satBonus), props.getSaturationModifier());
+            if (props != null) player.getFoodData().eat((int) Math.ceil(props.nutrition() * satBonus), com.otectus.runicskills.common.util.FoodValues.saturationModifier(props));
         }
         // IRON_STOMACH — immune to food poisoning (hunger/nausea from food).
         if (on(RegistryPerks.IRON_STOMACH, player)) { player.removeEffect(MobEffects.HUNGER); player.removeEffect(MobEffects.CONFUSION); }
         // FORTUNE_COOKIE — chance for a random short buff on eating.
         if (on(RegistryPerks.FORTUNE_COOKIE, player) && player.getRandom().nextDouble() < c.fortuneCookiePercent / 100.0)
-            player.addEffect(new MobEffectInstance(BUFFS[player.getRandom().nextInt(BUFFS.length)], 200, 0));
+            player.addEffect(new MobEffectInstance(BUFFS.get(player.getRandom().nextInt(BUFFS.size())), 200, 0));
         // DRAGON_HEART — eating a dragon-heart item restores extra HP.
         if (on(RegistryPerks.DRAGON_HEART, player) && path(id, "dragon"))
             player.heal((float) val(RegistryPerks.DRAGON_HEART, player, 0));
@@ -1331,9 +1362,9 @@ public class PerkEffectsHandler {
     // reads the post-vanilla-bonemeal state; applying it inside the event would be overwritten
     // when vanilla grows from the stale pre-event BlockState it already captured.
     @SubscribeEvent
-    public void onBonemeal(net.minecraftforge.event.entity.player.BonemealEvent event) {
-        if (event.isCanceled() || event.getResult() == Event.Result.DENY) return;
-        Player player = event.getEntity();
+    public void onBonemeal(net.neoforged.neoforge.event.entity.player.BonemealEvent event) {
+        if (event.isCanceled()) return;
+        Player player = event.getPlayer();
         if (player == null || player instanceof FakePlayer) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (!on(RegistryPerks.GREEN_THUMB, player)) return;
@@ -1344,7 +1375,7 @@ public class PerkEffectsHandler {
             if (!level.isLoaded(pos)) return;
             net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock b
-                    && b.isValidBonemealTarget(level, pos, state, false)) {
+                    && b.isValidBonemealTarget(level, pos, state)) {
                 b.performBonemeal(level, level.random, pos, state);
             }
         }));
@@ -1413,8 +1444,7 @@ public class PerkEffectsHandler {
         // Remember that this swing crit, so BLOOD_FURY can require one. The damage event that
         // follows carries no crit flag, and this handler runs immediately before it for the same
         // attack — so the tick number is an exact marker, not a heuristic.
-        if (event.getResult() != Event.Result.DENY
-                && (event.isVanillaCritical() || event.getResult() == Event.Result.ALLOW)) {
+        if (event.isCriticalHit()) {
             LAST_CRIT_TICK.put(player.getUUID(), player.level().getGameTime());
         } else {
             // Several attacks can occur during one tick; an earlier critical swing must not
@@ -1472,7 +1502,7 @@ public class PerkEffectsHandler {
         if (!on(RegistryPerks.MULTISHOT_MASTERY, player)) return;
         if (player.getRandom().nextDouble() >= cfg().multishotMasteryPercent / 100.0) return;
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
-        net.minecraft.world.entity.projectile.Arrow extra = new net.minecraft.world.entity.projectile.Arrow(sl, player);
+        net.minecraft.world.entity.projectile.Arrow extra = new net.minecraft.world.entity.projectile.Arrow(sl, player, new ItemStack(Items.ARROW), null);
         extra.setPos(arrow.getX(), arrow.getY(), arrow.getZ());
         extra.setDeltaMovement(arrow.getDeltaMovement().yRot((float) (Math.PI / 18.0)));
         extra.setBaseDamage(arrow.getBaseDamage());
@@ -1569,8 +1599,8 @@ public class PerkEffectsHandler {
     public void onEffectApplicable(MobEffectEvent.Applicable event) {
         if (!(event.getEntity() instanceof Player player) || player instanceof FakePlayer) return;
         // POISON_IMMUNITY — never receive the Poison effect (boolean perk).
-        if (on(RegistryPerks.POISON_IMMUNITY, player) && event.getEffectInstance().getEffect() == MobEffects.POISON)
-            event.setResult(Event.Result.DENY);
+        if (on(RegistryPerks.POISON_IMMUNITY, player) && event.getEffectInstance().getEffect().is(MobEffects.POISON))
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
     }
 
     private static boolean isBoss(net.minecraft.world.entity.Entity e) {

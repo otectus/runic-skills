@@ -11,12 +11,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -33,7 +34,7 @@ import java.util.function.Supplier;
  * Only one provider paints a screen: Legendary Tabs, then L2 Tabs, then CustomNPCs.
  * Providers keep their own navigation, filtering, paging, skins and button hit testing.
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
 public final class NativeInventoryTabs {
     public record Destination(String id, Supplier<ItemStack> icon, Component title,
                               Runnable open, Predicate<Screen> selected,

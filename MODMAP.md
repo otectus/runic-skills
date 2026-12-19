@@ -223,9 +223,31 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 ## Current focus
 
+NeoForge 1.21.1 edition (2.4.1): the port of the Forge line at 2.4.0 and its unreleased work. What it keeps,
+replaces and omits is in `docs/NEOFORGE_1_21_1_PARITY.md`; test evidence in `docs/VALIDATION_NEOFORGE_1_21_1.md`.
+
 2.4.0: hooks for the RunicClasses class layer (`SkillCapHooks`, `ContentGateHooks`, `Cause.CLASS`, `ProgressionHooks.levelUpDiscount`, `RespecEvent`). RunicClasses installs them; this mod never names it.
 
 2.3.0: the Immersive series integration (`docs/IMMERSIVE_INTEGRATION.md`). Sibling releases 1.1.0 carry the seams.
+
+## NeoForge 1.21.1 edition
+
+The generated section above was produced on the Forge 1.20.1 line and has not been regenerated
+(`modmap.py` reads ForgeGradle builds), so its Build table and some package counts describe the Forge
+baseline. `gradle.properties` holds this edition's versions. Added by the port:
+
+- `integration/common/HookProfiles` — the exact build each optional-mod mixin is verified against, and
+  the decision recorded for every mixin; `MixinAudit` checks at runtime that each approved mixin merged;
+  `IntegrationStatusReport` writes `debug/runicskills-integration-status.json` at server start and on
+  `/skills integrations report`.
+- `integration/OmittedIntegrations` — the integration families this edition omits, with their dormant ids.
+- `common/migration/` — `LegacyForgeImport` (Forge 1.20.1 player records, applied by
+  `MixEntityLegacyImport`) and `LegacyItemData` (1.20.1 item data).
+- `gradle/dependencies.gradle` (exact pins, runtime profiles), `gradle/compat.gradle` (the authored
+  integration table that generates `compat/neoforge-1.21.1.json`), `gradle/verification.gradle` (the
+  check tasks).
+- `src/validation/` — the test-only validation mod: `productionValidationJar` for production servers,
+  `-PprogressionClientValidation=true` for validation clients.
 
 ## Roadmap
 
@@ -233,6 +255,16 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 ## Decisions
 
+- **2.4.8 parity (2.4.6 → 2.4.8):** Brought NeoForge 1.21.1 to full parity with Forge 1.20.1 `2.4.8`
+  (typed block display resolution for overlays and `BlockItem` tooltips, texture-based `PowersIconButton`
+  and vanilla-styled nine-sliced `PowersScreen` with responsive compact tabs and 17-locale narration,
+  `legendary_spellbooks:annihilation` school affinity, Iron's Spellbooks casting-implement lock enforcement
+  on keybind/imbued casts, and `"godforged"` Trophy Hunter boss namespace).
+- **2.4.6 parity (2.4.1 → 2.4.6):** Brought NeoForge 1.21.1 to parity with Forge 1.20.1 `2.4.6`
+  (`MaterialEquivalence`, ParCool 4.x `4.0.2.0` Skill Tree + passives + non-stamina auto-hide via
+  `MixParCoolGuiHelper`, `DeeperDarkerLockProvider`, Iron's Spellbooks addon discovery/schools,
+  refreshed icons, `OreDetectorRenderer` throttle fix, `StackDataRecovery` hardening, and
+  `megastacks` `UNSUPPORTED_OVERLAP` safeguard), while keeping omitted integrations dormant.
 - Immersive series (2.3.0): gate the making, never the grade. Stations get `INTERACT_BLOCK` rules only; finished
   gear asks what its base item asks; jewelry is judged from form, metal and stone because its pieces share one id.
   No Runic mixins into the Immersive mods — missing seams are added upstream (Immersive 1.1.0) and probed by class

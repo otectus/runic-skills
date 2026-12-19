@@ -12,8 +12,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -102,8 +102,7 @@ public class CraftRewardPolicyGameTest {
     @GameTest(template = EMPTY)
     public static void aResultWithNbtEarnsNoCopy(GameTestHelper helper) {
         ItemStack stamped = new ItemStack(Items.TORCH);
-        stamped.setTag(new CompoundTag());
-        stamped.getOrCreateTag().putInt("runicskills.test", 1);
+        com.otectus.runicskills.common.util.StackData.editCustom(stamped, tag -> tag.putInt("runicskills.test", 1));
         assertNoReward("result with NBT", context(CraftOperationKind.MANUFACTURE,
                 List.of(new ItemStack(Items.STICK), new ItemStack(Items.COAL)), List.of(), stamped));
         helper.succeed();
@@ -150,7 +149,7 @@ public class CraftRewardPolicyGameTest {
     @GameTest(template = EMPTY)
     public static void aFakePlayerEarnsNoCopy(GameTestHelper helper) {
         CraftOperationContext automated = new CraftOperationContext(CRAFTER, true,
-                CraftOperationKind.MANUFACTURE, new ResourceLocation("minecraft", "torch"),
+                CraftOperationKind.MANUFACTURE, ResourceLocation.fromNamespaceAndPath("minecraft", "torch"),
                 List.of(new ItemStack(Items.STICK), new ItemStack(Items.COAL)), List.of(),
                 new ItemStack(Items.TORCH, 4));
         assertNoReward("fake player", automated);
@@ -168,7 +167,7 @@ public class CraftRewardPolicyGameTest {
     private static CraftOperationContext context(CraftOperationKind kind, List<ItemStack> inputs,
                                                  List<ItemStack> remainders, ItemStack result) {
         return new CraftOperationContext(CRAFTER, false, kind,
-                new ResourceLocation(RunicSkills.MOD_ID, "gametest"), inputs, remainders, result);
+                ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "gametest"), inputs, remainders, result);
     }
 
     private static List<ItemStack> nCopies(net.minecraft.world.item.Item item, int count) {

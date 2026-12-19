@@ -12,8 +12,8 @@ import dev.otectus.mcareputation.community.CommunityResolver;
 import dev.otectus.mcareputation.reputation.ReputationTiers;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
 import java.util.List;

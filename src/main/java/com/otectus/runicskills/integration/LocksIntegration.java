@@ -9,12 +9,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +23,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class LocksIntegration {
 
     private static final String MOD_ID = "locks";
-    private static final ResourceLocation KEY_ITEM_ID = new ResourceLocation(MOD_ID, "key");
-    private static final ResourceLocation MASTER_KEY_ITEM_ID = new ResourceLocation(MOD_ID, "master_key");
+    private static final ResourceLocation KEY_ITEM_ID = ResourceLocation.fromNamespaceAndPath(MOD_ID, "key");
+    private static final ResourceLocation MASTER_KEY_ITEM_ID = ResourceLocation.fromNamespaceAndPath(MOD_ID, "master_key");
 
     public static boolean isModLoaded() {
         return ModList.get().isLoaded(MOD_ID);
@@ -47,10 +47,10 @@ public class LocksIntegration {
         ItemStack crafted = event.getCrafting();
         if (crafted.isEmpty()) return;
 
-        ResourceLocation craftedId = ForgeRegistries.ITEMS.getKey(crafted.getItem());
+        ResourceLocation craftedId = BuiltInRegistries.ITEM.getKey(crafted.getItem());
         if (!KEY_ITEM_ID.equals(craftedId)) return;
 
-        Item masterKey = ForgeRegistries.ITEMS.getValue(MASTER_KEY_ITEM_ID);
+        Item masterKey = BuiltInRegistries.ITEM.get(MASTER_KEY_ITEM_ID);
         if (masterKey == null) return;
 
         int chance = HandlerCommonConfig.HANDLER.instance().keyForgePercent;
@@ -88,7 +88,7 @@ public class LocksIntegration {
 
         ItemStack crafted = event.getCrafting();
         if (crafted.isEmpty()) return;
-        ResourceLocation craftedId = ForgeRegistries.ITEMS.getKey(crafted.getItem());
+        ResourceLocation craftedId = BuiltInRegistries.ITEM.getKey(crafted.getItem());
         if (craftedId == null || !MOD_ID.equals(craftedId.getNamespace())) return;
         if (!craftedId.getPath().endsWith("_lock")) return;
 
@@ -120,8 +120,8 @@ public class LocksIntegration {
         MaterialTier[] tiers = MaterialTier.values();
         for (int i = 0; i < tiers.length - 1; i++) {
             if (!lockPath.equals(tiers[i].name + "_lock")) continue;
-            ResourceLocation next = new ResourceLocation(MOD_ID, tiers[i + 1].name + "_lock");
-            return ForgeRegistries.ITEMS.getValue(next);
+            ResourceLocation next = ResourceLocation.fromNamespaceAndPath(MOD_ID, tiers[i + 1].name + "_lock");
+            return BuiltInRegistries.ITEM.get(next);
         }
         return null;
     }
@@ -228,7 +228,7 @@ public class LocksIntegration {
     }
 
     private static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 
     private record SkillReq(String skill, int level) {}

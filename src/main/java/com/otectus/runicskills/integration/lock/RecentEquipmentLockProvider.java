@@ -4,8 +4,8 @@ import com.otectus.runicskills.config.models.LockItem;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.integration.common.IntegrationModule;
 import net.minecraft.world.item.*;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,10 +41,10 @@ public final class RecentEquipmentLockProvider implements LockItemProvider {
         var cfg = HandlerCommonConfig.HANDLER.instance();
         if (!isActive(cfg)) return List.of();
         List<LockItem> result = new ArrayList<>();
-        for (var id : ForgeRegistries.ITEMS.getKeys()) {
+        for (var id : BuiltInRegistries.ITEM.keySet()) {
             if (!module.modId.equals(id.getNamespace())) continue;
             if (cfg.disabledDiscoveredLockItems != null && cfg.disabledDiscoveredLockItems.contains(id.toString())) continue;
-            var kind = kind(ForgeRegistries.ITEMS.getValue(id), id.getPath());
+            var kind = kind(BuiltInRegistries.ITEM.get(id), id.getPath());
             if (kind == null) continue;
             Map<String, Integer> requirements = RecentEquipmentLockRules.requirements(
                     id.getNamespace(), id.getPath(), kind, cfg.skillMaxLevel);

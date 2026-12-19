@@ -9,11 +9,11 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.GrindstoneEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.GrindstoneEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Perks tied to a workstation or to a mount, all of which were registered with no runtime effect at
  * all — visible, selectable, and doing nothing (RS10-004).
@@ -55,9 +55,8 @@ public class StationPerkHandler {
      * is transient, so a mount that unloads mid-ride never carries it into the save either.
      */
     @SubscribeEvent
-    public void onRiderTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onRiderTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide() || player.tickCount % 20 != 0) return;
         if (RegistryPerks.DRAGON_RIDER == null) return;
         if (!(player.getVehicle() instanceof LivingEntity mount)) return;
@@ -73,9 +72,8 @@ public class StationPerkHandler {
             if (existing != null) speed.removeModifier(existing);
             return;
         }
-        if (existing != null && existing.getAmount() == amount) return;
+        if (existing != null && existing.amount() == amount) return;
         if (existing != null) speed.removeModifier(existing);
-        speed.addTransientModifier(new AttributeModifier(RunicAttributeModifiers.DRAGON_RIDER_MOUNT,
-                "runicskills:dragon_rider", amount, AttributeModifier.Operation.MULTIPLY_BASE));
+        speed.addTransientModifier(new AttributeModifier(RunicAttributeModifiers.DRAGON_RIDER_MOUNT, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 }

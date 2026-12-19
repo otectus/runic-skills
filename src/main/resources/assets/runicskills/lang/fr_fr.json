@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "Mode des verrous automatiques (LIVE / FROZEN)",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Intégration d'Apprentice's Codex",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Politique d'automatisation du distributeur de sorts (DEVICE / ONLINE_OWNER)"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Politique d'automatisation du distributeur de sorts (DEVICE / ONLINE_OWNER)",
+  "screen.runicskills.powers.narration.equip": "Équiper %s",
+  "screen.runicskills.powers.narration.unequip": "Déséquiper %s"
 }

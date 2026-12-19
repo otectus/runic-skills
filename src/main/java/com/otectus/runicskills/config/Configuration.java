@@ -1,9 +1,9 @@
 package com.otectus.runicskills.config;
 
 import com.otectus.runicskills.handler.*;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -16,9 +16,10 @@ public class Configuration {
         return _absoluteDirectory;
     }
 
-    public static void Init() {
+    public static void Init(net.neoforged.fml.ModContainer container) {
+        // The client preferences file keeps its Forge-line path and name, so an existing one is read.
         Path clientConfigPath = Paths.get("RunicSkills").resolve("runicskills-client.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HandlerConfigClient.SPEC, clientConfigPath.toString());
+        container.registerConfig(ModConfig.Type.CLIENT, HandlerConfigClient.SPEC, clientConfigPath.toString());
 
         reloadAll();
         // Snapshot the values this process starts with, so /skillsreload can name the

@@ -1,14 +1,14 @@
 package com.otectus.runicskills.validation;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 /** Opt-in client smoke check in the separate validation jar, never in release artifacts. */
-@Mod.EventBusSubscriber(modid = "runicskills_validation", value = Dist.CLIENT)
+@EventBusSubscriber(modid = "runicskills_validation", value = Dist.CLIENT)
 public final class ClientPackChecks {
     private static int ticks;
     private static boolean reported;
@@ -16,9 +16,8 @@ public final class ClientPackChecks {
     private ClientPackChecks() {}
 
     @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (!Boolean.getBoolean("runicskills.clientValidation") || Boolean.getBoolean("runicskills.tabValidation") || reported
-                || event.phase != TickEvent.Phase.END) return;
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (!Boolean.getBoolean("runicskills.clientValidation") || Boolean.getBoolean("runicskills.tabValidation") || reported) return;
         var minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) return;
         if (++ticks < 400) return;

@@ -11,10 +11,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.slf4j.Logger;
 import sfiomn.legendarytabs.api.tabs_menu.TabBase;
 import sfiomn.legendarytabs.api.tabs_menu.TabsMenu;
@@ -63,7 +63,7 @@ public final class LegendaryTabsClientIntegration {
         synchronizeDestinations();
         NativeInventoryTabs.registerStrip("legendarytabs", LegendaryTabsClientIntegration::isStripPresent,
                 LegendaryTabsClientIntegration::controls);
-        MinecraftForge.EVENT_BUS.register(LegendaryTabsClientIntegration.class);
+        NeoForge.EVENT_BUS.register(LegendaryTabsClientIntegration.class);
     }
 
     /** Data-driven Legendary tabs arrive on world join and /reload, after client setup. */

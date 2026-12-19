@@ -16,7 +16,7 @@ public class GlobalLevelCondition extends IntegerConditionImpl {
         SkillCapability cap = SkillCapability.get(serverPlayer);
         int total = 0;
         if (cap != null) {
-            for (Skill skill : RegistrySkills.SKILLS_REGISTRY.get().getValues()) {
+            for (Skill skill : RegistrySkills.SKILLS_REGISTRY.stream().toList()) {
                 total += cap.getSkillLevel(skill);
             }
         }

@@ -10,39 +10,43 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.*;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 @GameTestHolder(RunicSkills.MOD_ID)
-@net.minecraftforge.gametest.PrefixGameTestTemplate(false)
+@net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)
 public class GuardGameTest {
     private static ServerPlayer player(GameTestHelper helper) {
-        return new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "guard_validation"));
+        return MockPlayers.connectedServerPlayer(helper, "guard_validation");
     }
     private static void reset(LivingEntity entity) {
         RunicGuard.clear(entity);
         if (entity instanceof ServerPlayer player) {
             // A freshly constructed ServerPlayer has 60 ticks of login invulnerability.
             // This fixture tests mitigation after that native login gate has elapsed.
-            net.minecraftforge.fml.util.ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "f_8921_");
-            if (player.connection == null) player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                    player.server, new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), player);
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "spawnInvulnerableTime");
+            if (player.connection == null) MockPlayers.attachConnection(player);
         }
         entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         entity.getAttribute(Attributes.ARMOR).setBaseValue(0);
         entity.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(0);
+        // Since 1.20.2 absorption is clamped to generic.max_absorption, which is 0 unless an effect
+        // raises it; the fixtures set absorption directly, so give them room for it.
+        entity.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(20);
         entity.setHealth(100); entity.setAbsorptionAmount(0); entity.invulnerableTime = 0;
     }
     private static void fixedDamageSource(LivingEntity attacker) {
         // Apothic Attributes adds a default chance for every living source to crit.
         // Ordering comparisons need equal native hits, not independent random crits.
-        var attribute = net.minecraftforge.registries.ForgeRegistries.ATTRIBUTES.getValue(
-                new net.minecraft.resources.ResourceLocation("attributeslib", "crit_chance"));
+        var attribute = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("apothic_attributes", "crit_chance")).orElse(null);
         if (attribute != null && attacker.getAttribute(attribute) != null) attacker.getAttribute(attribute).setBaseValue(0);
     }
     private static void eq(GameTestHelper helper, float actual, float expected, String message) {
@@ -93,37 +97,37 @@ public class GuardGameTest {
         var target = helper.spawn(EntityType.COW, 1, 2, 1);
         var attacker = helper.spawn(EntityType.COW, 2, 2, 1);
         fixedDamageSource(attacker);
-        Consumer<LivingDamageEvent> cancel = event -> { if (event.getEntity() == target) event.setCanceled(true); };
-        Consumer<LivingDamageEvent> grant = event -> { if (event.getEntity() == target) RunicGuard.grant(target, 4, 60); };
-        Consumer<LivingHurtEvent> earlyGrant = event -> { if (event.getEntity() == target) RunicGuard.grant(target, 4, 60); };
+        Consumer<RunicDamageEvent> cancel = event -> { if (event.getEntity() == target) event.setCanceled(true); };
+        Consumer<RunicDamageEvent> grant = event -> { if (event.getEntity() == target) RunicGuard.grant(target, 4, 60); };
+        Consumer<RunicHurtEvent> earlyGrant = event -> { if (event.getEntity() == target) RunicGuard.grant(target, 4, 60); };
         try {
             reset(target); target.setAbsorptionAmount(1); RunicGuard.grant(target, 4, 60);
-            MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, cancel);
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, cancel);
             try { target.hurt(target.damageSources().mobAttack(attacker), 3); }
-            finally { MinecraftForge.EVENT_BUS.unregister(cancel); }
+            finally { NeoForge.EVENT_BUS.unregister(cancel); }
             eq(helper, target.getHealth(), 100, "Late cancellation prevents health loss");
             eq(helper, RunicGuard.remaining(target), 4, "Late cancellation spends no Guard");
             eq(helper, target.getAbsorptionAmount(), 0, "Runic does not refund native absorption after cancellation");
             for (boolean early : new boolean[]{false, true}) {
                 reset(target);
-                if (early) MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, earlyGrant);
-                else MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, grant);
+                if (early) NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, earlyGrant);
+                else NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, grant);
                 try { target.hurt(target.damageSources().mobAttack(attacker), 3); }
-                finally { MinecraftForge.EVENT_BUS.unregister(early ? earlyGrant : grant); }
+                finally { NeoForge.EVENT_BUS.unregister(early ? earlyGrant : grant); }
                 eq(helper, target.getHealth(), 97, "A callback grant cannot protect the triggering hit");
                 eq(helper, RunicGuard.remaining(target), 4, "New Guard remains for subsequent damage");
             }
             reset(target); RunicGuard.grant(target, 4, 60);
             boolean[] entered = {false};
-            Consumer<LivingDamageEvent> nested = event -> {
+            Consumer<RunicDamageEvent> nested = event -> {
                 if (event.getEntity() == target && !entered[0]) {
                     entered[0] = true; target.invulnerableTime = 0;
                     target.hurt(target.damageSources().mobAttack(attacker), 3);
                 }
             };
-            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, nested);
+            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, nested);
             try { target.hurt(target.damageSources().mobAttack(attacker), 3); }
-            finally { MinecraftForge.EVENT_BUS.unregister(nested); }
+            finally { NeoForge.EVENT_BUS.unregister(nested); }
             helper.assertTrue(entered[0], "Nested hit fixture executed");
             eq(helper, target.getHealth(), 98, "Two real hits share one finite pool");
             eq(helper, RunicGuard.remaining(target), 0, "Nested damage cannot overdraw the pool");
@@ -133,7 +137,7 @@ public class GuardGameTest {
 
     @GameTest(template = "empty")
     public static void guardShieldLifecycleAndWireBounds(GameTestHelper helper) {
-        var target = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "guard_shield")) {
+        var target = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "guard_shield"), net.minecraft.server.level.ClientInformation.createDefault()) {
             @Override public boolean isBlocking() { return true; }
         };
         var attacker = helper.spawn(EntityType.COW, 1, 2, 2);
@@ -148,10 +152,10 @@ public class GuardGameTest {
             eq(helper, target.getHealth(), 100, "Native shield prevents health damage");
             helper.assertTrue(target.getMainHandItem().getDamageValue() > 0, "Native shield actually blocked and paid its wear");
             eq(helper, RunicGuard.remaining(target), 4, "Native shield spends no Guard");
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(target));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(target));
             eq(helper, RunicGuard.remaining(target), 0, "Logout clears the transient pool");
             RunicGuard.grant(target, 4, 60);
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(target, net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(target, net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER));
             eq(helper, RunicGuard.remaining(target), 0, "Dimension transition clears the pool");
             var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             try {

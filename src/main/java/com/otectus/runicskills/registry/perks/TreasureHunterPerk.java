@@ -138,10 +138,18 @@ public class TreasureHunterPerk {
             this.tag = tag;
         }
 
+        /**
+         * The configured drop. A {@code {...}} suffix is 1.20.1 item NBT (the format every Forge-line
+         * config was written in), so it goes through Minecraft's data fixer to become 1.21 components;
+         * an entry whose data no longer decodes drops the plain item rather than nothing.
+         */
         ItemStack toStack() {
             ItemStack stack = item.getDefaultInstance();
-            if (tag != null && !tag.isEmpty()) stack.setTag(tag.copy());
-            return stack;
+            if (tag == null || tag.isEmpty()) return stack;
+            var registries = com.otectus.runicskills.common.util.Enchants.serverAccess();
+            if (registries == null) return stack;
+            return com.otectus.runicskills.common.migration.LegacyItemData
+                    .withLegacyTag(item, tag, stack.getCount(), registries).orElse(stack);
         }
     }
 }

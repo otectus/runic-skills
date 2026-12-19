@@ -14,13 +14,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
 
@@ -58,7 +58,7 @@ public class TreasureHunterCommitGameTest {
                 event.setCanceled(true);
             }
         };
-        MinecraftForge.EVENT_BUS.register(veto);
+        NeoForge.EVENT_BUS.register(veto);
         try {
             player.gameMode.destroyBlock(pos);
             List<ItemEntity> dropped = itemsAround(helper.getLevel(), pos);
@@ -71,7 +71,7 @@ public class TreasureHunterCommitGameTest {
                         + " the fixture, not the perk, is broken");
             }
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(veto);
+            NeoForge.EVENT_BUS.unregister(veto);
             helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             for (ItemEntity item : itemsAround(helper.getLevel(), pos)) item.discard();
         }
@@ -113,9 +113,9 @@ public class TreasureHunterCommitGameTest {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3.0));
     }
 
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
         capability.setPerkRank(perk, 1);

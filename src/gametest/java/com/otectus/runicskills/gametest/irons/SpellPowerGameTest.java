@@ -20,9 +20,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.UUID;
 
 @PrefixGameTestTemplate(false)
@@ -31,7 +31,7 @@ public final class SpellPowerGameTest {
         private final UUID player;
         int count;
         BarrageProcs(UUID player) { this.player = player; }
-        @net.minecraftforge.eventbus.api.SubscribeEvent
+        @net.neoforged.bus.api.SubscribeEvent
         public void onProc(com.otectus.runicskills.event.PowerProcEvent event) {
             if (event.getEntity().getUUID().equals(player)
                     && event.getPower() == RegistryPowers.ARCANISTS_BARRAGE.get()) count++;
@@ -42,13 +42,15 @@ public final class SpellPowerGameTest {
     public static void crimsonTitheIgnoresUncommittedDamageAndOverkill(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         equipChain(player, RegistryPowers.CRIMSON_TITHE.get());
-        MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.OnDatapackSyncEvent(
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(
                 helper.getLevel().getServer().getPlayerList(), player));
         player.setHealth(10);
         var source = SpellDamageSource.source(player, SpellRegistry.BLOOD_SLASH_SPELL.get());
         var victim = EntityType.PIG.create(helper.getLevel());
-        MinecraftForge.EVENT_BUS.post(new io.redspace.ironsspellbooks.api.events.SpellDamageEvent(victim, 100, source));
+        NeoForge.EVENT_BUS.post(new io.redspace.ironsspellbooks.api.events.SpellDamageEvent(victim, 100, source));
         helper.assertTrue(player.getHealth() == 10, "spell damage before health commitment healed Crimson Tithe");
+        // Absorption is capped by generic.max_absorption (0 by default) since 1.20.2.
+        victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION).setBaseValue(20);
         victim.setAbsorptionAmount(20);
         victim.hurt(source, 4);
         helper.assertTrue(player.getHealth() == 10, "fully absorbed damage healed Crimson Tithe");
@@ -65,26 +67,26 @@ public final class SpellPowerGameTest {
     public static void spellProjectileBarrageHasOnlyOneEchoCounter(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         equipChain(player, RegistryPowers.ARCANISTS_BARRAGE.get());
-        MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.OnDatapackSyncEvent(
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(
                 helper.getLevel().getServer().getPlayerList(), player));
         var victim = EntityType.IRON_GOLEM.create(helper.getLevel());
         BarrageProcs observer = new BarrageProcs(player.getUUID());
-        MinecraftForge.EVENT_BUS.register(observer);
+        NeoForge.EVENT_BUS.register(observer);
         try {
             for (int hit = 0; hit < 10; hit++) {
-                var projectile = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player);
+                var projectile = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
                 var source = SpellDamageSource.source(projectile, player, SpellRegistry.BLOOD_SLASH_SPELL.get());
                 var spell = new io.redspace.ironsspellbooks.api.events.SpellDamageEvent(victim, 2, source);
-                MinecraftForge.EVENT_BUS.post(spell);
-                MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.LivingHurtEvent(
+                NeoForge.EVENT_BUS.post(spell);
+                NeoForge.EVENT_BUS.post(new com.otectus.runicskills.common.combat.RunicHurtEvent(
                         victim, source, spell.getAmount()));
             }
             helper.assertTrue(observer.count == 1, "one sequence of ten spell projectiles emitted "
                     + observer.count + " Barrage procs instead of one");
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(observer);
+            NeoForge.EVENT_BUS.unregister(observer);
             new com.otectus.runicskills.registry.events.VanillaPowerEventDispatcher()
-                    .onLogout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
+                    .onLogout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
         }
         helper.succeed();
     }
@@ -117,7 +119,7 @@ public final class SpellPowerGameTest {
         // ISS builds its spell configuration during native login/datapack synchronization.
         // A packet-connected fixture alone skips login and otherwise reports the default
         // Evocation school for every spell until some unrelated test happens to log in.
-        MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.OnDatapackSyncEvent(
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(
                 helper.getLevel().getServer().getPlayerList(), player));
         // Obtain the registered native instance directly instead of assuming a string alias
         // or relying on a list of spells enabled by the current spell configuration.
@@ -170,7 +172,7 @@ public final class SpellPowerGameTest {
         weak.setHealth(2);
         helper.assertTrue(weak.hurt(source, 100) && weak.isDeadOrDying(), "native blood hit did not kill the weak fixture");
         var modifier = player.getAttribute(Attributes.MAX_HEALTH).getModifier(RunicAttributeModifiers.HARVEST_THE_WEAK);
-        helper.assertTrue(modifier != null && modifier.getAmount() == 1,
+        helper.assertTrue(modifier != null && modifier.amount() == 1,
                 "blood kill did not grant exactly one HP; modifier=" + modifier + "; eligibility="
                         + PowerEligibility.evaluateActive(player, RegistryPowers.HARVEST_THE_WEAK.get()));
         PowerRuntime.clearPlayer(player.getUUID());
@@ -182,8 +184,10 @@ public final class SpellPowerGameTest {
         ServerPlayer player = player(helper);
         Power power = RegistryPowers.UNRAVELED.get();
         equipChain(player, power);
+        // Inside the 3x3x3 template: the 1.21.1 runner caps each test box with a barrier
+        // ceiling at the template's top (relative y 3), so the point above it is no longer open air.
         var destination = net.minecraft.world.phys.Vec3.atBottomCenterOf(
-                helper.absolutePos(new net.minecraft.core.BlockPos(1, 3, 1)));
+                helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1)));
         player.setPos(destination);
         helper.assertTrue(player.level().noCollision(player, player.getBoundingBox()),
                 "rewind fixture destination must be safe");
@@ -191,22 +195,22 @@ public final class SpellPowerGameTest {
         for (long tick = now - 60; tick <= now; tick++) {
             PowerRuntime.PositionBuffer.push(player.getUUID(), destination, 0, tick);
         }
-        var bypass = new net.minecraftforge.event.entity.living.LivingDeathEvent(player,
+        var bypass = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,
                 player.damageSources().genericKill());
-        MinecraftForge.EVENT_BUS.post(bypass);
+        NeoForge.EVENT_BUS.post(bypass);
         helper.assertTrue(!bypass.isCanceled(), "Unraveled overrode invulnerability-bypassing death");
         SkillCapability.get(player).powerCooldowns.put(power.getName(), now + 100);
-        var cooling = new net.minecraftforge.event.entity.living.LivingDeathEvent(player,
+        var cooling = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,
                 player.damageSources().generic());
-        MinecraftForge.EVENT_BUS.post(cooling);
+        NeoForge.EVENT_BUS.post(cooling);
         helper.assertTrue(!cooling.isCanceled(), "saved cooldown debt allowed another death rescue");
 
         SkillCapability.get(player).powerCooldowns.remove(power.getName());
         PowerRuntime.InternalCooldowns.reduceRemaining(player.getUUID(), java.util.List.of(power.getName()), 1, now);
         player.setHealth(1);
-        var ready = new net.minecraftforge.event.entity.living.LivingDeathEvent(player,
+        var ready = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player,
                 player.damageSources().generic());
-        MinecraftForge.EVENT_BUS.post(ready);
+        NeoForge.EVENT_BUS.post(ready);
         helper.assertTrue(ready.isCanceled() && player.getHealth() > 1,
                 "ready Unraveled with complete safe history did not rescue the player");
         helper.assertTrue(SkillCapability.get(player).powerCooldowns.getOrDefault(power.getName(), 0L) > now,
@@ -226,11 +230,11 @@ public final class SpellPowerGameTest {
         victim.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
         victim.hurt(player.damageSources().playerAttack(player), 1);
         LivingHealEvent heal = new LivingHealEvent(victim, 4);
-        MinecraftForge.EVENT_BUS.post(heal);
+        NeoForge.EVENT_BUS.post(heal);
         helper.assertTrue(heal.getAmount() == 2, "qualifying hit did not suppress healing");
         SkillCapability.get(player).unequipPower(grove);
         LivingHealEvent after = new LivingHealEvent(victim, 4);
-        MinecraftForge.EVENT_BUS.post(after);
+        NeoForge.EVENT_BUS.post(after);
         helper.assertTrue(after.getAmount() == 4, "unequipped Grove retained its wound");
         PowerRuntime.clearPlayer(player.getUUID());
         helper.succeed();

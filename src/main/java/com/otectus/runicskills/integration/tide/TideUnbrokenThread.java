@@ -10,8 +10,8 @@ import com.otectus.runicskills.registry.powers.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -61,7 +61,7 @@ public final class TideUnbrokenThread {
         if (PowerCooldownDebt.checkAndStart(player,power(),now,cooldownTicks())) {
             cap.setPowerWindow(ID,now+chargeTicks());
             SyncSkillCapabilityCP.send(player);
-            MinecraftForge.EVENT_BUS.post(new PowerProcEvent(player,power(),null,null,0,128,false,true));
+            NeoForge.EVENT_BUS.post(new PowerProcEvent(player,power(),null,null,0,128,false,true));
         }
         return 0; // This catch prepared the following catch; it cannot benefit retroactively.
     }

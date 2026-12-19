@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;
 
@@ -31,7 +31,7 @@ public final class ClientCapabilityAccess {
     public static SkillCapability localCapability() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return null;
-        return player.getCapability(RegistryCapabilities.SKILL).orElse(null);
+        return com.otectus.runicskills.common.capability.SkillCapability.get(player);
     }
 
     /**
@@ -42,7 +42,7 @@ public final class ClientCapabilityAccess {
         if (!HandlerCommonConfig.HANDLER.instance().enableItemLocks) return true;
         SkillCapability cap = localCapability();
         if (cap == null) return true;
-        ResourceLocation key = ForgeRegistries.ITEMS.getKey(item.getItem());
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(item.getItem());
         if (key == null) return true;
         Boolean typed = cap.typedVerdict(Minecraft.getInstance().player,
                 com.otectus.runicskills.integration.lock.GateTarget.item(key),

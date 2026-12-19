@@ -14,11 +14,11 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.ItemFishedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Starcatcher (fishing minigame) integration — Fortune/Dexterity-tree perks. Forge-only by design:
@@ -54,14 +54,14 @@ public class StarcatcherIntegration {
 
     private static final String MOD_ID = "starcatcher";
     private static final ResourceLocation TREASURE_TABLE =
-            new ResourceLocation(MOD_ID, "gameplay/fishing/treasure");
+            ResourceLocation.fromNamespaceAndPath(MOD_ID, "gameplay/fishing/treasure");
     private static final String DAY_STAMP_TAG = "runicskills.catch_of_the_day";
 
     public static boolean isModLoaded() {
         return ModList.get().isLoaded(MOD_ID);
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public void onItemFished(ItemFishedEvent event) {
         // Tide posts copied drops before delivery/bait/journal commit, including foreign fish.
         // This ownership exclusion applies even when Tide's new benefits are disabled.
@@ -98,7 +98,7 @@ public class StarcatcherIntegration {
 
     private static boolean hasStarcatcherDrop(ItemFishedEvent event) {
         for (ItemStack drop : event.getDrops()) {
-            ResourceLocation id = ForgeRegistries.ITEMS.getKey(drop.getItem());
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(drop.getItem());
             if (id != null && MOD_ID.equals(id.getNamespace())) return true;
         }
         return false;
@@ -113,7 +113,8 @@ public class StarcatcherIntegration {
                 if (!bonus.isEmpty()) player.getInventory().placeItemBackInInventory(bonus);
                 return;
             }
-            LootTable table = level.getServer().getLootData().getLootTable(TREASURE_TABLE);
+            LootTable table = level.getServer().reloadableRegistries().getLootTable(
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, TREASURE_TABLE));
             if (table == LootTable.EMPTY) {
                 // Starcatcher renamed or removed the table. Angler's Luck then grants nothing,
                 // which is the right behaviour but was previously indistinguishable from bad luck

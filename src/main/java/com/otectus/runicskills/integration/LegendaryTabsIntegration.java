@@ -1,7 +1,7 @@
 package com.otectus.runicskills.integration;
 
 import com.otectus.runicskills.RunicSkills;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.lang.reflect.InvocationTargetException;
 

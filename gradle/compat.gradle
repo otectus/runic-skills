@@ -1,0 +1,376 @@
+// The compatibility manifest for this edition, generated from one authored table.
+//
+// Facts about artifacts (mod ids, versions, hashes, declared dependencies) are read from the pinned
+// jars themselves (configurations.auditTargets); the authored part below says only what this
+// edition does with each target and why. generateCompatManifest writes:
+//
+//   compat/neoforge-1.21.1.json                        checked in; checkCompatManifest fails the
+//                                                      build when it no longer matches regeneration
+//   build/generated/compat/runicskills/compat/integrations.json
+//                                                      packaged into the jar; read at runtime by
+//                                                      integration.common.IntegrationStatusReport
+//
+// status: supported      adapter present; target pinned and inspected
+//         omitted        no applicable NeoForge 1.21.1 artifact of the identified original target;
+//                        adapter, mixins and dependency resolution removed, saved data kept dormant
+//         distinguished  a related artifact exists but is a different project, not a drop-in target
+// kind:   api | api+mixin | api-client | namespace | coexistence | none
+
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.zip.ZipFile
+
+def S = 'supported', O = 'omitted', D = 'distinguished'
+
+rootProject.ext.compatIntegrations = [
+        // ── Libraries, UI, scripting, quests ──
+        [id: 'curios', name: 'Curios API', status: S, kind: 'api', pins: ['curios'], profile: 'curios'],
+        [id: 'yacl', name: 'YetAnotherConfigLib', status: S, kind: 'api-client', pins: ['yacl'],
+         notes: 'In-game configuration editor. Client only; the server reads configuration without it.'],
+        [id: 'kubejs', name: 'KubeJS', status: S, kind: 'api', pins: ['kubejs'], requires: ['rhino'], profile: 'kubejs'],
+        [id: 'jei', name: 'Just Enough Items', status: S, kind: 'api-client', pins: ['jei'], profile: 'jei'],
+        [id: 'l2tabs', name: 'L2Tabs (inside L2Library)', status: S, kind: 'api-client', pins: ['l2library'], mods: ['l2tabs'], profile: 'tabs',
+         notes: 'L2Tabs 3 ships only inside L2Library; tabs are registry entries with icon and order data maps.'],
+        [id: 'legendarytabs', name: 'Legendary Tabs', status: S, kind: 'api-client', pins: ['legendary-tabs'], profile: 'tabs'],
+        [id: 'customnpcs', name: 'CustomNPCs Unofficial', status: S, kind: 'api-client', pins: ['customnpcs-unofficial'], profile: 'npcs',
+         notes: 'Community NeoForge port of CustomNPCs; inventory-tab bridge only.'],
+        [id: 'ftbquests', name: 'FTB Quests', status: S, kind: 'api', pins: ['ftb-quests'],
+         requires: ['ftb-library', 'ftb-teams', 'architectury-api'], toggle: 'enableFTBQuestsIntegration', profile: 'quests'],
+
+        // ── Magic ──
+        [id: 'irons_spellbooks', name: "Iron's Spells 'n Spellbooks", status: S, kind: 'api+mixin',
+         pins: ['irons-spells-n-spellbooks'], requires: ['irons-lib', 'geckolib', 'playeranimator', 'curios'],
+         toggle: 'enableIronsSpellbooksIntegration', profile: 'irons'],
+        [id: 'ars_nouveau', name: 'Ars Nouveau', status: S, kind: 'api+mixin', pins: ['ars-nouveau'],
+         requires: ['curios', 'geckolib'], toggle: 'enableArsNouveauIntegration', profile: 'ars'],
+        [id: 'apprenticecodex', name: "Apprentice's Codex", status: S, kind: 'api+mixin', pins: ['apprentices-codex'],
+         requires: ['irons-spells-n-spellbooks', 'irons-lib', 'geckolib', 'curios'],
+         toggle: 'enableApprenticeCodexIntegration', profile: 'codex'],
+
+        // ── Apotheosis and its split modules ──
+        [id: 'apotheosis', name: 'Apotheosis', status: S, kind: 'api+mixin', pins: ['apotheosis'],
+         requires: ['placebo', 'apothic-attributes'], toggle: 'enableApotheosisIntegration', profile: 'apotheosis'],
+        [id: 'apothic_attributes', name: 'Apothic Attributes', status: S, kind: 'api', pins: ['apothic-attributes'],
+         requires: ['placebo'], profile: 'apotheosis', notes: 'Mod id apothic_attributes (the 1.20.1 AttributesLib id was attributeslib).'],
+        [id: 'apothic_enchanting', name: 'Apothic Enchanting', status: S, kind: 'api+mixin', pins: ['apothic-enchanting'],
+         requires: ['placebo', 'apothic-attributes'], profile: 'apotheosis'],
+
+        // ── Weapons and combat ──
+        [id: 'bettercombat', name: 'Better Combat', status: S, kind: 'api+mixin', pins: ['better-combat'],
+         requires: ['playeranimator', 'cloth-config'], profile: 'combat',
+         notes: "Titan's Grip off-hand reveal. Better Combat 2.x reads the entity-interaction-range attribute itself, so the 1.20.1 reach mixin is retired."],
+        [id: 'parcool', name: 'ParCool!', status: S, kind: 'api+mixin', pins: ['parcool'],
+         toggle: 'enableParCoolIntegration', profile: 'parcool',
+         notes: 'Transfers ParCool 4.x Skill Tree actions to 22 Runic Skills perks + 3 passives and gates ParCool parkour gear.'],
+        [id: 'simplyswords', name: 'Simply Swords', status: S, kind: 'api+mixin', pins: ['simply-swords'],
+         requires: ['architectury-api', 'fzzy-config', 'simply-tooltips'], profile: 'swords'],
+        [id: 'simplymore', name: 'Simply More', status: S, kind: 'api+mixin', pins: ['simplymore'],
+         requires: ['simply-swords', 'architectury-api', 'fzzy-config', 'simply-tooltips'], profile: 'swords'],
+        [id: 'spartan_weaponry_unofficial', name: 'Spartan Weaponry (unofficial NeoForge port)', status: S, kind: 'namespace',
+         pins: ['spartan-weaponry-unofficial'], toggle: 'enableSpartanIntegration', profile: 'spartan',
+         notes: "Community port with mod id spartan_weaponry_unofficial. It has no two-handed trait, so the 1.20.1 Spartan two-handed hook has no target; Titan's Grip is served by Better Combat."],
+
+        // ── Fishing, smithing ──
+        [id: 'tide', name: 'Tide', status: S, kind: 'api+mixin', pins: ['tide'], requires: ['cloth-config'], profile: 'tide'],
+        [id: 'starcatcher', name: 'Starcatcher', status: S, kind: 'api', pins: ['starcatcher'],
+         toggle: 'enableStarcatcherIntegration', profile: 'starcatcher'],
+        [id: 'overgeared', name: 'Overgeared', status: S, kind: 'api', pins: ['overgeared'],
+         toggle: 'enableOvergearedIntegration', profile: 'overgeared'],
+
+        // ── Colonies and villagers ──
+        [id: 'minecolonies', name: 'MineColonies', status: S, kind: 'api+mixin', pins: ['minecolonies'],
+         requires: ['structurize', 'blockui', 'domum-ornamentum'], profile: 'colonies'],
+        [id: 'mcareputation', name: 'MCA Reputation', status: S, kind: 'api', pins: ['mca-reputation'],
+         requires: ['mca-reborn', 'architectury-api'], toggle: 'enableMcaReputationIntegration', profile: 'reputation'],
+
+        // ── Guns ──
+        [id: 'tacz', name: 'Timeless and Classics Zero', status: S, kind: 'api', pins: ['timeless-and-classics-zero'], profile: 'tacz'],
+        [id: 'pointblank', name: "Vic's Point Blank", status: S, kind: 'api+mixin', pins: ['vics-point-blank'],
+         requires: ['geckolib'], profile: 'pointblank'],
+        [id: 'cgm', name: "MrCrayfish's Gun Mod (unofficial NeoForge port)", status: S, kind: 'api', pins: ['cgm-unofficial'],
+         requires: ['framework'], profile: 'cgm'],
+        [id: 'scguns', name: 'Scorched Guns', status: S, kind: 'api', pins: ['scorched-guns-neoforged'],
+         related: ['scguns-unofficial-port'], requires: ['framework', 'geckolib', 'curios'], profile: 'scguns',
+         notes: 'Two NeoForge 1.21.1 ports share mod id scguns and the top.ribs.scguns API: Scorched Guns NeoForged 1.5 (pinned, verified) and the CurseForge 2.0.5.5 unofficial port (1.5.0+1.1.0hotfix; same adapter, version not verified).'],
+
+        // ── Stack representation ──
+        [id: 'biggerstacks', name: 'Bigger Stacks (unofficial 1.21.1)', status: S, kind: 'coexistence',
+         pins: ['bigger-stacks-unofficial'], profile: 'biggerStacks',
+         notes: 'Recognised by version and SHA-256; Pack Mule defers capacity and the count representation to it (EXTERNAL_DELEGATED). Any other build of the id is UNSUPPORTED_OVERLAP.'],
+
+        // ── Locks, namespaces, culinary ──
+        [id: 'locks', name: 'Locks Reforged', status: S, kind: 'namespace', pins: ['locks-reforged'], profile: 'locks'],
+        [id: 'iceandfire', name: 'Ice and Fire CE', status: S, kind: 'namespace', pins: ['iceandfire-ce-cf'],
+         related: ['iceandfire-ce'], requires: ['uranus', 'jupiter'], toggle: 'enableIceAndFireIntegration', profile: 'iceandfire'],
+        [id: 'epic_knights', name: 'Epic Knights and eligible siblings', status: S, kind: 'namespace',
+         pins: ['epic-knights-shields-armor-and-weapons', 'epic-knights-addon', 'epic-knights-antique-legacy', 'epic-knights-dark-ages'],
+         requires: ['architectury-api', 'cloth-config'], profile: 'content'],
+        [id: 'aquaculture', name: 'Aquaculture 2', status: S, kind: 'namespace', pins: ['aquaculture'], profile: 'content'],
+        [id: 'galosphere', name: 'Galosphere', status: S, kind: 'namespace', pins: ['galosphere'], profile: 'content'],
+        [id: 'undergarden', name: 'The Undergarden', status: S, kind: 'namespace', pins: ['the-undergarden'], profile: 'content'],
+        [id: 'deeperdarker', name: 'Deeper and Darker', status: S, kind: 'namespace', pins: ['deeperdarker'], profile: 'content'],
+        [id: 'dragonsteel', name: 'Dragonsteel', status: S, kind: 'namespace', pins: ['dragonsteel-more-magic-series'],
+         notes: 'Requires dragonscale, which is not pinned, so no runtime profile loads it; namespace rules inspected only.'],
+        [id: 'cataclysm', name: "L_Ender's Cataclysm", status: S, kind: 'namespace', pins: ['l_enders-cataclysm'],
+         requires: ['lionfish-api', 'curios'], profile: 'content'],
+        [id: 'mowziesmobs', name: "Mowzie's Mobs", status: S, kind: 'namespace', pins: ['mowzies-mobs'], requires: ['geckolib'], profile: 'content'],
+        [id: 'siegemachines', name: 'Medieval Siege Machines', status: S, kind: 'namespace', pins: ['medieval-siege-machines'], profile: 'content'],
+        [id: 'fantasy_armor', name: 'Fantasy Armor', status: S, kind: 'namespace', pins: ['fantasy_armor'], requires: ['geckolib'], profile: 'content'],
+        [id: 'naturesaura', name: "Nature's Aura", status: S, kind: 'namespace', pins: ['natures-aura'], requires: ['patchouli'], profile: 'content'],
+        [id: 'bosses_of_mass_destruction', name: 'Bosses of Mass Destruction', status: S, kind: 'namespace', pins: ['bomd'],
+         requires: ['cerbons-api', 'cloth-config', 'geckolib']],
+        [id: 'nichirin_dynasty', name: 'Nichirin Dynasty', status: S, kind: 'namespace', pins: ['nichirin-dynasty'], profile: 'content'],
+        [id: 'samurai_dynasty', name: 'Epic Samurais', status: S, kind: 'namespace', pins: ['epic-samurais'],
+         requires: ['azurelib', 'curios'], profile: 'content'],
+        [id: 'call_of_yucutan', name: 'Call of Yucatan (unofficial port)', status: S, kind: 'namespace', pins: ['call-of-yucatan']],
+        [id: 'morevanillatools', name: 'MoreVanillaTools', status: S, kind: 'namespace', pins: ['morevanillatools'],
+         requires: ['libx'], profile: 'content'],
+        [id: 'farmersdelight', name: "Farmer's Delight and its Delight add-ons", status: S, kind: 'namespace',
+         pins: ['farmers-delight', 'dungeons_delight', 'fruits-delight', 'rustic-delight', 'vintage-delight-kots'],
+         requires: ['runiclib'], profile: 'content'],
+        [id: 'brewinandchewin', name: "Brewin' and Chewin'", status: S, kind: 'namespace', pins: ['brewin-and-chewin'],
+         requires: ['farmers-delight'],
+         notes: 'Requires greenhouseconfig, which is not pinned, so no runtime profile loads it; namespace rules inspected only.'],
+        [id: 'letsdo', name: "Let's Do series", status: S, kind: 'namespace',
+         pins: ['lets-do-vinery', 'lets-do-bakery-farmcharm-compat', 'lets-do-brewery-farmcharm-compat',
+                'lets-do-candlelight-farmcharm-compat', 'lets-do-meadow', 'lets-do-farm-charm', 'lets-do-beachparty',
+                'lets-do-herbalbrews'],
+         requires: ['architectury-api'],
+         notes: 'Most of the series requires the foundation library, which is not pinned; namespace rules inspected only.'],
+
+        // ── Related artifacts that are not drop-in targets ──
+        [id: 'modernfoundry', name: 'Modern Foundry', status: D, kind: 'none', pins: ['modern-foundry'],
+         notes: 'A real NeoForge 1.21.1 release, but an independently renamed Tinkers-derived project (modernfoundry, modernmods.modernfoundry, requires hilt). Not a tconstruct artifact; a Modern Foundry integration would be a separate expansion.'],
+        [id: 'mantle', name: 'Mantle', status: D, kind: 'none', pins: ['mantle'],
+         notes: "A Mantle 1.21.1 alpha exists; Mantle alone does not make the Tinkers' integration available."],
+
+        // ── Omitted (no applicable NeoForge 1.21.1 artifact of the identified original target) ──
+        [id: 'tconstruct', name: "Tinkers' Construct and its add-ons", status: O, kind: 'none',
+         mods: ['tconstruct', 'tcintegrations', 'tinkerslevellingaddon', 'tinkers_delight', 'tinkers_advanced', 'etstlib',
+                'tinkers_thinking', 'tinkersjewelry', 'tinkers_katanas'],
+         notes: "No official Tinkers' Construct NeoForge 1.21.1 artifact. Tinkering perks, Artifice Power ids and tc_ saved data are kept dormant."],
+        [id: 'immersive', name: 'Immersive series', status: O, kind: 'none',
+         mods: ['immersive_smithing', 'immersive_tanning', 'immersive_jewelry', 'immersive_enchanting', 'immersive_apotheosis'],
+         notes: 'No NeoForge 1.21.1 release of the series; Artisan Power ids and saved ranks are kept dormant.'],
+        [id: 'traveloptics', name: "T.O. Magic 'n Extras", status: O, kind: 'none', mods: ['traveloptics'],
+         notes: 'The only 1.21.1 file is an upstream alpha labelled "DEPRECATED DONT USE" with substantial content missing: a deprecated, incomplete upstream target. The 6.3.0 adapter and tomCompatJar are not part of this edition.'],
+        [id: 'jewelcraft', name: 'Jewelcraft (Jusey1)', status: O, kind: 'none', mods: ['jewelcraft'],
+         notes: 'No file of the actual project; similarly named mods are not substitutes.'],
+        [id: 'morevanillaarmor', name: 'MoreVanillaArmor (MelanX)', status: O, kind: 'none', mods: ['morevanillaarmor'],
+         notes: 'No 1.21.1 artifact; MoreVanillaTools is kept separately.'],
+        [id: 'saintsdragons', name: 'Saints Dragons', status: O, kind: 'none', mods: ['saintsdragons']],
+        [id: 'stalwart_dungeons', name: 'Stalwart Dungeons', status: O, kind: 'none', mods: ['stalwart_dungeons']],
+        [id: 'jet_and_elias', name: "Jet and Elia's Armors", status: O, kind: 'none', mods: ['jet_and_elias_armors']],
+        [id: 'epic_knights_addons', name: 'Epic Knights: Japanese Armory and Ice and Fire', status: O, kind: 'none',
+         mods: ['epic_knights__japanese_armory', 'epic_knights_ice_and_fire'],
+         notes: 'The only 1.21.1 Japanese Armory port is Fabric; no NeoForge 1.21.1 Ice and Fire add-on.'],
+        [id: 'spartan_addons', name: 'Spartan Weaponry add-ons', status: O, kind: 'none',
+         mods: ['spartanshields', 'spartanfire', 'spartancataclysm'],
+         notes: 'A base Spartan port does not establish its add-ons.'],
+]
+
+def compatManifestFile = file('compat/neoforge-1.21.1.json')
+def compatResourceDir = layout.buildDirectory.dir('generated/compat')
+def generatedManifest = layout.buildDirectory.file('generated/compat-manifest/neoforge-1.21.1.json')
+
+/** The [[mods]] and [[dependencies.<id>]] tables of a mods.toml: enough TOML for metadata. */
+def parseModsToml = { String toml, String jarVersion ->
+    def mods = [], dependencies = []
+    String current = null
+    Map table = null
+    def flush = {
+        if (table == null) return
+        if (current == 'mods' && table.modId) mods << [modId: table.modId,
+                version: table.version == '${file.jarVersion}' ? (jarVersion ?: table.version) : table.version]
+        if (current?.startsWith('dependencies.') && table.modId) dependencies << [owner: current.substring(13),
+                modId: table.modId, type: (table.type ?: (table.mandatory == 'false' ? 'optional' : 'required')).toLowerCase(Locale.ROOT),
+                range: table.versionRange, side: table.side]
+    }
+    toml.readLines().each { raw ->
+        String line = raw.trim()
+        def header = (line =~ /^\[\[\s*([A-Za-z0-9_.\-"]+)\s*\]\]/)
+        if (header.find()) {
+            flush()
+            current = header.group(1).replace('"', '')
+            table = [:]
+            return
+        }
+        if (line.startsWith('[') && !line.startsWith('[[')) { flush(); current = null; table = null; return }
+        if (table == null) return
+        def kv = (line =~ /^([A-Za-z0-9_]+)\s*=\s*"?([^"#]*)"?/)
+        if (kv.find()) table[kv.group(1)] = kv.group(2).trim()
+    }
+    flush()
+    [mods: mods, dependencies: dependencies]
+}
+
+/** Implementation-Version from a manifest's text, which mods.toml's ${file.jarVersion} resolves to. */
+def implementationVersion = { String manifest ->
+    def line = manifest?.readLines()?.find { it.startsWith('Implementation-Version:') }
+    line == null ? null : line.substring('Implementation-Version:'.length()).trim()
+}
+
+/** Reads the facts a manifest row needs from one pinned jar, including its jar-in-jar mods. */
+def jarFacts = { File jar ->
+    def facts = [file: jar.name, size: jar.length(), mods: [], dependencies: [], nested: []]
+    ['SHA-256': 'sha256', 'SHA-512': 'sha512'].each { algorithm, key ->
+        def digest = MessageDigest.getInstance(algorithm)
+        jar.withInputStream { stream ->
+            byte[] buffer = new byte[65536]
+            int read
+            while ((read = stream.read(buffer)) > 0) digest.update(buffer, 0, read)
+        }
+        facts[key] = digest.digest().encodeHex().toString()
+    }
+    new ZipFile(jar).withCloseable { zip ->
+        def tomlEntry = zip.getEntry('META-INF/neoforge.mods.toml')
+        if (tomlEntry != null) {
+            def manifestEntry = zip.getEntry('META-INF/MANIFEST.MF')
+            def parsed = parseModsToml(zip.getInputStream(tomlEntry).getText('UTF-8'),
+                    manifestEntry == null ? null : implementationVersion(zip.getInputStream(manifestEntry).getText('UTF-8')))
+            facts.mods = parsed.mods
+            facts.dependencies = parsed.dependencies
+        }
+        // NeoForge's jar-in-jar reads the nested paths from META-INF/jarjar/metadata.json; most jars keep
+        // them under META-INF/jarjar/, but not all (Uranus nests Architectury under META-INF/jars/).
+        Set<String> nestedPaths = new LinkedHashSet<>()
+        def metadata = zip.getEntry('META-INF/jarjar/metadata.json')
+        if (metadata != null) {
+            def parsed = new JsonSlurper().parseText(zip.getInputStream(metadata).getText('UTF-8'))
+            (parsed?.jars ?: []).each { if (it?.path) nestedPaths << it.path.toString() }
+        }
+        zip.entries().each { if (!it.directory && it.name.startsWith('META-INF/jarjar/') && it.name.endsWith('.jar')) nestedPaths << it.name }
+        nestedPaths.collect { zip.getEntry(it) }.findAll { it != null }.each { entry ->
+            String toml = null, manifest = null
+            new java.util.zip.ZipInputStream(zip.getInputStream(entry)).withCloseable { nested ->
+                def inner
+                while ((inner = nested.nextEntry) != null) {
+                    // readAllBytes stops at the end of the current entry; getText would close the stream.
+                    if (inner.name == 'META-INF/neoforge.mods.toml') toml = new String(nested.readAllBytes(), 'UTF-8')
+                    else if (inner.name == 'META-INF/MANIFEST.MF') manifest = new String(nested.readAllBytes(), 'UTF-8')
+                }
+            }
+            def mods = toml == null ? [] : parseModsToml(toml, implementationVersion(manifest)).mods
+            facts.nested << [file: entry.name.substring(entry.name.lastIndexOf('/') + 1), mods: mods]
+        }
+    }
+    facts
+}
+
+def generateCompatManifest = tasks.register('generateCompatManifest') {
+    group = 'verification'
+    description = 'Generates the compatibility manifest and the packaged integration table from the pins and the authored table.'
+    def pinFiles = configurations.auditTargets
+    inputs.files(pinFiles)
+    inputs.property('table', JsonOutput.toJson(rootProject.ext.compatIntegrations))
+    inputs.property('pins', JsonOutput.toJson(rootProject.ext.integrationPins))
+    inputs.property('profiles', JsonOutput.toJson(rootProject.ext.runtimeProfiles))
+    inputs.property('optional', JsonOutput.toJson(rootProject.ext.optionalDependencies))
+    inputs.property('neo', [neo_version, minecraft_version, mod_version])
+    outputs.file(generatedManifest)
+    outputs.dir(compatResourceDir)
+    doLast {
+        Map pins = rootProject.ext.integrationPins
+        // Resolve every pin to its file through the resolved audit configuration.
+        def resolved = configurations.auditTargets.resolvedConfiguration.resolvedArtifacts
+        Map<String, File> fileByCoord = [:]
+        resolved.each { artifact ->
+            def id = artifact.moduleVersion.id
+            fileByCoord["${id.group}:${id.name}:${id.version}".toString()] = artifact.file
+        }
+        Map<String, Map> artifacts = new TreeMap()
+        pins.each { key, pin ->
+            File jar = fileByCoord[pin.coord]
+            if (jar == null) throw new GradleException("Pin ${key} (${pin.coord}) did not resolve")
+            def facts = jarFacts(jar)
+            artifacts[key] = [coordinate: pin.coord, channel: pin.channel, upstreamFile: pin.file,
+                              pinnedVersion: pin.version] + facts
+        }
+        // Dependency intersection: every mod a runtime profile loads must find each required
+        // dependency among the profile's own jars (or their jar-in-jar contents), so a profile
+        // cannot fail at boot for a library nobody pinned.
+        def platform = ['minecraft', 'neoforge', 'java', 'fml', 'javafml'] as Set
+        rootProject.ext.runtimeProfiles.each { name, keys ->
+            def present = keys.collectMany { key -> artifacts[key].mods*.modId + artifacts[key].nested.collectMany { it.mods*.modId } } as Set
+            present.addAll(['runicskills', 'yet_another_config_lib_v3'])
+            keys.each { key ->
+                artifacts[key].dependencies.findAll { it.type == 'required' && !(it.modId in platform) }.each { dep ->
+                    if (!(dep.modId in present) && artifacts[key].mods*.modId.contains(dep.owner)) {
+                        throw new GradleException("runtime profile ${name}: ${dep.owner} (${key}) requires ${dep.modId} ${dep.range ?: ''}, which no jar in the profile provides")
+                    }
+                }
+            }
+        }
+        def table = rootProject.ext.compatIntegrations
+        def known = table*.id
+        if (known.size() != known.unique(false).size()) throw new GradleException('compat table repeats an id')
+        table.each { row ->
+            (row.pins ?: []).plus(row.requires ?: []).plus(row.related ?: []).each { key ->
+                if (!pins.containsKey(key)) throw new GradleException("compat row ${row.id} names unpinned jar ${key}")
+            }
+            if (row.profile && !rootProject.ext.runtimeProfiles.containsKey(row.profile))
+                throw new GradleException("compat row ${row.id} names unknown runtime profile ${row.profile}")
+        }
+        def rows = table.collect { row ->
+            def targetMods = (row.pins ?: []).collectMany { artifacts[it].mods }
+            def everyMod = (row.pins ?: []).collectMany { artifacts[it].mods + artifacts[it].nested.collectMany { n -> n.mods } }
+            def mods = row.mods ?: targetMods*.modId
+            def verified = everyMod.findAll { it.modId in mods }.collectEntries { [(it.modId): it.version] }
+            if (row.status != 'omitted' && verified.keySet() != (mods as Set))
+                throw new GradleException("compat row ${row.id}: no pinned jar declares ${(mods as Set) - verified.keySet()}")
+            [id: row.id, name: row.name, status: row.status, kind: row.kind,
+             mods: mods,
+             verifiedVersions: verified,
+             artifacts: row.pins ?: [], requiredLibraries: row.requires ?: [], relatedArtifacts: row.related ?: [],
+             configToggle: row.toggle, runtimeProfile: row.profile, notes: row.notes]
+        }
+        def optional = rootProject.ext.optionalDependencies.collectEntries { [(it.modId): it.range] }
+        def manifest = [
+                schemaVersion       : 1,
+                edition             : "neoforge-${minecraft_version}",
+                mod                 : [id: mod_id, version: mod_version, minecraft: minecraft_version, neoforge: neo_version,
+                                       protocol: '21'],
+                declaredOptionalDependencies: optional,
+                runtimeProfiles     : rootProject.ext.runtimeProfiles,
+                integrations        : rows,
+                artifacts           : artifacts,
+        ]
+        def manifestOut = generatedManifest.get().asFile
+        manifestOut.parentFile.mkdirs()
+        manifestOut.setText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + '\n', 'UTF-8')
+        // The packaged copy carries only what the runtime report reads.
+        def runtime = [schemaVersion: 1, edition: manifest.edition,
+                       integrations: rows.collect { it.subMap(['id', 'name', 'status', 'kind', 'mods', 'verifiedVersions', 'configToggle', 'runtimeProfile']) }]
+        def out = compatResourceDir.get().file('runicskills/compat/integrations.json').asFile
+        out.parentFile.mkdirs()
+        out.setText(JsonOutput.prettyPrint(JsonOutput.toJson(runtime)) + '\n', 'UTF-8')
+    }
+}
+
+sourceSets.main.resources.srcDir(files(compatResourceDir).builtBy(generateCompatManifest))
+
+tasks.register('updateCompatManifest', Copy) {
+    group = 'verification'
+    description = 'Writes the regenerated manifest to compat/neoforge-1.21.1.json.'
+    from(generateCompatManifest.map { generatedManifest.get().asFile })
+    into(compatManifestFile.parentFile)
+}
+
+tasks.register('checkCompatManifest') {
+    group = 'verification'
+    description = 'Fails when compat/neoforge-1.21.1.json differs from what the pins and the authored table generate.'
+    dependsOn generateCompatManifest
+    inputs.file(generatedManifest)
+    inputs.files(compatManifestFile).optional()
+    doLast {
+        String fresh = generatedManifest.get().asFile.getText('UTF-8')
+        if (!compatManifestFile.exists() || compatManifestFile.getText('UTF-8') != fresh) {
+            throw new GradleException('compat/neoforge-1.21.1.json is missing or stale; run updateCompatManifest, review the diff and commit it.')
+        }
+    }
+}
+
+tasks.named('check') { dependsOn 'checkCompatManifest' }

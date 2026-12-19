@@ -6,21 +6,22 @@ import com.otectus.runicskills.common.capability.SkillCapability;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** All new timed movement and resistance rewards share one strongest-contribution modifier. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class IntegrationBuffs {
     public enum Kind {
-        SPEED(Attributes.MOVEMENT_SPEED, RunicAttributeModifiers.INTEGRATION_SPEED, AttributeModifier.Operation.MULTIPLY_TOTAL),
-        RESISTANCE(Attributes.KNOCKBACK_RESISTANCE, RunicAttributeModifiers.INTEGRATION_RESISTANCE, AttributeModifier.Operation.ADDITION);
-        final Attribute attribute; final UUID uuid; final AttributeModifier.Operation operation;
-        Kind(Attribute attribute, UUID uuid, AttributeModifier.Operation operation) { this.attribute = attribute; this.uuid = uuid; this.operation = operation; }
+        SPEED(Attributes.MOVEMENT_SPEED, RunicAttributeModifiers.INTEGRATION_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+        RESISTANCE(Attributes.KNOCKBACK_RESISTANCE, RunicAttributeModifiers.INTEGRATION_RESISTANCE, AttributeModifier.Operation.ADD_VALUE);
+        final net.minecraft.core.Holder<Attribute> attribute; final net.minecraft.resources.ResourceLocation uuid; final AttributeModifier.Operation operation;
+        Kind(net.minecraft.core.Holder<Attribute> attribute, net.minecraft.resources.ResourceLocation uuid, AttributeModifier.Operation operation) { this.attribute = attribute; this.uuid = uuid; this.operation = operation; }
     }
     private record Grant(Kind kind, double amount, long expires, BooleanSupplier active, SkillCapability owner) {}
     private static final Map<LivingEntity, Map<String, Grant>> GRANTS = new WeakHashMap<>();
@@ -49,9 +50,9 @@ public final class IntegrationBuffs {
             if (attribute == null) continue;
             double amount = grants.values().stream().filter(g -> g.kind == kind).mapToDouble(Grant::amount).max().orElse(0);
             var current = attribute.getModifier(kind.uuid);
-            if (current != null && current.getAmount() == amount && current.getOperation() == kind.operation) continue;
+            if (current != null && current.amount() == amount && current.operation() == kind.operation) continue;
             attribute.removeModifier(kind.uuid);
-            if (amount > 0) attribute.addTransientModifier(new AttributeModifier(kind.uuid, "Runic integration " + kind, amount, kind.operation));
+            if (amount > 0) attribute.addTransientModifier(new AttributeModifier(kind.uuid, amount, kind.operation));
         }
     }
     public static void clear(LivingEntity entity) {
@@ -59,17 +60,16 @@ public final class IntegrationBuffs {
         for (Kind kind : Kind.values()) if (entity.getAttribute(kind.attribute) != null) entity.getAttribute(kind.attribute).removeModifier(kind.uuid);
     }
     public static void clear(SkillCapability owner, String id) {
-        if (owner == null || net.minecraftforge.fml.util.thread.EffectiveSide.get().isClient()) return;
+        if (owner == null || net.neoforged.fml.util.thread.EffectiveSide.get().isClient()) return;
         for (var entry : GRANTS.entrySet()) {
             entry.getValue().entrySet().removeIf(g -> g.getValue().owner == owner && (id == null || id.equals(g.getKey())));
             refresh(entry.getKey(), entry.getValue());
         }
     }
-    @SubscribeEvent public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         clear(SkillCapability.get(event.getEntity()), null); clear(event.getEntity());
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         var it = GRANTS.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -81,10 +81,10 @@ public final class IntegrationBuffs {
     @SubscribeEvent public static void leave(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof LivingEntity living) clear(living);
     }
-    @SubscribeEvent public static void join(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+    @SubscribeEvent public static void join(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof LivingEntity living) clear(living);
     }
-    @SubscribeEvent public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+    @SubscribeEvent public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         for (LivingEntity entity : new ArrayList<>(GRANTS.keySet())) clear(entity);
     }
 }

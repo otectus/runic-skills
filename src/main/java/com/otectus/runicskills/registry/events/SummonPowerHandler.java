@@ -14,13 +14,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -75,7 +75,7 @@ public class SummonPowerHandler {
      * of yours focusing one enemy, the second banks what each one has dealt.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onSummonDealtDamage(LivingHurtEvent event) {
+    public void onSummonDealtDamage(RunicHurtEvent event) {
         // Outgoing: only a PRIMARY blow counts as a summon landing a hit. Lingering Binding's own
         // burst re-enters here, as does every other hit the mod emits (see DamageContext).
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -102,7 +102,7 @@ public class SummonPowerHandler {
 
     /** Bank actual health damage, bounded per summon; blocked and absorbed hits earn nothing. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onSummonDamageCommitted(LivingDamageEvent event) {
+    public void onSummonDamageCommitted(RunicDamageEvent event) {
         if (!DamageContext.allowsStandardOutgoingModifiers() || event.getAmount() <= 0) return;
         Entity attacker = event.getSource().getEntity();
         Player owner = ownerOf(attacker);
@@ -125,7 +125,7 @@ public class SummonPowerHandler {
      * flat defensive buff, and the positional tension is the point.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onSummonHurt(LivingHurtEvent event) {
+    public void onSummonHurt(RunicHurtEvent event) {
         // Incoming: a summon hit by a secondary is still being hit, so this one keeps running. It
         // emits nothing of its own, it only adjusts the amount of the hit already in flight.
         LivingEntity summon = event.getEntity();
@@ -174,7 +174,7 @@ public class SummonPowerHandler {
 
     /** Fallen Echo's payoff: a short window in which the owner's own blows land harder. */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onOwnerDamageDuringEcho(LivingHurtEvent event) {
+    public void onOwnerDamageDuringEcho(RunicHurtEvent event) {
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
         if (!(event.getSource().getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
@@ -232,7 +232,7 @@ public class SummonPowerHandler {
      * recorded rather than approximated into a stat bonus, which §5.3 explicitly rules out.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onOwnerStruckTarget(LivingHurtEvent event) {
+    public void onOwnerStruckTarget(RunicHurtEvent event) {
         // Retargeting is not damage, but "you struck an enemy" should mean a real blow, not the
         // splash or echo of one.
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;

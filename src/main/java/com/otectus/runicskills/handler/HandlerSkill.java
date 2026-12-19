@@ -14,6 +14,7 @@ import com.otectus.runicskills.integration.lock.auto.AutoGateCatalog;
 import com.otectus.runicskills.integration.lock.auto.AutoGateEngine;
 import com.otectus.runicskills.integration.lock.auto.AutoGateGenerator;
 import com.otectus.runicskills.integration.lock.auto.ReachabilityCheck;
+import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 public class HandlerSkill {
@@ -102,6 +103,84 @@ public class HandlerSkill {
         /** Every typed rule about {@code target}, in precedence order. */
         public List<GateRule> typedRulesFor(GateTarget target) {
             return actionRules.getOrDefault(target, List.of());
+        }
+
+        /** Resolves the non-allow typed gate rule to display for a warning or tooltip key, if any. */
+        public Optional<GateRule> displayRule(String key, boolean includeLegacy) {
+            if (key == null || key.isBlank()) return Optional.empty();
+            String base = key;
+            LockAction action = null;
+            int split = key.indexOf('#');
+            if (split >= 0) {
+                base = key.substring(0, split);
+                String actionName = key.substring(split + 1).trim();
+                if (actionName.isEmpty()) return Optional.empty();
+                try {
+                    action = LockAction.valueOf(actionName.toUpperCase(Locale.ROOT));
+                } catch (IllegalArgumentException ignored) {
+                    return Optional.empty();
+                }
+            }
+            GateTarget target = GateTarget.parse(base);
+            if (target == null) return Optional.empty();
+            if (action != null) {
+                TypedVerdict verdict = typedVerdict(target, action, includeLegacy);
+                if (!verdict.decided() && target.kind() == GateTarget.Kind.UNTYPED
+                        && action.domain() == GateTarget.Kind.BLOCK) {
+                    verdict = typedVerdict(GateTarget.block(target.id()), action, includeLegacy);
+                }
+                if (!verdict.decided()) return Optional.empty();
+                GateRule rule = verdict.rule();
+                return rule == null || rule.allow() || rule.requirements().isEmpty()
+                        ? Optional.empty() : Optional.of(rule);
+            }
+            return switch (target.kind()) {
+                case BLOCK -> displayRuleForBlock(target.id(), includeLegacy);
+                case UNTYPED -> {
+                    Optional<GateRule> blockRule = displayRuleForBlock(target.id(), includeLegacy);
+                    if (blockRule.isPresent()) yield blockRule;
+                    Optional<GateRule> itemRule = displayRuleForTyped(GateTarget.item(target.id()), LockAction.USE, includeLegacy);
+                    if (itemRule.isPresent()) yield itemRule;
+                    Optional<GateRule> entityRule = displayRuleForTyped(GateTarget.entity(target.id()), LockAction.USE, includeLegacy);
+                    if (entityRule.isPresent()) yield entityRule;
+                    yield displayRuleForTyped(GateTarget.spell(target.id()), LockAction.CAST, includeLegacy);
+                }
+                case ITEM, ENTITY -> displayRuleForTyped(target, LockAction.USE, includeLegacy);
+                case SPELL -> displayRuleForTyped(target, LockAction.CAST, includeLegacy);
+            };
+        }
+
+        /** Resolves the display rule for a block id (preferring {@link LockAction#INTERACT_BLOCK}). */
+        public Optional<GateRule> displayRuleForBlock(ResourceLocation blockId, boolean includeLegacy) {
+            if (blockId == null) return Optional.empty();
+            GateTarget blockTarget = GateTarget.block(blockId);
+            TypedVerdict interact = typedVerdict(blockTarget, LockAction.INTERACT_BLOCK, includeLegacy);
+            if (interact.decided()) {
+                GateRule rule = interact.rule();
+                return rule == null || rule.allow() || rule.requirements().isEmpty()
+                        ? Optional.empty() : Optional.of(rule);
+            }
+            return firstNonAllowRule(blockTarget);
+        }
+
+        private Optional<GateRule> displayRuleForTyped(GateTarget target, LockAction preferredAction,
+                                                       boolean includeLegacy) {
+            TypedVerdict verdict = typedVerdict(target, preferredAction, includeLegacy);
+            if (verdict.decided()) {
+                GateRule rule = verdict.rule();
+                return rule == null || rule.allow() || rule.requirements().isEmpty()
+                        ? Optional.empty() : Optional.of(rule);
+            }
+            return firstNonAllowRule(target);
+        }
+
+        private Optional<GateRule> firstNonAllowRule(GateTarget target) {
+            for (GateRule rule : typedRulesFor(target)) {
+                if (!rule.allow() && !rule.requirements().isEmpty()) {
+                    return Optional.of(rule);
+                }
+            }
+            return Optional.empty();
         }
         @Override public byte[] configuration() { return configuration.clone(); }
         /** Which precedence layer decided {@code target}, or {@link GateSource#NONE} when nothing did. */
@@ -217,6 +296,72 @@ public class HandlerSkill {
     public static List<Skills> getValue(String key) {
         if (RunicSkills.server == null || !RunicSkills.server.isSameThread()) return clientValue(key);
         return snapshot().rules().get(key);
+    }
+
+    /** Formats the warning key carried by {@code SkillOverlayCP} without altering non-block overlay keys. */
+    public static String displayKey(GateTarget target, LockAction action) {
+        if (target == null) return "";
+        if (target.kind() != GateTarget.Kind.BLOCK) return target.legacyKey();
+        if (action == null) return target.toString();
+        return target + "#" + action.name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Resolves requirements for the warning overlay ({@code OverlaySkillGui}), consulting synced
+     * typed action rules (including {@code BLOCK} rules omitted from {@link #snapshot()} {@code rules()}).
+     */
+    public static List<Skills> resolveDisplayRequirements(String key) {
+        if (key == null || key.isBlank()) return null;
+        Snapshot current = currentDisplaySnapshot();
+        if (current == null) return null;
+        if (key.indexOf('#') < 0) {
+            List<Skills> direct = current.rules().get(key);
+            if (direct != null && !direct.isEmpty()) return direct;
+        }
+        return current.displayRule(key, itemLocksEnabled())
+                .map(HandlerSkill::displaySkills)
+                .filter(list -> !list.isEmpty())
+                .orElse(null);
+    }
+
+    /** Resolves typed block gate requirements for a {@code BlockItem} tooltip without polluting untyped enforcement. */
+    public static List<Skills> resolveBlockDisplayRequirements(ResourceLocation blockId) {
+        if (blockId == null) return null;
+        Snapshot current = currentDisplaySnapshot();
+        if (current == null) return null;
+        return current.displayRuleForBlock(blockId, itemLocksEnabled())
+                .map(HandlerSkill::displaySkills)
+                .filter(list -> !list.isEmpty())
+                .orElse(null);
+    }
+
+    private static Snapshot currentDisplaySnapshot() {
+        if (RunicSkills.server == null || !RunicSkills.server.isSameThread()) return clientSnapshot;
+        return snapshot();
+    }
+
+    private static boolean itemLocksEnabled() {
+        try {
+            return HandlerCommonConfig.HANDLER.instance().enableItemLocks;
+        } catch (RuntimeException ignored) {
+            return true;
+        }
+    }
+
+    private static List<Skills> displaySkills(GateRule rule) {
+        return skillsOf(rule.target().legacyKey(), rule.requirements(), displaySource(rule));
+    }
+
+    private static String displaySource(GateRule rule) {
+        String ruleId = rule.ruleId();
+        if (rule.source() == GateSource.EXPLICIT_RULE
+                && !ruleId.startsWith("datapack:")
+                && !"manual".equals(ruleId)
+                && !"built_in_default".equals(ruleId)
+                && ruleId.contains(":")) {
+            return "datapack:" + ruleId;
+        }
+        return ruleId;
     }
 
     /** Build privately, then publish the rule table and matching config with one volatile write. */

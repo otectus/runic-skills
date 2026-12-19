@@ -28,6 +28,7 @@ import io.redspace.ironsspellbooks.entity.spells.snowball.Snowball;
 import io.redspace.ironsspellbooks.entity.spells.wall_of_fire.WallOfFireEntity;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedPolarBear;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,7 +41,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import javax.annotation.Nullable;
 
@@ -63,7 +64,7 @@ public final class IronsSpellbooksPowerCompat {
     public static ResourceLocation schoolIdFor(String spellId) {
         if (spellId == null) return null;
         try {
-            AbstractSpell spell = SpellRegistry.getSpell(new ResourceLocation(spellId));
+            AbstractSpell spell = SpellRegistry.getSpell(ResourceLocation.parse(spellId));
             if (spell == null) return null;
             SchoolType school = spell.getSchoolType();
             return school == null ? null : school.getId();
@@ -145,7 +146,7 @@ public final class IronsSpellbooksPowerCompat {
     public static String castTypeOf(SpellOnCastEvent event) {
         if (event == null) return null;
         try {
-            AbstractSpell spell = SpellRegistry.getSpell(new ResourceLocation(event.getSpellId()));
+            AbstractSpell spell = SpellRegistry.getSpell(ResourceLocation.parse(event.getSpellId()));
             if (spell == null) return null;
             CastType ct = spell.getCastType();
             return ct == null ? null : ct.name();
@@ -184,7 +185,7 @@ public final class IronsSpellbooksPowerCompat {
     public static int maxMana(LivingEntity entity) {
         if (entity == null) return 0;
         try {
-            AttributeInstance attr = entity.getAttribute(AttributeRegistry.MAX_MANA.get());
+            AttributeInstance attr = entity.getAttribute(AttributeRegistry.MAX_MANA);
             return attr == null ? 0 : (int) attr.getValue();
         } catch (Throwable ignored) {
             return 0;
@@ -226,10 +227,10 @@ public final class IronsSpellbooksPowerCompat {
      * be listed among the absent ones and is not: Wings of Judgment reads it.
      */
     @Nullable
-    public static MobEffect effect(String path) {
+    public static Holder<MobEffect> effect(String path) {
         if (path == null) return null;
         try {
-            RegistryObject<? extends MobEffect> ro = switch (path) {
+            DeferredHolder<MobEffect, ? extends MobEffect> ro = switch (path) {
                 // Doc "Ignited" maps to ISS IMMOLATE; doc "Bleeding" maps to REND.
                 case "immolate", "ignited", "ember" -> MobEffectRegistry.IMMOLATE;
                 case "chilled", "frozen"            -> MobEffectRegistry.CHILLED;
@@ -246,7 +247,7 @@ public final class IronsSpellbooksPowerCompat {
                 case "slowed"                       -> MobEffectRegistry.SLOWED;
                 default -> null;
             };
-            return ro == null ? null : ro.get();
+            return ro == null || !ro.isBound() ? null : ro.getDelegate();
         } catch (Throwable ignored) {
             return null;
         }
@@ -254,13 +255,13 @@ public final class IronsSpellbooksPowerCompat {
 
     public static boolean hasEffect(LivingEntity entity, String path) {
         if (entity == null) return false;
-        MobEffect eff = effect(path);
+        Holder<MobEffect> eff = effect(path);
         return eff != null && entity.hasEffect(eff);
     }
 
     public static void applyEffect(LivingEntity entity, String path, int durationTicks, int amplifier) {
         if (entity == null) return;
-        MobEffect eff = effect(path);
+        Holder<MobEffect> eff = effect(path);
         if (eff == null) return;
         entity.addEffect(new MobEffectInstance(eff, durationTicks, amplifier));
     }
@@ -302,7 +303,8 @@ public final class IronsSpellbooksPowerCompat {
     public static boolean isSpell(@Nullable String spellId, String key) {
         if (spellId == null || key == null) return false;
         try {
-            RegistryObject<AbstractSpell> ro = switch (key) {
+            // Iron's 1.21.1 exposes its spells as Supplier fields over a vanilla Registry.
+            java.util.function.Supplier<AbstractSpell> ro = switch (key) {
                 case "magic_missile"     -> SpellRegistry.MAGIC_MISSILE_SPELL;
                 case "magic_arrow"       -> SpellRegistry.MAGIC_ARROW_SPELL;
                 case "chain_creeper"     -> SpellRegistry.CHAIN_CREEPER_SPELL;
@@ -323,8 +325,9 @@ public final class IronsSpellbooksPowerCompat {
                 case "telekinesis"       -> SpellRegistry.TELEKINESIS_SPELL;
                 default -> null;
             };
-            if (ro == null || !ro.isPresent()) return false;
-            return spellId.equals(ro.get().getSpellId());
+            if (ro == null) return false;
+            AbstractSpell spell = ro.get();
+            return spell != null && spellId.equals(spell.getSpellId());
         } catch (Throwable ignored) {
             return false;
         }
@@ -360,10 +363,9 @@ public final class IronsSpellbooksPowerCompat {
 
     /** Iron's Spells' cast-time-reduction attribute, or null when it isn't registered. */
     @Nullable
-    public static Attribute castTimeReductionAttribute() {
+    public static Holder<Attribute> castTimeReductionAttribute() {
         try {
-            return AttributeRegistry.CAST_TIME_REDUCTION.isPresent()
-                    ? AttributeRegistry.CAST_TIME_REDUCTION.get() : null;
+            return AttributeRegistry.CAST_TIME_REDUCTION.isBound() ? AttributeRegistry.CAST_TIME_REDUCTION : null;
         } catch (Throwable ignored) {
             return null;
         }

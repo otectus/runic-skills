@@ -1,5 +1,9 @@
 package com.otectus.runicskills.network.packet.common;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.util.PacketBounds;
 import io.netty.handler.codec.DecoderException;
 import com.otectus.runicskills.common.capability.SkillCapability;
@@ -10,13 +14,9 @@ import com.otectus.runicskills.registry.RegistryPowers;
 import com.otectus.runicskills.registry.powers.Power;
 import com.otectus.runicskills.registry.powers.PowerEligibility;
 
-import java.util.function.Supplier;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-
 /**
  * Player → server: equip or unequip a {@link Power}. Server validates skill threshold,
  * tier slot capacity, mod-id requirement, and disabled-config status before mutating
@@ -26,7 +26,17 @@ import net.minecraftforge.network.NetworkEvent;
  * resync-on-reject pattern (the client sees its requested change rejected via the next
  * SyncSkillCapabilityCP rather than a per-action error packet).
  */
-public class PowerEquipSP {
+public class PowerEquipSP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<PowerEquipSP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "power_equip_sp"));
+    public static final StreamCodec<FriendlyByteBuf, PowerEquipSP> STREAM_CODEC =
+            StreamCodec.ofMember(PowerEquipSP::toBytes, PowerEquipSP::new);
+
+    @Override
+    public CustomPacketPayload.Type<PowerEquipSP> type() {
+        return TYPE;
+    }
+
 
     /** True = equip, false = unequip. */
     private final boolean equip;
@@ -62,19 +72,16 @@ public class PowerEquipSP {
         buffer.writeBoolean(this.equip);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        // Admission control runs on the network thread, BEFORE enqueueWork. Rate limiting used
-        // to happen inside the scheduled task, so a flooding client still allocated a lambda and
-        // queued a main-thread task for every packet — the limiter discarded the work only after
-        // the server had already paid to schedule it (RS-150).
-        ServerPlayer sender = context.getSender();
+    public void handle(IPayloadContext context) {
+
+        // Admission control first: a rate-limited packet does no work at all (RS-150). NeoForge runs
+        // payload handlers on the main thread, so the work below runs here, once, not rescheduled.
+        ServerPlayer sender = ServerNetworking.sender(context);
         if (sender == null || !PacketRateLimiter.allow(sender, "equip_power", 2)) {
-            context.setPacketHandled(true);
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
+        {
+            ServerPlayer player = ServerNetworking.sender(context);
             if (player == null) return;
             SkillCapability cap = SkillCapability.get(player);
             if (cap == null) return;
@@ -115,8 +122,7 @@ public class PowerEquipSP {
 
             cap.equipPower(power);
             SyncSkillCapabilityCP.send(player);
-        });
-        context.setPacketHandled(true);
+        }
     }
 
     public static void send(Power power, boolean equip) {

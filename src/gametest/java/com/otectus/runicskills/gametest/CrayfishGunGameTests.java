@@ -1,12 +1,13 @@
 package com.otectus.runicskills.gametest;
 
-import net.minecraftforge.event.RegisterGameTestsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 /** Keep optional MrCrayfish's Gun Mod types out of the default GameTest runtime. */
-@Mod.EventBusSubscriber(modid = "runicskills", bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = "runicskills")
 public final class CrayfishGunGameTests {
     private CrayfishGunGameTests() {}
 

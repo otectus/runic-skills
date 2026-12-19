@@ -22,19 +22,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Magic-tree and scholarly perks, all previously registered with config, tooltips and textures but
  * no runtime effect at all (RS10-004).
@@ -65,7 +65,7 @@ public class ArcanePerkHandler {
      * before armour, which is where a multiplier belongs.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onOutgoingDamage(LivingHurtEvent event) {
+    public void onOutgoingDamage(RunicHurtEvent event) {
         // A hit this mod emitted is already a fraction of a scaled hit; scaling it again would
         // compound every magic bonus once per bounce (see DamageContext).
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -118,7 +118,7 @@ public class ArcanePerkHandler {
      * which is what a summon is here.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onSummonDamage(LivingHurtEvent event) {
+    public void onSummonDamage(RunicHurtEvent event) {
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
         if (!(event.getSource().getEntity() instanceof OwnableEntity summon)) return;
         if (!(summon.getOwner() instanceof Player owner) || owner.level().isClientSide()) return;
@@ -139,7 +139,7 @@ public class ArcanePerkHandler {
         if (player.level().isClientSide()) return;
         if (!enabled(RegistryPerks.MONSTER_COMPENDIUM, player)) return;
 
-        ResourceLocation type = ForgeRegistries.ENTITY_TYPES.getKey(event.getEntity().getType());
+        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType());
         if (type == null) return;
         Map<ResourceLocation, Integer> counts =
                 STUDIED.computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>());
@@ -150,7 +150,7 @@ public class ArcanePerkHandler {
     private static int studyCount(Player player, EntityType<?> type) {
         Map<ResourceLocation, Integer> counts = STUDIED.get(player.getUUID());
         if (counts == null) return 0;
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(type);
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
         return id == null ? 0 : counts.getOrDefault(id, 0);
     }
 
@@ -206,9 +206,8 @@ public class ArcanePerkHandler {
      * not information.
      */
     @SubscribeEvent
-    public void onProjectionTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onProjectionTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide() || player.tickCount % 40 != 0) return;
         if (!enabled(RegistryPerks.ASTRAL_PROJECTION, player)) return;
 
@@ -225,7 +224,7 @@ public class ArcanePerkHandler {
     // ── helpers ─────────────────────────────────────────────────────────────────────────────
 
     private static boolean enabled(
-            net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
+            net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
             Player player) {
         return perk != null && perk.get() != null && perk.get().isEnabled(player);
     }
@@ -244,7 +243,7 @@ public class ArcanePerkHandler {
      * End creature counts without a code change — the same reasoning the Powers schools use.
      */
     private static boolean isEnderKin(LivingEntity target) {
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
         if (id == null) return false;
         String path = id.getPath();
         return path.contains("ender") || path.contains("shulker") || path.contains("endermite");

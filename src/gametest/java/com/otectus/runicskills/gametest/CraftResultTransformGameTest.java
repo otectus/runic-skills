@@ -17,9 +17,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.UUID;
 
@@ -150,9 +150,9 @@ public class CraftResultTransformGameTest {
         return pickaxe;
     }
 
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
         capability.setPerkRank(perk, 1);
@@ -165,7 +165,7 @@ public class CraftResultTransformGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        return new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        return new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
     }
 }

@@ -26,6 +26,9 @@ public final class StackCapacityMath {
      */
     public static final int MAX_SERIALIZED_COUNT = 1_048_576;
 
+    /** The largest count {@code ItemStack.CODEC} accepts on Minecraft 1.21.1 ({@code ExtraCodecs.intRange(1, 99)}). */
+    public static final int NATIVE_CODEC_MAX_COUNT = 99;
+
     private StackCapacityMath() {}
 
     /** The largest count the selected representation can carry without losing information. */

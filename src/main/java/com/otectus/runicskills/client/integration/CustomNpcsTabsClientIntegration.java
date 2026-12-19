@@ -13,11 +13,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import noppes.npcs.client.gui.player.tabs.AbstractTab;
 import noppes.npcs.client.gui.player.tabs.InventoryTabFactions;
 import noppes.npcs.client.gui.player.tabs.InventoryTabQuests;
@@ -85,14 +85,6 @@ public final class CustomNpcsTabsClientIntegration {
     private static final int STRIP_INSET_Y = 1;
 
     /**
-     * The tab currently on screen, and the screen it was built for. Only used by the tooltip
-     * fallback below; a stale pair is harmless because the identity check against the event's
-     * screen fails.
-     */
-    private static RunicSkillsCustomNpcsTab activeTab;
-    private static Screen activeScreen;
-
-    /**
      * Set the first time a CustomNPCs strip is actually found on one of CustomNPCs' own screens.
      *
      * <p>{@link #buildFullStrip} draws the whole four-tab strip on the Skills screen, which only
@@ -143,7 +135,7 @@ public final class CustomNpcsTabsClientIntegration {
         try {
             if (addRenderableWidget == null) {
                 addRenderableWidget = ObfuscationReflectionHelper.findMethod(
-                        Screen.class, "m_142416_", GuiEventListener.class);
+                        Screen.class, "addRenderableWidget", GuiEventListener.class);
             }
             addRenderableWidget.invoke(screen, widget);
             return true;
@@ -169,7 +161,7 @@ public final class CustomNpcsTabsClientIntegration {
                                 && NativeInventoryTabs.onScreen(tab, screen)),
                 screen -> screen.children().stream().filter(AbstractTab.class::isInstance)
                         .map(AbstractWidget.class::cast).toList());
-        MinecraftForge.EVENT_BUS.register(CustomNpcsTabsClientIntegration.class);
+        NeoForge.EVENT_BUS.register(CustomNpcsTabsClientIntegration.class);
     }
 
     /** Export the native actions and icons, so L2/Legendary can host them in a single strip. */
@@ -219,21 +211,33 @@ public final class CustomNpcsTabsClientIntegration {
     /**
      * Runic Skills' tab, drawn by CustomNPCs' own code.
      *
-     * <p>It overrides nothing but the two abstract methods on purpose: inheriting
-     * {@code AbstractTab}'s render is the whole point, and is what makes this tab
-     * pixel-identical to the ones beside it in every state (idle, hovered, selected).
+     * <p>It overrides only what {@code AbstractTab} leaves abstract on purpose: inheriting its
+     * {@code renderWidget} is the whole point, and is what makes this tab pixel-identical to the ones
+     * beside it in every state (idle, hovered, selected).
+     *
+     * <p>CustomNPCs-Unofficial for 1.21.1 draws the selected tab from {@code active == false} (there is
+     * no {@code screenClass} as on 1.20.1), so {@link #ensure} marks ours selected while the Skills
+     * screen is open. It also overrides {@code renderWidget} rather than {@code render}, so
+     * {@code AbstractWidget#render} runs, keeps {@code isHovered} current and shows this widget's own
+     * {@link Tooltip}; the 1.20.1 build overrode {@code render} outright, which is why this integration
+     * used to hand-draw the label at {@code Render.Post} and must not any more (it would draw twice).
      */
     private static final class RunicSkillsCustomNpcsTab extends AbstractTab {
 
         RunicSkillsCustomNpcsTab() {
             super(1, 0, 0, new ItemStack(RegistryItems.LEVELING_BOOK.get()));
-            // Upstream draws a tab as selected when this matches the open screen's class.
-            this.screenClass = RunicSkillsScreen.class;
             this.setMessage(Component.translatable("screen.skill.title"));
-            // Kept even though CustomNPCs' render never consumes it (see onScreenRenderPost): it
-            // costs nothing, and it starts working by itself if upstream ever moves its drawing
-            // into renderWidget.
             this.setTooltip(Tooltip.create(Component.translatable("screen.skill.title")));
+        }
+
+        /** Selected while its own screen is open; CustomNPCs draws an inactive tab as the selected one. */
+        void select(Screen screen) {
+            this.active = !(screen instanceof RunicSkillsScreen);
+        }
+
+        @Override
+        protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+            this.defaultButtonNarrationText(output);
         }
 
         @Override
@@ -246,17 +250,6 @@ public final class CustomNpcsTabsClientIntegration {
             return true;
         }
 
-        /**
-         * Whether the cursor is over the tab, as CustomNPCs itself computed it last frame.
-         *
-         * <p>{@code isHoveredOrFocused()} is not usable here: it reads {@code AbstractWidget}'s
-         * {@code isHovered}, which is only ever assigned by {@code AbstractWidget#render} — and
-         * upstream overrides {@code render} outright, so that field stays {@code false} forever.
-         * The {@code hover} field upstream sets in its place is the one that is actually current.
-         */
-        boolean isHoveredNow() {
-            return this.visible && this.hover;
-        }
     }
 
     /**
@@ -280,8 +273,8 @@ public final class CustomNpcsTabsClientIntegration {
 
     /**
      * Inserts the Skills tab into whatever strip this screen has, or builds the whole strip when
-     * the screen is ours. Idempotent: if our tab is already on the screen, this only refreshes the
-     * {@code activeTab}/{@code activeScreen} pair the tooltip handler reads.
+     * the screen is ours. Idempotent: if our tab is already on the screen, this only re-anchors the
+     * strip and refreshes our tab's selected state.
      */
     private static void ensure(Screen screen) {
         if (!CustomNpcsIntegration.isNativeTabsPreferred()) {
@@ -308,8 +301,7 @@ public final class CustomNpcsTabsClientIntegration {
                         }
                     }
                 }
-                activeTab = ours;
-                activeScreen = screen;
+                ours.select(screen);
                 CustomNpcsIntegration.setNativeTabPresent(true);
                 return;
             }
@@ -343,6 +335,7 @@ public final class CustomNpcsTabsClientIntegration {
         RunicSkillsCustomNpcsTab ours = new RunicSkillsCustomNpcsTab();
         ours.id = 1;
         ours.init(screen);
+        ours.select(screen);
 
         // Our tab goes in before CustomNPCs' are renumbered, so a failure leaves their strip
         // exactly as it was. The old order renumbered first and returned on failure, and because
@@ -356,15 +349,13 @@ public final class CustomNpcsTabsClientIntegration {
             tab.init(screen);
         }
 
-        activeTab = ours;
-        activeScreen = screen;
         return true;
     }
 
     /**
      * The Skills screen: CustomNPCs puts no strip here, so build all four tabs and place them by
      * hand at the panel-relative offsets documented on this class. Ours draws itself selected,
-     * because its {@code screenClass} is this screen.
+     * because {@link RunicSkillsCustomNpcsTab#select} leaves it inactive on this screen.
      */
     private static boolean buildFullStrip(RunicSkillsScreen screen) {
         RunicSkillsCustomNpcsTab ours = new RunicSkillsCustomNpcsTab();
@@ -381,34 +372,11 @@ public final class CustomNpcsTabsClientIntegration {
             tab.init(screen);
             tab.setX(left + STRIP_INSET_X + id * TAB_PITCH);
             tab.setY(top + STRIP_INSET_Y - TAB_PITCH);
+            if (tab == ours) ours.select(screen);
             if (!addRenderableWidget(screen, tab)) return false;
         }
 
-        activeTab = ours;
-        activeScreen = screen;
         return true;
     }
 
-    /**
-     * Draws the "Skills" tooltip that {@link Tooltip} cannot.
-     *
-     * <p>{@code AbstractWidget}'s tooltip is dispatched from {@code AbstractWidget#render}, which
-     * CustomNPCs overrides in full — verified in the bytecode: the method that tests {@code
-     * visible} first is {@code render} (SRG {@code m_88315_}), not {@code renderWidget}
-     * ({@code m_87963_}), so nothing on the tab ever reaches {@code updateTooltip}. That is why
-     * their own Faction and Quest tabs hand-draw their labels too. This handler does the same at
-     * {@code Render.Post}, which is after the screen has drawn its items and their tooltips, so
-     * ours is not painted over.
-     */
-    @SubscribeEvent
-    public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
-        if (activeTab == null || event.getScreen() != activeScreen) return;
-        if (!activeTab.isHoveredNow()) return;
-
-        event.getGuiGraphics().renderTooltip(
-                Minecraft.getInstance().font,
-                Component.translatable("screen.skill.title"),
-                event.getMouseX(),
-                event.getMouseY());
-    }
 }

@@ -5,8 +5,8 @@ import com.otectus.runicskills.common.inventory.StackCapacityMath;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.wrapper.InvWrapper;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +22,7 @@ public abstract class MixInvWrapper {
                 || !PlayerStackPolicy.playerSlot(inventory, index) || source.isEmpty()) return;
         ItemStack destination = inventory.getItem(index);
         if (!inventory.canPlaceItem(index, source) || (!destination.isEmpty()
-                && !ItemHandlerHelper.canItemStacksStack(source, destination))) { cir.setReturnValue(source); return; }
+                && !ItemStack.isSameItemSameComponents(source, destination))) { cir.setReturnValue(source); return; }
         int amount = StackCapacityMath.insertable(source.getCount(), destination.getCount(),
                 PlayerStackPolicy.capacity(inventory, index, source));
         if (amount == 0) { cir.setReturnValue(source); return; }

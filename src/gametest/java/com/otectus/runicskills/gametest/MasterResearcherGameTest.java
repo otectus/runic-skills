@@ -24,9 +24,9 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Set;
@@ -54,7 +54,7 @@ public class MasterResearcherGameTest {
     /** Our own empty template; see {@link PlayerLifecycleGameTest} for why it is not forge's. */
     private static final String EMPTY = "empty";
 
-    private static final ResourceLocation OAK_PLANKS = new ResourceLocation("minecraft", "oak_planks");
+    private static final ResourceLocation OAK_PLANKS = ResourceLocation.fromNamespaceAndPath("minecraft", "oak_planks");
 
     /**
      * A server player with a connection: {@code ServerPlayer.awardRecipes} sends the unlocked
@@ -66,7 +66,7 @@ public class MasterResearcherGameTest {
     }
 
     private static SkillCapability capabilityOf(ServerPlayer player) {
-        return player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        return java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("the test player has no skill capability"));
     }
 
@@ -80,7 +80,7 @@ public class MasterResearcherGameTest {
     @GameTest(template = EMPTY)
     public static void craftingTeachesARecipeThatUsesTheResult(GameTestHelper helper) {
         ServerPlayer player = newPlayer(helper, "master_researcher");
-        Recipe<?> planks = helper.getLevel().getRecipeManager().byKey(OAK_PLANKS).orElseThrow(
+        net.minecraft.world.item.crafting.RecipeHolder<?> planks = helper.getLevel().getRecipeManager().byKey(OAK_PLANKS).orElseThrow(
                 () -> new GameTestAssertException("this server has no " + OAK_PLANKS + " recipe"));
         if (player.getRecipeBook().contains(planks)) {
             throw new GameTestAssertException("a brand-new player already knew " + OAK_PLANKS);
@@ -120,10 +120,10 @@ public class MasterResearcherGameTest {
      */
     @GameTest(template = EMPTY)
     public static void aThrowingIngredientIsIsolatedAndItsRecipeKept(GameTestHelper helper) {
-        ResourceLocation hostileId = new ResourceLocation(RunicSkills.MOD_ID, "gametest_hostile_recipe");
+        ResourceLocation hostileId = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "gametest_hostile_recipe");
         MasterResearcherRecipeIndex index;
         try {
-            index = MasterResearcherRecipeIndex.build(List.of(new HostileRecipe(hostileId)));
+            index = MasterResearcherRecipeIndex.build(List.of(new net.minecraft.world.item.crafting.RecipeHolder<>(hostileId, new HostileRecipe())));
         } catch (RuntimeException e) {
             throw new GameTestAssertException("indexing a recipe with a throwing ingredient escaped"
                     + " its isolation: " + e);
@@ -149,47 +149,50 @@ public class MasterResearcherGameTest {
         }
     }
 
-    /** An ingredient that refuses to say what it matches — the shape that used to crash crafts. */
-    private static final class HostileIngredient extends Ingredient {
-
-        private HostileIngredient() {
-            super(Stream.empty());
-        }
-
-        /** Not empty, so the index actually asks it for its items. */
-        @Override
-        public boolean isEmpty() {
-            return false;
-        }
-
-        @Override
-        public ItemStack[] getItems() {
-            throw new IllegalStateException("gametest ingredient refuses to enumerate");
-        }
-
+    /**
+     * An ingredient that refuses to say what it matches — the shape that used to crash crafts. 1.21's
+     * {@code Ingredient} is final; NeoForge's {@code ICustomIngredient} is how a mod writes one now.
+     */
+    private static final class HostileIngredient implements net.neoforged.neoforge.common.crafting.ICustomIngredient {
         @Override
         public boolean test(ItemStack stack) {
             throw new IllegalStateException("gametest ingredient refuses to match");
         }
+
+        @Override
+        public Stream<ItemStack> getItems() {
+            throw new IllegalStateException("gametest ingredient refuses to enumerate");
+        }
+
+        @Override
+        public boolean isSimple() {
+            return false;
+        }
+
+        /** Never serialized: the index only reads it. */
+        @Override
+        public net.neoforged.neoforge.common.crafting.IngredientType<?> getType() {
+            return net.neoforged.neoforge.common.NeoForgeMod.COMPOUND_INGREDIENT_TYPE.get();
+        }
     }
 
     /** The least a recipe can be and still be something the index will try to read. */
-    private record HostileRecipe(ResourceLocation id) implements Recipe<Container> {
+    private record HostileRecipe() implements Recipe<net.minecraft.world.item.crafting.CraftingInput> {
 
         @Override
         public NonNullList<Ingredient> getIngredients() {
             NonNullList<Ingredient> ingredients = NonNullList.create();
-            ingredients.add(new HostileIngredient());
+            ingredients.add(new Ingredient(new HostileIngredient()));
             return ingredients;
         }
 
         @Override
-        public boolean matches(Container container, Level level) {
+        public boolean matches(net.minecraft.world.item.crafting.CraftingInput input, Level level) {
             return false;
         }
 
         @Override
-        public ItemStack assemble(Container container, RegistryAccess registries) {
+        public ItemStack assemble(net.minecraft.world.item.crafting.CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {
             return ItemStack.EMPTY;
         }
 
@@ -199,13 +202,8 @@ public class MasterResearcherGameTest {
         }
 
         @Override
-        public ItemStack getResultItem(RegistryAccess registries) {
+        public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registries) {
             return ItemStack.EMPTY;
-        }
-
-        @Override
-        public ResourceLocation getId() {
-            return id;
         }
 
         @Override

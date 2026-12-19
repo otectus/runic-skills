@@ -8,14 +8,14 @@ import java.awt.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.bus.api.SubscribeEvent;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * Generic transient "notice" banner for level-denial messages that are not tied to a specific
  * locked item — spell-gating (Iron's Spellbooks, Ars Nouveau) and Apotheosis affix-rarity gating.
@@ -28,7 +28,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * over the GUI.
  */
 @OnlyIn(Dist.CLIENT)
-public class OverlayNoticeGui implements IGuiOverlay {
+public class OverlayNoticeGui implements LayeredDraw.Layer {
     public static final OverlayNoticeGui INSTANCE = new OverlayNoticeGui();
 
     private final Minecraft client = Minecraft.getInstance();
@@ -36,7 +36,10 @@ public class OverlayNoticeGui implements IGuiOverlay {
     private static int showTicks = 0;
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics matrixStack, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics matrixStack, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        int screenWidth = matrixStack.guiWidth();
+        int screenHeight = matrixStack.guiHeight();
         // In-game HUD pass (no screen open). Forge skips this pass while a Screen is up;
         // onScreenRender covers that case.
         draw(matrixStack);
@@ -73,11 +76,10 @@ public class OverlayNoticeGui implements IGuiOverlay {
     }
 
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent event) {
+    public void onClientTick(ClientTickEvent.Post event) {
         // ClientTickEvent fires twice per tick (START and END). Without this guard the
         // countdown ran at 2 ticks/tick and every overlay vanished in half its configured
         // duration. OverlayTitleGui has always guarded correctly; these two did not.
-        if (event.phase != TickEvent.Phase.END) return;
         if (showTicks > 0) showTicks--;
     }
 

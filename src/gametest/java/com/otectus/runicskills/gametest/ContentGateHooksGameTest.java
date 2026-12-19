@@ -18,10 +18,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 import java.util.function.BiPredicate;
@@ -58,12 +56,8 @@ public class ContentGateHooksGameTest {
         return capability;
     }
 
-    private static NetworkEvent.Context contextFor(ServerPlayer player) throws ReflectiveOperationException {
-        player.connection.connection.setListener(player.connection);
-        var constructor = NetworkEvent.Context.class.getDeclaredConstructor(
-                net.minecraft.network.Connection.class, NetworkDirection.class, int.class);
-        constructor.setAccessible(true);
-        return constructor.newInstance(player.connection.connection, NetworkDirection.PLAY_TO_SERVER, 0);
+    private static net.neoforged.neoforge.network.handling.IPayloadContext contextFor(ServerPlayer player) {
+        return TestPayloadContexts.serverbound(player);
     }
 
     @GameTest(template = EMPTY)
@@ -86,9 +80,9 @@ public class ContentGateHooksGameTest {
                 throw new GameTestAssertException("a restricted perk still reports itself usable");
             }
 
-            NetworkEvent.Context context = contextFor(player);
+            var context = contextFor(player);
             // Disabling is always allowed, so a stale rank can be cleared.
-            new TogglePerkSP(perk, 0).handle(() -> context);
+            new TogglePerkSP(perk, 0).handle(context);
             if (capability.getPerkRank(perk) != 0) {
                 throw new GameTestAssertException("disabling a restricted perk was refused");
             }
@@ -111,8 +105,8 @@ public class ContentGateHooksGameTest {
         ContentGateHooks.perkAvailable = (p, candidate) ->
                 !(p.getUUID().equals(owner) && candidate == perk) && previous.test(p, candidate);
         try {
-            NetworkEvent.Context context = contextFor(player);
-            new TogglePerkSP(perk, 1).handle(() -> context);
+            var context = contextFor(player);
+            new TogglePerkSP(perk, 1).handle(context);
             if (capability.getPerkRank(perk) != 0) {
                 throw new GameTestAssertException("the toggle packet enabled a restricted perk");
             }
@@ -163,7 +157,7 @@ public class ContentGateHooksGameTest {
         if (RegistryPowers.byId(mark.key) != mark) {
             throw new GameTestAssertException("byId did not resolve a registered Power by its key");
         }
-        if (RegistryPowers.byId(new ResourceLocation("someaddon", mark.getName())) != null) {
+        if (RegistryPowers.byId(ResourceLocation.fromNamespaceAndPath("someaddon", mark.getName())) != null) {
             throw new GameTestAssertException("byId resolved a path under the wrong namespace");
         }
         helper.succeed();

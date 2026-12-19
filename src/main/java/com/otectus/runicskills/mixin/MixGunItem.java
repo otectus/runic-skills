@@ -20,12 +20,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(GunItem.class)
 public class MixGunItem {
-    // require = 0: this targets an OPTIONAL third-party mod. Under the inherited
-    // defaultRequire of 1, the target mod renaming or reshaping this method in any update
-    // turned a missing injection point into a hard startup crash for the whole pack,
-    // rather than the perk quietly not applying (RS-048).
-    @Inject(method = "tryFire", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private void tryFire(LocalPlayer player, ItemStack itemStack, Entity targetEntity, CallbackInfoReturnable<Boolean> ci){
+    // Point Blank 2.2.0 fires through tryFire(Player, ItemStack, Entity), which resolves the gun's
+    // context and delegates to tryFire(Player, OperableGunContext, Entity); the 1.20.1 build took a
+    // LocalPlayer. Hooking the stack overload refuses a locked gun before any context is built. Applied
+    // only to that build (HookProfiles.POINT_BLANK), so the injector requires its target.
+    @Inject(method = "tryFire(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;)Z",
+            at = @At("HEAD"), cancellable = true, require = 1)
+    private void tryFire(net.minecraft.world.entity.player.Player player, ItemStack itemStack, Entity targetEntity, CallbackInfoReturnable<Boolean> ci){
+        // A client mixin still runs on an integrated server's thread; only the local player's
+        // attempt is this hook's business, and the server is answered by the server-side gates.
+        if (!(player instanceof LocalPlayer)) return;
         if (!player.isCreative()) {
             if (!ClientCapabilityAccess.canUseItemClient(itemStack)) {
                 // Vanilla tryFire returns false on failed fire; CallbackInfoReturnable requires

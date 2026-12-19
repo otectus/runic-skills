@@ -7,11 +7,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -48,9 +48,9 @@ public class MowziesMobsIntegration {
         if (cached != null) return cached;
         Set<Item> built = new HashSet<>();
         for (String path : MOWZIE_WEAPON_PATHS) {
-            ResourceLocation rl = new ResourceLocation(MOD_ID, path);
-            if (!ForgeRegistries.ITEMS.containsKey(rl)) continue;
-            Item item = ForgeRegistries.ITEMS.getValue(rl);
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+            if (!BuiltInRegistries.ITEM.containsKey(rl)) continue;
+            Item item = BuiltInRegistries.ITEM.get(rl);
             if (item != null) built.add(item);
         }
         mowzieWeaponCache = built;
@@ -58,7 +58,7 @@ public class MowziesMobsIntegration {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         if (!isModLoaded()) return;
         Entity source = event.getSource().getEntity();
         if (!(source instanceof Player player) || player.isCreative()) return;
@@ -66,7 +66,7 @@ public class MowziesMobsIntegration {
         Entity target = event.getEntity();
 
         // Boss Hunter: bonus damage against Mowzie's mobs (target-based).
-        ResourceLocation targetType = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+        ResourceLocation targetType = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
         if (targetType != null && MOD_ID.equals(targetType.getNamespace())) {
             if (RegistryPerks.BOSS_HUNTER != null && RegistryPerks.BOSS_HUNTER.get().isEnabled(player)) {
                 float bonus = HandlerCommonConfig.HANDLER.instance().bossHunterPercent / 100.0f;

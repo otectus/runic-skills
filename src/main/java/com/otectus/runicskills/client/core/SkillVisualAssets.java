@@ -4,15 +4,16 @@ import com.otectus.runicskills.RunicSkills;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Texture presence belongs to the client's resource packs, never the server's data manager. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
 public final class SkillVisualAssets {
     private static final Map<ResourceLocation, Boolean> PRESENT = new ConcurrentHashMap<>();
     private SkillVisualAssets() {}

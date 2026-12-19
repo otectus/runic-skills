@@ -1,16 +1,27 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.integration.common.*;
 import com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 import io.netty.handler.codec.DecoderException;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.function.Supplier;
-
 /** Bounded server evidence for the same availability predicate used by gameplay. */
-public final class IntegrationStatusCP {
+public final class IntegrationStatusCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<IntegrationStatusCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "integration_status_cp"));
+    public static final StreamCodec<FriendlyByteBuf, IntegrationStatusCP> STREAM_CODEC =
+            StreamCodec.ofMember(IntegrationStatusCP::toBytes, IntegrationStatusCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<IntegrationStatusCP> type() {
+        return TYPE;
+    }
+
     private final Map<IntegrationModule, Evidence> evidence;
     public IntegrationStatusCP() { evidence = IntegrationRuntime.localEvidence(); }
     public IntegrationStatusCP(FriendlyByteBuf buf) {
@@ -39,9 +50,8 @@ public final class IntegrationStatusCP {
             item.capabilities().forEach((capability, reason) -> { buf.writeEnum(capability); buf.writeUtf(reason, 512); });
         }
     }
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        var context = supplier.get();
-        context.enqueueWork(() -> IntegrationRuntime.receive(evidence));
-        context.setPacketHandled(true);
+    public void handle(IPayloadContext context) {
+
+        IntegrationRuntime.receive(evidence);
     }
 }

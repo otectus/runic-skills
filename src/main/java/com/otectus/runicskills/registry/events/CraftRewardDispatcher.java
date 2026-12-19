@@ -13,12 +13,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.function.Predicate;
 
@@ -124,7 +124,7 @@ public class CraftRewardDispatcher {
      */
     private static int distribute(ServerPlayer player, ItemStack result, int budget,
                                   HandlerCommonConfig config) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(result.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(result.getItem());
         int paid = 0;
 
         if (paid < budget && on(RegistryPerks.ASSEMBLY_LINE, player)
@@ -142,7 +142,7 @@ public class CraftRewardDispatcher {
         // Crafting Luck is an attribute rather than a perk, so any source may grant it — but it
         // buys a copy of the same result out of the same budget, not a copy of its own beside it.
         if (paid < budget) {
-            double luck = player.getAttributeValue(RegistryAttributes.CRAFTING_LUCK.get());
+            double luck = player.getAttributeValue(RegistryAttributes.CRAFTING_LUCK);
             if (luck > 0 && ProcRoll.rollsPercent(luck)) paid++;
         }
 
@@ -154,7 +154,7 @@ public class CraftRewardDispatcher {
         return paid;
     }
 
-    private static boolean on(RegistryObject<Perk> perk, ServerPlayer player) {
+    private static boolean on(DeferredHolder<Perk, Perk> perk, ServerPlayer player) {
         return perk != null && perk.get() != null && perk.get().isEnabled(player);
     }
 

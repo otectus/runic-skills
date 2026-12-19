@@ -2,7 +2,7 @@ package com.otectus.runicskills.common.durability;
 
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -151,6 +151,6 @@ public final class RepairBudget {
 
     /** Slot plus item, because a fraction belongs to the item that earned it. */
     private static String key(EquipmentSlot slot, ItemStack stack) {
-        return slot.getName() + "|" + ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return slot.getName() + "|" + BuiltInRegistries.ITEM.getKey(stack.getItem());
     }
 }

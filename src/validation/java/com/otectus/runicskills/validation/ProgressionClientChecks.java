@@ -12,19 +12,20 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.nio.file.*;
 import java.util.*;
 
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 /** Runs only in the disposable 2.2.0 client profile, using real screens, server saves and packets. */
-@Mod.EventBusSubscriber(modid="runicskills_validation", value=Dist.CLIENT)
+@EventBusSubscriber(modid="runicskills_validation", value=Dist.CLIENT)
 public final class ProgressionClientChecks {
     private static int ticks, step;
     private static int connectionTicks;
-    private static boolean finished;
+    private static boolean finished, scalesSeeded;
     private static TransactionalConfigScreen editor;
     private static byte[] saved;
     private static String capture;
@@ -42,8 +43,8 @@ public final class ProgressionClientChecks {
         check(screen instanceof TransactionalConfigScreen, "config entry did not produce the actual YACL editor: " + screen.getClass());
         editor = (TransactionalConfigScreen) screen; mc.setScreen(editor);
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (!Boolean.getBoolean("runicskills.progressionClientValidation") || finished || event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (!Boolean.getBoolean("runicskills.progressionClientValidation") || finished) return;
         var mc = Minecraft.getInstance();
         if (Boolean.getBoolean("runicskills.multiplayerValidation")
                 && (System.getProperty("runicskills.progressionClientPhase", "").equals("lan")
@@ -57,9 +58,9 @@ public final class ProgressionClientChecks {
             if (Boolean.getBoolean("runicskills.multiplayerValidation")
                     && mc.gameDirectory.getName().equals("update-220-lan-guest")
                     && mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen && ++connectionTicks%100==0) {
-                var data=new net.minecraft.client.multiplayer.ServerData("Disposable LAN validation","127.0.0.1:25586",true);
+                var data=new net.minecraft.client.multiplayer.ServerData("Disposable LAN validation","127.0.0.1:25586",net.minecraft.client.multiplayer.ServerData.Type.LAN);
                 net.minecraft.client.gui.screens.ConnectScreen.startConnecting(mc.screen,mc,
-                        net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(data.ip),data,false);
+                        net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(data.ip),data,false,null);
             }
             return;
         }
@@ -72,6 +73,21 @@ public final class ProgressionClientChecks {
             if (Boolean.getBoolean("runicskills.multiplayerValidation")) { multiplayer(mc, path, phase); return; }
             if (phase.equals("io")) { ioFailure(mc, path); return; }
             if (phase.equals("scales")) {
+                if (!scalesSeeded) {
+                    // Seed the 256 stack this phase measures instead of inheriting it. The io phase
+                    // publishes a cap of 100 for a moment; requirements scale with the cap, so the
+                    // integrated server's once-a-second reconciliation may have lowered Pack Mule to
+                    // rank 2 and moved 64 of the stack to another slot, conserving every item.
+                    server.submit(() -> {
+                        var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        var cap = com.otectus.runicskills.common.capability.SkillCapability.get(player);
+                        cap.setSkillLevel(RegistrySkills.STRENGTH.get(), HandlerCommonConfig.HANDLER.instance().skillMaxLevel);
+                        cap.setPerkRank(RegistryPerks.PACK_MULE.get(), 3);
+                        player.getInventory().clearContent(); player.getInventory().setItem(0, new ItemStack(Items.STONE, 256));
+                        com.otectus.runicskills.network.packet.client.SyncSkillCapabilityCP.send(player); player.containerMenu.broadcastFullState();
+                    }).join();
+                    scalesSeeded = true; return;
+                }
                 if (step < 4) {
                     mc.options.guiScale().set(++step); mc.resizeDisplay();
                     check(mc.player.getInventory().getItem(0).getCount()==256,"scale changed real count");
@@ -191,7 +207,7 @@ public final class ProgressionClientChecks {
             }
         }
     }
-    @SubscribeEvent public static void chat(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+    @SubscribeEvent public static void chat(net.neoforged.neoforge.client.event.ClientChatReceivedEvent event) {
         if (Boolean.getBoolean("runicskills.multiplayerValidation") && event.getMessage().getString().equals("RUNIC_220_MULTIPLAYER_PASS")) {
             passes.add("two_simultaneous_real_clients_server_verified"); finish(Minecraft.getInstance(),null);
         }
@@ -222,8 +238,11 @@ public final class ProgressionClientChecks {
             screen.mouseClicked(widget.getX() + widget.getWidth()/2., widget.getY()+widget.getHeight()/2., 0); break;
         }
     }
-    @SubscribeEvent public static void rendered(TickEvent.RenderTickEvent event) {
-        if (capture == null || event.phase != TickEvent.Phase.END || output == null) return;
+    @SubscribeEvent public static void rendered(RenderFrameEvent.Post event) {
+        renderedFrame();
+    }
+    private static void renderedFrame() {
+        if (capture == null || output == null) return;
         String name = capture; capture = null;
         try (var shot = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) { shot.writeToFile(output.resolve(name+".png")); }
         catch (Exception failure) { RunicSkills.getLOGGER().error("RUNIC_220_CLIENT capture failed", failure); }
@@ -231,7 +250,7 @@ public final class ProgressionClientChecks {
     private static void finish(Minecraft mc, Throwable failure) {
         finished = true;
         try {
-            if (capture != null) rendered(new TickEvent.RenderTickEvent(TickEvent.Phase.END, 0));
+            if (capture != null) renderedFrame();
             Files.writeString(output.resolve(System.getProperty("runicskills.progressionClientPhase", "edit")+".json"),
                     new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(Map.of("passed", failure == null, "checks", passes, "failure", failure == null ? "" : failure.toString())) + "\n");
         } catch (Exception writeFailure) { RunicSkills.getLOGGER().error("RUNIC_220_CLIENT evidence failed", writeFailure); }

@@ -4,7 +4,7 @@ import com.otectus.runicskills.common.util.LogOnce;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
@@ -173,7 +173,7 @@ public final class TinkerScriptHooks {
         if (inputs == null) return summary;
         for (ItemStack input : inputs) {
             if (input == null || input.isEmpty()) continue;
-            ResourceLocation id = ForgeRegistries.ITEMS.getKey(input.getItem());
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(input.getItem());
             if (id == null) continue;
             String key = id.toString();
             if (!summary.containsKey(key) && summary.size() >= MAX_INPUTS) continue;
@@ -185,6 +185,6 @@ public final class TinkerScriptHooks {
     /** The registry id of a stack's item, or {@code null} for an empty one. */
     @Nullable
     public static ResourceLocation itemId(ItemStack stack) {
-        return stack == null || stack.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return stack == null || stack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(stack.getItem());
     }
 }

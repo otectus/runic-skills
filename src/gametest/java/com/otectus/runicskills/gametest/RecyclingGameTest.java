@@ -20,12 +20,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.GrindstoneEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.event.GrindstoneEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -99,7 +99,7 @@ public class RecyclingGameTest {
         RecyclingIndex index = RecyclingIndex.build(List.of(twoTableRule()));
 
         ItemStack tagged = new ItemStack(Items.CRAFTING_TABLE, 2);
-        tagged.getOrCreateTag().putInt("runicskills.test", 1);
+        com.otectus.runicskills.common.util.StackData.editCustom(tagged, tag -> tag.putInt("runicskills.test", 1));
         if (index.ruleFor(tagged) != null) {
             throw new GameTestAssertException("an item carrying NBT was accepted for salvage");
         }
@@ -126,9 +126,9 @@ public class RecyclingGameTest {
         List<RecyclingRule> rules = new ArrayList<>();
         rules.add(craftingTableRule());
         rules.add(null);
-        rules.add(new RecyclingRule(new ResourceLocation(RunicSkills.MOD_ID, "no_outputs"),
+        rules.add(new RecyclingRule(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "no_outputs"),
                 Items.FURNACE, 1, List.of(), 1, true));
-        rules.add(new RecyclingRule(new ResourceLocation(RunicSkills.MOD_ID, "duplicate"),
+        rules.add(new RecyclingRule(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "duplicate"),
                 Items.CRAFTING_TABLE, 1,
                 List.of(new RecyclingRule.Output(Items.DIAMOND, 64)), 64, true));
 
@@ -222,9 +222,9 @@ public class RecyclingGameTest {
         helper.succeed();
     }
 
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
         capability.setPerkRank(perk, 1);
@@ -237,18 +237,18 @@ public class RecyclingGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        return new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        return new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
     }
 
     private static RecyclingRule craftingTableRule() {
-        return new RecyclingRule(new ResourceLocation(RunicSkills.MOD_ID, "crafting_table"),
+        return new RecyclingRule(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "crafting_table"),
                 Items.CRAFTING_TABLE, 1,
                 List.of(new RecyclingRule.Output(Items.OAK_PLANKS, 2)), 2, true);
     }
 
     private static RecyclingRule twoTableRule() {
-        return new RecyclingRule(new ResourceLocation(RunicSkills.MOD_ID, "two_tables"),
+        return new RecyclingRule(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "two_tables"),
                 Items.CRAFTING_TABLE, 2,
                 List.of(new RecyclingRule.Output(Items.OAK_PLANKS, 4)), 4, true);
     }

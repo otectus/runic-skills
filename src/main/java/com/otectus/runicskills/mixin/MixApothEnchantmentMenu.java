@@ -1,7 +1,8 @@
 package com.otectus.runicskills.mixin;
 
 import com.otectus.runicskills.registry.RegistryAttributes;
-import dev.shadowsoffire.apotheosis.ench.table.ApothEnchantmentMenu;
+import dev.shadowsoffire.apothic_enchanting.table.ApothEnchantmentMenu;
+import dev.shadowsoffire.apothic_enchanting.table.EnchantmentTableStats;
 import net.minecraft.world.entity.player.Player;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -13,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Enchanting Power under Apotheosis's enchanting module.
+ * Enchanting Power under Apothic Enchanting (Apotheosis's enchanting module, a separate mod on
+ * NeoForge 1.21.1: {@code apothic_enchanting} 1.6.4, menu {@code dev.shadowsoffire.apothic_enchanting.table}).
+ *
  *
  * <p>{@code MixEnchantmentMenu} adds the passive to the {@code power} argument vanilla derives from
  * bookshelves, and that is the whole story right up until Apotheosis replaces the table. Its
@@ -37,7 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MixApothEnchantmentMenu {
 
     @Shadow
-    protected ApothEnchantmentMenu.TableStats stats;
+    protected EnchantmentTableStats stats;
 
     @Shadow
     @Final
@@ -45,26 +48,28 @@ public abstract class MixApothEnchantmentMenu {
 
     /**
      * The synthetic lambda {@code gatherStats()} evaluates against the table's level access. Its
-     * name and descriptor, the {@code stats} field write and the ordering of the sync packet after
-     * it were all read off {@code javap -p -c} of the mapped Apotheosis jar (file id 6461960).
+     * name and descriptor, the {@code stats} field write and the {@code StatsPayload} sent right after
+     * it were read off {@code javap -p -c} of Apothic Enchanting 1.6.4 (Modrinth version JAQJkLJ1); the
+     * mixin applies only to that build ({@code HookProfiles.APOTHIC_ENCHANTING}), so {@code require = 1}.
      *
      * <p>Clamped to the attribute's own 0..1024 range and floored, so the eterna a player is told
      * about is a whole number and a hostile config cannot overflow the addition.
      */
-    @Inject(method = "lambda$gatherStats$3(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ldev/shadowsoffire/apotheosis/ench/table/ApothEnchantmentMenu;",
+    @Inject(method = "lambda$gatherStats$2(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ldev/shadowsoffire/apothic_enchanting/table/ApothEnchantmentMenu;",
             at = @At(value = "FIELD",
-                    target = "Ldev/shadowsoffire/apotheosis/ench/table/ApothEnchantmentMenu;stats:Ldev/shadowsoffire/apotheosis/ench/table/ApothEnchantmentMenu$TableStats;",
+                    target = "Ldev/shadowsoffire/apothic_enchanting/table/ApothEnchantmentMenu;stats:Ldev/shadowsoffire/apothic_enchanting/table/EnchantmentTableStats;",
                     opcode = Opcodes.PUTFIELD,
                     shift = At.Shift.AFTER),
-            require = 0)
+            require = 1)
     private void runicskills$addEnchantingPower(
             CallbackInfoReturnable<ApothEnchantmentMenu> cir) {
         if (this.player == null || this.stats == null) return;
-        double bonus = this.player.getAttributeValue(RegistryAttributes.ENCHANTING_POWER.get());
+        double bonus = this.player.getAttributeValue(RegistryAttributes.ENCHANTING_POWER);
         if (!(bonus > 0)) return;
+        // The table's eterna; Apothic Enchanting still caps what a player may use at their own
+        // max-eterna attribute (EnchantmentTableStats#eterna(Player)), as it caps bookshelves.
         float eterna = this.stats.eterna() + (float) Math.min(1024.0, Math.floor(bonus));
-        this.stats = new ApothEnchantmentMenu.TableStats(eterna, this.stats.quanta(),
-                this.stats.arcana(), this.stats.rectification(), this.stats.clues(),
-                this.stats.blacklist(), this.stats.treasure());
+        this.stats = new EnchantmentTableStats(eterna, this.stats.quanta(), this.stats.arcana(),
+                this.stats.clues(), this.stats.blacklist(), this.stats.treasure(), this.stats.stable());
     }
 }

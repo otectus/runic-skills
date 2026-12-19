@@ -5,12 +5,12 @@ import com.otectus.runicskills.common.powers.ProcThrottle;
 import com.otectus.runicskills.event.PowerProcEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import javax.annotation.Nullable;
 import com.otectus.runicskills.network.packet.client.PowerProcCP;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Dispatch helpers shared by both halves of the Powers system.
@@ -33,8 +33,8 @@ public final class PowerDispatch {
      * on every proc, so losing a skill or having a requirement raised stops the effect immediately
      * rather than leaving it firing until the next relog.
      */
-    public static boolean isEquipped(Player player, RegistryObject<Power> registered) {
-        if (registered == null || !registered.isPresent()) return false;
+    public static boolean isEquipped(Player player, DeferredHolder<Power, Power> registered) {
+        if (registered == null || !registered.isBound()) return false;
         Power power = registered.get();
         SkillCapability capability = SkillCapability.get(player);
         if (capability == null || !capability.isPowerEquipped(power)) return false;
@@ -76,7 +76,7 @@ public final class PowerDispatch {
 
         PowerProcEvent event = new PowerProcEvent(serverPlayer, power, target, origin,
                 variant, intensity, critical, ownerOnly);
-        MinecraftForge.EVENT_BUS.post(event);
+        NeoForge.EVENT_BUS.post(event);
 
         // Collapse repeats of the same proc on the same target inside a short window. A Power that
         // keys off every hit fires as fast as the player can swing, and the packet now reaches

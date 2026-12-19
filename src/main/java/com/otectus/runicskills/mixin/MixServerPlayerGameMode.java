@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -28,7 +28,7 @@ public abstract class MixServerPlayerGameMode {
     @WrapMethod(method = "destroyBlock")
     private boolean runicskills$breakAction(BlockPos pos, Operation<Boolean> original) {
         var cap = SkillCapability.get(player);
-        if (!player.isCreative() && !(player instanceof net.minecraftforge.common.util.FakePlayer)
+        if (!player.isCreative() && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer)
                 && cap != null && !cap.canUseItem(player, player.getMainHandItem(), LockAction.MINE)) return false;
         ItemStack previous = runicskills$breakingTool;
         runicskills$breakingTool = player.getMainHandItem().copy();
@@ -47,6 +47,6 @@ public abstract class MixServerPlayerGameMode {
             BlockState state, BlockEntity entity, ItemStack tool, Operation<Void> original) {
         ItemStack before = runicskills$breakingTool;
         original.call(block, level, actor, pos, state, entity, tool);
-        MinecraftForge.EVENT_BUS.post(new BlockBreakCommittedEvent((ServerLevel) level, pos, state, player, before));
+        NeoForge.EVENT_BUS.post(new BlockBreakCommittedEvent((ServerLevel) level, pos, state, player, before));
     }
 }

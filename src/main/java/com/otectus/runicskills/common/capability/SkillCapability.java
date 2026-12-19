@@ -27,9 +27,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.util.INBTSerializable;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.INBTSerializable;
+import net.minecraft.core.HolderLookup;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -329,33 +330,22 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     }
 
     /**
-     * Per-thread single-entry memo for {@link #get(Player)}. A single melee hit runs hundreds of
-     * perk checks across eight LivingHurtEvent handlers, each re-resolving the capability through
-     * the Forge dispatcher; within one (player, tick) the result cannot change, so consecutive
-     * lookups hit this memo instead. Null results are deliberately NOT memoized — the capability
-     * attaches during entity construction at tickCount 0, so caching an early null would poison
-     * every read until the first tick (including login-time capability sync).
-     * ThreadLocal keeps client and server threads of an integrated server independent.
+     * The player's progression, or {@code null} for a fake player.
+     *
+     * <p>Fake players never had this data: the Forge attach event skipped them, so automation that
+     * hands a mod a {@code Player} subtype never allocated or earned progression. An attachment would
+     * be created on first access for any entity, so the refusal is here, before the lookup.
+     *
+     * <p>No memo. The Forge version cached the last lookup per thread because resolving a capability
+     * went through the dispatcher and a {@code LazyOptional}; {@code getData} is one identity-map read.
+     * A memo would also be wrong now: NeoForge replaces the attachment instance when it copies a
+     * returning-from-the-End player, and a value cached before that copy within the same tick would
+     * point at the discarded default.
      */
-    private static final ThreadLocal<Object[]> GET_MEMO = ThreadLocal.withInitial(() -> new Object[3]);
-
     @Nullable
     public static SkillCapability get(Player player) {
-        if (player == null) return null;
-        Object[] memo = GET_MEMO.get();
-        if (memo[0] == player && memo[1] instanceof Integer tick && tick == player.tickCount) {
-            return (SkillCapability) memo[2];
-        }
-        LazyOptional<SkillCapability> capability = player.getCapability(RegistryCapabilities.SKILL);
-        if (capability.isPresent() && capability.resolve().isPresent()) {
-            SkillCapability resolved = capability.resolve().get();
-            memo[0] = player;
-            memo[1] = player.tickCount;
-            memo[2] = resolved;
-            return resolved;
-        }
-
-        return null;
+        if (player == null || player instanceof FakePlayer) return null;
+        return player.getData(RegistryCapabilities.SKILL);
     }
 
     public int getSkillLevel(Skill skill) {
@@ -614,7 +604,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     public boolean canUseItem(Player player, ItemStack item, LockAction action) {
         Boolean stackVerdict = stackLockVerdict(player, item, action, true);
         if (stackVerdict != null) return stackVerdict;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
         if (id == null) return true;
         Boolean typed = typedVerdict(player, GateTarget.item(id), action, true);
         return typed != null ? typed : canUse(player, id);
@@ -643,7 +633,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         if (rule.allow()) return Boolean.TRUE;
         if (LockCheck.meetsRequirements(rule.requirements(), this::safeLevel)) return Boolean.TRUE;
         if (notify && player instanceof net.minecraft.server.level.ServerPlayer) {
-            SkillOverlayCP.send(player, target.legacyKey());
+            SkillOverlayCP.send(player, HandlerSkill.displayKey(target, action));
         }
         return Boolean.FALSE;
     }
@@ -673,7 +663,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
             if (decision.reason() != null) {
                 serverPlayer.sendSystemMessage(decision.reason());
             } else {
-                ResourceLocation id = ForgeRegistries.ITEMS.getKey(item.getItem());
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
                 if (id != null) SkillOverlayCP.send(player, id.toString());
             }
         }
@@ -694,7 +684,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     public boolean canUseItemSilent(Player player, ItemStack item, LockAction action) {
         Boolean stackVerdict = stackLockVerdict(player, item, action, false);
         if (stackVerdict != null) return stackVerdict;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
         if (id == null) return true;
         Boolean typed = typedVerdict(player, GateTarget.item(id), action, false);
         return typed != null ? typed : canUse(player, id.toString(), false);
@@ -730,7 +720,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
      * answer, which is what every existing caller of the single-argument form wants.
      */
     public boolean canUseBlock(Player player, Block block, LockAction action) {
-        ResourceLocation id = ForgeRegistries.BLOCKS.getKey(block);
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         if (id == null) return true;
         if (action != null) {
             Boolean typed = typedVerdict(player, GateTarget.block(id), action, true);
@@ -740,7 +730,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     }
 
     public boolean canUseEntity(Player player, Entity entity) {
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         if (id == null) return true;
         Boolean typed = typedVerdict(player, GateTarget.entity(id), LockAction.USE, true);
         return typed != null ? typed : canUse(player, id);
@@ -760,6 +750,16 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         if (target == null) return true;
         Boolean verdict = typedVerdict(player, target, LockAction.USE, notify);
         return verdict == null || verdict;
+    }
+
+    @Override
+    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+        return serializeNBT();
+    }
+
+    @Override
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
+        deserializeNBT(nbt);
     }
 
     public CompoundTag serializeNBT() {
@@ -881,11 +881,9 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     }
 
     private void clearAnglingCharge(String name) {
-        com.otectus.runicskills.integration.tom.TomNativeRewards.clear(this,name);
         if ("sm_changing_arsenal".equals(name)) com.otectus.runicskills.integration.simplyswords.MoreMimicry.clear(this);
         if ("sm_measured_reach".equals(name)) com.otectus.runicskills.integration.simplyswords.MoreReach.clear(this);
         if ("ss_returning_steel".equals(name)) com.otectus.runicskills.integration.simplyswords.SwordsReturns.clear(this);
-        com.otectus.runicskills.integration.tom.TomCombatRewards.clear(this,name);
         com.otectus.runicskills.integration.common.IntegrationSlow.clear(this,name);
         if ("ss_resonant_breath".equals(name)) setPowerWindow(name,0);
         if (com.otectus.runicskills.integration.simplyswords.SwordsActivations.owns(name))
@@ -893,7 +891,6 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         com.otectus.runicskills.integration.tide.TideJournal.clear(this, name);
         if (com.otectus.runicskills.integration.tide.TideEmberAndStar.ID.equals(name))
             com.otectus.runicskills.integration.tide.TideEmberAndStar.clear(this);
-        com.otectus.runicskills.integration.tom.TomCastRewards.clear(this, name);
         com.otectus.runicskills.integration.common.IntegrationBuffs.clear(this, name);
         if (com.otectus.runicskills.integration.tide.TideUnbrokenThread.ID.equals(name))
             com.otectus.runicskills.integration.tide.TideUnbrokenThread.clear(this);

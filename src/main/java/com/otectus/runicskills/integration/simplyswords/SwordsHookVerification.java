@@ -76,7 +76,7 @@ public final class SwordsHookVerification {
                 returns &= pending!=null && MixinHookVerification.missingHandlers(pending.mixin,pending.target).isEmpty();
             }
             if(returns)returnReason="";
-            if(net.minecraftforge.fml.ModList.get().isLoaded("simplymore")) {
+            if(net.neoforged.fml.ModList.get().isLoaded("simplymore")) {
                 String moreReason="Native Mimicry input, timeline and replacement hooks did not all apply.";
                 try {
                     MoreMimicry.probe();Class.forName("net.rosemarythyme.simplymore.effect.MimicryEffect",false,loader);
@@ -85,12 +85,15 @@ public final class SwordsHookVerification {
                         var pending=PENDING.get(name);verified &= pending!=null && MixinHookVerification.missingHandlers(pending.mixin,pending.target).isEmpty();
                     }
                     if(verified)moreReason="";
-                } catch(ReflectiveOperationException | LinkageError | RuntimeException ignored) { }
+                } catch(ReflectiveOperationException | LinkageError | RuntimeException failure) {
+                    com.otectus.runicskills.RunicSkills.getLOGGER().warn("Simply More hook probe failed", failure);
+                }
                 IntegrationRuntime.capability(IntegrationModule.SIMPLY_MORE,Capability.MIMICRY_TRANSITION,moreReason);
                 IntegrationRuntime.capability(IntegrationModule.SIMPLY_MORE,Capability.SHIELD_DISABLE,moreReason);
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
             reason = "Native delegated-hit provenance could not be verified.";
+            com.otectus.runicskills.RunicSkills.getLOGGER().warn("Simply Swords hook probe failed", failure);
         } finally { PENDING.clear(); }
         IntegrationRuntime.capability(module, Capability.ORDINARY_WEAR, reason);
         IntegrationRuntime.capability(module, Capability.PRIMARY_HIT, reason);
@@ -108,7 +111,7 @@ public final class SwordsHookVerification {
             IntegrationRuntime.capability(IntegrationModule.SIMPLY_MORE, Capability.MANUAL_REPAIR, repairReason);
             IntegrationRuntime.capability(IntegrationModule.SIMPLY_MORE, Capability.MOUNTED_CHARGE, reason);
             IntegrationRuntime.capability(IntegrationModule.SIMPLY_MORE, Capability.LEGAL_REACH,
-                    net.minecraftforge.fml.ModList.get().isLoaded("bettercombat")?"The installed combat system does not have a verified server reach adapter.":reason);
+                    net.neoforged.fml.ModList.get().isLoaded("bettercombat")?"The installed combat system does not have a verified server reach adapter.":reason);
         }
     }
 }

@@ -20,8 +20,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,15 +79,15 @@ public final class StonecuttingRewardsGameTest {
     @GameTest(template = "empty")
     public static void reversibleDatapackStonecuttingDoesNotMintMaterials(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
-        List<Recipe<?>> previousRecipes = new ArrayList<>(manager.getRecipes());
+        List<net.minecraft.world.item.crafting.RecipeHolder<?>> previousRecipes = new ArrayList<>(manager.getRecipes());
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
         int previous = config.stoneCutterEfficiencyPercent;
         try {
-            List<Recipe<?>> recipes = new ArrayList<>(previousRecipes);
-            recipes.add(new StonecutterRecipe(new ResourceLocation(RunicSkills.MOD_ID, "test_stone_to_cobble"),
-                    "", Ingredient.of(Items.STONE), new ItemStack(Items.COBBLESTONE)));
-            recipes.add(new StonecutterRecipe(new ResourceLocation(RunicSkills.MOD_ID, "test_cobble_to_stone"),
-                    "", Ingredient.of(Items.COBBLESTONE), new ItemStack(Items.STONE)));
+            List<net.minecraft.world.item.crafting.RecipeHolder<?>> recipes = new ArrayList<>(previousRecipes);
+            recipes.add(new net.minecraft.world.item.crafting.RecipeHolder<>(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "test_stone_to_cobble"),
+                    new StonecutterRecipe("", Ingredient.of(Items.STONE), new ItemStack(Items.COBBLESTONE))));
+            recipes.add(new net.minecraft.world.item.crafting.RecipeHolder<>(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "test_cobble_to_stone"),
+                    new StonecutterRecipe("", Ingredient.of(Items.COBBLESTONE), new ItemStack(Items.STONE))));
             manager.replaceRecipes(recipes);
             CraftingConversionIndex.invalidate();
             config.stoneCutterEfficiencyPercent = 100;
@@ -112,7 +112,7 @@ public final class StonecuttingRewardsGameTest {
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
         int previous = config.stoneCutterEfficiencyPercent;
         try {
-            PackRuleIndex.install(List.of(new PackRule(new ResourceLocation(RunicSkills.MOD_ID, "test_no_copies"),
+            PackRuleIndex.install(List.of(new PackRule(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "test_no_copies"),
                     PackRule.Kind.CRAFT_REWARD_POLICY, 100, PackRule.Match.any(), java.util.Map.of(), false)));
             config.stoneCutterEfficiencyPercent = 100;
             menu.clicked(1, 0, ClickType.PICKUP, player);
@@ -141,7 +141,7 @@ public final class StonecuttingRewardsGameTest {
         player.containerMenu = menu;
         menu.getSlot(0).set(new ItemStack(Items.STONE, count));
         for (int index = 0; index < menu.getRecipes().size(); index++) {
-            if (menu.getRecipes().get(index).getResultItem(player.level().registryAccess()).is(output)) {
+            if (menu.getRecipes().get(index).value().getResultItem(player.level().registryAccess()).is(output)) {
                 menu.clickMenuButton(player, index);
                 return menu;
             }

@@ -26,9 +26,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.UUID;
 
@@ -179,8 +179,8 @@ public class EfficientCraftingGameTest {
         grid.setItem(0, first);
         grid.setItem(1, second);
         var recipe = player.level().getRecipeManager()
-                .getRecipeFor(RecipeType.CRAFTING, grid, player.level()).orElseThrow();
-        craft(player, grid, recipe.assemble(grid, player.level().registryAccess()), 100);
+                .getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), player.level()).orElseThrow();
+        craft(player, grid, recipe.value().assemble(grid.asCraftInput(), player.level().registryAccess()), 100);
         if (count(grid, Items.IRON_PICKAXE) != 0) {
             throw new GameTestAssertException("repair-by-crafting refunded its consumed tools");
         }
@@ -189,10 +189,10 @@ public class EfficientCraftingGameTest {
 
     private static void assertConversion(ServerPlayer player, CraftingContainer grid, ItemStack result) {
         var recipe = player.level().getRecipeManager()
-                .getRecipeFor(RecipeType.CRAFTING, grid, player.level()).orElseThrow();
+                .getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), player.level()).orElseThrow();
         if (CraftOperationContext.classifyGrid(CraftOperationContext.gridInputs(grid), recipe, result,
                 player.level()) != CraftOperationKind.CONVERSION) {
-            throw new GameTestAssertException("a reversible recipe was classified as manufacture: " + recipe.getId());
+            throw new GameTestAssertException("a reversible recipe was classified as manufacture: " + recipe.id());
         }
     }
 
@@ -257,7 +257,7 @@ public class EfficientCraftingGameTest {
     }
 
     /** Gives the player the perk: its skill at the required level, and one rank taken. */
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
         SkillCapability capability = capabilityOf(player);
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
@@ -271,12 +271,12 @@ public class EfficientCraftingGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        return new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        return new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
     }
 
     private static SkillCapability capabilityOf(ServerPlayer player) {
-        return player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        return java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
     }
 }

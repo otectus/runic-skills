@@ -1,6 +1,6 @@
 package com.otectus.runicskills.integration;
 
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Which Tinker's Construct add-ons are installed, asked without naming a single one of their classes.

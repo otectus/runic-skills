@@ -10,12 +10,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ import java.util.List;
  * (Strength) and later releases (rest).
  *
  * <p>The lock-generation path is unchanged. The class is now registered on
- * {@code MinecraftForge.EVENT_BUS} via {@code tryLoadIntegration} so the new
+ * {@code NeoForge.EVENT_BUS} via {@code tryLoadIntegration} so the new
  * {@code @SubscribeEvent} handler below receives events.
  */
 public class SamuraiDynastyIntegration {
@@ -56,7 +56,7 @@ public class SamuraiDynastyIntegration {
      * (no Value[] declarations — mechanic magnitude is undefined).
      */
     @SubscribeEvent(priority = EventPriority.NORMAL)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         if (!isModLoaded()) return;
         Entity src = event.getSource().getEntity();
         if (!(src instanceof Player player) || player.isCreative() || player instanceof FakePlayer) return;
@@ -89,9 +89,9 @@ public class SamuraiDynastyIntegration {
      * who has been seen has been seen.
      */
     @SubscribeEvent
-    public void onMobPicksTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
+    public void onMobPicksTarget(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
         if (!isModLoaded()) return;
-        if (!(event.getNewTarget() instanceof Player player)) return;
+        if (!(event.getNewAboutToBeSetTarget() instanceof Player player)) return;
         if (!(event.getEntity() instanceof net.minecraft.world.entity.Mob mob)) return;
         if (player.level().isClientSide()) return;
         if (RegistryPerks.NINJA_TRAINING == null
@@ -119,7 +119,7 @@ public class SamuraiDynastyIntegration {
     private static int ninjaPiecesWorn(Player player) {
         int worn = 0;
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
-            if (slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.ARMOR) continue;
+            if (slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             ItemStack piece = player.getItemBySlot(slot);
             if (IntegrationHelpers.itemFromMod(piece, MOD_ID)
                     && IntegrationHelpers.itemPathContains(piece, "ninja")) {
@@ -377,7 +377,7 @@ public class SamuraiDynastyIntegration {
     }
 
     private static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 
     private record SkillReq(String skill, int level) {}

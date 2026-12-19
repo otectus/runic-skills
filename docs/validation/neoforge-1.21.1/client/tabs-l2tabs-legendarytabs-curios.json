@@ -1,0 +1,1118 @@
+{
+  "profile": "tabs",
+  "complete": true,
+  "passed": true,
+  "expectedCaptures": 16,
+  "captures": [
+    {
+      "step": "inventory",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "00-inventory.png",
+      "problems": []
+    },
+    {
+      "step": "attributes-click",
+      "screen": "dev.xkmc.l2tabs.tabs.contents.AttributeScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "screenshot": "01-attributes-click.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-after-attributes",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "02-inventory-after-attributes.png",
+      "problems": []
+    },
+    {
+      "step": "curios-list-click",
+      "screen": "dev.xkmc.l2tabs.compat.common.CuriosListScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        }
+      ],
+      "screenshot": "03-curios-list-click.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-after-curios-list",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "04-inventory-after-curios-list.png",
+      "problems": []
+    },
+    {
+      "step": "skills-click",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "05-skills-click.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-return-click",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "06-inventory-return-click.png",
+      "problems": []
+    },
+    {
+      "step": "vanilla-inventory-for-recipe",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "07-vanilla-inventory-for-recipe.png",
+      "problems": []
+    },
+    {
+      "step": "recipe-open",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 204,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 231,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 258,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 285,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 312,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 202,
+      "panelTop": 50,
+      "recipeBookOpen": true,
+      "screenshot": "08-recipe-open.png",
+      "problems": []
+    },
+    {
+      "step": "recipe-closed",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "09-recipe-closed.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-scale-3",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "10-inventory-scale-3.png",
+      "problems": []
+    },
+    {
+      "step": "skills-scale-3-click",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "11-skills-scale-3-click.png",
+      "problems": []
+    },
+    {
+      "step": "skills-scale-4",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 14,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "12-skills-scale-4.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-scale-4-click",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "13-inventory-scale-4-click.png",
+      "problems": []
+    },
+    {
+      "step": "vanilla-inventory-for-reinitialize",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "14-vanilla-inventory-for-reinitialize.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-reinitialize",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "legendarytabs",
+          "id": "inventory",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 127,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": true
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "runicskills_skills",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 154,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "advancements",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 181,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.attribute:0",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 208,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        },
+        {
+          "provider": "legendarytabs",
+          "id": "l2tabs:menu.tabs.curios:1",
+          "class": "sfiomn.legendarytabs.client.screens.TabButton",
+          "x": 235,
+          "y": 28,
+          "width": 26,
+          "height": 22,
+          "active": true,
+          "selected": false
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "15-inventory-reinitialize.png",
+      "problems": []
+    }
+  ],
+  "failures": [],
+  "mods": [
+    {
+      "version": "1.21.1-2.0",
+      "id": "legendarytabs"
+    },
+    {
+      "version": "3.0.6+7",
+      "id": "l2tabs"
+    },
+    {
+      "version": "2.4.1",
+      "id": "runicskills"
+    }
+  ]
+}

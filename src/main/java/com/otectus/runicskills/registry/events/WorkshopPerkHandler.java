@@ -12,11 +12,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.GrindstoneEvent;
-import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.GrindstoneEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -190,7 +190,7 @@ public class WorkshopPerkHandler {
      * the age directly, so every rule vanilla owns about what a crop needs still applies.
      */
     @SubscribeEvent
-    public void onCropGrow(BlockEvent.CropGrowEvent.Pre event) {
+    public void onCropGrow(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         BlockPos pos = event.getPos();
 
@@ -206,8 +206,8 @@ public class WorkshopPerkHandler {
         if (chance <= 0) return;
 
         if (level.getRandom().nextDouble() < Math.min(1.0, chance)) {
-            // ALLOW forces this growth tick through, which is the extra growth the perk grants.
-            event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+            // GROW forces this growth tick through, which is the extra growth the perk grants (Forge's ALLOW).
+            event.setResult(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.Result.GROW);
         }
     }
 
@@ -215,7 +215,7 @@ public class WorkshopPerkHandler {
     private static final double TENDING_REACH = 12.0;
 
     private static boolean tendedBy(ServerLevel level, BlockPos pos,
-                                    net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk) {
+                                    net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk) {
         AABB nearby = new AABB(pos).inflate(TENDING_REACH);
         for (Player player : level.getEntitiesOfClass(Player.class, nearby)) {
             if (perk.get().isEnabled(player)) return true;

@@ -42,12 +42,12 @@ public class TitleArgument implements ArgumentType<ResourceLocation> {
 
 
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        RegistryTitles.TITLES_REGISTRY.get().getValues().forEach(conduit -> builder.suggest(Objects.requireNonNull((RegistryTitles.TITLES_REGISTRY.get()).getKey(conduit)).toString()));
+        RegistryTitles.TITLES_REGISTRY.stream().toList().forEach(conduit -> builder.suggest(Objects.requireNonNull(RegistryTitles.TITLES_REGISTRY.getKey(conduit)).toString()));
         return builder.buildFuture();
     }
 
     public static ResourceLocation getResource(ResourceLocation registryName) throws CommandSyntaxException {
-        if (RegistryTitles.TITLES_REGISTRY.get().containsKey(registryName)) {
+        if (RegistryTitles.TITLES_REGISTRY.containsKey(registryName)) {
             return registryName;
         }
         throw ERROR_UNKNOWN_TITLE.create(registryName);

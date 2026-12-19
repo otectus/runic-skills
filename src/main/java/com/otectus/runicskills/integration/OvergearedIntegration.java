@@ -4,26 +4,32 @@ import com.otectus.runicskills.common.crafting.CraftingExecutionGuard;
 import com.otectus.runicskills.common.util.ForgingQualityMath;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
+import com.otectus.runicskills.common.util.ForeignComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Overgeared (realistic forging) integration — Tinkering-tree perks. Forge-only by design: Overgeared
  * fires vanilla {@code PlayerEvent.ItemCraftedEvent} when a forged result is taken from its smithing
- * anvils and its three furnaces use vanilla {@code FurnaceResultSlot} (→ {@code ItemSmeltedEvent});
- * forging quality is the plain item-NBT string {@code "ForgingQuality"} whose stats Overgeared derives
- * dynamically per query, so a post-craft tag upgrade is a legitimate stat change. No
+ * anvils and its three furnaces use vanilla {@code FurnaceResultSlot} (→ {@code ItemSmeltedEvent}).
+ * In Overgeared 1.6.20 for NeoForge 1.21.1, forging quality is the {@code overgeared:forging_quality}
+ * component (saved as the lower-case quality name) and blueprint progress the
+ * {@code overgeared:blueprint_data} component ({@code quality}, {@code tool_type}, {@code uses}).
+ * Overgeared derives the quality's durability and mining-speed stats per query (its own
+ * {@code ItemStack} mixin), so a post-craft quality upgrade is a legitimate stat change, as it was on
+ * 1.20.1. Both are edited through their owner's codec ({@link ForeignComponents}); no
  * {@code net.stirdrem.overgeared} types are referenced, so this class is safe to load with the mod
- * absent (verified against Overgeared 1.6.x for 1.20.1).
+ * absent.
  *
  * <p>Deliberately NOT implemented (no stable upstream hook): changing minigame tolerance/zones
  * (client-side static state), failure-roll reduction and fuel/input preservation (both internal to the
@@ -48,10 +54,11 @@ public class OvergearedIntegration {
 
 
     private static final String MOD_ID = "overgeared";
-    private static final String QUALITY_TAG = "ForgingQuality";
-    /** Blueprint progress NBT (see Overgeared BlueprintItem / AbstractSmithingAnvilBlockEntity). */
-    private static final String BLUEPRINT_QUALITY_TAG = "Quality";
-    private static final String BLUEPRINT_USES_TAG = "Uses";
+    private static final ResourceLocation QUALITY_COMPONENT = ResourceLocation.fromNamespaceAndPath(MOD_ID, "forging_quality");
+    /** Blueprint progress (Overgeared {@code BlueprintData}: quality, tool_type, uses). */
+    private static final ResourceLocation BLUEPRINT_COMPONENT = ResourceLocation.fromNamespaceAndPath(MOD_ID, "blueprint_data");
+    private static final String BLUEPRINT_QUALITY_TAG = "quality";
+    private static final String BLUEPRINT_USES_TAG = "uses";
     /** Defensive ceiling for blueprint bonus progress; upstream thresholds are two digits. */
     private static final int MAX_BLUEPRINT_USES = 10_000;
 
@@ -68,8 +75,8 @@ public class OvergearedIntegration {
         if (!isModLoaded()) return;
 
         ItemStack result = event.getCrafting();
-        CompoundTag tag = result.getTag();
-        if (tag == null || !tag.contains(QUALITY_TAG, CompoundTag.TAG_STRING)) return;
+        var registries = player.registryAccess();
+        if (!(ForeignComponents.read(result, QUALITY_COMPONENT, registries) instanceof StringTag)) return;
         // Only Overgeared stamps ForgingQuality, and its anvil menus pass their own crafting
         // container to the event — double-check the origin so a coincidental tag from another
         // mod's crafting grid is never touched.
@@ -79,15 +86,15 @@ public class OvergearedIntegration {
         // STEADY_HAMMER — chance to salvage a poor outcome up to well-forged.
         if (RegistryPerks.STEADY_HAMMER != null && RegistryPerks.STEADY_HAMMER.get().isEnabled(player)
                 && player.getRandom().nextDouble() < cfg.steadyHammerPercent / 100.0) {
-            String mitigated = ForgingQualityMath.mitigatePoor(tag.getString(QUALITY_TAG));
-            if (mitigated != null) tag.putString(QUALITY_TAG, mitigated);
+            String mitigated = ForgingQualityMath.mitigatePoor(quality(result, registries));
+            if (mitigated != null) ForeignComponents.write(result, QUALITY_COMPONENT, StringTag.valueOf(mitigated), registries);
         }
 
         // MASTER_SMITH — late-game chance for one bonus tier, never past perfect.
         if (RegistryPerks.MASTER_SMITH != null && RegistryPerks.MASTER_SMITH.get().isEnabled(player)
                 && player.getRandom().nextDouble() < cfg.masterSmithPercent / 100.0) {
-            String upgraded = ForgingQualityMath.nextQuality(tag.getString(QUALITY_TAG));
-            if (upgraded != null) tag.putString(QUALITY_TAG, upgraded);
+            String upgraded = ForgingQualityMath.nextQuality(quality(result, registries));
+            if (upgraded != null) ForeignComponents.write(result, QUALITY_COMPONENT, StringTag.valueOf(upgraded), registries);
         }
 
         // BLUEPRINT_SAVANT — chance for the blueprint used in this forging to gain one bonus point of
@@ -96,10 +103,13 @@ public class OvergearedIntegration {
         if (RegistryPerks.BLUEPRINT_SAVANT != null && RegistryPerks.BLUEPRINT_SAVANT.get().isEnabled(player)
                 && player.getRandom().nextDouble() < cfg.blueprintSavantPercent / 100.0) {
             ItemStack blueprint = findOpenBlueprint(player);
-            if (!blueprint.isEmpty()) {
-                CompoundTag bp = blueprint.getTag();
+            if (!blueprint.isEmpty() && ForeignComponents.read(blueprint, BLUEPRINT_COMPONENT, registries) instanceof CompoundTag bp) {
                 int uses = bp.getInt(BLUEPRINT_USES_TAG);
-                if (uses >= 0 && uses < MAX_BLUEPRINT_USES) bp.putInt(BLUEPRINT_USES_TAG, uses + 1);
+                if (uses >= 0 && uses < MAX_BLUEPRINT_USES) {
+                    CompoundTag next = bp.copy();
+                    next.putInt(BLUEPRINT_USES_TAG, uses + 1);
+                    ForeignComponents.write(blueprint, BLUEPRINT_COMPONENT, next, registries);
+                }
             }
         }
     }
@@ -153,10 +163,9 @@ public class OvergearedIntegration {
         for (Slot slot : player.containerMenu.slots) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty() || !isNamespace(stack, MOD_ID)) continue;
-            CompoundTag tag = stack.getTag();
-            ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (id != null && id.getPath().contains("blueprint")
-                    && tag != null
+                    && ForeignComponents.read(stack, BLUEPRINT_COMPONENT, player.registryAccess()) instanceof CompoundTag tag
                     && tag.contains(BLUEPRINT_QUALITY_TAG, CompoundTag.TAG_STRING)
                     && tag.contains(BLUEPRINT_USES_TAG, CompoundTag.TAG_INT)) {
                 return stack;
@@ -165,8 +174,13 @@ public class OvergearedIntegration {
         return ItemStack.EMPTY;
     }
 
+    /** The stack's forging quality name, or null when it has none. */
+    private static String quality(ItemStack stack, net.minecraft.core.HolderLookup.Provider registries) {
+        return ForeignComponents.read(stack, QUALITY_COMPONENT, registries) instanceof StringTag tag ? tag.getAsString() : null;
+    }
+
     private static boolean isNamespace(ItemStack stack, String namespace) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && namespace.equals(id.getNamespace());
     }
 }

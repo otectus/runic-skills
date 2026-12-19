@@ -2,7 +2,14 @@
   "homepage": "https://github.com/otectus/runic-skills",
   "promos": {
     "1.20.1-latest": "2.4.0",
-    "1.20.1-recommended": "2.4.0"
+    "1.20.1-recommended": "2.4.0",
+    "1.21.1-latest": "2.4.8",
+    "1.21.1-recommended": "2.4.8"
+  },
+  "1.21.1": {
+    "2.4.8": "Full parity with Forge 2.4.8 (including 2.4.7): Legendary Spellbooks Annihilation school affinity, keybind/imbued casting-implement item lock enforcement for Iron's Spellbooks, Godforged Trophy Hunter boss namespace, texture-based Runic Powers overview button and vanilla-styled nine-sliced PowersScreen redesign with responsive tabs and 17-locale narration, and typed block-gate overlay/tooltip display resolution. Network protocol 21 (unchanged from 2.4.6).",
+    "2.4.6": "Full parity with Forge 2.4.6: Epic Knights modded-material evidence (MaterialEquivalence), ParCool! 4.x Skill Tree integration (22 action perks, 3 passives, equipment gates, non-stamina auto-hide), Deeper and Darker tiered locks & Ice and Fire family tiers, Iron's Spellbooks addon spellbook/staff/school coverage, Trophy Hunter & Culinary namespace expansions, OreDetectorRenderer throttle/enablement fix, StackDataRecovery hardening, and Mega Stacks overlap safeguards. Network protocol 21.",
+    "2.4.1": "NeoForge 1.21.1 edition: a native port of 2.4.0 and its unreleased changes with the same content; Forge 1.20.1 saves are imported on first load. Network protocol 20. See docs/NEOFORGE_1_21_1_PARITY.md and docs/MIGRATING_TO_NEOFORGE_1_21_1.md."
   },
   "1.20.1": {
     "2.4.0": "Class-layer hooks for RunicClasses: per-player skill and global caps (SkillCapHooks), perk and Power availability predicates (ContentGateHooks) with the CLASS_RESTRICTED denial, the class level-up cause and discount hook, RespecEvent, and addon-namespaced Power proc presentation. No behaviour changes without an addon installed. Protocol 19, unchanged. See CHANGELOG.md at https://github.com/otectus/runic-skills/blob/main/CHANGELOG.md",

@@ -16,14 +16,26 @@ import java.util.Locale;
  */
 public final class CulinaryNamespaces {
 
-    /** Farmer's Delight + verified 1.20.1 addon namespaces. */
+    /** Farmer's Delight + verified culinary/addon namespaces. */
     public static final List<String> FARMERS_DELIGHT_FAMILY = List.of(
             "farmersdelight",
             "dungeonsdelight",
             "fruitsdelight",
             "rusticdelight",
             "vintagedelight",
-            "brewinandchewin");
+            "brewinandchewin",
+            "alexsmobsdelight",
+            "chefsdelight",
+            "culturaldelights",
+            "deeperdelight",
+            "farmersdragn",
+            "jadensnetherexpansiondelight",
+            "legendary_delicacies",
+            "lendersdelight",
+            "lycanitesdelight",
+            "miners_delight",
+            "tidesdelight",
+            "komikans_pantry");
 
     /** Let's Do series namespaces (mod id = suffix of the jar name, shared API mod is "doapi"). */
     public static final List<String> LETS_DO_FAMILY = List.of(

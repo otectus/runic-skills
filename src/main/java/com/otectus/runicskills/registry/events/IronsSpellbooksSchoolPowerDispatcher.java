@@ -39,17 +39,16 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -58,6 +57,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The nineteen Iron's Spells school Powers that used to be {@code INERT}.
  *
@@ -142,7 +143,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         double threshold = PowerOverridesManager.valueOr(p, "health_fraction", 0.5);
         if (player.getHealth() / Math.max(1.0f, player.getMaxHealth()) >= threshold) return;
 
-        Attribute castTime = IronsSpellbooksPowerCompat.castTimeReductionAttribute();
+        net.minecraft.core.Holder<Attribute> castTime = IronsSpellbooksPowerCompat.castTimeReductionAttribute();
         if (castTime == null) return;
         AttributeInstance instance = player.getAttribute(castTime);
         if (instance == null) return;
@@ -151,8 +152,8 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         AttributeModifier existing = instance.getModifier(RunicAttributeModifiers.MARROW_SENSE_CAST_TIME);
         if (existing != null) instance.removeModifier(existing);
         instance.addTransientModifier(new AttributeModifier(
-                RunicAttributeModifiers.MARROW_SENSE_CAST_TIME, "runicskills:marrow_sense",
-                bonus, AttributeModifier.Operation.MULTIPLY_BASE));
+                RunicAttributeModifiers.MARROW_SENSE_CAST_TIME,
+                bonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         MARROW_SENSE_APPLIED.put(player.getUUID(), player.level().getGameTime());
         fireProc(player, p);
     }
@@ -299,7 +300,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         int shredTicks = PowerOverridesManager.intValueOr(p, "armor_shred_ticks", 40);
         PowerRuntime.TimedModifiers.apply(victim, Attributes.ARMOR,
                 RunicAttributeModifiers.SCORCHED_EARTH_ARMOR_SHRED, "runicskills:scorched_earth",
-                -shred, AttributeModifier.Operation.MULTIPLY_TOTAL, now + shredTicks);
+                -shred, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, now + shredTicks);
         fireProc(player, p, victim);
     }
 
@@ -317,7 +318,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         event.setAmount(DamageMath.safeAmount(event.getAmount(), (float) (event.getAmount() * (1.0 + bonus))));
         // Iron's Spells' own SLOWED where it exists; vanilla Slowness IV is the same promise
         // ("brief Slow IV") through a debuff every pack has.
-        MobEffect slowed = IronsSpellbooksPowerCompat.effect("slowed");
+        net.minecraft.core.Holder<MobEffect> slowed = IronsSpellbooksPowerCompat.effect("slowed");
         victim.addEffect(new MobEffectInstance(slowed != null ? slowed : MobEffects.MOVEMENT_SLOWDOWN,
                 slowTicks, 3, false, true, true));
         fireProc(player, p, victim);
@@ -650,8 +651,8 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         Power p = RegistryPowers.REFORGE_THE_SHADOW.get();
         double bonus = PowerOverridesManager.valueOr(p, "max_health_bonus", 0.4);
         maxHealth.addPermanentModifier(new AttributeModifier(
-                RunicAttributeModifiers.REFORGE_SHADOW_MAX_HEALTH, "runicskills:reforge_the_shadow",
-                bonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                RunicAttributeModifiers.REFORGE_SHADOW_MAX_HEALTH,
+                bonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         livingBear.setHealth(livingBear.getMaxHealth());
         REFORGED_BEARS.put(bear.getUUID(), player.getUUID());
         bear.getPersistentData().putUUID(REFORGED_OWNER_TAG, player.getUUID());
@@ -690,7 +691,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         cloud.setDuration(duration);
         cloud.setWaitTime(0);
         cloud.setParticle(ParticleTypes.SNOWFLAKE);
-        MobEffect chilled = IronsSpellbooksPowerCompat.effect("chilled");
+        net.minecraft.core.Holder<MobEffect> chilled = IronsSpellbooksPowerCompat.effect("chilled");
         cloud.addEffect(new MobEffectInstance(chilled != null ? chilled : MobEffects.MOVEMENT_SLOWDOWN,
                 chillTicks, 0, false, true, true));
         if (level.addFreshEntity(cloud)) {
@@ -698,10 +699,10 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         }
     }
 
-    // ── LivingHurtEvent ─────────────────────────────────────────────────────────────
+    // ── RunicHurtEvent ─────────────────────────────────────────────────────────────
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         // Heat Haze below pulses damage of its own, and the rest of these adjust the amount of an
         // outgoing hit; a hit this mod emitted is neither scaled nor allowed to pulse again.
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -724,7 +725,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
      * Power's promise is "fall and physical", and letting it stack on the caster's own spells would
      * make holding a target strictly better than not holding one.
      */
-    private void kineticAffinityOnHurt(LivingHurtEvent event, LivingEntity victim,
+    private void kineticAffinityOnHurt(RunicHurtEvent event, LivingEntity victim,
                                        DamageSource source, ServerLevel level) {
         UUID holderId = KINETIC_HOLDER.get(victim.getUUID());
         if (holderId == null) return;
@@ -743,7 +744,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
     }
 
     /** Fang Follow-Through (Evocation Mark), second half — the armed swing lands and roots. */
-    private void fangFollowThroughOnHurt(LivingHurtEvent event, LivingEntity victim,
+    private void fangFollowThroughOnHurt(RunicHurtEvent event, LivingEntity victim,
                                          DamageSource source, long now) {
         if (!isMeleeByPlayer(source)) return;
         if (!(source.getEntity() instanceof ServerPlayer player)) return;
@@ -762,7 +763,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
     }
 
     /** Heat Haze (Fire Seal) — a melee hit near something burning detonates a small fire pulse. */
-    private void heatHazeOnHurt(LivingHurtEvent event, LivingEntity victim, DamageSource source,
+    private void heatHazeOnHurt(RunicHurtEvent event, LivingEntity victim, DamageSource source,
                                 ServerLevel level, long now) {
         if (!isMeleeByPlayer(source)) return;
         if (!(source.getEntity() instanceof ServerPlayer player)) return;
@@ -792,7 +793,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
                 if (scope.isSuppressed()) break;
                 other.hurt(player.damageSources().indirectMagic(player, player), damage);
             }
-            other.setSecondsOnFire(fireSeconds);
+            other.igniteForSeconds(fireSeconds);
         }
         fireProc(player, p, victim);
     }
@@ -801,7 +802,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
      * Black Hole Resonance (Ender Seal), second half — the caster and their summons hit harder
      * inside their own black hole's pull radius.
      */
-    private void blackHoleResonanceOnHurt(LivingHurtEvent event, LivingEntity victim,
+    private void blackHoleResonanceOnHurt(RunicHurtEvent event, LivingEntity victim,
                                           DamageSource source, ServerLevel level) {
         ServerPlayer player = owningPlayerOf(source.getEntity());
         if (player == null || !isEquipped(player, RegistryPowers.BLACK_HOLE_RESONANCE)) return;
@@ -818,7 +819,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
      * <p>Vanilla Poison deals magic damage with no attacker attached, which is why the victim's
      * {@code getLastHurtByMob} is the only thread back to the player who applied it.
      */
-    private void venomousHarvestDotOnHurt(LivingHurtEvent event, LivingEntity victim,
+    private void venomousHarvestDotOnHurt(RunicHurtEvent event, LivingEntity victim,
                                           DamageSource source, long now) {
         if (source.getEntity() != null || !source.is(DamageTypes.MAGIC)) return;
         if (!victim.hasEffect(MobEffects.POISON)) return;
@@ -830,18 +831,18 @@ public class IronsSpellbooksSchoolPowerDispatcher {
         event.setAmount(DamageMath.safeAmount(event.getAmount(), (float) (event.getAmount() * (1.0 + bonus))));
     }
 
-    // ── LivingDamageEvent ───────────────────────────────────────────────────────────
+    // ── RunicDamageEvent ───────────────────────────────────────────────────────────
 
     /**
      * Shatter (Ice Seal) — hitting a fully-frozen enemy breaks the ice off it.
      *
-     * <p>{@code LivingDamageEvent} rather than {@code LivingHurtEvent} so the bonus is computed
+     * <p>{@code RunicDamageEvent} rather than {@code RunicHurtEvent} so the bonus is computed
      * against what actually gets through armour and resistances, and the freeze is cleared only
      * when the shatter really lands. The per-target cooldown stops a fast weapon from re-shattering
      * the same mob every swing while it is still frozen.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onLivingDamage(LivingDamageEvent event) {
+    public void onLivingDamage(RunicDamageEvent event) {
         if (event.getAmount() <= 0 || !DamageContext.allowsStandardOutgoingModifiers()) return;
         LivingEntity victim = event.getEntity();
         if (victim == null || victim.level().isClientSide) return;
@@ -939,7 +940,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
 
     /** Blight Spread (Nature Seal) — Blight jumps off a corpse onto whatever was standing near it. */
     private void blightSpreadOnKill(ServerLevel level, ServerPlayer player, LivingEntity victim, long now) {
-        MobEffect blight = IronsSpellbooksPowerCompat.effect("blight");
+        net.minecraft.core.Holder<MobEffect> blight = IronsSpellbooksPowerCompat.effect("blight");
         if (blight == null) return;
         MobEffectInstance carried = victim.getEffect(blight);
         if (carried == null) return;
@@ -986,9 +987,8 @@ public class IronsSpellbooksSchoolPowerDispatcher {
     // ── Player tick ─────────────────────────────────────────────────────────────────
 
     @SubscribeEvent
-    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(player.level() instanceof ServerLevel level)) return;
         SkillCapability cap = SkillCapability.get(player);
         if (cap == null) return;
@@ -1094,8 +1094,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
      * is a cost the whole server pays.
      */
     @SubscribeEvent
-    public void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = RunicSkills.server;
         if (server == null) return;
         if (++serverTicks % 20 != 0) return;
@@ -1170,7 +1169,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
     }
 
     private static void removeMarrowSenseModifier(ServerPlayer player) {
-        Attribute castTime = IronsSpellbooksPowerCompat.castTimeReductionAttribute();
+        net.minecraft.core.Holder<Attribute> castTime = IronsSpellbooksPowerCompat.castTimeReductionAttribute();
         if (castTime == null) return;
         AttributeInstance instance = player.getAttribute(castTime);
         if (instance == null) return;
@@ -1218,9 +1217,9 @@ public class IronsSpellbooksSchoolPowerDispatcher {
      */
     @Nullable
     private static ServerPlayer casterInSpawnWindow(ServerLevel level, Entity spawned,
-                                                    RegistryObject<Power> ro, String windowSuffix,
+                                                    DeferredHolder<Power, Power> ro, String windowSuffix,
                                                     long now) {
-        if (ro == null || !ro.isPresent()) return null;
+        if (ro == null || !ro.isBound()) return null;
         String window = ro.get().getName() + windowSuffix;
         for (Player candidate : level.players()) {
             if (!(candidate instanceof ServerPlayer player)) continue;
@@ -1259,7 +1258,7 @@ public class IronsSpellbooksSchoolPowerDispatcher {
     }
 
     /** Same gate as the sibling dispatcher: equipped, and still eligible right now. */
-    private static boolean isEquipped(Player player, RegistryObject<Power> ro) {
+    private static boolean isEquipped(Player player, DeferredHolder<Power, Power> ro) {
         return IronsSpellbooksPowerEventDispatcher.isEquipped(player, ro);
     }
 

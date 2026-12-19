@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -74,7 +74,7 @@ public final class InventoryTabReservedRegions {
             }
         }
 
-        MinecraftForge.EVENT_BUS.post(new InventoryTabLayoutEvent(screen, reserved));
+        NeoForge.EVENT_BUS.post(new InventoryTabLayoutEvent(screen, reserved));
         return reserved;
     }
 

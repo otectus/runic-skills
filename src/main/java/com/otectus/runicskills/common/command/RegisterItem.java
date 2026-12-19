@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -42,7 +42,7 @@ public class RegisterItem {
                 player.sendSystemMessage(Component.literal("No item detected in main hand!"));
                 return Command.SINGLE_SUCCESS;
             }
-            ResourceLocation location = ForgeRegistries.ITEMS.getKey(stack.getItem());
+            ResourceLocation location = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (location == null) {
                 player.sendSystemMessage(Component.literal("Item in main hand is not a registered item; cannot add it to the lock list."));
                 return Command.SINGLE_SUCCESS;

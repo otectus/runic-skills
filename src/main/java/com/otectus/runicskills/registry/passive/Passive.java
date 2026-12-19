@@ -7,9 +7,10 @@ import com.otectus.runicskills.registry.RegistrySkills;
 import com.otectus.runicskills.registry.RegistryPassives;
 import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -28,9 +29,9 @@ public class Passive {
     public volatile Object attributeValue;
     public volatile int[] levelsRequired;
     // The provider is configuration-derived too: Apothic delegation may change on reload.
-    public volatile Attribute attribute;
+    public volatile Holder<Attribute> attribute;
 
-    public Passive(ResourceLocation passiveKey, Supplier<Skill> skillSupplier, ResourceLocation passiveTexture, Attribute attribute, String attributeUuid, Object attributeValue, int... levelsRequired) {
+    public Passive(ResourceLocation passiveKey, Supplier<Skill> skillSupplier, ResourceLocation passiveTexture, Holder<Attribute> attribute, String attributeUuid, Object attributeValue, int... levelsRequired) {
         this.key = passiveKey;
         this.skillSupplier = skillSupplier;
         this.texture = passiveTexture;
@@ -57,14 +58,14 @@ public class Passive {
     }
 
     // KubeJS support
-    public static Passive add(String passiveName, String skillName, String texture, Attribute attribute, String attributeUUID, Object attributeValue, int... levelsRequired){
+    public static Passive add(String passiveName, String skillName, String texture, Holder<Attribute> attribute, String attributeUUID, Object attributeValue, int... levelsRequired){
         Skill skill = RegistrySkills.getSkill(skillName);
         if (skill == null){
             throw new IllegalArgumentException("Skill name doesn't exist: " + skillName);
         }
 
         final Skill resolvedSkill = skill;
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, passiveName);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, passiveName);
         return new Passive(key, () -> resolvedSkill, HandlerResources.parseTexture(texture), attribute, attributeUUID, attributeValue, levelsRequired);
     }
 
@@ -92,12 +93,12 @@ public class Passive {
         double newValue = 0.0D;
         if (this.attributeValue != null) {
             Object object = this.attributeValue;
-            if (object instanceof ForgeConfigSpec.DoubleValue) {
-                ForgeConfigSpec.DoubleValue value = (ForgeConfigSpec.DoubleValue) object;
+            if (object instanceof ModConfigSpec.DoubleValue) {
+                ModConfigSpec.DoubleValue value = (ModConfigSpec.DoubleValue) object;
                 newValue = value.get();
             }
-            if (object instanceof ForgeConfigSpec.IntValue) {
-                ForgeConfigSpec.IntValue value = (ForgeConfigSpec.IntValue) object;
+            if (object instanceof ModConfigSpec.IntValue) {
+                ModConfigSpec.IntValue value = (ModConfigSpec.IntValue) object;
                 newValue = value.get();
             }
             if (object instanceof Number) {

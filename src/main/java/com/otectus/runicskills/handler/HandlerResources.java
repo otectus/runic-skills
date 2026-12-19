@@ -676,8 +676,32 @@ public class HandlerResources {
     public static final ResourceLocation TC_GEM_ATTUNEMENT_PERK = create("textures/skill/wisdom/tc_gem_attunement.png");
     public static final ResourceLocation TC_UNDYING_LUSTRE_PERK = create("textures/skill/constitution/tc_undying_lustre.png");
 
+    // ParCool! 4.x Skill Tree perks (2.4.3)
+    public static final ResourceLocation PARCOOL_CRAWL_PERK = create("textures/skill/dexterity/parcool_crawl.png");
+    public static final ResourceLocation PARCOOL_HIDE_IN_BLOCK_PERK = create("textures/skill/dexterity/parcool_hide_in_block.png");
+    public static final ResourceLocation PARCOOL_CHARGE_JUMP_PERK = create("textures/skill/strength/parcool_charge_jump.png");
+    public static final ResourceLocation PARCOOL_SLIDE_PERK = create("textures/skill/dexterity/parcool_slide.png");
+    public static final ResourceLocation PARCOOL_HANG_ON_PERK = create("textures/skill/endurance/parcool_hang_on.png");
+    public static final ResourceLocation PARCOOL_SLIDE_DOWN_PERK = create("textures/skill/endurance/parcool_slide_down.png");
+    public static final ResourceLocation PARCOOL_HANG_DOWN_PERK = create("textures/skill/endurance/parcool_hang_down.png");
+    public static final ResourceLocation PARCOOL_CLIMB_UP_PERK = create("textures/skill/endurance/parcool_climb_up.png");
+    public static final ResourceLocation PARCOOL_POLE_CLIMB_PERK = create("textures/skill/endurance/parcool_pole_climb.png");
+    public static final ResourceLocation PARCOOL_FAST_RUN_PERK = create("textures/skill/dexterity/parcool_fast_run.png");
+    public static final ResourceLocation PARCOOL_FAST_SWIM_PERK = create("textures/skill/constitution/parcool_fast_swim.png");
+    public static final ResourceLocation PARCOOL_TRICK_JUMP_PERK = create("textures/skill/dexterity/parcool_trick_jump.png");
+    public static final ResourceLocation PARCOOL_VAULT_PERK = create("textures/skill/dexterity/parcool_vault.png");
+    public static final ResourceLocation PARCOOL_DIVE_PERK = create("textures/skill/dexterity/parcool_dive.png");
+    public static final ResourceLocation PARCOOL_WALL_JUMP_PERK = create("textures/skill/dexterity/parcool_wall_jump.png");
+    public static final ResourceLocation PARCOOL_LONG_JUMP_PERK = create("textures/skill/strength/parcool_long_jump.png");
+    public static final ResourceLocation PARCOOL_BREAKFALL_PERK = create("textures/skill/dexterity/parcool_breakfall.png");
+    public static final ResourceLocation PARCOOL_SKYDIVE_PERK = create("textures/skill/dexterity/parcool_skydive.png");
+    public static final ResourceLocation PARCOOL_DODGE_PERK = create("textures/skill/dexterity/parcool_dodge.png");
+    public static final ResourceLocation PARCOOL_WALL_RUN_PERK = create("textures/skill/dexterity/parcool_wall_run.png");
+    public static final ResourceLocation PARCOOL_HORIZONTAL_WALL_RUN_PERK = create("textures/skill/dexterity/parcool_horizontal_wall_run.png");
+    public static final ResourceLocation PARCOOL_CASTAWAY_PERK = create("textures/skill/dexterity/parcool_castaway.png");
+
     public static ResourceLocation create(String path) {
-        return new ResourceLocation(RunicSkills.MOD_ID, path);
+        return ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, path);
     }
 
     // Namespace-aware texture parser (since 1.3.0). Accepts either a bare path
@@ -689,10 +713,10 @@ public class HandlerResources {
         int colon = value.indexOf(':');
         if (colon <= 0) {
             String path = value.startsWith(":") ? value.substring(1) : value;
-            return new ResourceLocation(RunicSkills.MOD_ID, path);
+            return ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, path);
         }
         try {
-            return new ResourceLocation(value);
+            return ResourceLocation.parse(value);
         } catch (ResourceLocationException ex) {
             RunicSkills.getLOGGER().warn("Invalid texture id '{}', using NULL_PERK: {}", value, ex.getMessage());
             return NULL_PERK;

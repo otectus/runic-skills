@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /** Literal Tide-declared members, inspected in the pinned Forge binary. No native state writes. */
 public final class TideNativeAccess {
-    private static Method activeHook, rod, catchType, hookedIn, fishData, fishKey, mediumId, lavaAccess, voidAccess;
+    private static Method activeHook, rod, catchType, hookedIn, fishData, fishItem, mediumId, lavaAccess, voidAccess;
     private static Field medium;
     private TideNativeAccess() {}
     public static void probe() throws ReflectiveOperationException {
@@ -27,7 +27,9 @@ public final class TideNativeAccess {
         medium = hook.getDeclaredField("medium"); medium.setAccessible(true);
         mediumId = fluid.getMethod("id");
         // get(), unlike getExact(), resolves a variant through Tide's parent mapping.
-        fishData = data.getMethod("get", ItemStack.class); fishKey = data.getMethod("fishKey");
+        // Tide 2.x's FishData is a record keyed by its fish item (fish(), a Holder<Item>); the 1.20.1
+        // line's fishKey() is gone, and the species id is that item's id.
+        fishData = data.getMethod("get", ItemStack.class); fishItem = data.getMethod("fish");
     }
     public static Entity active(Player player) { return (Entity) invoke(activeHook, null, player); }
     public static ItemStack rod(Entity hook) { return (ItemStack) invoke(rod, hook); }
@@ -41,7 +43,12 @@ public final class TideNativeAccess {
     }
     public static String species(ItemStack stack) {
         var data = (Optional<?>) invoke(fishData, null, stack);
-        return data.isEmpty() ? null : ((ResourceKey<?>) invoke(fishKey, data.get())).location().toString();
+        return data.isEmpty() ? null : speciesId((net.minecraft.core.Holder<?>) invoke(fishItem, data.get())).toString();
+    }
+    /** The id of a fish item holder: its registry key, or the item's registered id for a direct holder. */
+    static ResourceLocation speciesId(net.minecraft.core.Holder<?> fish) {
+        return fish.unwrapKey().map(ResourceKey::location).orElseGet(() ->
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) fish.value()));
     }
     public static boolean legalMedium(Entity hook, String medium) {
         return switch (medium) {

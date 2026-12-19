@@ -7,19 +7,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** Remaining owned Guard and expiry for self, ridden mount and the looked-at recipient. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
-public final class OverlayGuardGui implements IGuiOverlay {
+@EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
+public final class OverlayGuardGui implements LayeredDraw.Layer {
     public static final OverlayGuardGui INSTANCE = new OverlayGuardGui();
     private static final Map<Integer, GuardStateCP> STATES = new HashMap<>();
     private static Object level;
@@ -32,14 +33,16 @@ public final class OverlayGuardGui implements IGuiOverlay {
         Object current = Minecraft.getInstance().level;
         if (current != level) { STATES.clear(); level = current; }
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         checkLevel();
         STATES.entrySet().removeIf(entry -> entry.getValue().ticks() <= 1);
         STATES.replaceAll((id, state) -> new GuardStateCP(id, state.uuid(), state.points(), state.ticks() - 1));
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { STATES.clear(); level = null; }
-    @Override public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
+    @Override public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
         var minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.options.hideGui) return;
         int y = height / 2 + 18;

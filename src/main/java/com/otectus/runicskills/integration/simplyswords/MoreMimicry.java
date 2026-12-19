@@ -13,16 +13,21 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.lang.reflect.Method;
 import java.util.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Continuity exists only for the actual native replacement of a manually used stack. */
-@Mod.EventBusSubscriber(modid=RunicSkills.MOD_ID)
+@EventBusSubscriber(modid=RunicSkills.MOD_ID)
 public final class MoreMimicry {
+    /** Simply More's pending-form-change component; see {@link #replacement}. */
+    static final net.minecraft.resources.ResourceLocation CHANGE_COMPONENT =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simplymore", "charge");
     private static Class<?> type; private static Method enabled;
     private static final Map<ItemStack,Family> FAMILIES=new WeakHashMap<>();
     private static final Map<Player,Ticket> TICKETS=new WeakHashMap<>();
@@ -75,7 +80,9 @@ public final class MoreMimicry {
         var t=ABILITY.get();if(t!=null && t.valid() && lost>0 && DamageContext.depth()==0 && source.getEntity()==t.player && WeaponCombat.eligible(t.player,target))t.combat=true;
     }
     public static Scope replacement(ItemStack old,Entity actor) {
-        if(!(actor instanceof ServerPlayer p) || !legal(p,old) || old.getTag()==null || !old.getTag().getBoolean("simplymore:change"))return ()->{};
+        // Simply More 1.2.3 (1.21.1) carries the pending form change as its own Boolean component,
+        // registered as simplymore:charge (field CHANGE), where 1.1.4 used the NBT key simplymore:change.
+        if(!(actor instanceof ServerPlayer p) || !legal(p,old) || !Boolean.TRUE.equals(com.otectus.runicskills.common.util.StackData.foreign(old,CHANGE_COMPONENT)))return ()->{};
         int slot=-1;for(int i=0;i<p.getInventory().getContainerSize();i++)if(p.getInventory().getItem(i)==old){slot=i;break;}
         if(slot<0)return ()->{};int actualSlot=slot;
         var ticket=TICKETS.get(p);boolean combat=ticket!=null && ticket.stack==old && ticket.valid() && ticket.combat;
@@ -107,19 +114,19 @@ public final class MoreMimicry {
         family.forms.clear();var power=RegistryPowers.SM_CHANGING_ARSENAL.get();
         if(PowerCooldownDebt.checkAndStart(p,power,now,Math.max(1,Math.min(72000,PowerOverridesManager.icdTicksOr(power,power.defaultIcdTicks))))) {
             RunicGuard.grant(p,4,120);IntegrationBuffs.grant(p,power.getName(),IntegrationBuffs.Kind.SPEED,.15,120,()->active(p));
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.otectus.runicskills.event.PowerProcEvent(p,power,null,null,0,128,false,true));
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.otectus.runicskills.event.PowerProcEvent(p,power,null,null,0,128,false,true));
         }
     }
-    public static void clear(SkillCapability cap) {if(net.minecraftforge.fml.util.thread.EffectiveSide.get().isServer())FAMILIES.values().forEach(f->{if(f.capability==cap)f.forms.clear();});}
+    public static void clear(SkillCapability cap) {if(net.neoforged.fml.util.thread.EffectiveSide.get().isServer())FAMILIES.values().forEach(f->{if(f.capability==cap)f.forms.clear();});}
     private static void clearOwner(Player p) {TICKETS.remove(p);FAMILIES.values().removeIf(f->f.owner.equals(p.getUUID()));}
-    @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
-        if(e.phase!=net.minecraftforge.event.TickEvent.Phase.END || !(e.player instanceof ServerPlayer p))return;
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post e) {
+        if(!(e.getEntity() instanceof ServerPlayer p))return;
         var t=TICKETS.get(p);if(t!=null && !t.valid())TICKETS.remove(p);
         if(!p.isAlive() || !availability(false).available() && !availability(true).available())clearOwner(p);
         else if(!active(p))FAMILIES.values().forEach(f->{if(f.owner.equals(p.getUUID()))f.forms.clear();});
         if(!RegistryPerks.SM_MANY_FORMS_ONE_HAND.get().isEnabled(p))FAMILIES.values().forEach(f->{if(f.owner.equals(p.getUUID()))f.afterCombat=false;});
     }
-    @SubscribeEvent public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {clearOwner(e.getEntity());}
-    @SubscribeEvent public static void dimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {clearOwner(e.getEntity());}
-    @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e) {FAMILIES.clear();TICKETS.clear();ABILITY.remove();}
+    @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {clearOwner(e.getEntity());}
+    @SubscribeEvent public static void dimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {clearOwner(e.getEntity());}
+    @SubscribeEvent public static void stop(net.neoforged.neoforge.event.server.ServerStoppedEvent e) {FAMILIES.clear();TICKETS.clear();ABILITY.remove();}
 }

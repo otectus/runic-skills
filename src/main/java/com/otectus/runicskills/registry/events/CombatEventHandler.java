@@ -28,24 +28,23 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.entity.player.ArrowNockEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.player.ArrowNockEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -58,7 +57,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public class CombatEventHandler {
 
     // ── R3 batch 2 combat memory ───────────────────────────────────────────────
@@ -100,10 +100,10 @@ public class CombatEventHandler {
         BLADE_STORM_ACTIVE_UNTIL.clear();
     }
 
-    // Deterministic UUID for the transient ATTACK_SPEED modifier BLADE_STORM applies.
+    // Deterministic id for the transient ATTACK_SPEED modifier BLADE_STORM applies.
     // Stable across restarts so a stale modifier from a crashed session is overwritten
     // cleanly on next apply.
-    private static final UUID BLADE_STORM_ATTACK_SPEED_UUID =
+    private static final net.minecraft.resources.ResourceLocation BLADE_STORM_ATTACK_SPEED_UUID =
             com.otectus.runicskills.registry.RunicAttributeModifiers.BLADE_STORM_ATTACK_SPEED;
 
     private static void recordHit(Player attacker, LivingEntity target, long gameTime) {
@@ -132,11 +132,11 @@ public class CombatEventHandler {
         AttributeInstance attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED);
         if (attackSpeed == null) return;
         AttributeModifier old = attackSpeed.getModifier(BLADE_STORM_ATTACK_SPEED_UUID);
-        if (old != null && old.getAmount() == pct / 100.0
-                && old.getOperation() == AttributeModifier.Operation.MULTIPLY_BASE) return;
+        if (old != null && old.amount() == pct / 100.0
+                && old.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE) return;
         if (old != null) attackSpeed.removeModifier(old);
         attackSpeed.addTransientModifier(new AttributeModifier(
-                BLADE_STORM_ATTACK_SPEED_UUID, "blade_storm", pct / 100.0, AttributeModifier.Operation.MULTIPLY_BASE));
+                BLADE_STORM_ATTACK_SPEED_UUID, pct / 100.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     private static void clearBladeStormSpeed(Player player) {
@@ -172,13 +172,13 @@ public class CombatEventHandler {
 
     /** Attribute expiry is gameplay, so it cannot wait for the five-second memory sweep. */
     @SubscribeEvent
-    public void onBladeStormTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()) return;
-        Long until = BLADE_STORM_ACTIVE_UNTIL.get(event.player.getUUID());
-        if (until != null && (event.player.level().getGameTime() >= until
-                || RegistryPerks.BLADE_STORM == null || !RegistryPerks.BLADE_STORM.get().isEnabled(event.player))) {
-            BLADE_STORM_ACTIVE_UNTIL.remove(event.player.getUUID());
-            clearBladeStormSpeed(event.player);
+    public void onBladeStormTick(PlayerTickEvent.Post event) {
+        if (event.getEntity().level().isClientSide()) return;
+        Long until = BLADE_STORM_ACTIVE_UNTIL.get(event.getEntity().getUUID());
+        if (until != null && (event.getEntity().level().getGameTime() >= until
+                || RegistryPerks.BLADE_STORM == null || !RegistryPerks.BLADE_STORM.get().isEnabled(event.getEntity()))) {
+            BLADE_STORM_ACTIVE_UNTIL.remove(event.getEntity().getUUID());
+            clearBladeStormSpeed(event.getEntity());
         }
     }
 
@@ -228,7 +228,7 @@ public class CombatEventHandler {
 
     /** Spend retaliation only after vanilla has read the boosted attribute and resolved a hit. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onCounterAttackLanded(LivingDamageEvent event) {
+    public void onCounterAttackLanded(RunicDamageEvent event) {
         if (event.getAmount() <= 0 || !DamageContext.allowsStandardOutgoingModifiers()) return;
         if (!(event.getSource().getDirectEntity() instanceof ServerPlayer player)
                 || event.getSource().getEntity() != player || player instanceof FakePlayer) return;
@@ -244,13 +244,13 @@ public class CombatEventHandler {
     // ── Item-lock backstop: melee damage ───────────────────────────────────────
     // AttackEntityEvent (onPlayerAttackEntity) only fires for the vanilla attack path; combat
     // overhaul mods (Better Combat — note MixTargetFinder) and some modded weapons do their own
-    // hit detection and bypass it. LivingAttackEvent fires for ALL incoming damage before
-    // LivingHurtEvent and the bonus-damage handlers below, so canceling here is the universal,
+    // hit detection and bypass it. LivingIncomingDamageEvent fires for ALL incoming damage before
+    // RunicHurtEvent and the bonus-damage handlers below, so canceling here is the universal,
     // order-independent gate that makes a locked weapon truly inert in hand. Server-authoritative;
     // silent (no overlay) to avoid per-hit packet spam — the one-shot warning comes from
     // onPlayerAttackEntity / the interaction handlers.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onLivingAttackLockGate(LivingAttackEvent event) {
+    public void onLivingAttackLockGate(LivingIncomingDamageEvent event) {
         if (event.getSource() == null) return;
         Entity attacker = event.getSource().getDirectEntity();
         if (!(attacker instanceof Player)) attacker = event.getSource().getEntity();
@@ -284,7 +284,7 @@ public class CombatEventHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onPlayerMining(PlayerEvent.BreakSpeed event) {
+    public void onPlayerMining(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         if (player instanceof FakePlayer) return;
 
@@ -304,7 +304,7 @@ public class CombatEventHandler {
 
         float modifier = apothicHandlesBreakSpeed ? 0.0F
                 : com.otectus.runicskills.common.util.BreakSpeedMath.delta(event.getOriginalSpeed(),
-                        player.getAttributeValue(RegistryAttributes.BREAK_SPEED.get()));
+                        player.getAttributeValue(RegistryAttributes.BREAK_SPEED));
 
         // The passive belongs to the player, so modded harvest tools, hoes, shears and obsidian
         // without Obsidian Smasher must receive it too. One contribution avoids class-hierarchy
@@ -320,15 +320,15 @@ public class CombatEventHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onPlayerCriticalHit(CriticalHitEvent event) {
+    public void onPlayerCriticalHit(CriticalHitEvent event) {
         Player player = event.getEntity();
         if (player != null) {
             if (player instanceof FakePlayer) return;
-            if (event.getResult() == Event.Result.DENY) return;
-            // Forge starts a non-critical swing at 1x. Merely setting ALLOW produces critical
-            // particles with ordinary damage; establish its 1.5x base before adding crit stats.
-            boolean forcedCritical = !event.isVanillaCritical()
-                    && event.getResult() != Event.Result.ALLOW
+            // Another handler refused a critical vanilla had decided on (Forge's DENY result).
+            if (event.isVanillaCritical() && !event.isCriticalHit()) return;
+            // A non-critical swing starts at a 1x multiplier. Merely marking it critical produces
+            // critical particles with ordinary damage; establish its 1.5x base before adding crit stats.
+            boolean forcedCritical = !event.isCriticalHit()
                     && ((RegistryPerks.BERSERKER != null
                             && RegistryPerks.BERSERKER.get().isEnabled(player)
                             && player.getHealth() <= player.getMaxHealth()
@@ -339,16 +339,16 @@ public class CombatEventHandler {
                             && player.getRandom().nextDouble()
                                     < HandlerCommonConfig.HANDLER.instance().criticalMasteryPercent / 100.0));
             if (forcedCritical) {
-                event.setResult(Event.Result.ALLOW);
-                event.setDamageModifier(Math.max(1.5f, event.getDamageModifier()));
+                event.setCriticalHit(true);
+                event.setDamageMultiplier(Math.max(1.5f, event.getDamageMultiplier()));
             }
-            float damage = event.getDamageModifier();
+            float damage = event.getDamageMultiplier();
 
             boolean apothicHandlesCritDamage = ApothicAttributesIntegration.isModLoaded()
                     && HandlerCommonConfig.HANDLER.instance().apothicDelegateCritDamage;
             if (!apothicHandlesCritDamage) {
-                float attribute = (float) event.getEntity().getAttributeValue(RegistryAttributes.CRITICAL_DAMAGE.get());
-                event.setDamageModifier(damage + attribute);
+                float attribute = (float) event.getEntity().getAttributeValue(RegistryAttributes.CRITICAL_DAMAGE);
+                event.setDamageMultiplier(damage + attribute);
             }
 
             // R3 — POWER_ATTACK: critical hits deal an additional % damage on top of vanilla
@@ -356,22 +356,22 @@ public class CombatEventHandler {
             // and Apothic crit-damage attribute.
             if (RegistryPerks.POWER_ATTACK != null && RegistryPerks.POWER_ATTACK.get().isEnabled(player)) {
                 double pct = RegistryPerks.POWER_ATTACK.get().getActiveValue(player)[0];
-                event.setDamageModifier(event.getDamageModifier() * (1.0F + (float) (pct / 100.0)));
+                event.setDamageMultiplier(event.getDamageMultiplier() * (1.0F + (float) (pct / 100.0)));
             }
 
             if (player instanceof ServerPlayer serverPlayer) {
-                if (RegistryPerks.CRITICAL_ROLL != null && RegistryPerks.CRITICAL_ROLL.isPresent()) {
+                if (RegistryPerks.CRITICAL_ROLL != null && RegistryPerks.CRITICAL_ROLL.isBound()) {
                     if (RegistryPerks.CRITICAL_ROLL.get().isEnabled(serverPlayer)) {
-                        if (event.isVanillaCritical() || event.getResult() == Event.Result.ALLOW) {
-                            float newDamage = event.getDamageModifier();
+                        if (event.isCriticalHit()) {
+                            float newDamage = event.getDamageMultiplier();
                             int dice = ThreadLocalRandom.current().nextInt(6) + 1;
                             if (dice == 1) {
                                 PlayerMessagesCP.send(serverPlayer, "overlay.perk.runicskills.critical_roll_1", 0);
-                                event.setDamageModifier(newDamage / (1.0F + 1.0F / (float) RegistryPerks.CRITICAL_ROLL.get().getActiveValue(serverPlayer)[1]));
+                                event.setDamageMultiplier(newDamage / (1.0F + 1.0F / (float) RegistryPerks.CRITICAL_ROLL.get().getActiveValue(serverPlayer)[1]));
                             }
                             if (dice == 6) {
                                 PlayerMessagesCP.send(serverPlayer, "overlay.perk.runicskills.critical_roll_6", 0);
-                                event.setDamageModifier(newDamage * (float) RegistryPerks.CRITICAL_ROLL.get().getActiveValue(serverPlayer)[0]);
+                                event.setDamageMultiplier(newDamage * (float) RegistryPerks.CRITICAL_ROLL.get().getActiveValue(serverPlayer)[0]);
                             }
                         }
                     }
@@ -381,7 +381,7 @@ public class CombatEventHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onCounterAttackReceived(LivingDamageEvent event) {
+    public void onCounterAttackReceived(RunicDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer
                 || event.getAmount() <= 0 || !(event.getSource().getEntity() instanceof LivingEntity attacker)
                 || attacker == player || RegistryPerks.COUNTER_ATTACK == null
@@ -402,7 +402,7 @@ public class CombatEventHandler {
     //  R3 — Strength tree: attacker-side damage modifiers
     // ════════════════════════════════════════════════════════════════════════════
     //
-    // Handler runs at NORMAL priority on LivingHurtEvent so vanilla armor / crit /
+    // Handler runs at NORMAL priority on RunicHurtEvent so vanilla armor / crit /
     // counter-attack passes apply first; bonus damage is layered on top.
     // Each perk null-checks its RegistryObject and uses getActiveValue(player) for
     // rank-aware reads. Effects compose multiplicatively where they overlap (e.g.
@@ -410,7 +410,7 @@ public class CombatEventHandler {
     // WARMONGER); this matches the lang descriptions which don't claim exclusivity.
 
     @SubscribeEvent(priority = EventPriority.NORMAL)
-    public void onLivingHurtStrengthAttacker(LivingHurtEvent event) {
+    public void onLivingHurtStrengthAttacker(RunicHurtEvent event) {
         Entity source = event.getSource().getEntity();
         if (!(source instanceof Player player) || player.isCreative() || player instanceof FakePlayer) return;
         LivingEntity target = event.getEntity();
@@ -546,13 +546,13 @@ public class CombatEventHandler {
         }
 
         // SPARTANS_DISCIPLINE — bonus damage when wielding any Spartan Weaponry item.
-        // Namespace match covers all weapons in the spartanweaponry family (daggers,
+        // Namespace match covers all weapons in the Spartan Weaponry family (daggers,
         // longswords, halberds, etc.) without enumerating individual registry names —
         // a curated allow-list would go stale on every Spartan update.
         if (RegistryPerks.SPARTANS_DISCIPLINE != null && RegistryPerks.SPARTANS_DISCIPLINE.get().isEnabled(player)) {
             net.minecraft.resources.ResourceLocation itemId =
-                    ForgeRegistries.ITEMS.getKey(player.getMainHandItem().getItem());
-            if (itemId != null && "spartanweaponry".equals(itemId.getNamespace())) {
+                    BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+            if (itemId != null && com.otectus.runicskills.integration.SpartanIntegration.WEAPONRY.equals(itemId.getNamespace())) {
                 double pct = RegistryPerks.SPARTANS_DISCIPLINE.get().getActiveValue(player)[0];
                 bonus += dmg * (float) (pct / 100.0);
             }
@@ -562,7 +562,7 @@ public class CombatEventHandler {
         // the perk has no Value array — just a binary on/off trigger that adds fire ticks.
         // Tooltip is intentionally short ("Your attacks set enemies ablaze").
         if (RegistryPerks.SACRED_FIRE != null && RegistryPerks.SACRED_FIRE.get().isEnabled(player)) {
-            target.setSecondsOnFire(4);
+            target.igniteForSeconds(4);
         }
 
         // UNSTOPPABLE_FORCE — random chance per hit to briefly stun the target via Slowness
@@ -608,7 +608,7 @@ public class CombatEventHandler {
         // RUNIC_MIGHT — bonus damage when wielding a "runic"/"rune" themed weapon (id-path match),
         // covering runic-ore weapons across mods without a brittle per-item allow-list.
         if (RegistryPerks.RUNIC_MIGHT != null && RegistryPerks.RUNIC_MIGHT.get().isEnabled(player)) {
-            ResourceLocation wid = ForgeRegistries.ITEMS.getKey(player.getMainHandItem().getItem());
+            ResourceLocation wid = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
             if (wid != null && (wid.getPath().contains("runic") || wid.getPath().contains("rune"))) {
                 double pct = RegistryPerks.RUNIC_MIGHT.get().getActiveValue(player)[0];
                 bonus += dmg * (float) (pct / 100.0);
@@ -649,7 +649,7 @@ public class CombatEventHandler {
                 net.minecraft.world.phys.AABB box = target.getBoundingBox().inflate(range);
                 int maxTargets = Math.max(1, cfg.cleaveMaxTargets);
                 // Deferred to the next tick rather than dealt inline. Calling hurt() from inside
-                // the dispatch of a LivingHurtEvent re-entered every LivingHurtEvent listener in
+                // the dispatch of a RunicHurtEvent re-entered every RunicHurtEvent listener in
                 // the pack — 19 from this mod alone — once per splashed target, and combat
                 // overhauls and ward/absorption mods that keep per-hit state are not written to
                 // survive that. One swing into a spawner room could spawn 20 nested damage
@@ -715,7 +715,7 @@ public class CombatEventHandler {
         HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
         // (a) namespace match
         net.minecraft.resources.ResourceLocation typeId =
-                ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+                BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
         if (typeId != null && cfg.trophyHunterBossNamespaces.contains(typeId.getNamespace())) {
             return true;
         }
@@ -728,11 +728,11 @@ public class CombatEventHandler {
     }
 
     // ── R3 batch 2 victim-side handler ─────────────────────────────────────────
-    // Records vengeance before damage is committed. Last Stand uses LivingDamageEvent below,
-    // since LivingHurtEvent runs before vanilla armor, resistance and absorption.
+    // Records vengeance before damage is committed. Last Stand uses RunicDamageEvent below,
+    // since RunicHurtEvent runs before vanilla armor, resistance and absorption.
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onLivingHurtStrengthVictim(LivingHurtEvent event) {
+    public void onLivingHurtStrengthVictim(RunicHurtEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.isCreative() || player instanceof FakePlayer) return;
         long now = player.level().getGameTime();
@@ -753,7 +753,7 @@ public class CombatEventHandler {
     /** Resolve survival after armor, resistance and absorption, rather than spending it on a
      * pre-mitigation hit that never threatened the player's health. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onLastStandDamage(LivingDamageEvent event) {
+    public void onLastStandDamage(RunicDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || player.isCreative() || player instanceof FakePlayer || event.getAmount() <= 0
                 || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
@@ -792,7 +792,7 @@ public class CombatEventHandler {
     // existing *Percent config field and is gated by isEnabled, so a config-disabled or
     // unranked perk contributes nothing.
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onLivingHurtConstitutionDefense(LivingHurtEvent event) {
+    public void onLivingHurtConstitutionDefense(RunicHurtEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.isCreative() || player instanceof FakePlayer) return;
 
@@ -876,8 +876,7 @@ public class CombatEventHandler {
     // has elapsed. Server-only — client tick events are short-circuited.
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public void onServerTick(ServerTickEvent.Post event) {
         if (RunicSkills.server == null) return;
         // Use overworld gameTime so the clock matches what player.level().getGameTime()
         // returns at storage sites in the attacker/victim handlers. All dimensions
@@ -918,11 +917,11 @@ public class CombatEventHandler {
     private static final java.util.Set<String> FIRE_DAMAGE_TYPES = java.util.Set.of(
             "minecraft:in_fire", "minecraft:on_fire", "minecraft:lava", "minecraft:hot_floor",
             "irons_spellbooks:fire_magic", "irons_spellbooks:fire_field",
-            "iceandfire:dragon_fire", "attributeslib:fire_damage"
+            "iceandfire:dragon_fire", "apothic_attributes:fire_damage"
     );
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onFireDamage(LivingHurtEvent event) {
+    public void onFireDamage(RunicHurtEvent event) {
         if (!HandlerCommonConfig.HANDLER.instance().enableFireResistance) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
 
@@ -959,7 +958,7 @@ public class CombatEventHandler {
                 boolean apothicHandlesArrowDamage = ApothicAttributesIntegration.isModLoaded()
                         && HandlerCommonConfig.HANDLER.instance().apothicDelegateArrowDamage;
                 double arrowDamage = apothicHandlesArrowDamage ? baseDamage
-                        : baseDamage + player.getAttributeValue(RegistryAttributes.PROJECTILE_DAMAGE.get()) / 5.0D;
+                        : baseDamage + player.getAttributeValue(RegistryAttributes.PROJECTILE_DAMAGE) / 5.0D;
                 arrow.setBaseDamage(arrowDamage);
                 if (RegistryPerks.STEALTH_MASTERY != null && RegistryPerks.STEALTH_MASTERY.get().isEnabled(player) && player.isShiftKeyDown())
                     arrow.setBaseDamage(arrowDamage + baseDamage * (RegistryPerks.STEALTH_MASTERY.get().getActiveValue(player)[2] - 1.0D));

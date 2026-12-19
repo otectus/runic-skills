@@ -10,8 +10,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -168,7 +168,7 @@ public class RulesReloadGameTest {
                         + "is decided at lookup, not by dropping one at parse time");
             }
             Optional<PackRule> verdict = PackRuleIndex.get().useRequirement(
-                    new ResourceLocation("gametest", "pickaxe"), Set.of(), Set.of(), -1, null);
+                    ResourceLocation.fromNamespaceAndPath("gametest", "pickaxe"), Set.of(), Set.of(), -1, null);
             if (verdict.isPresent()) {
                 throw new GameTestAssertException("two equally ranked rules that disagree produced "
                         + verdict.get().id() + "; that is filesystem order deciding the pack's rules");
@@ -245,18 +245,18 @@ public class RulesReloadGameTest {
                 java.util.List<PackRule> rewards = new java.util.ArrayList<>();
                 java.util.List<PackRule> requirements = new java.util.ArrayList<>();
                 for (int index = 0; index < 3; index++) {
-                    ResourceLocation id = new ResourceLocation("gametest", "three_way_" + index);
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath("gametest", "three_way_" + index);
                     rewards.add(new PackRule(id, PackRule.Kind.CRAFT_REWARD_POLICY, 50,
                             PackRule.Match.any(), Map.of(), index == disagreement));
                     requirements.add(new PackRule(id, PackRule.Kind.USE_REQUIREMENT, 50,
                             PackRule.Match.any(), Map.of("tinkering", index == disagreement ? 30 : 4), false));
                 }
                 PackRuleIndex.install(rewards);
-                if (PackRuleIndex.get().craftRewardPolicy(null, new ResourceLocation("minecraft", "stone")).isPresent()) {
+                if (PackRuleIndex.get().craftRewardPolicy(null, ResourceLocation.fromNamespaceAndPath("minecraft", "stone")).isPresent()) {
                     throw new GameTestAssertException("reward rules ignored disagreement at position " + disagreement);
                 }
                 PackRuleIndex.install(requirements);
-                if (PackRuleIndex.get().useRequirement(new ResourceLocation("gametest", "pickaxe"),
+                if (PackRuleIndex.get().useRequirement(ResourceLocation.fromNamespaceAndPath("gametest", "pickaxe"),
                         Set.of(), Set.of(), -1, null).isPresent()) {
                     throw new GameTestAssertException("use requirements ignored disagreement at position " + disagreement);
                 }
@@ -271,7 +271,7 @@ public class RulesReloadGameTest {
     private static TConstructRulesLoader.Result parse(Map<String, String> documents) {
         Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
         documents.forEach((name, json) ->
-                files.put(new ResourceLocation(RunicSkills.MOD_ID, name), JsonParser.parseString(json)));
+                files.put(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name), JsonParser.parseString(json)));
         return TConstructRulesLoader.parse(files);
     }
 }

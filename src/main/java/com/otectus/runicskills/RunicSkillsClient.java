@@ -15,20 +15,30 @@ import com.otectus.runicskills.integration.LegendaryTabsIntegration;
 import com.otectus.runicskills.client.event.RegistryClientEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.ConfigScreenHandler;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.minecraft.resources.ResourceLocation;
+import com.otectus.runicskills.client.network.ClientPayloadHandlers;
+import com.otectus.runicskills.common.util.EventListeners;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 
+/**
+ * The client entrypoint: FML constructs this alongside {@link RunicSkills} on a physical client only,
+ * so nothing it names is ever loaded by a dedicated server.
+ */
+@Mod(value = RunicSkills.MOD_ID, dist = Dist.CLIENT)
 public class RunicSkillsClient {
     public static Minecraft client = Minecraft.getInstance();
     public static KeyMapping OPEN_RUNICSKILLS_SCREEN = new KeyMapping("key.runicskills.open_skills", InputConstants.Type.KEYSYM, 89, "key.runicskills.title");
@@ -44,6 +54,17 @@ public class RunicSkillsClient {
      */
     public static KeyMapping OPEN_RUNICSKILLS_POWERS = new KeyMapping("key.runicskills.open_powers", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.runicskills.title");
 
+    public RunicSkillsClient(IEventBus modBus, ModContainer container) {
+        // Clientbound payload handling lives on this side of the boundary (see ClientboundDispatch).
+        ClientPayloadHandlers.install();
+        // Route the in-game config screen through YaclConfigUiBuilder. The method reference keeps YACL
+        // types out of this class's constant pool: if YACL is absent this still verifies, and
+        // YaclConfigUiBuilder.buildScreen catches the LinkageError and returns YaclUnavailableScreen,
+        // a vanilla screen that points the player at the log instead of a silent no-op button.
+        container.registerExtensionPoint(IConfigScreenFactory.class,
+                (IConfigScreenFactory) (mod, parent) -> YaclConfigUiBuilder.buildScreen(Minecraft.getInstance(), parent));
+    }
+
     @EventBusSubscriber(modid = RunicSkills.MOD_ID, value = {Dist.CLIENT})
     public static class ClientForgeEvents {
 
@@ -56,7 +77,7 @@ public class RunicSkillsClient {
          * singleplayer world the player opens next.
          */
         @SubscribeEvent
-        public static void onLoggingOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        public static void onLoggingOut(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
             com.otectus.runicskills.config.snapshot.GameplayConfigSnapshot.clear();
             com.otectus.runicskills.handler.HandlerSkill.clearClient();
             com.otectus.runicskills.client.tooltip.StackRequirementTooltip.clear();
@@ -68,9 +89,6 @@ public class RunicSkillsClient {
             // world being left, and a HUD card outliving its world would name a Power the next
             // world may not even register.
             com.otectus.runicskills.client.vfx.PowerProcVfxManager.reset();
-            // The workshop panel is per-session too: a focus, a token and a quote all belong to
-            // the server that issued them.
-            com.otectus.runicskills.client.integration.tconstruct.TinkerStationPanel.reset();
         }
 
         @SubscribeEvent
@@ -102,29 +120,17 @@ public class RunicSkillsClient {
         }
     }
 
-    @EventBusSubscriber(modid = RunicSkills.MOD_ID, value = {Dist.CLIENT}, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = RunicSkills.MOD_ID, value = {Dist.CLIENT})
     public static class ClientProxy {
         @SubscribeEvent
         public static void clientSetup(FMLClientSetupEvent event) {
-            // Route the in-game config screen through YaclConfigUiBuilder. The method
-            // reference keeps YACL types out of ClientProxy's constant pool (same isolation
-            // pattern as L2Tabs / Legendary Tabs above): if YACL is absent, ClientProxy
-            // still verifies cleanly because YACL classes only resolve when buildScreen
-            // is actually invoked. YaclConfigUiBuilder.buildScreen catches LinkageError in
-            // that case and returns YaclUnavailableScreen, a vanilla screen that points the
-            // player at the log instead of leaving the Configure button a silent no-op.
-            ModLoadingContext.get().registerExtensionPoint(
-                    ConfigScreenHandler.ConfigScreenFactory.class,
-                    () -> new ConfigScreenHandler.ConfigScreenFactory(YaclConfigUiBuilder::buildScreen)
-            );
-
             ClientCapabilityAccess.register();
-            MinecraftForge.EVENT_BUS.register(new RegistryClientEvents());
-            // Tick subscribers remain on the Forge bus; render is now wired via RegisterGuiOverlaysEvent below.
-            MinecraftForge.EVENT_BUS.register(OverlaySkillGui.INSTANCE);
-            MinecraftForge.EVENT_BUS.register(OverlayTitleGui.INSTANCE);
-            MinecraftForge.EVENT_BUS.register(OverlayNoticeGui.INSTANCE);
-            MinecraftForge.EVENT_BUS.register(OverlayPowerProcGui.INSTANCE);
+            EventListeners.register(NeoForge.EVENT_BUS, new RegistryClientEvents());
+            // Tick subscribers stay on the game bus; rendering is wired through RegisterGuiLayersEvent below.
+            EventListeners.register(NeoForge.EVENT_BUS, OverlaySkillGui.INSTANCE);
+            EventListeners.register(NeoForge.EVENT_BUS, OverlayTitleGui.INSTANCE);
+            EventListeners.register(NeoForge.EVENT_BUS, OverlayNoticeGui.INSTANCE);
+            EventListeners.register(NeoForge.EVENT_BUS, OverlayPowerProcGui.INSTANCE);
 
             // Export CustomNPCs destinations first, then register L2 wrappers, then let
             // Legendary Tabs gather them. One main-thread job makes this order explicit;
@@ -135,16 +141,6 @@ public class RunicSkillsClient {
                 LegendaryTabsIntegration.registerClientTab();
             });
 
-            if (net.minecraftforge.fml.ModList.get().isLoaded("tconstruct")) {
-                // The station panel names no slimeknights type at all — it recognises the native
-                // screens by class name and takes every fact it displays from the server — so it
-                // needs no probe-and-reflect facade, only this guard: without Tinkers' installed
-                // there is no screen for it to attach to and no status packet for it to receive.
-                event.enqueueWork(com.otectus.runicskills.client.integration.tconstruct
-                        .TinkerStationPanel::register);
-            }
-
-
         }
 
         @SubscribeEvent
@@ -154,18 +150,21 @@ public class RunicSkillsClient {
         }
 
         /**
-         * Register the two HUD overlays as named layers (since 1.2.0). Both render
-         * "above" the hotbar — same visual position as the prior {@code DebugText}
-         * piggy-back, but resource packs can now relocate them via the standard
-         * Forge overlay above/below APIs.
+         * The HUD overlays, as named GUI layers drawn above the hotbar: the same position as on the
+         * Forge line, where they were overlays registered above {@code VanillaGuiOverlay.HOTBAR}. Layer
+         * ids keep the Forge overlay names, so resource packs and other mods can order around them.
          */
         @SubscribeEvent
-        public static void registerOverlays(RegisterGuiOverlaysEvent event) {
-            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "skill_overlay", OverlaySkillGui.INSTANCE);
-            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "title_overlay", OverlayTitleGui.INSTANCE);
-            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "notice_overlay", OverlayNoticeGui.INSTANCE);
-            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "power_proc_overlay", OverlayPowerProcGui.INSTANCE);
-            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "guard_overlay", com.otectus.runicskills.client.gui.OverlayGuardGui.INSTANCE);
+        public static void registerOverlays(RegisterGuiLayersEvent event) {
+            event.registerAbove(VanillaGuiLayers.HOTBAR, layer("skill_overlay"), OverlaySkillGui.INSTANCE);
+            event.registerAbove(VanillaGuiLayers.HOTBAR, layer("title_overlay"), OverlayTitleGui.INSTANCE);
+            event.registerAbove(VanillaGuiLayers.HOTBAR, layer("notice_overlay"), OverlayNoticeGui.INSTANCE);
+            event.registerAbove(VanillaGuiLayers.HOTBAR, layer("power_proc_overlay"), OverlayPowerProcGui.INSTANCE);
+            event.registerAbove(VanillaGuiLayers.HOTBAR, layer("guard_overlay"), com.otectus.runicskills.client.gui.OverlayGuardGui.INSTANCE);
+        }
+
+        private static ResourceLocation layer(String path) {
+            return ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, path);
         }
 
         @SubscribeEvent

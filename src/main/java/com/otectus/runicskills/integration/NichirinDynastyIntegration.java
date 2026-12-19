@@ -5,11 +5,11 @@ import com.mojang.logging.LogUtils;
 import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
 /**
@@ -42,7 +42,7 @@ public class NichirinDynastyIntegration {
      * in IceAndFireIntegration, not here.
      */
     @SubscribeEvent(priority = EventPriority.NORMAL)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         if (!isModLoaded()) return;
         Entity src = event.getSource().getEntity();
         if (!(src instanceof Player player) || player.isCreative() || player instanceof FakePlayer) return;

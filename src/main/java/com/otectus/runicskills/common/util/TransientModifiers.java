@@ -25,23 +25,23 @@ public final class TransientModifiers {
     }
 
     /**
-     * Brings the modifier identified by {@code uuid} in line with {@code wanted}: present with
+     * Brings the modifier identified by {@code uuid} (a namespaced id on 1.21) in line with {@code wanted}: present with
      * exactly {@code amount} and {@code operation}, or absent.
      *
      * <p>Callers pass {@code wanted = false} rather than returning early, because turning a feature
      * off has to actively remove what it added; a handler that skipped the call would leave the
      * modifier applied until the holder next unloaded.
      */
-    public static void reconcile(LivingEntity holder, Attribute attribute, UUID uuid, String name,
+    public static void reconcile(LivingEntity holder, net.minecraft.core.Holder<Attribute> attribute, net.minecraft.resources.ResourceLocation uuid, String name,
                                  boolean wanted, double amount, AttributeModifier.Operation operation) {
         if (holder == null || attribute == null) return;
         AttributeInstance instance = holder.getAttribute(attribute);
         if (instance == null) return;
         AttributeModifier existing = instance.getModifier(uuid);
         if (wanted) {
-            if (existing != null && existing.getAmount() == amount && existing.getOperation() == operation) return;
+            if (existing != null && existing.amount() == amount && existing.operation() == operation) return;
             if (existing != null) instance.removeModifier(existing);
-            instance.addTransientModifier(new AttributeModifier(uuid, name, amount, operation));
+            instance.addTransientModifier(new AttributeModifier(uuid, amount, operation));
         } else if (existing != null) {
             instance.removeModifier(existing);
         }

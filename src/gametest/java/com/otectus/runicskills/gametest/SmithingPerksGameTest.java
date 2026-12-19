@@ -34,10 +34,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.UUID;
 
@@ -81,8 +81,8 @@ public class SmithingPerksGameTest {
      * {@code SmithingPerkHandler} would strand the old modifier on every weapon a player is
      * holding. Restating it in a test is how that "never change this" becomes enforceable.
      */
-    private static final UUID WEAPON_SMITH_DAMAGE_UUID =
-            UUID.fromString("6b1a2f34-9c7d-4e58-8a03-5d2e7f1b4c96");
+    private static final net.minecraft.resources.ResourceLocation WEAPON_SMITH_DAMAGE_UUID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("runicskills", "weapon_smith_damage");
 
     /** A container synchronizer that sends nothing, for a player with nowhere to send it. */
     private static final ContainerSynchronizer SILENT = new ContainerSynchronizer() {
@@ -302,21 +302,16 @@ public class SmithingPerksGameTest {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         ItemBonusTags.stamp(sword, ItemBonusTags.WEAPON_SMITH, 10);
 
-        Multimap<Attribute, AttributeModifier> modifiers =
-                sword.getAttributeModifiers(EquipmentSlot.MAINHAND);
-        AttributeModifier found = null;
-        for (AttributeModifier modifier : modifiers.get(Attributes.ATTACK_DAMAGE)) {
-            if (WEAPON_SMITH_DAMAGE_UUID.equals(modifier.getId())) found = modifier;
-        }
+        AttributeModifier found = mainHandAttackDamage(sword, WEAPON_SMITH_DAMAGE_UUID);
 
         if (found == null) {
             throw new GameTestAssertException("a stamped sword carries no Weapon Smith modifier "
-                    + "under " + WEAPON_SMITH_DAMAGE_UUID + "; the UUID is fixed and must not change");
+                    + "under " + WEAPON_SMITH_DAMAGE_UUID + "; the id is fixed and must not change");
         }
-        if (Math.abs(found.getAmount() - 0.10D) > 1.0e-9D
-                || found.getOperation() != AttributeModifier.Operation.MULTIPLY_TOTAL) {
-            throw new GameTestAssertException("Weapon Smith added " + found.getAmount() + " as "
-                    + found.getOperation() + "; expected 0.10 as MULTIPLY_TOTAL");
+        if (Math.abs(found.amount() - 0.10D) > 1.0e-9D
+                || found.operation() != AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
+            throw new GameTestAssertException("Weapon Smith added " + found.amount() + " as "
+                    + found.operation() + "; expected 0.10 as MULTIPLY_TOTAL");
         }
         helper.succeed();
     }
@@ -325,11 +320,8 @@ public class SmithingPerksGameTest {
     @GameTest(template = EMPTY)
     public static void anUnstampedWeaponGainsNothing(GameTestHelper helper) {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        for (AttributeModifier modifier
-                : sword.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
-            if (WEAPON_SMITH_DAMAGE_UUID.equals(modifier.getId())) {
-                throw new GameTestAssertException("an unrepaired sword carries a Weapon Smith modifier");
-            }
+        if (mainHandAttackDamage(sword, WEAPON_SMITH_DAMAGE_UUID) != null) {
+            throw new GameTestAssertException("an unrepaired sword carries a Weapon Smith modifier");
         }
         helper.succeed();
     }
@@ -370,13 +362,13 @@ public class SmithingPerksGameTest {
     @GameTest(template = EMPTY)
     public static void theRepairBonusRaisesTheLowestEnchantment(GameTestHelper helper) {
         ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-        pickaxe.enchant(Enchantments.BLOCK_EFFICIENCY, 1);
+        pickaxe.enchant(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.EFFICIENCY), 1);
 
         if (!AnvilPerkHandler.raiseLowestEnchantment(pickaxe)) {
             throw new GameTestAssertException("Efficiency I was not raised at all");
         }
         int level = net.minecraft.world.item.enchantment.EnchantmentHelper
-                .getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, pickaxe);
+                .getItemEnchantmentLevel(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.EFFICIENCY), pickaxe);
         if (level != 2) {
             throw new GameTestAssertException("Efficiency I became level " + level + ", not II");
         }
@@ -387,7 +379,7 @@ public class SmithingPerksGameTest {
     @GameTest(template = EMPTY)
     public static void anEnchantmentAtItsMaximumIsNotRaised(GameTestHelper helper) {
         ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-        pickaxe.enchant(Enchantments.BLOCK_EFFICIENCY, Enchantments.BLOCK_EFFICIENCY.getMaxLevel());
+        pickaxe.enchant(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.EFFICIENCY), com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.EFFICIENCY).value().getMaxLevel());
 
         if (AnvilPerkHandler.raiseLowestEnchantment(pickaxe)) {
             throw new GameTestAssertException("an enchantment at its maximum level was raised past it");
@@ -402,7 +394,7 @@ public class SmithingPerksGameTest {
         enablePerk(player, RegistryPerks.RUNIC_ENGINEERING);
 
         ItemStack pickaxe = halfDamaged(Items.DIAMOND_PICKAXE);
-        pickaxe.enchant(Enchantments.BLOCK_EFFICIENCY, 1);
+        pickaxe.enchant(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.EFFICIENCY), 1);
 
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
         int previous = config.runicEngineeringPercent;
@@ -415,7 +407,7 @@ public class SmithingPerksGameTest {
         }
 
         int level = net.minecraft.world.item.enchantment.EnchantmentHelper
-                .getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, result);
+                .getItemEnchantmentLevel(com.otectus.runicskills.gametest.GameTestHolders.enchantment(Enchantments.EFFICIENCY), result);
         if (level != 1) {
             throw new GameTestAssertException("a diamond pickaxe is not a runic item, but repairing "
                     + "it at 100% Runic Engineering took Efficiency to level " + level);
@@ -432,12 +424,24 @@ public class SmithingPerksGameTest {
      * times over, and a broken stack stops being hurt at all — which would silently turn a rate
      * measurement into a count of how long the item lasted.
      */
+    /**
+     * The main-hand attack-damage modifier with {@code id} on the stack's effective modifiers (its
+     * components after NeoForge's {@code ItemAttributeModifierEvent}), or null.
+     */
+    private static AttributeModifier mainHandAttackDamage(ItemStack stack, net.minecraft.resources.ResourceLocation id) {
+        AttributeModifier[] found = {null};
+        stack.getAttributeModifiers().forEach(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.is(Attributes.ATTACK_DAMAGE) && id.equals(modifier.id())) found[0] = modifier;
+        });
+        return found[0];
+    }
+
     private static int pointsTaken(ItemStack stack, ServerPlayer player) {
         RandomSource random = RandomSource.create(SEED);
         int taken = 0;
         for (int i = 0; i < HITS; i++) {
             stack.setDamageValue(0);
-            stack.hurt(1, random, player);
+            stack.hurtAndBreak(1, player.serverLevel(), player, item -> {});
             taken += stack.getDamageValue();
         }
         return taken;
@@ -513,7 +517,7 @@ public class SmithingPerksGameTest {
     }
 
     /** Gives the player the perk: its skill at the required level, and one rank taken. */
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
         SkillCapability capability = capabilityOf(player);
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
@@ -527,15 +531,15 @@ public class SmithingPerksGameTest {
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
         // No connection, so any container broadcast would fault; see DurabilityPerksGameTest.
         player.containerMenu.setSynchronizer(SILENT);
         return player;
     }
 
     private static SkillCapability capabilityOf(ServerPlayer player) {
-        return player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        return java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
     }
 }

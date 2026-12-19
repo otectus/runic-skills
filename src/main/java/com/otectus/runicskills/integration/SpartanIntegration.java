@@ -10,11 +10,11 @@ import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +36,15 @@ public class SpartanIntegration {
     }
 
 
-    private static final String WEAPONRY = "spartanweaponry";
+    /**
+     * Spartan Weaponry's NeoForge 1.21.1 port (Mai_xiyu's "Spartan Weaponry Unofficial", Modrinth
+     * {@code spartan-weaponry-unofficial} 1.2.3): mod id and item namespace
+     * {@code spartan_weaponry_unofficial}, items named {@code <material>_<weapon>} as in the original.
+     * The Forge line's {@code spartanweaponry} id has no NeoForge 1.21.1 build. Spartan Shields,
+     * Spartan Fire and SpartanCataclysm have no established 1.21.1 builds either; their namespaces
+     * below simply never load.
+     */
+    public static final String WEAPONRY = "spartan_weaponry_unofficial";
     private static final String SHIELDS = "spartanshields";
     private static final String CATACLYSM = "spartancataclysm";
     private static final String FIRE = "spartanfire";
@@ -49,16 +57,18 @@ public class SpartanIntegration {
         return ModList.get().isLoaded(WEAPONRY);
     }
 
+    // The add-on tables stay as data; on this edition their mods are omitted
+    // (OmittedIntegrations.SPARTAN_ADDONS), so they never generate locks.
     public static boolean isShieldsLoaded() {
-        return ModList.get().isLoaded(SHIELDS);
+        return false;
     }
 
     public static boolean isCataclysmLoaded() {
-        return ModList.get().isLoaded(CATACLYSM);
+        return false;
     }
 
     public static boolean isFireLoaded() {
-        return ModList.get().isLoaded(FIRE);
+        return false;
     }
 
     // --- Weapon Type Definitions ---
@@ -234,7 +244,7 @@ public class SpartanIntegration {
         for (LockItem li : items) covered.add(li.Item);
 
         int added = 0;
-        for (ResourceLocation id : ForgeRegistries.ITEMS.getKeys()) {
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
             if (!id.getNamespace().startsWith("spartan")) continue;
             String idStr = id.toString();
             if (covered.contains(idStr)) continue;
@@ -375,13 +385,13 @@ public class SpartanIntegration {
     // --- Event Handlers ---
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         if (!isActive()) return;
         if (!HandlerCommonConfig.HANDLER.instance().spartanEnableWeaponMastery) return;
 
         if (event.getSource().getEntity() instanceof Player player && !player.isCreative()) {
             ItemStack weapon = player.getMainHandItem();
-            ResourceLocation weaponId = ForgeRegistries.ITEMS.getKey(weapon.getItem());
+            ResourceLocation weaponId = BuiltInRegistries.ITEM.getKey(weapon.getItem());
             if (weaponId == null) return;
 
             String namespace = weaponId.getNamespace();
@@ -440,7 +450,7 @@ public class SpartanIntegration {
     }
 
     private static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 
     private record SkillReq(String skill, int level) {}

@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * MrCrayfish's Gun Mod's real server shot path, through {@link GunFireScenarios}.
@@ -46,7 +46,7 @@ public final class CrayfishGunFireGameTest {
     }
 
     private static final class CrayfishGunMod implements GunFireScenarios.GunMod {
-        private static final ResourceLocation GUN = new ResourceLocation("cgm", "pistol");
+        private static final ResourceLocation GUN = ResourceLocation.fromNamespaceAndPath("cgm", "pistol");
 
         @Override
         public String prefix() {
@@ -61,6 +61,17 @@ public final class CrayfishGunFireGameTest {
         @Override
         public boolean hasGunData(ItemStack weapon) {
             return weapon.getItem() instanceof GunItem gun && gun.getModifiedGun(weapon) != null;
+        }
+
+        @Override
+        public int ammo(ItemStack weapon) {
+            Integer rounds = weapon.get(com.mrcrayfish.guns.init.ModDataComponents.AMMO_COUNT.get());
+            return rounds == null ? 0 : rounds;
+        }
+
+        @Override
+        public void setAmmo(ItemStack weapon, int rounds) {
+            weapon.set(com.mrcrayfish.guns.init.ModDataComponents.AMMO_COUNT.get(), rounds);
         }
 
         @Override

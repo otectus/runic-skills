@@ -35,7 +35,7 @@ final class HistoricalProviderCheck {
                 var row = new com.google.gson.JsonObject(); var vector = new com.google.gson.JsonObject();
                 list.forEach(value -> vector.addProperty(value.getKey(), value.getSkillLvl()));
                 row.add("requirements", vector);
-                row.addProperty("registered", net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(new net.minecraft.resources.ResourceLocation(id)));
+                row.addProperty("registered", net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse(id)));
                 if (!list.isEmpty()) row.addProperty("source", list.get(0).getSource()); items.add(id, row);
             });
             root.add("items", items); root.addProperty("passed", true);
@@ -44,7 +44,7 @@ final class HistoricalProviderCheck {
             com.otectus.runicskills.RunicSkills.getLOGGER().error("Historical provider comparison failed", e);
         }
         try {
-            java.nio.file.Files.writeString(server.getServerDirectory().toPath().resolve("debug/runicskills-historical-providers.json"),
+            java.nio.file.Files.writeString(server.getServerDirectory().resolve("debug/runicskills-historical-providers.json"),
                     new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(root)+"\n");
         } catch (java.io.IOException e) { throw new IllegalStateException(e); }
     }

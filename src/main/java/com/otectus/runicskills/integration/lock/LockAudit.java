@@ -7,8 +7,8 @@ import com.otectus.runicskills.handler.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.*;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
@@ -57,7 +57,7 @@ public final class LockAudit {
         var snapshot = HandlerSkill.snapshot();
         JsonObject root = new JsonObject();
         root.addProperty("schema", 1); root.addProperty("runic_version", "2.2.0"); root.addProperty("protocol", com.otectus.runicskills.network.ServerNetworking.protocolVersion());
-        root.addProperty("revision", snapshot.revision()); root.addProperty("registered_item_count", ForgeRegistries.ITEMS.getKeys().size());
+        root.addProperty("revision", snapshot.revision()); root.addProperty("registered_item_count", BuiltInRegistries.ITEM.keySet().size());
         root.addProperty("per_skill_cap", cfg.skillMaxLevel); root.addProperty("global_cap_mode", cfg.globalLevelCapMode);
         root.addProperty("effective_global_cap", LevelCaps.global()); root.addProperty("locks_enabled", cfg.enableItemLocks);
         root.addProperty("reference_vectors", "Candidate after its provider multiplier, before optional reference-32 scaling. Built-in default means exact value match; identical imported rules cannot be distinguished.");
@@ -94,19 +94,20 @@ public final class LockAudit {
         snapshot.audit().forEach(row -> claims.computeIfAbsent(row.item(), id -> new ArrayList<>()).add(row));
         Map<String, JsonArray> recipes = new HashMap<>();
         Map<String, Set<String>> mandatory = new HashMap<>();
-        for (var recipe : server.getRecipeManager().getRecipes()) {
+        for (var holder : server.getRecipeManager().getRecipes()) {
+            var recipe = holder.value();
             ItemStack output = recipe.getResultItem(server.registryAccess());
             if (output.isEmpty()) continue;
-            String id = ForgeRegistries.ITEMS.getKey(output.getItem()).toString();
-            JsonObject row = new JsonObject(); row.addProperty("id", recipe.getId().toString());
-            row.addProperty("serializer", String.valueOf(ForgeRegistries.RECIPE_SERIALIZERS.getKey(recipe.getSerializer())));
+            String id = BuiltInRegistries.ITEM.getKey(output.getItem()).toString();
+            JsonObject row = new JsonObject(); row.addProperty("id", holder.id().toString());
+            row.addProperty("serializer", String.valueOf(BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer())));
             row.addProperty("output_count", output.getCount());
             JsonArray ingredients = new JsonArray();
             Set<String> required = new HashSet<>();
             boolean alternativeExceeds = false;
             for (var ingredient : recipe.getIngredients()) {
                 if (ingredient.isEmpty()) continue;
-                List<String> alternatives = Arrays.stream(ingredient.getItems()).map(s -> ForgeRegistries.ITEMS.getKey(s.getItem()).toString()).distinct().sorted().toList();
+                List<String> alternatives = Arrays.stream(ingredient.getItems()).map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString()).distinct().sorted().toList();
                 ingredients.add(JSON.toJsonTree(alternatives));
                 if (alternatives.size() == 1) required.add(alternatives.get(0));
                 if (!alternatives.isEmpty() && alternatives.stream().allMatch(a -> harder(requirements(a), requirements(id)))) alternativeExceeds = true;
@@ -118,9 +119,9 @@ public final class LockAudit {
         }
         JsonArray items = new JsonArray(), absent = new JsonArray();
         Map<String, Integer> namespaceCounts = new TreeMap<>();
-        for (ResourceLocation id : new TreeSet<>(ForgeRegistries.ITEMS.getKeys())) {
+        for (ResourceLocation id : new TreeSet<>(BuiltInRegistries.ITEM.keySet())) {
             namespaceCounts.merge(id.getNamespace(), 1, Integer::sum);
-            Item item = ForgeRegistries.ITEMS.getValue(id);
+            Item item = BuiltInRegistries.ITEM.get(id);
             String family = family(item, id.getPath());
             if (!claims.containsKey(id.toString()) && family.equals("non_gear_or_unhandled")) continue;
             JsonObject row = new JsonObject(); row.addProperty("item_id", id.toString()); row.addProperty("family", family);
@@ -152,12 +153,19 @@ public final class LockAudit {
             List<LockResolution> candidates = claims.getOrDefault(id.toString(), List.of());
             if (candidates.stream().filter(c -> !c.provider().equals("manual")).count() > 1) warnings.add("overlapping_automatic_providers_registration_priority");
             if (candidates.stream().anyMatch(c -> c.outcome().equals("UNDETERMINED"))) warnings.add("unverified_material_fallback");
-            if (!effective.isEmpty() && (item.isEdible() || item instanceof BlockItem || id.getPath().matches(".*_(head|blade|handle|part|ingot|nugget)$")))
+            if (!effective.isEmpty() && (com.otectus.runicskills.common.util.FoodValues.isFood(item) || item instanceof BlockItem || id.getPath().matches(".*_(head|blade|handle|part|ingot|nugget)$")))
                 warnings.add("review_intentional_utility_or_component_gate");
             if (cycles(id.toString(), mandatory)) warnings.add("mandatory_recipe_cycle_check_native_reusable_tools_and_external_sources");
             row.add("warnings", warnings); items.add(row);
         }
-        for (String id : claims.keySet()) if (!ForgeRegistries.ITEMS.containsKey(new ResourceLocation(id))) absent.add(id);
+        // Claims are keyed by legacy ids and by typed targets ("item:minecraft:..."); only item and
+        // untyped claims name an item, and a key that does not parse is reported, not thrown.
+        for (String id : claims.keySet()) {
+            GateTarget target = GateTarget.parse(id);
+            if (target == null) { absent.add(id); continue; }
+            if (target.kind() != GateTarget.Kind.ITEM && target.kind() != GateTarget.Kind.UNTYPED) continue;
+            if (!BuiltInRegistries.ITEM.containsKey(target.id())) absent.add(id);
+        }
         root.add("namespace_inventory", JSON.toJsonTree(namespaceCounts)); root.add("items", items);
         root.add("dormant_or_missing_configured_ids", absent);
         return root;
@@ -287,7 +295,7 @@ public final class LockAudit {
         return false;
     }
     public static Path write(MinecraftServer server) throws IOException {
-        Path path = server.getServerDirectory().toPath().resolve("debug/runicskills-locks.json");
+        Path path = server.getServerDirectory().resolve("debug/runicskills-locks.json");
         Files.createDirectories(path.getParent());
         Files.writeString(path, JSON.toJson(collect(server)) + "\n"); return path;
     }

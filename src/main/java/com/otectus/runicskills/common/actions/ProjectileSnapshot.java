@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -95,7 +95,7 @@ public final class ProjectileSnapshot {
         snapshot.putLong(ROOT, rootId);
         snapshot.putBoolean(HAND, hand == InteractionHand.OFF_HAND);
         ResourceLocation id = launcher == null || launcher.isEmpty()
-                ? null : ForgeRegistries.ITEMS.getKey(launcher.getItem());
+                ? null : BuiltInRegistries.ITEM.getKey(launcher.getItem());
         if (id != null) snapshot.putString(LAUNCHER, id.toString());
         snapshot.putDouble(BONUS, bonus);
         snapshot.put(CLAIMS, new ListTag());

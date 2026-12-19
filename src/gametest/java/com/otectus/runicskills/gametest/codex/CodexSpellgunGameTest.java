@@ -19,10 +19,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.UUID;
 
@@ -49,12 +49,19 @@ public final class CodexSpellgunGameTest {
      * <p>Both halves matter. A spell the gun cannot hold never reaches the cast, and a spell the
      * gate would allow would make the refusal assertion pass for the wrong reason.
      */
-    private static AbstractSpell firstGatedImbuableSpell(AbstractSpellGunItem gun) {
-        for (AbstractSpell candidate : SpellRegistry.REGISTRY.get()) {
+    /**
+     * A spell the gun accepts, the Magic gate refuses at level 1, and whose own cast preconditions hold
+     * for {@code player} where it stands: a spell that needs a target in front of the caster
+     * (Acupuncture) cannot fire in an empty test box whatever the gate says, so it would prove nothing.
+     */
+    private static AbstractSpell firstGatedImbuableSpell(AbstractSpellGunItem gun, ServerPlayer player) {
+        MagicData magic = MagicData.getPlayerMagicData(player);
+        for (AbstractSpell candidate : SpellRegistry.REGISTRY) {
             if (candidate == null || candidate == SpellRegistry.none()) continue;
             if (!gun.canImbueSpell(candidate, 1)) continue;
             if (com.otectus.runicskills.integration.irons.IronsSpellGate
                     .requirement(candidate.getSpellId(), 1).orElse(0) <= 1) continue;
+            if (!candidate.checkPreCastConditions(player.level(), 1, player, magic)) continue;
             return candidate;
         }
         return null;
@@ -82,8 +89,8 @@ public final class CodexSpellgunGameTest {
             cfg.enableApprenticeCodexIntegration = true;
             HandlerSkill.getSkill();
 
-            Item gunItem = ForgeRegistries.ITEMS.getValue(
-                    new ResourceLocation("apprenticecodex", "copper_spellcaster_gun"));
+            Item gunItem = BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath("apprenticecodex", "copper_spellcaster_gun"));
             helper.assertTrue(gunItem instanceof AbstractSpellGunItem,
                     "copper_spellcaster_gun is not a spellgun");
             helper.assertTrue(CodexBootstrap.lendsMana(gunItem),
@@ -95,21 +102,23 @@ public final class CodexSpellgunGameTest {
             // cooldown limits, so the spell is discovered rather than named: any spell this gun
             // will hold and that the gate refuses at Magic 1 proves the same thing, and a hard-coded
             // one would make the test a statement about Codex's tuning instead of about the gate.
-            AbstractSpell spell = firstGatedImbuableSpell(gun);
+            ServerPlayer player = MockPlayers.connectedServerPlayer(helper,
+                    "gun_" + UUID.randomUUID().toString().substring(0, 8));
+            AbstractSpell spell = firstGatedImbuableSpell(gun, player);
             helper.assertTrue(spell != null, "the copper spellgun accepts no spell that the Magic "
                     + "gate refuses at level 1, so this test could not exercise a refusal");
 
             ItemStack weapon = new ItemStack(gun);
             gun.initializeSpellContainer(weapon);
-            ISpellContainer.get(weapon).addSpell(spell, 1, false, weapon);
+            var container = ISpellContainer.get(weapon).mutableCopy();
+            container.addSpell(spell, 1, false);
+            ISpellContainer.set(weapon, container.toImmutable());
             gun.normalizeImbuedSpellContainer(weapon);
             helper.assertTrue(ISpellContainer.get(weapon).getActiveSpellCount() > 0,
                     "the spellgun refused to hold the spell");
 
-            ServerPlayer player = MockPlayers.connectedServerPlayer(helper,
-                    "gun_" + UUID.randomUUID().toString().substring(0, 8));
             SkillCapability.get(player).setSkillLevel(RegistrySkills.MAGIC.get(), 1);
-            MinecraftForge.EVENT_BUS.post(new OnDatapackSyncEvent(
+            NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(
                     helper.getLevel().getServer().getPlayerList(), player));
             player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
 
@@ -141,11 +150,14 @@ public final class CodexSpellgunGameTest {
 
             // The same call, from a player who qualifies, must succeed: otherwise the refusal above
             // proved only that something failed, not that the gate is what failed it.
-            SkillCapability.get(player).setSkillLevel(RegistrySkills.MAGIC.get(), cfg.skillMaxLevel);
+            // Every skill, not only Magic: another installed integration (Ars Nouveau's, say) may add its
+            // own requirement to casting, and "fully levelled" is the claim being tested.
+            for (var skill : RegistrySkills.getCachedValues()) SkillCapability.get(player).setSkillLevel(skill, cfg.skillMaxLevel);
             magic.setMana(0);
             boolean allowed = gun.tryTriggerImbuedSpell(player, InteractionHand.MAIN_HAND, null);
             helper.assertTrue(allowed, "a fully levelled player could not fire the same spellgun, so "
-                    + "the refusal above was not the skill gate");
+                    + "the refusal above was not the skill gate (spell " + spell.getSpellId() + ", item use allowed "
+                    + SkillCapability.get(player).canUseItemSilent(player, weapon) + ")");
             io.redspace.ironsspellbooks.api.util.Utils.serverSideCancelCast(player);
             magic.getPlayerCooldowns().clearCooldowns();
         } finally {

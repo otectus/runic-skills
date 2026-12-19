@@ -45,13 +45,12 @@ public abstract class MixExperienceOrb {
      * — {@code setDamageValue} does not clamp, and a negative damage value is an item with more
      * durability than it has.
      */
-    @WrapOperation(method = "repairPlayerItems",
+    @WrapOperation(method = "repairPlayerItems(Lnet/minecraft/server/level/ServerPlayer;I)I", require = 1,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setDamageValue(I)V"))
     private void runicskills$boostMendingRepair(ItemStack stack, int newDamage, Operation<Void> original,
-                                                @Local(argsOnly = true) Player player) {
+                                                @Local(argsOnly = true) ServerPlayer serverPlayer) {
         int vanillaRepair = stack.getDamageValue() - newDamage;
         if (vanillaRepair > 0
-                && player instanceof ServerPlayer serverPlayer
                 && RegistryPerks.MENDING_BOOST != null
                 && RegistryPerks.MENDING_BOOST.get().isEnabled(serverPlayer)) {
             HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();

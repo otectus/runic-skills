@@ -15,11 +15,15 @@ import java.util.function.Consumer;
 /** Stew reads effects from NBT instead of FoodProperties. Scope each actual native application. */
 @Mixin(SuspiciousStewItem.class)
 public abstract class MixSuspiciousStewItem {
-    @WrapOperation(method = "finishUsingItem", at = @At(value = "INVOKE", target =
-            "Lnet/minecraft/world/item/SuspiciousStewItem;listPotionEffects(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;)V"))
-    private void runicskills$stewEffects(ItemStack stack, Consumer<MobEffectInstance> receiver, Operation<Void> original,
-            ItemStack consumed, Level level, LivingEntity eater) {
-        original.call(stack, (Consumer<MobEffectInstance>) effect -> EffectApplicationContext.apply(eater, effect,
-                EffectApplicationContext.Origin.FOOD, () -> { receiver.accept(effect); return null; }));
+    /**
+     * 1.21 reads the stew's {@code suspicious_stew_effects} component and calls {@code addEffect} for
+     * each entry directly in {@code finishUsingItem} (1.20.1 went through {@code listPotionEffects} with
+     * a consumer), so the native call is wrapped here, each effect inside its own FOOD context.
+     */
+    @WrapOperation(method = "finishUsingItem", require = 1, at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/world/entity/LivingEntity;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z"))
+    private boolean runicskills$stewEffects(LivingEntity eater, MobEffectInstance effect, Operation<Boolean> original) {
+        return EffectApplicationContext.apply(eater, effect, EffectApplicationContext.Origin.FOOD,
+                () -> original.call(eater, effect));
     }
 }

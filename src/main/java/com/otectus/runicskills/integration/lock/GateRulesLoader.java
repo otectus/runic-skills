@@ -11,7 +11,7 @@ import com.otectus.runicskills.registry.RegistrySkills;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -380,9 +380,9 @@ public class GateRulesLoader extends AtomicJsonReloadListener {
 
     private static Dormancy dormancy(GateTarget.Kind kind, ResourceLocation id) {
         boolean present = switch (kind) {
-            case ITEM -> net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(id);
-            case BLOCK -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id);
-            case ENTITY -> net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(id);
+            case ITEM -> net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id);
+            case BLOCK -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id);
+            case ENTITY -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(id);
             // A spell lives in its own mod's registry, which this loader must not name. A spell id
             // is therefore only checked for the presence of its mod.
             case SPELL, UNTYPED -> ModList.get().isLoaded(id.getNamespace());

@@ -6,7 +6,7 @@ import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 

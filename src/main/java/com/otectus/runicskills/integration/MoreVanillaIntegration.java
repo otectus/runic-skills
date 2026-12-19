@@ -4,8 +4,8 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.LockItem;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +16,15 @@ public class MoreVanillaIntegration {
     private static final String ARMOR_MOD_ID = "morevanillaarmor";
 
     public static boolean isAnyLoaded() {
-        return ModList.get().isLoaded(TOOLS_MOD_ID) || ModList.get().isLoaded(ARMOR_MOD_ID);
+        return ModList.get().isLoaded(TOOLS_MOD_ID) || isArmorLoaded();
+    }
+
+    /**
+     * The armour half targets MelanX's MoreVanillaArmor, which has no NeoForge 1.21.1 release
+     * ({@link OmittedIntegrations#MORE_VANILLA_ARMOR}); an unrelated mod reusing its id is not it.
+     */
+    private static boolean isArmorLoaded() {
+        return false;
     }
 
     // --- Material Tiers (ordered by progression) ---
@@ -65,7 +73,7 @@ public class MoreVanillaIntegration {
         if (ModList.get().isLoaded(TOOLS_MOD_ID)) {
             generateTools(items, multiplier);
         }
-        if (ModList.get().isLoaded(ARMOR_MOD_ID)) {
+        if (isArmorLoaded()) {
             generateArmor(items, multiplier);
         }
 
@@ -139,6 +147,6 @@ public class MoreVanillaIntegration {
     }
 
     private static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 }

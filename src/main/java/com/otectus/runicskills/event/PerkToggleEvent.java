@@ -2,9 +2,7 @@ package com.otectus.runicskills.event;
 
 import com.otectus.runicskills.registry.perks.Perk;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
-
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /**
  * Fired on the Forge bus around a {@link com.otectus.runicskills.network.packet.common.TogglePerkSP}
  * handling. The {@link Pre} variant fires before any state mutation and is cancelable;
@@ -56,8 +54,7 @@ public abstract class PerkToggleEvent extends PlayerEvent {
      * Fires before the capability mutation. Cancellation aborts the toggle entirely:
      * no rank change, no cooldown applied, no client sync.
      */
-    @Cancelable
-    public static class Pre extends PerkToggleEvent {
+    public static class Pre extends PerkToggleEvent implements net.neoforged.bus.api.ICancellableEvent {
         public Pre(Player player, Perk perk, int oldRank, int newRank, boolean wasEnabled, boolean isEnabled) {
             super(player, perk, oldRank, newRank, wasEnabled, isEnabled);
         }

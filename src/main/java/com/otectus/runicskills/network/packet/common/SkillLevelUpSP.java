@@ -1,5 +1,9 @@
 package com.otectus.runicskills.network.packet.common;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.util.PacketBounds;
 import io.netty.handler.codec.DecoderException;
 import com.otectus.runicskills.RunicSkills;
@@ -17,12 +21,18 @@ import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.common.NeoForge;
+public class SkillLevelUpSP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<SkillLevelUpSP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "skill_level_up_sp"));
+    public static final StreamCodec<FriendlyByteBuf, SkillLevelUpSP> STREAM_CODEC =
+            StreamCodec.ofMember(SkillLevelUpSP::toBytes, SkillLevelUpSP::new);
 
-import java.util.function.Supplier;
+    @Override
+    public CustomPacketPayload.Type<SkillLevelUpSP> type() {
+        return TYPE;
+    }
 
-public class SkillLevelUpSP {
     private final String skill;
     private static final java.util.Set<java.util.UUID> PURCHASING = new java.util.HashSet<>();
 
@@ -41,22 +51,18 @@ public class SkillLevelUpSP {
         buffer.writeUtf(this.skill, PacketBounds.MAX_CONTENT_ID_CHARS);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        // Admission control runs on the network thread, BEFORE enqueueWork. Rate limiting used
-        // to happen inside the scheduled task, so a flooding client still allocated a lambda and
-        // queued a main-thread task for every packet — the limiter discarded the work only after
-        // the server had already paid to schedule it (RS-150).
-        ServerPlayer sender = context.getSender();
+    public void handle(IPayloadContext context) {
+
+        // Admission control first: a rate-limited packet does no work at all (RS-150). NeoForge runs
+        // payload handlers on the main thread, so the work below runs here, once, not rescheduled.
+        ServerPlayer sender = ServerNetworking.sender(context);
         if (sender == null || !PacketRateLimiter.allow(sender, "skill_level_up", 2)) {
-            context.setPacketHandled(true);
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
+        {
+            ServerPlayer player = ServerNetworking.sender(context);
             if (player != null) applyPurchase(player, RegistrySkills.getSkill(this.skill));
-        });
-        context.setPacketHandled(true);
+        }
     }
 
 
@@ -192,7 +198,7 @@ public class SkillLevelUpSP {
         if (RegistryPerks.QUICK_LEARNER != null && RegistryPerks.QUICK_LEARNER.get().isEnabled(player)) {
             discount += cfg.quickLearnerPercent / 100.0;
         }
-        if (skill != null && RegistrySkills.WISDOM.isPresent() && skill == RegistrySkills.WISDOM.get()
+        if (skill != null && RegistrySkills.WISDOM.isBound() && skill == RegistrySkills.WISDOM.get()
                 && RegistryPerks.GRAND_SAGE != null && RegistryPerks.GRAND_SAGE.get().isEnabled(player)) {
             discount += cfg.grandSagePercent / 100.0;
         }

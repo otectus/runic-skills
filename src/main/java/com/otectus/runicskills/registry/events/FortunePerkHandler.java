@@ -14,14 +14,14 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.UUID;
 
@@ -50,11 +50,10 @@ public class FortunePerkHandler {
     private static final int CHAOS_DURATION_TICKS = 300;
 
     /** The blessings Chaos Roll can land on, all beneficial and all harmless to receive unasked. */
-    private static final MobEffect[] BLESSINGS = {
+    private static final java.util.List<net.minecraft.core.Holder<MobEffect>> BLESSINGS = java.util.List.of(
             MobEffects.MOVEMENT_SPEED, MobEffects.DIG_SPEED, MobEffects.DAMAGE_BOOST,
             MobEffects.REGENERATION, MobEffects.DAMAGE_RESISTANCE, MobEffects.LUCK,
-            MobEffects.NIGHT_VISION, MobEffects.JUMP,
-    };
+            MobEffects.NIGHT_VISION, MobEffects.JUMP);
 
     /**
      * Retained lifecycle API. Chaos Roll now uses the persisted perk cooldown and has no
@@ -165,11 +164,11 @@ public class FortunePerkHandler {
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
 
         cap.setCooldown(RegistryPerks.CHAOS_ROLL.get(), CHAOS_COOLDOWN_TICKS);
-        MobEffect blessing = BLESSINGS[player.getRandom().nextInt(BLESSINGS.length)];
+        net.minecraft.core.Holder<MobEffect> blessing = BLESSINGS.get(player.getRandom().nextInt(BLESSINGS.size()));
         player.addEffect(new MobEffectInstance(blessing, CHAOS_DURATION_TICKS, 0, true, true));
     }
 
-    private static boolean enabled(RegistryObject<Perk> perk, Player player) {
+    private static boolean enabled(DeferredHolder<Perk, Perk> perk, Player player) {
         return perk != null && perk.get() != null && perk.get().isEnabled(player);
     }
 }

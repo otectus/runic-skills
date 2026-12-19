@@ -1,5 +1,9 @@
 package com.otectus.runicskills.network.packet.common;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.util.PacketBounds;
 import io.netty.handler.codec.DecoderException;
 import com.otectus.runicskills.common.capability.SkillCapability;
@@ -13,14 +17,20 @@ import com.otectus.runicskills.registry.perks.Perk;
 import com.otectus.runicskills.registry.perks.PerkGroup;
 import com.otectus.runicskills.registry.perks.PerkGroupManager;
 
-import java.util.function.Supplier;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.common.NeoForge;
+public class TogglePerkSP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<TogglePerkSP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "toggle_perk_sp"));
+    public static final StreamCodec<FriendlyByteBuf, TogglePerkSP> STREAM_CODEC =
+            StreamCodec.ofMember(TogglePerkSP::toBytes, TogglePerkSP::new);
 
-public class TogglePerkSP {
+    @Override
+    public CustomPacketPayload.Type<TogglePerkSP> type() {
+        return TYPE;
+    }
+
     private final String perk;
     private final int targetRank;
 
@@ -48,19 +58,16 @@ public class TogglePerkSP {
         buffer.writeVarInt(this.targetRank);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        // Admission control runs on the network thread, BEFORE enqueueWork. Rate limiting used
-        // to happen inside the scheduled task, so a flooding client still allocated a lambda and
-        // queued a main-thread task for every packet — the limiter discarded the work only after
-        // the server had already paid to schedule it (RS-150).
-        ServerPlayer sender = context.getSender();
+    public void handle(IPayloadContext context) {
+
+        // Admission control first: a rate-limited packet does no work at all (RS-150). NeoForge runs
+        // payload handlers on the main thread, so the work below runs here, once, not rescheduled.
+        ServerPlayer sender = ServerNetworking.sender(context);
         if (sender == null || !PacketRateLimiter.allow(sender, "toggle_perk", 2)) {
-            context.setPacketHandled(true);
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
+        {
+            ServerPlayer player = ServerNetworking.sender(context);
 
             if (player != null) {
                 SkillCapability capability = SkillCapability.get(player);
@@ -73,21 +80,24 @@ public class TogglePerkSP {
                 // so players can clear a stuck rank and get their SP state consistent with the current rules.
                 if (this.targetRank <= 0) {
                     int prevRank = capability.getPerkRank(perk);
-                    if (MinecraftForge.EVENT_BUS.post(new PerkToggleEvent.Pre(player, perk, prevRank, 0, prevRank > 0, false))) {
+                    if (NeoForge.EVENT_BUS.post(new PerkToggleEvent.Pre(player, perk, prevRank, 0, prevRank > 0, false)).isCanceled()) {
                         SyncSkillCapabilityCP.send(player);
                         return;
                     }
                     capability.setPerkRank(perk, 0);
-                    MinecraftForge.EVENT_BUS.post(new PerkToggleEvent.Post(player, perk, prevRank, 0, prevRank > 0, false));
+                    NeoForge.EVENT_BUS.post(new PerkToggleEvent.Post(player, perk, prevRank, 0, prevRank > 0, false));
                     SyncSkillCapabilityCP.send(player);
                     return;
                 }
+
+                boolean exemptFromBudget = !com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget
+                        && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(this.perk);
 
                 // Over-budget freeze (force-respec): if the player already holds more active perks
                 // than the effective cap allows (e.g. after a config reload, skill-level loss, or a
                 // perksPerGlobalLevel decrease), freeze ALL perk enable/rank-up until they respec.
                 // Disabling is handled above and stays allowed; no perk data is altered or lost here.
-                if (RegistryPerks.isOverPerkBudget(capability)) {
+                if (!exemptFromBudget && RegistryPerks.isOverPerkBudget(capability)) {
                     NoticeOverlayCP.send(player, "overlay.runicskills.perk_over_budget",
                             String.valueOf(RegistryPerks.countEnabledPerks(capability)),
                             String.valueOf(RegistryPerks.effectivePerkCap(capability)));
@@ -127,7 +137,7 @@ public class TogglePerkSP {
                 // Global active-perk cap: only when enabling (going from 0 to 1+). 0 = unlimited.
                 // Combines the flat maxActivePerks cap with the optional perksPerGlobalLevel scaled
                 // cap (smaller non-zero wins) via RegistryPerks.effectivePerkCap.
-                if (currentRank == 0) {
+                if (currentRank == 0 && !exemptFromBudget) {
                     int globalCap = RegistryPerks.effectivePerkCap(capability);
                     if (globalCap > 0 && RegistryPerks.countEnabledPerks(capability) >= globalCap) {
                         SyncSkillCapabilityCP.send(player);
@@ -136,7 +146,7 @@ public class TogglePerkSP {
                 }
 
                 // Data-driven perk groups (mutual-exclusion / custom caps): only when enabling (0 -> 1+).
-                if (currentRank == 0) {
+                if (currentRank == 0 && !exemptFromBudget) {
                     PerkGroup blocking = PerkGroupManager.firstBlockingGroup(capability, this.perk);
                     if (blocking != null) {
                         SyncSkillCapabilityCP.send(player);
@@ -145,7 +155,7 @@ public class TogglePerkSP {
                 }
 
                 // Perk-swap cooldown: only when enabling (0 -> 1+). Rank-ups and disables bypass.
-                if (currentRank == 0) {
+                if (currentRank == 0 && !exemptFromBudget) {
                     int cdTicks = com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().perkSwapCooldownTicks;
                     if (cdTicks > 0 && capability.getCooldown(SkillCapability.COOLDOWN_PERK_SWAP) > 0) {
                         SyncSkillCapabilityCP.send(player);
@@ -155,7 +165,7 @@ public class TogglePerkSP {
 
                 // Fire the public Forge Pre event (since 1.2.0). All built-in validation has passed
                 // by this point; subscribers may add custom rules and cancel.
-                if (MinecraftForge.EVENT_BUS.post(new PerkToggleEvent.Pre(player, perk, currentRank, this.targetRank, currentRank > 0, true))) {
+                if (NeoForge.EVENT_BUS.post(new PerkToggleEvent.Pre(player, perk, currentRank, this.targetRank, currentRank > 0, true)).isCanceled()) {
                     SyncSkillCapabilityCP.send(player);
                     return;
                 }
@@ -169,12 +179,11 @@ public class TogglePerkSP {
                 }
 
                 // Fire the Post event after commit. Non-cancelable; observers only.
-                MinecraftForge.EVENT_BUS.post(new PerkToggleEvent.Post(player, perk, currentRank, this.targetRank, currentRank > 0, true));
+                NeoForge.EVENT_BUS.post(new PerkToggleEvent.Post(player, perk, currentRank, this.targetRank, currentRank > 0, true));
 
                 SyncSkillCapabilityCP.send(player);
             }
-        });
-        context.setPacketHandled(true);
+        }
     }
 
     // Send with specific rank

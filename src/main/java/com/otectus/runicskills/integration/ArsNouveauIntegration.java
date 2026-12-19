@@ -16,9 +16,9 @@ import com.hollingsworth.arsnouveau.common.spell.method.MethodProjectile;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodTouch;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 
 public class ArsNouveauIntegration {
 
@@ -55,7 +55,7 @@ public class ArsNouveauIntegration {
         if (HandlerCommonConfig.HANDLER.instance().arsEnableSpellGating) {
             Skill magicSkill = RegistrySkills.MAGIC.get();
             int magicLevel = provider.getSkillLevel(magicSkill);
-            int glyphCount = event.spell.recipe.size();
+            int glyphCount = event.spell.size();
             int requiredLevel = (int) (HandlerCommonConfig.HANDLER.instance().arsBaseSpellGatingLevel
                     + (glyphCount - 1) * HandlerCommonConfig.HANDLER.instance().arsSpellComplexityScaleFactor);
 
@@ -157,7 +157,7 @@ public class ArsNouveauIntegration {
     }
 
     private static float applySchoolDamage(Player caster, Spell spell, float current,
-                                           net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
+                                           net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
                                            com.hollingsworth.arsnouveau.api.spell.SpellSchool school,
                                            int percent) {
         if (perk == null || !perk.get().isEnabled(caster)) return current;
@@ -186,34 +186,34 @@ public class ArsNouveauIntegration {
 
         event.damage = applyBridge(caster, spell, event.damage,
                 RegistryPerks.SCHOOLBRIDGE_FIRE, SpellSchools.ELEMENTAL_FIRE,
-                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.FIRE_SPELL_POWER.get(),
+                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.FIRE_SPELL_POWER,
                 c.xSchoolbridgeFirePercent);
         event.damage = applyBridge(caster, spell, event.damage,
                 RegistryPerks.SCHOOLBRIDGE_WATER, SpellSchools.ELEMENTAL_WATER,
-                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.ICE_SPELL_POWER.get(),
+                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.ICE_SPELL_POWER,
                 c.xSchoolbridgeWaterPercent);
         event.damage = applyBridge(caster, spell, event.damage,
                 RegistryPerks.SCHOOLBRIDGE_AIR, SpellSchools.ELEMENTAL_AIR,
-                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.LIGHTNING_SPELL_POWER.get(),
+                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.LIGHTNING_SPELL_POWER,
                 c.xSchoolbridgeAirPercent);
         event.damage = applyBridge(caster, spell, event.damage,
                 RegistryPerks.SCHOOLBRIDGE_EARTH, SpellSchools.ELEMENTAL_EARTH,
-                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.NATURE_SPELL_POWER.get(),
+                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.NATURE_SPELL_POWER,
                 c.xSchoolbridgeEarthPercent);
         event.damage = applyBridge(caster, spell, event.damage,
                 RegistryPerks.SCHOOLBRIDGE_ABJ, SpellSchools.ABJURATION,
-                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.HOLY_SPELL_POWER.get(),
+                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.HOLY_SPELL_POWER,
                 c.xSchoolbridgeAbjPercent);
         event.damage = applyBridge(caster, spell, event.damage,
                 RegistryPerks.SCHOOLBRIDGE_MANIP, SpellSchools.MANIPULATION,
-                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.ENDER_SPELL_POWER.get(),
+                io.redspace.ironsspellbooks.api.registry.AttributeRegistry.ENDER_SPELL_POWER,
                 c.xSchoolbridgeManipPercent);
     }
 
     private static float applyBridge(Player caster, Spell spell, float current,
-                                     net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
+                                     net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
                                      com.hollingsworth.arsnouveau.api.spell.SpellSchool school,
-                                     net.minecraft.world.entity.ai.attributes.Attribute issAttr,
+                                     net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> issAttr,
                                      int percent) {
         if (perk == null || !perk.get().isEnabled(caster)) return current;
         if (!spellContainsSchool(spell, school)) return current;
@@ -231,7 +231,7 @@ public class ArsNouveauIntegration {
         if (!isActive()) return;
         if (!IronsSpellbooksIntegration.isActive()) return;
         if (caster.isCreative() || caster.isSpectator()
-                || caster instanceof net.minecraftforge.common.util.FakePlayer) return;
+                || caster instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
         if (RegistryPerks.UNIFIED_ARCANA == null
                 || !RegistryPerks.UNIFIED_ARCANA.get().isEnabled(caster)) return;
 
@@ -308,8 +308,8 @@ public class ArsNouveauIntegration {
         // same pool, and the tooltip says exactly that.
         if (RegistryPerks.ARCANE_SCHOLAR != null
                 && RegistryPerks.ARCANE_SCHOLAR.get().isEnabled(player)
-                && spell.recipe != null) {
-            int glyphs = Math.max(0, spell.recipe.size() - 1);
+                && spell.size() > 0) {
+            int glyphs = Math.max(0, spell.size() - 1);
             int perGlyph = Math.round(c.arcaneScholarAmplifier);
             if (glyphs > 0 && perGlyph > 0) {
                 event.currentCost = ArsSpellMath.scholarlyCost(event.currentCost, glyphs, perGlyph);
@@ -319,8 +319,8 @@ public class ArsNouveauIntegration {
 
     private static boolean spellContainsSchool(Spell spell,
                                                com.hollingsworth.arsnouveau.api.spell.SpellSchool school) {
-        if (spell == null || spell.recipe == null) return false;
-        for (AbstractSpellPart part : spell.recipe) {
+        if (spell == null) return false;
+        for (AbstractSpellPart part : spell.recipe()) {
             if (part == null || part.spellSchools == null) continue;
             if (part.spellSchools.contains(school)) return true;
         }
@@ -458,7 +458,7 @@ public class ArsNouveauIntegration {
      * correctly untouched.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onFamiliarCombat(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+    public void onFamiliarCombat(com.otectus.runicskills.common.combat.RunicHurtEvent event) {
         if (!isActive()) return;
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
 
@@ -511,7 +511,7 @@ public class ArsNouveauIntegration {
         net.minecraft.world.entity.Entity self = familiar.getThisEntity();
         if (self == null) return false;
         net.minecraft.resources.ResourceLocation id =
-                net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(self.getType());
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(self.getType());
         return id != null && id.getPath().contains("golem");
     }
 }

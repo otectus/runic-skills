@@ -12,8 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.InactiveProfiler;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -67,7 +67,7 @@ public class GateRuleReloadGameTest {
         try {
             GateRuleIndex.install(List.of(GateRule.allow(
                     com.otectus.runicskills.integration.lock.GateTarget.item(
-                            new ResourceLocation("minecraft", "stone")),
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "stone")),
                     java.util.Set.of(com.otectus.runicskills.integration.lock.LockAction.USE),
                     com.otectus.runicskills.integration.lock.GateSource.EXPLICIT_RULE,
                     "gametest:installed")));

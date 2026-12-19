@@ -1,8 +1,19 @@
-# Runic Skills
+# Runic Skills — NeoForge 1.21.1 edition
 
-An RPG-style progression mod for Minecraft 1.20.1 Forge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
+An RPG-style progression mod for Minecraft 1.21.1 on NeoForge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-Current development: **2.4.0**, with 527 perks, 38 passives and 115 Powers across the full optional catalogue.
+**This branch is the NeoForge 1.21.1 edition (2.4.8)**: a native port brought to full parity with
+the Forge 1.20.1 `2.4.8` release (549 core + ParCool perks across optional integrations, 41 passives,
+115 Powers). Where it differs, and why, is recorded item by item:
+
+* [NeoForge 1.21.1 parity ledger](docs/NEOFORGE_1_21_1_PARITY.md) — content, platform mapping, every mixin, network, Pack Mule;
+* [`compat/neoforge-1.21.1.json`](compat/neoforge-1.21.1.json) — every integration's status and exact artifacts (generated, checked on every build);
+* [moving a Forge 1.20.1 world](docs/MIGRATING_TO_NEOFORGE_1_21_1.md) — what is imported automatically and what is not;
+* [validation report](docs/VALIDATION_NEOFORGE_1_21_1.md) — what was run, against which artifacts, and what remains unverified.
+
+The notes below for 2.4.0 and earlier describe the Forge 1.20.1 line, which this edition ports.
+
+Forge line, 2.4.0: 527 perks, 38 passives and 115 Powers across the full optional catalogue.
 See the [complete content trace](docs/CONTENT_TRACE.md), the [Immersive series integration](docs/IMMERSIVE_INTEGRATION.md),
 [automatic gates](docs/AUTOMATIC_GATES.md), the [2.2.1 compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md),
 [2.2.0 implementation and validation](docs/IMPLEMENTATION_2.2.0.md), and [upgrade notes](docs/MIGRATING_TO_2.2.0.md).
@@ -32,9 +43,9 @@ a detached draft with visible failure and conflict handling. Progression presets
 skill reach its cap, and clients receive the server’s resolved equipment requirements.
 Use `/skills locks inspect`, `/skills locks audit`, and `/skills packmule status` for diagnostics.
 
-![Minecraft 1.20.1](https://img.shields.io/badge/Minecraft-1.20.1-62B47A)
-![Forge 47.3.0+](https://img.shields.io/badge/Forge-47.3.0%2B-1E2D3C)
-![Java 17](https://img.shields.io/badge/Java-17-F89820)
+![Minecraft 1.21.1](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)
+![NeoForge 21.1.265+](https://img.shields.io/badge/NeoForge-21.1.265%2B-E68A00)
+![Java 21](https://img.shields.io/badge/Java-21-F89820)
 ![License Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)
 
 Forked from JustLevelingFork in v0.9.0, rebranded and reworked as Runic Skills in v0.9.1. First stable 1.0.0 release shipped the consolidated 0.9.x feature set (item-lock master toggle, perk/passive kill switches, perk-group datapacks) plus the tooltip-matches-enforcement fix. The magic tree grew across the 1.0.x and 1.2.x line — 78+ perks across Iron's Spells 'n Spellbooks (46), Apotheosis + Apothic Attributes (12), Ars Nouveau (11), and cross-mod synergies that activate only when multiple source mods are installed together. **1.1.0 ships the dedicated-server safety refactor** (YACL is now genuinely optional on servers — pre-1.1.0 the README claimed this but the code crashed at boot), the L2Tabs class-load fix, and a triage of CurseForge user reports including the `/globallimit` command bug and the Scholar/enchantment-hiding side effect. **1.2.0** introduces a public Forge event API (`SkillLevelUpEvent`, `PassiveLevelUpEvent`, `PerkToggleEvent.Pre`/`Post`, `TitleEarnedEvent`) so external Java mods and KubeJS scripts can hook level changes without reflection, plus four deferred-backlog perks (Apothic Apprentice, Gem-Threaded Armor, Spellsocket, Resonant Affixes), per-integration master-toggle booleans, tooltip word-wrap at GUI scale 4, named-layer HUD overlays so resource packs can relocate them, and bulk-level passives via Shift/Ctrl/Alt-click. **1.3.0** ships two data-driven features authors have been asking for: a custom-skill-visuals datapack layer (override per-skill overview/detail/background art via `data/<ns>/runicskills/skill_visuals/*.json` with full `namespace:path` ResourceLocation support) and an FTB Quests integration that registers six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) wired through an isolated quest bridge so the mod boots cleanly without FTB Quests installed; KubeJS perk/passive helpers also accept arbitrary `namespace:path` texture ids now. **1.5.0** trims the perk roster to match the target Runecraft pack — **all Botania, Blood Magic, and Enigmatic Legacy perks (and their integrations / lock providers) have been removed** — and fully wires Apotheosis: the APOTHEOSIS_WISDOM enchantment-cap perk is live, and socketing a gem now requires a Fortune level scaled by the gem's rarity (config toggle `apothEnableGemRarityGating`, default on). See [`CHANGELOG.md`](CHANGELOG.md) for the full breakdown.
@@ -118,67 +129,63 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 ## Installation
 
 ### Players
-1. Install **Minecraft Forge 47.3.0+** for Minecraft **1.20.1**.
-2. Drop the built `runicskills-2.4.0.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
-3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** version 3.5.0+ — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
-4. Optionally install any of the supported integration mods (see below) — Runic Skills auto-detects them and enables relevant perks/passives/lock-items.
+1. Install **NeoForge 21.1.265 or newer** (within 21.1) for Minecraft **1.21.1**.
+2. Drop `runicskills-2.4.8-neoforge-1.21.1.jar` into your `mods/` folder. One jar serves both sides.
+3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** 3.8.2+ for
+   1.21.1 NeoForge — it powers the in-game configuration screen. Without it the mod runs normally and
+   the Configure button explains that the screen needs YACL; every setting remains editable in
+   `config/RunicSkills/`.
+4. Optionally install any of the supported integration mods (see below). Runic Skills detects them and
+   enables the matching perks, Powers and equipment gates.
 
-For **Tinkers' Construct 3.11.2.166 with Tinkers' Jewelry 1.2.0**, use **Mantle 1.11.113**.
-Mantle 1.11.97 can hang during parallel initialization of those mods. The
-[Tinkers integration guide](docs/TCONSTRUCT_INTEGRATION.md) explains the recommended runtime
-and the Forge configuration workaround for packs that must retain the older Mantle release.
-On **Tinkers' Construct 3.12.x** the core Tinkering durability perks (Precision Tools, Lucky Break,
-Tinker's Touch) reach Tinkers' tools; the Tinkers'-specific perks, Artifice Powers and keystone
-service stay dormant there until that line is verified. `/skills tinkers compat` says which is which.
-
-No client-side-only nor server-side-only variants; one jar on both sides.
-
-For the September 2026 Forge 1.20.1 mod set, see the
-[instance compatibility report](docs/INSTANCE_COMPATIBILITY_2026_09_08.md) and
-[per-mod version review](docs/compatibility/2026-09-08-mod-matrix.md). The development build
-updates L2 Tabs, Starcatcher 3 and the optional Iron's/T.O. profile, and repairs the data errors
-that prevented world loading. The report distinguishes tested behavior from remaining upstream gaps.
+Moving a world from the Forge 1.20.1 line: see [the migration guide](docs/MIGRATING_TO_NEOFORGE_1_21_1.md).
+Player progression is imported the first time each player loads.
 
 ### Server operators
-- Drop the same jar on the dedicated server. YACL is **not** required server-side (1.1.0+; pre-1.1.0 the mod required YACL on the server even though the docs said otherwise).
-- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=19`). Old clients fail fast instead of desyncing.
+- Drop the same jar on the dedicated server. YACL is **not** required server-side.
+- Skill, perk, passive, Power and title state, the resolved configuration and equipment rules are
+  synchronised through typed NeoForge payloads, network protocol **20**. A client without Runic Skills,
+  or with another protocol, is refused while it connects.
+- `/skills integrations report` (operator) writes `debug/runicskills-integration-status.json`: every
+  integration's state on this install (supported, absent, disabled, unavailable, unsupported-version,
+  failed-verification, omitted) and every mixin's decision and merge evidence. The same report is
+  written at every server start.
 - Optional ops-only commands in `/skills`, `/titles`, `/globallimit` (see [Commands](#commands)).
 
 ---
 
 ## Supported mod integrations
 
-Runic Skills detects installed mods at runtime and enables matching content without needing a config tweak. Integrations that link against another mod's API are loaded reflectively through `tryLoadIntegration`, so their classes never enter the main constant pool; integrations that only need Forge events are instantiated directly. Either way a **missing dependency leaves that integration inert rather than crashing the mod**, and the nine mods this jar links against directly are declared in `mods.toml` with version ranges, so an incompatible version is refused at load with a clear message.
+Runic Skills detects installed mods at runtime. Integrations that link against another mod's API are
+loaded reflectively, so their classes never load without the mod; a mixin into another mod applies
+only to the exact build it was verified against, and any other build is reported
+`unsupported-version` with only its public-API half active. The mods whose classes this jar names are
+declared optional in `neoforge.mods.toml` with a floor at the verified version.
 
-| Integration | Effect when present |
+[`compat/neoforge-1.21.1.json`](compat/neoforge-1.21.1.json) lists every integration with its exact
+artifact (coordinate, SHA-256), mod ids and versions, configuration toggle and the runtime profile
+that exercises it. In summary:
+
+| Area | Supported on NeoForge 1.21.1 (verified build) |
 |---|---|
-| **KubeJS** / Rhino | Server-side progression events can observe or veto skill level-ups, including advancement-based progression rules. **Not** content registration: see the note below. |
-| **Ars Nouveau** | 11 form/school perks (Form Focus: Projectile/Touch/Self, Wild Manipulation, per-school Hedgewitch/Emberforged/Stormcaller/Geomancer/Conjurer/Abjurer/Arcane Weaver) on top of the existing spell-damage scaling, mana regen passives, glyph mastery, and familiar gating |
-| **Irons Spellbooks** (`1.20.1-3.16.3`+) | 37 magic-tree perks: generic mana/casting (Wellspring, Quickening, Reservoir, Tempo, Spellweaver, Mana Bulwark, Arcane Reprieve, Mana Surge…), per-school triplets (X-mancer / X-Warded / X-Catalyst for all nine schools including Eldritch — including the blood-school perks Blood-mancer / Blood-Warded / Blood Catalyst and Blood Fury), summon perks (Lord of the Dead, Life Leech Bound), plus Spell Echo, Arcane Shield, and Magic-level spell gating. Spellbooks are gated by capacity and spells are gated separately from the book that holds them; see [Iron's spellbook gates](docs/INTEGRATION_MATRIX.md) |
-| **Apotheosis** | Affix gating, gem attunement, socket bonus interactions, Socket Virtuoso (+N sockets), Affix Affinity (scales with Rare+ affix-item count), Apothic Apprentice (higher-tier +N sockets, stacks with Socket Virtuoso), Gem-Threaded Armor (Endurance: flat ARMOR per equipped socket), Spellsocket (Magic: +effective spell level per N equipped sockets), Resonant Affixes (Magic: ISS spell-damage per Rare+ affix item), Apotheosis Wisdom (enchantment-cap boost via Placebo's GetEnchantmentLevelEvent), plus gem rarity gating — socketing a gem requires a Fortune level scaled by the gem's rarity (uncommon→4, rare→10, epic→18, mythic→26, ancient→32), toggled by `apothEnableGemRarityGating` (default on) |
-| **Apothic Attributes** | Extended attribute pool for passives plus 10 combat perks (Apothic Critical Mastery, Vampiric Fangs, Reaper's Edge, Evasive, Arrow Mastery, Earthbreaker, Apothic Scholar, Spectral Ward, Ghostbound, Heart of the Healer) |
-| **Cross-mod synergy** | 6 Schoolbridges (Iron's school spell-power bleeds into matching Ars school damage), Unified Arcana (Ars casts refund ISS mana), Triple Threat (+% mana/regen/spell-power when Iron's + Ars + Apotheosis all loaded), Affix Focus (+ISS spell levels when 4+ Rare Apoth items equipped) |
-| **Farmers Delight** + addons (**Dungeons / Fruits / Rustic / Vintage Delight**, **Brewin' and Chewin'**) and the **Let's Do** series (Vinery, Bakery, Brewery, Candlelight, Meadow, Farm & Charm, Beachparty, HerbalBrews) (since 1.6.0) | Namespace-driven culinary layer: Master Chef / Culinary Expert boosts apply to food from every configured namespace (`culinaryIntegrationNamespaces`), plus Green Thumb (bonemeal extra-growth, works on vanilla too), Nourishing Meal (bonus saturation) and Comfort Food (clears a harmful effect). Knives/tools/armor get item locks; **ordinary food, crops, seeds and decoration are never locked** |
-| **Starcatcher** (since 1.6.0) | Angler's Luck (bonus treasure roll on successful catches), Catch of the Day (daily Luck buff), Angler's Insight (bonus XP per catch); fishing rods and reusable tackle get Fortune/Dexterity locks. Minigame difficulty and bait preservation expose no stable hook upstream and are deliberately untouched |
-| **Overgeared** (since 1.6.0) | Steady Hammer (salvage Poorly Forged → Well Forged), Blueprint Savant (bonus blueprint progress), Metallurgist (bonus alloy/cast smelting output), Master Smith (one bonus quality tier, capped at Perfectly Forged — Masterwork stays Overgeared-exclusive); smithing hammers/tongs/blueprints and forged gear get Tinkering-centric locks, crafting components stay unlocked |
-| **Ice and Fire** | Dragon-slayer perk + dragon-item lock list |
-| **Cataclysm** | Fire-dragon weapon / gear lock items |
-| **Mowzie's Mobs** | Mowzie-weapon lock list |
-| **More Vanilla** | Additional lock-item coverage |
-| **Fantasy Armor** | Armour-piece lock list |
-| **Jewelcraft** | Jewelry lock list |
-| **Locks** | Lock-item tier generation |
-| **Natures Aura**, **Bosses of Mass Destruction**, **Jet and Elias**, **Nichirin Dynasty**, **Saints Dragons**, **Samurai Dynasty**, **Siege Machines**, **Spartan suite**, **Stalwart Dungeons** | Lock-item tier generation |
-| **Crayfish Gun Mod (unofficial)**, **Scorched Guns 2**, **TacZ**, **PointBlank** (Vic's) | Gun-fire events honour Runic Skills perks/locks |
-| **L2Tabs** | Registers the Skills tab in L2Tabs' strip (priority 3500) |
-| **Legendary Tabs** (Sfiomn) | Registers a native `TabBase` for the Legendary Tabs sidebar (priority configurable) |
-| **CustomNPCs** | Skills tab joins CustomNPCs' inventory tab strip |
-| **Apprentice's Codex** (`0.9.7.1`) | Codex books, spellguns, swingcast weapons and devices are gated on the same terms as the rest of the catalogue; the spell dispenser's autonomous casting follows `codexAutomationGatePolicy` — see the [Apprentice's Codex integration](docs/APPRENTICE_CODEX.md) |
-| **Bigger Stacks** (`1.20.1-2026.06.17`) | Runic Skills hands the stack-count representation over instead of installing a second one. Pack Mule capacity is deferred while that provider is active; `/skills locks representation` says which provider owns counts and why — see the [compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md) |
-| **Immersive Smithing / Tanning / Jewelry / Enchanting / Apotheosis** (since 2.3.0; siblings `1.1.0`) | Each optional and switchable live. Station gates (operating only), tool tier gates, a stack-aware rule on finished jewelry (form, metal, stone; never the grade), CRAFT gates inside the forge, leatherworker's bench and jeweler's bench, Magic gates on ritual offers by power band; Tinker's Touch, Weapon Smith, Tool Smith and quench experience on station-made gear; the Enchanting Lore perks on rituals; nineteen perks, four Artisan Powers and four titles — see the [Immersive integration](docs/IMMERSIVE_INTEGRATION.md) |
-| **FTB Quests** (since 1.3.0) | Six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) — see the [FTB Quests integration](#ftb-quests-integration) section |
+| Magic | Iron's Spells 'n Spellbooks `1.21.1-3.16.3`, Ars Nouveau `5.13.5`, Apprentice's Codex `1.0.1` |
+| Apotheosis family | Apotheosis `8.9.0`, Apothic Attributes `2.11.0` (mod id `apothic_attributes`), Apothic Enchanting `1.6.4` |
+| Combat | Better Combat `2.4.0+1.21.1` (Titan's Grip), Simply Swords `1.70.2-1.21.1`, Simply More `1.2.3`, Spartan Weaponry (unofficial port, `spartan_weaponry_unofficial` `1.2.3`) |
+| Fishing and smithing | Tide `2.1.1`, Starcatcher `3.3.10`, Overgeared `1.6.20` |
+| Guns | TaCZ `1.2.0`, Vic's Point Blank `2.2.0`, MrCrayfish's Gun Mod (unofficial port) `1.4.21`, Scorched Guns `1.5` |
+| Progression and scripting | FTB Quests `2101.1.38`, KubeJS `2101.7.2`, MineColonies `1.1.1403`, MCA Reputation `0.6.1` |
+| UI | YACL `3.8.2`, JEI `19.64`, L2Tabs `3.0.6` (inside L2Library), Legendary Tabs `1.21.1-2.0`, CustomNPCs Unofficial |
+| Equipment namespaces | Epic Knights and its eligible siblings, Ice and Fire CE, L_Ender's Cataclysm, Mowzie's Mobs, Aquaculture, Galosphere, The Undergarden, Deeper and Darker, Dragonsteel, Siege Machines, Fantasy Armor, Nature's Aura, Bosses of Mass Destruction, Nichirin Dynasty, Epic Samurais, Call of Yucatan, MoreVanillaTools, Locks Reforged |
+| Culinary | Farmer's Delight and its Delight add-ons, Brewin' and Chewin', the Let's Do series |
+| Stack sizes | Bigger Stacks (unofficial `1.0.2`): Pack Mule defers to it |
 
-If you're a mod author and want Runic Skills to integrate with your mod, open an issue or a PR — each integration is a single Java class with an `isModLoaded()` gate, see [`src/main/java/com/otectus/runicskills/integration/`](src/main/java/com/otectus/runicskills/integration/).
+**Omitted from this edition**, because no NeoForge 1.21.1 release of the original project was
+established: Tinkers' Construct and its add-ons, the Immersive series, T.O. Magic 'n Extras (its only
+1.21.1 file is a deprecated alpha), Jewelcraft, MoreVanillaArmor, Saints Dragons, Stalwart Dungeons,
+Jet and Elia's Armors, Epic Knights: Japanese Armory and Ice and Fire, and the Spartan Weaponry add-ons.
+Their saved ranks and Powers are kept dormant, and a different mod reusing one of their ids activates
+nothing. Modern Foundry (a renamed Tinkers-derived mod) and the Mantle 1.21.1 alpha are recognised as
+different projects and are not integrated. The Tinkering skill and its perks are core content and remain.
 
 ---
 
@@ -196,6 +203,7 @@ All `/skills*` operator commands require OP level 2.
 | `/registeritem <item-id>` | Register an item as level-gated at runtime (persisted to config on reload). |
 | `/globallimit <cap>` | Set the global-level cap. |
 | `/titles <player> <title> set true\|false` | Grant or revoke a title. |
+| `/skills integrations status` | Per-integration state; `validate`, `dump` and `report` (operator) add artifact evidence, the four-mod capability dump and the machine-readable status report. |
 
 ---
 
@@ -205,7 +213,7 @@ Configuration surfaces (all under `config/RunicSkills/`):
 
 1. **Common config** (`config/RunicSkills/runicskills.common.json5`) — YACL-managed, editable via **Mods → Runic Skills → Config**. Covers skill max-level, XP costs, UI overlays, per-integration toggles, the disabled perk/passive/power lists (and their optional hide-from-UI flags), and the `enableItemLocks` master toggle.
 2. **Lock-item list** (`config/RunicSkills/runicskills.lockItems.json5`) — the per-item skill requirements. Edited directly in the file or with `/registeritem`; **not** shown in the YACL screen.
-3. **Client config** (`config/runicskills-client.toml`) — Forge config spec. Covers rendering toggles (critical-roll overlay, lucky-drop overlay, perk mod-name display), sort orders, and the Legendary Tabs priority.
+3. **Client config** (`config/RunicSkills/runicskills-client.toml`) — NeoForge `ModConfigSpec`. Covers rendering toggles (critical-roll overlay, lucky-drop overlay, perk mod-name display), sort orders, and the Legendary Tabs priority.
 
 Title definitions and their conditions live as datapack JSON under `data/runicskills/titles/*.json`. After editing any config file in-world, apply it with `/skillsreload` (no restart needed) — this re-reads every config file and re-syncs to clients.
 
@@ -261,7 +269,7 @@ The progressive 4-tier "locked icon" array on each skill (the icon that fills in
 
 ## FTB Quests integration
 
-Since 1.3.0, with FTB Quests Forge installed, Runic Skills registers six task types you can add directly in the FTB Quests editor:
+Since 1.3.0, with FTB Quests installed, Runic Skills registers six task types you can add directly in the FTB Quests editor:
 
 | Task id | Fields | Completes when |
 |---|---|---|
@@ -296,6 +304,14 @@ Example task SNBT / JSON:
 ---
 
 ## Version matrix
+
+| Runic Skills | Minecraft | Loader | Java | Network protocol |
+|---|---|---|---|---|
+| 2.4.8 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 21 |
+| 2.4.6 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 21 |
+| 2.4.1 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 20 |
+
+The Forge 1.20.1 line, which this edition ports:
 
 | Runic Skills | Minecraft | Forge | Java | Network protocol | FTB Quests Forge (optional) |
 |---|---|---|---|---|---|
@@ -344,40 +360,29 @@ matching core and pinned T.O./Iron's Spellbooks versions on both sides; see the
 
 ## Building from source
 
-**Requirements:**
-- JDK **17** (Parchment mappings pin to 17)
-- Gradle 8.10 (the `gradlew` wrapper pulls this automatically)
+**Requirements:** JDK **21**. The Gradle wrapper (9.2.1) and ModDevGradle download everything else.
 
-**Build:**
 ```
 ./gradlew build
 ```
-Artifacts land in `build/libs/`:
-- `runicskills-<version>.jar` — the mod jar for distribution. Bundles MixinExtras 0.4.0 under `META-INF/jarjar/`, which Forge does not supply and this mod's injectors require.
-- `runicskills-<version>-slim.jar` — the same jar without bundled dependencies. Not for distribution; useful only where MixinExtras is provided by the platform.
 
-**No manual setup.** A fresh clone builds as-is — nothing to download or drop into `libs/` first, and CI's `fresh-clone-build` job proves it on every push by building with an empty Gradle cache and refusing to start if the checkout contains any untracked file.
+`build/libs/runicskills-<version>-neoforge-1.21.1.jar` is the mod. Nothing is bundled: NeoForge
+provides MixinExtras, and every optional API is `compileOnly` against an exact pinned artifact
+(`gradle/dependencies.gradle`), so a fresh clone needs no manually supplied jar.
 
-Two tab integrations have no public Maven coordinate, so they compile against minimal API surfaces kept in the repo instead of against the real mods:
-- **Legendary Tabs** (Sfiomn) — a hand-written source stub in [`src/legendarytabsApi/java`](src/legendarytabsApi/java), compiled by the `legendarytabsApi` source set and placed on the compile classpath only. It never enters the shipped jar; the real Legendary Tabs classes load at runtime.
-- **L2Tabs** (Minecraft-LightLand) — source signature mirrors in [`src/l2tabsApi/java`](src/l2tabsApi/java), compiled by the `l2tabsApi` source set and used only on the compile classpath. These mirror the actual L2 Tabs `0.3.3` jar embedded in L2 Library `2.5.3` and never enter the shipped jar.
-
-Both mirror a specific upstream version (Legendary Tabs `1.20.1-2.0`, L2Tabs `0.3.3`). If upstream changes those APIs, update the stub and the matching `versionRange` in `mods.toml` together — the stub is deliberately minimal, so calling a method it does not declare is a compile error rather than a runtime `NoSuchMethodError`.
-
-The optional JEI inventory-control exclusion uses four public API signature mirrors in
-`src/jeiApi/java`, verified against JEI `15.56.0.205`. The `jeiApi` source set is also
-compile-only; JEI discovers the integration when installed, and the mirrors never ship.
-
-**Other tasks:**
-- `./gradlew compileJava` — compile only (faster iteration).
-- `./gradlew runClient` — launch a dev Minecraft client with the mod loaded.
-- `./gradlew checkSidedImports` — sided-import lint (enforces that no `net.minecraft.client.*` or `com.mojang.blaze3d.*` imports leak into common-side code). Runs automatically as part of `check`.
+**Tasks:**
+- `./gradlew compileJava` — compile only.
+- `./gradlew test` — unit tests (run inside a bootstrapped game, so mixins apply).
+- `./gradlew runGameTestServer` — every GameTest on a headless server; fails unless the server logs that all required tests passed. Add `-P<profile>Profile=true` (one or several) to load an integration and the libraries it requires, e.g. `-PironsProfile=true -ParsProfile=true -PcodexProfile=true`. Profiles are listed in `gradle/dependencies.gradle`.
+- `./gradlew runClient` / `runServer` — development client and server; the same profile flags apply.
+- `./gradlew check` — includes `checkMixinTargets` (every mixin target, selector, call site and handler signature resolved against the pinned jars) and `checkCompatManifest` (the checked-in compatibility manifest matches what the pins generate).
+- `./gradlew updateCompatManifest` — regenerate `compat/neoforge-1.21.1.json` after changing a pin.
 
 ---
 
-## Scripting hooks and the public Forge event API
+## Scripting hooks and the public event API
 
-Since **1.2.0**, Runic Skills fires four public `PlayerEvent`-subclass events on `MinecraftForge.EVENT_BUS` that external Java mods can subscribe to. Since **2.0.5**, KubeJS `server_scripts` can also gate skill progression. The full reference is in [`docs/API_EVENTS.md`](docs/API_EVENTS.md) and [`docs/KUBEJS.md`](docs/KUBEJS.md); a summary:
+Since **1.2.0**, Runic Skills fires four public `PlayerEvent`-subclass events on the game event bus (`NeoForge.EVENT_BUS` on this edition) that external Java mods can subscribe to. Since **2.0.5**, KubeJS `server_scripts` can also gate skill progression. The full reference is in [`docs/API_EVENTS.md`](docs/API_EVENTS.md) and [`docs/KUBEJS.md`](docs/KUBEJS.md); a summary:
 
 | Event | Cancelable | Fires from |
 |---|---|---|
@@ -405,7 +410,7 @@ The server post is authoritative: a cancellation prevents the level-up and charg
 **What KubeJS cannot do: register content.** Earlier versions of this README advertised registering
 custom skills, perks, passives, titles and conditions from scripts. That was never wired up
 (RS10-016). The KubeJS plugin registers two bindings and the level-up event group and nothing else,
-and the underlying obstacle is not a missing binding: skills, perks, passives and Powers are Forge
+and the underlying obstacle is not a missing binding: skills, perks, passives and Powers are registry
 `DeferredRegister` content, frozen before any script runs. Making it real needs a startup registry
 event feeding one data-driven catalog, with manifest sync and texture rules to match — a feature,
 not a binding. Until that exists the claim is gone rather than left standing. Pack authors are not
@@ -416,7 +421,7 @@ datapack-driven, and every number is configurable.
 
 ## Server / multiplayer notes
 
-- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=19`; clients on an older Runic Skills version will be rejected at join with a named error. Running a mixed-version modpack server is not supported.
+- **Protocol version** — the payload channel is registered at version `21`, required; NeoForge refuses a client with another version, or without Runic Skills, during connection. Running a mixed-version modpack server is not supported.
 - **Config sync** — the server is authoritative for the common config. On join, the server pushes its values to each client; the local `runicskills.common.json5` on the client is read for display defaults only.
 - **Title display** — titles are composed as a name prefix in `PlayerEvent.NameFormat`. **Nothing writes to a player's vanilla custom name**, so a nickname, chat, team or tab-list mod keeps ownership of the name and its styling; a name written by a pre-2.0.0 version is cleared once on login. `titlesUseCustomName` is deprecated and ignored — the conflict it existed to work around can no longer occur. Turn the prefix off entirely with `displayTitlesAsPrefix=false`.
 

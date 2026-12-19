@@ -40,8 +40,8 @@ public final class PowerOverridesManager {
     public static PowerOverrides forName(String powerName) {
         if (powerName == null) return null;
         ResourceLocation id = powerName.contains(":")
-                ? new ResourceLocation(powerName)
-                : new ResourceLocation(RunicSkills.MOD_ID, powerName);
+                ? ResourceLocation.parse(powerName)
+                : ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, powerName);
         return get(id);
     }
 

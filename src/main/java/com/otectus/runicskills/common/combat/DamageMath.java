@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * The last check between a computed damage figure and {@code LivingHurtEvent#setAmount}.
+ * The last check between a computed damage figure and {@code RunicHurtEvent#setAmount}.
  *
  * <p>Nearly every damage adjustment in this mod is a config-driven multiplier: a percentage read
  * from a hand-editable JSON5 file, divided by 100, multiplied onto the event amount. The config is

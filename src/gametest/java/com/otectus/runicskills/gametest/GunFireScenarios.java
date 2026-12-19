@@ -18,7 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -28,10 +28,10 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
 import java.util.Map;
@@ -51,8 +51,7 @@ import java.util.function.Consumer;
  * registered only when that mod is loaded.
  */
 public final class GunFireScenarios {
-    private static final ResourceLocation RUNIC_CHANNEL = new ResourceLocation("runicskills", "network");
-    private static final String AMMO = "AmmoCount";
+    static final String AMMO = "AmmoCount";
 
     private GunFireScenarios() {}
 
@@ -74,6 +73,19 @@ public final class GunFireScenarios {
         boolean hasCooldown(ServerPlayer player, ItemStack weapon);
 
         boolean isProjectile(Entity entity);
+
+        /**
+         * The rounds loaded in {@code weapon}. The 1.20.1 mods kept them under an {@code AmmoCount} key in
+         * the stack's NBT, which Scorched Guns still reads from custom data; CGM's 1.21.1 port moved them to
+         * its own {@code cgm:ammo_count} component.
+         */
+        default int ammo(ItemStack weapon) {
+            return com.otectus.runicskills.common.util.StackData.customInt(weapon, AMMO, 0);
+        }
+
+        default void setAmmo(ItemStack weapon, int rounds) {
+            com.otectus.runicskills.common.util.StackData.editCustom(weapon, tag -> tag.putInt(AMMO, rounds));
+        }
 
         /** An upstream fault the mod throws after the shot is committed; see the Scorched Guns test. */
         default boolean isPostShotFault(RuntimeException upstream) {
@@ -213,11 +225,11 @@ public final class GunFireScenarios {
         // position and the current one, and a player the server never ticks keeps its previous-tick
         // position at the world origin unless both are set together.
         player.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, -90.0F);
-        var item = ForgeRegistries.ITEMS.getValue(mod.gun());
-        helper.assertTrue(item != null && ForgeRegistries.ITEMS.getKey(item).equals(mod.gun()),
+        var item = BuiltInRegistries.ITEM.get(mod.gun());
+        helper.assertTrue(item != null && BuiltInRegistries.ITEM.getKey(item).equals(mod.gun()),
                 "gun fixture is not registered: " + mod.gun());
         ItemStack weapon = new ItemStack(item);
-        weapon.getOrCreateTag().putInt(AMMO, 4);
+        mod.setAmmo(weapon, 4);
         player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
         helper.assertTrue(mod.hasGunData(weapon), "native gun data was not loaded for " + mod.gun());
         return player;
@@ -225,7 +237,7 @@ public final class GunFireScenarios {
 
     private static void assertShot(GameTestHelper helper, GunMod mod, ServerPlayer player, boolean allowed) {
         ItemStack weapon = player.getMainHandItem();
-        int ammo = weapon.getOrCreateTag().getInt(AMMO);
+        int ammo = mod.ammo(weapon);
         String name = player.getGameProfile().getName();
         // Spawns are counted as they happen rather than by searching the level afterwards: a ball that
         // meets its target on the synchronous first tick inside handleShoot is already gone by then.
@@ -233,7 +245,7 @@ public final class GunFireScenarios {
         Consumer<EntityJoinLevelEvent> spawnCounter = event -> {
             if (mod.isProjectile(event.getEntity()) && event.getLevel() == helper.getLevel()) spawned[0]++;
         };
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, EntityJoinLevelEvent.class, spawnCounter);
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, EntityJoinLevelEvent.class, spawnCounter);
         try {
             mod.shoot(player);
         } catch (RuntimeException upstream) {
@@ -249,7 +261,7 @@ public final class GunFireScenarios {
             // Upstream, after the shot: fall through and judge the shot by what it did, exactly as a
             // live server does.
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(spawnCounter);
+            NeoForge.EVENT_BUS.unregister(spawnCounter);
         }
         // Three signals, all written before anything the mod does after the shot: the native cooldown
         // it installs once the Pre event lets the shot through, the projectile it spawns, and the
@@ -259,36 +271,24 @@ public final class GunFireScenarios {
         helper.assertTrue(spawned[0] == (allowed ? 1 : 0),
                 name + ": expected " + (allowed ? 1 : 0) + " projectile spawn(s), saw " + spawned[0]);
         int expectedAmmo = ammo - (allowed && !player.isCreative() ? 1 : 0);
-        helper.assertTrue(weapon.getOrCreateTag().getInt(AMMO) == expectedAmmo,
+        helper.assertTrue(mod.ammo(weapon) == expectedAmmo,
                 name + ": shot consumed the wrong amount of ammunition");
     }
 
     /**
      * How many {@code SkillOverlayCP} messages naming the gun are in this player's outbound queue.
      *
-     * <p>Forge's {@code SimpleChannel} wraps each message in a {@link ClientboundCustomPayloadPacket}
-     * on the mod's channel behind a one-byte discriminator whose value depends on registration
-     * order. The message is therefore recognised by its payload: the discriminator, then exactly one
-     * UTF string holding the lock key. Buffers are read from copies because the queued packets are
-     * not encoded yet and moving their reader index would corrupt them.
+     * <p>NeoForge sends a payload as a {@link ClientboundCustomPayloadPacket} holding the typed payload
+     * object, unencoded while it waits in an {@link EmbeddedChannel}, so the lock overlay is matched by
+     * its own type and key rather than decoded from bytes.
      */
     private static int countLockOverlays(EmbeddedChannel channel, GunMod mod) {
         String gun = mod.gun().toString();
         int found = 0;
         for (Object message : channel.outboundMessages()) {
-            if (!(message instanceof ClientboundCustomPayloadPacket payload)) continue;
-            if (!payload.getIdentifier().equals(RUNIC_CHANNEL)) continue;
-            FriendlyByteBuf copy = new FriendlyByteBuf(payload.getData().copy());
-            try {
-                if (copy.readableBytes() < 2) continue;
-                copy.readByte();
-                String key = copy.readUtf();
-                if (copy.readableBytes() == 0 && key.equals(gun)) found++;
-            } catch (RuntimeException notThisMessage) {
-                // Some other message on the same channel; a failed decode is how we know.
-            } finally {
-                copy.release();
-            }
+            if (message instanceof ClientboundCustomPayloadPacket packet
+                    && packet.payload() instanceof com.otectus.runicskills.network.packet.client.SkillOverlayCP overlay
+                    && gun.equals(overlay.skill())) found++;
         }
         return found;
     }

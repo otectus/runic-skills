@@ -8,7 +8,7 @@ import com.otectus.runicskills.integration.lock.*;
 import com.otectus.runicskills.integration.lock.auto.AutoGateEngine;
 import net.minecraft.commands.*;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public final class LocksCommand {
     private LocksCommand() {}
@@ -25,7 +25,7 @@ public final class LocksCommand {
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "pos"))))
                                 .then(Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
-                                                net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKeys(), b))
+                                                net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet(), b))
                                         .executes(c -> inspectBlockId(c.getSource(),
                                                 net.minecraft.commands.arguments.ResourceLocationArgument.getId(c, "id")))))
                         .then(Commands.literal("spell")
@@ -51,9 +51,9 @@ public final class LocksCommand {
                         .then(Commands.argument("target", StringArgumentType.greedyString())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         java.util.stream.Stream.concat(
-                                                ForgeRegistries.ITEMS.getKeys().stream()
+                                                BuiltInRegistries.ITEM.keySet().stream()
                                                         .map(id -> "item:" + id),
-                                                ForgeRegistries.BLOCKS.getKeys().stream()
+                                                BuiltInRegistries.BLOCK.keySet().stream()
                                                         .map(id -> "block:" + id)), b))
                                 .executes(c -> explain(c.getSource(),
                                         StringArgumentType.getString(c, "target").trim()))))
@@ -85,9 +85,12 @@ public final class LocksCommand {
         var provider = com.otectus.runicskills.common.inventory.StackRepresentationProvider.selected();
         source.sendSuccess(() -> Component.literal("Stack representation: " + provider + " — "
                 + com.otectus.runicskills.common.inventory.StackRepresentationProvider.selectionDetail()), false);
-        source.sendSuccess(() -> Component.literal("Runic count hooks: MixItemStackCount "
-                + (provider.ownsNbtCount() ? "applied" : "not applied") + ", MixFriendlyByteBuf "
+        source.sendSuccess(() -> Component.literal("Runic count hooks: MixCreativeSlotCodec "
                 + (provider.ownsNetworkCount() ? "applied" : "not applied")), false);
+        source.sendSuccess(() -> Component.literal("Pack Mule capacity hooks: MixPackMulePacketListener "
+                + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")
+                + ", MixPackMuleMenu " + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")
+                + ", MixInvWrapper " + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")), false);
         source.sendSuccess(() -> Component.literal("Bounds: representable up to " + provider.maxRepresentableCount()
                 + " (the Runic format's own limit is "
                 + com.otectus.runicskills.common.inventory.StackCapacityMath.MAX_SERIALIZED_COUNT + ")"), false);
@@ -97,7 +100,7 @@ public final class LocksCommand {
         var player = source.getPlayer();
         if (player != null) {
             var stack = player.getMainHandItem();
-            String id = String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+            String id = String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
             int nativeMax = stack.getMaxStackSize();
             int granted = com.otectus.runicskills.common.inventory.PlayerStackPolicy.capacity(player, stack);
             source.sendSuccess(() -> Component.literal("Held " + id + ": count " + stack.getCount()
@@ -109,7 +112,7 @@ public final class LocksCommand {
     }
     private static int inspect(CommandSourceStack source, LockAction action) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = source.getPlayerOrException(); var stack = player.getMainHandItem();
-        String id = String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        String id = String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
         var snapshot = HandlerSkill.snapshot();
         source.sendSuccess(() -> Component.literal(id + " / " + action + ": locks "
                 + (HandlerCommonConfig.HANDLER.instance().enableItemLocks ? "enabled" : "disabled")
@@ -261,7 +264,7 @@ public final class LocksCommand {
             pos = block.getBlockPos();
         }
         var state = source.getLevel().getBlockState(pos);
-        var id = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (id == null) {
             source.sendFailure(Component.literal("That block is not registered."));
             return 0;
@@ -270,7 +273,7 @@ public final class LocksCommand {
     }
 
     private static int inspectBlockId(CommandSourceStack source, net.minecraft.resources.ResourceLocation id) {
-        if (!net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
+        if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id)) {
             source.sendFailure(Component.literal("No such block: " + id));
             return 0;
         }
@@ -295,8 +298,8 @@ public final class LocksCommand {
             if (cap != null) {
                 for (LockAction action : new LockAction[]{LockAction.INTERACT_BLOCK,
                         LockAction.PLACE_BLOCK, LockAction.MINE_BLOCK}) {
-                    boolean allowed = cap.canUseBlock(player, net.minecraftforge.registries
-                            .ForgeRegistries.BLOCKS.getValue(id), action);
+                    boolean allowed = cap.canUseBlock(player, net.minecraft.core.registries
+                            .BuiltInRegistries.BLOCK.get(id), action);
                     source.sendSuccess(() -> Component.literal("  " + action + ": "
                             + (allowed ? "allowed" : "denied")), false);
                 }
@@ -327,7 +330,7 @@ public final class LocksCommand {
         // degrades correctly, but resolving it on a server with no Iron's still prints a
         // NoClassDefFoundError stack trace into the log, and an absence profile whose log contains
         // a missing-class error is indistinguishable from one that is actually broken.
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")) {
             source.sendSuccess(() -> Component.literal(
                     "  metadata model: unavailable (Iron's Spells is not installed)"), false);
             return 1;

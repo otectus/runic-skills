@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import struct
 import tomllib
 import zipfile
@@ -64,7 +65,22 @@ class Inventory:
         raw = path.read_bytes() if data is None else data
         jar = zipfile.ZipFile(io.BytesIO(raw))
         names = set(jar.namelist())
-        metadata = tomllib.loads(jar.read('META-INF/mods.toml').decode('utf-8-sig')) if 'META-INF/mods.toml' in names else {}
+        mods_toml_error = None
+        toml_entry = 'META-INF/neoforge.mods.toml' if 'META-INF/neoforge.mods.toml' in names else (
+            'META-INF/mods.toml' if 'META-INF/mods.toml' in names else None
+        )
+        if toml_entry is not None:
+            raw_toml = jar.read(toml_entry).decode('utf-8-sig', 'replace')
+            try:
+                metadata = tomllib.loads(raw_toml)
+            except tomllib.TOMLDecodeError as exc:
+                mods_toml_error = str(exc)
+                metadata = {
+                    'mods': [{'modId': mid} for mid in re.findall(r'(?m)^\s*modId\s*=\s*"([^"]+)"', raw_toml)],
+                    'dependencies': {},
+                }
+        else:
+            metadata = {}
         manifest = jar.read('META-INF/MANIFEST.MF').decode('utf-8', 'replace').replace('\r\n ', '') if 'META-INF/MANIFEST.MF' in names else ''
         attrs = dict(line.split(': ', 1) for line in manifest.splitlines() if ': ' in line)
         mods = []
@@ -72,6 +88,8 @@ class Inventory:
             version = str(mod.get('version', 'unknown')).replace('${file.jarVersion}', attrs.get('Implementation-Version', 'unknown'))
             mods.append(dict(id=mod['modId'], version=version, name=mod.get('displayName', mod['modId'])))
         row = dict(file=str(path), sha256=hashlib.sha256(raw).hexdigest(), nested=nested, mods=mods, dependencies=metadata.get('dependencies', {}))
+        if mods_toml_error is not None:
+            row['mods_toml_error'] = mods_toml_error
         self.jars.append(row)
         for name in names:
             if name.endswith('.class'):

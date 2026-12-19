@@ -3,6 +3,9 @@ package com.otectus.runicskills.registry.events;
 import com.otectus.runicskills.common.durability.DurabilityPerkRules;
 import com.otectus.runicskills.common.util.ItemBonusTags;
 import com.otectus.runicskills.common.util.LogOnce;
+import com.otectus.runicskills.common.util.Enchants;
+import com.otectus.runicskills.common.util.StackData;
+import net.minecraft.core.Holder;
 import com.otectus.runicskills.common.util.ProcRoll;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.common.equipment.EquipmentProfileService;
@@ -14,9 +17,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.inventory.ResultContainer;
-import net.minecraftforge.event.AnvilUpdateEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -126,14 +129,14 @@ public class AnvilPerkHandler {
         double chance = HandlerCommonConfig.HANDLER.instance().enchantmentTransferPercent / 100.0;
         if (chance <= 0 || !roll(left, right, "transfer", chance)) return;
 
-        Map<Enchantment, Integer> donor = EnchantmentHelper.getEnchantments(right);
-        Map<Enchantment, Integer> existing = EnchantmentHelper.getEnchantments(left);
-        List<Map.Entry<Enchantment, Integer>> movable = new ArrayList<>();
-        for (Map.Entry<Enchantment, Integer> candidate : donor.entrySet()) {
-            if (candidate.getKey().isCurse()) continue;
+        Map<Holder<Enchantment>, Integer> donor = Enchants.on(right);
+        Map<Holder<Enchantment>, Integer> existing = Enchants.on(left);
+        List<Map.Entry<Holder<Enchantment>, Integer>> movable = new ArrayList<>();
+        for (Map.Entry<Holder<Enchantment>, Integer> candidate : donor.entrySet()) {
+            if (Enchants.isCurse(candidate.getKey())) continue;
             if (existing.containsKey(candidate.getKey())) continue;
-            if (!candidate.getKey().canEnchant(left)) continue;
-            if (existing.keySet().stream().anyMatch(present -> !present.isCompatibleWith(candidate.getKey()))) {
+            if (!left.supportsEnchantment(candidate.getKey())) continue;
+            if (existing.keySet().stream().anyMatch(present -> !Enchantment.areCompatible(present, candidate.getKey()))) {
                 continue;
             }
             movable.add(candidate);
@@ -141,12 +144,12 @@ public class AnvilPerkHandler {
         if (movable.isEmpty()) return;
 
         // Chosen by the same stable value as the roll, so the preview and the taken item agree.
-        Map.Entry<Enchantment, Integer> moved =
+        Map.Entry<Holder<Enchantment>, Integer> moved =
                 movable.get(Math.floorMod(seed(left, right, "transfer-pick"), movable.size()));
 
         ItemStack result = left.copy();
         existing.put(moved.getKey(), moved.getValue());
-        EnchantmentHelper.setEnchantments(existing, result);
+        Enchants.set(result, existing);
         event.setOutput(result);
         // Priced like the enchantment being moved rather than at a flat rate, and the donor item is
         // consumed — the enchantment moves, it is not copied.
@@ -186,13 +189,13 @@ public class AnvilPerkHandler {
      * edit; two copies of this loop would be two chances to disagree about the max-level guard.
      */
     public static boolean raiseLowestEnchantment(ItemStack result) {
-        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(result);
+        Map<Holder<Enchantment>, Integer> enchantments = Enchants.on(result);
         if (enchantments.isEmpty()) return false;
 
-        Enchantment target = null;
+        Holder<Enchantment> target = null;
         int lowest = Integer.MAX_VALUE;
-        for (Map.Entry<Enchantment, Integer> entry : enchantments.entrySet()) {
-            if (entry.getValue() >= entry.getKey().getMaxLevel()) continue;
+        for (Map.Entry<Holder<Enchantment>, Integer> entry : enchantments.entrySet()) {
+            if (entry.getValue() >= entry.getKey().value().getMaxLevel()) continue;
             if (entry.getValue() < lowest) {
                 lowest = entry.getValue();
                 target = entry.getKey();
@@ -201,7 +204,7 @@ public class AnvilPerkHandler {
         if (target == null) return false;
 
         enchantments.put(target, lowest + 1);
-        EnchantmentHelper.setEnchantments(enchantments, result);
+        Enchants.set(result, enchantments);
         return true;
     }
 
@@ -319,25 +322,25 @@ public class AnvilPerkHandler {
         double chance = HandlerCommonConfig.HANDLER.instance().enchantmentStackingPercent / 100.0;
         if (chance <= 0 || !roll(left, right, "stacking", chance)) return false;
 
-        Map<Enchantment, Integer> existing = EnchantmentHelper.getEnchantments(result);
-        List<Enchantment> candidates = new ArrayList<>();
-        for (Enchantment candidate : ForgeRegistries.ENCHANTMENTS) {
+        Map<Holder<Enchantment>, Integer> existing = Enchants.on(result);
+        List<Holder<Enchantment>> candidates = new ArrayList<>();
+        for (Holder<Enchantment> candidate : Enchants.all(player.level().registryAccess())) {
             if (existing.containsKey(candidate)) continue;
-            if (candidate.isCurse() || candidate.isTreasureOnly()) continue;
-            // canEnchant covers "does this item accept it"; the compatibility check covers
+            if (Enchants.isCurse(candidate) || Enchants.isTreasure(candidate)) continue;
+            // supportsEnchantment covers "does this item accept it"; the compatibility check covers
             // mutually exclusive pairs such as the protections or Sharpness against Smite.
-            if (!candidate.canEnchant(result) && result.getItem() != Items.BOOK) continue;
-            if (existing.keySet().stream().anyMatch(present -> !present.isCompatibleWith(candidate))) continue;
+            if (!result.supportsEnchantment(candidate) && result.getItem() != Items.BOOK) continue;
+            if (existing.keySet().stream().anyMatch(present -> !Enchantment.areCompatible(present, candidate))) continue;
             candidates.add(candidate);
         }
         if (candidates.isEmpty()) return false;
 
         // Chosen by the same deterministic value as the roll, so the preview and the taken item
         // agree on which enchantment was added.
-        Enchantment chosen =
+        Holder<Enchantment> chosen =
                 candidates.get(Math.floorMod(seed(left, right, "stacking-pick"), candidates.size()));
         existing.put(chosen, 1);
-        EnchantmentHelper.setEnchantments(existing, result);
+        Enchants.set(result, existing);
         return true;
     }
 
@@ -392,15 +395,15 @@ public class AnvilPerkHandler {
      *
      * <p>{@code ItemStack} does not override {@code hashCode}, so the default identity hash would
      * change every time the menu rebuilt the stack — which is exactly the flicker this seeding
-     * exists to avoid. The NBT is included because an item's enchantments live there, and two
+     * exists to avoid. The component patch is included because an item's enchantments live there, and two
      * differently-enchanted swords must not seed the same roll.
      */
     private static int stackHash(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0;
-        int hash = java.util.Objects.hashCode(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        int hash = java.util.Objects.hashCode(BuiltInRegistries.ITEM.getKey(stack.getItem()));
         hash = hash * 31 + stack.getCount();
         hash = hash * 31 + stack.getDamageValue();
-        hash = hash * 31 + java.util.Objects.hashCode(stack.getTag());
+        hash = hash * 31 + StackData.componentsHash(stack, null);
         return hash;
     }
 }

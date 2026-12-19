@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import top.theillusivec4.curios.api.SlotContext;
@@ -95,10 +95,32 @@ public final class IronsBookMetadata implements IronsBookMetadataSource {
         cache.clear();
     }
 
+    @Override
+    public boolean isSpellBook(String itemId) {
+        Item item = resolveItem(itemId);
+        return item instanceof SpellBook;
+    }
+
+    @Override
+    public boolean isMagicStaff(String itemId) {
+        Item item = resolveItem(itemId);
+        return item instanceof io.redspace.ironsspellbooks.item.weapons.StaffItem;
+    }
+
+    private static Item resolveItem(String itemId) {
+        if (itemId == null || itemId.isBlank()) return null;
+        try {
+            ResourceLocation id = ResourceLocation.tryParse(itemId);
+            return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     private static Optional<IronsBookProfile> read(String itemId) {
         ResourceLocation id = ResourceLocation.tryParse(itemId);
         if (id == null) return Optional.empty();
-        Item item = ForgeRegistries.ITEMS.getValue(id);
+        Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
         if (item == null) return Optional.empty();
         try {
             return chassis(item);
@@ -141,7 +163,7 @@ public final class IronsBookMetadata implements IronsBookMetadataSource {
      * How many attribute modifiers the chassis grants while worn.
      *
      * <p>Iron's books are Curios items whose modifiers are declared against the {@code spellbook}
-     * slot, so they are invisible to {@link Item#getDefaultAttributeModifiers(EquipmentSlot)} and
+     * slot, so they are invisible to the item's default {@code attribute_modifiers} component and
      * have to be asked for through the Curios seam with that slot named. A book that is not a
      * Curios item is asked the vanilla question instead. Either read failing counts as zero
      * modifiers rather than as an unreadable chassis: capacity is the dominant term, and refusing
@@ -156,8 +178,11 @@ public final class IronsBookMetadata implements IronsBookMetadataSource {
                         INSPECTION_ID, inspection);
                 return modifiers == null ? 0 : modifiers.size();
             }
-            var vanilla = item.getDefaultAttributeModifiers(EquipmentSlot.MAINHAND);
-            return vanilla == null ? 0 : vanilla.size();
+            // The item type's own main-hand modifiers, as 1.20.1's getDefaultAttributeModifiers(MAINHAND).
+            int[] count = {0};
+            com.otectus.runicskills.common.util.ItemModifiers.defaults(inspection)
+                    .forEach(EquipmentSlot.MAINHAND, (attribute, modifier) -> count[0]++);
+            return count[0];
         } catch (RuntimeException | LinkageError e) {
             return 0;
         }

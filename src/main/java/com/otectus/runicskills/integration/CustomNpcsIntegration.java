@@ -2,7 +2,7 @@ package com.otectus.runicskills.integration;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.handler.HandlerConfigClient;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.lang.reflect.InvocationTargetException;
 
@@ -80,7 +80,7 @@ public class CustomNpcsIntegration {
             registered = false;
             RunicSkills.getLOGGER().warn(
                     "CustomNPCs is installed, but its tab API is incompatible with Runic Skills " +
-                            "(CustomNPCs 1.20.1 GBPort 1.20.1.20260711 or a build with the same " +
+                            "(CustomNPCs Unofficial NeoForge-1.21.1.20241226 or a build with the same " +
                             "AbstractTab surface is expected). Runic Skills' own tab strip will be " +
                             "used instead; Minecraft will continue.",
                     e

@@ -20,7 +20,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.EnumSet;
 import java.util.Map;
@@ -56,11 +56,11 @@ public final class DescriptorFactory {
 
     /** Reviewed tag: a block the engine may treat as an operated workstation. */
     public static final ResourceLocation WORKSTATION_TAG =
-            new ResourceLocation("runicskills", "auto_gate/workstation");
+            ResourceLocation.fromNamespaceAndPath("runicskills", "auto_gate/workstation");
 
     /** Reviewed tag: an item the engine may treat as a spellcasting focus. */
     public static final ResourceLocation FOCUS_TAG =
-            new ResourceLocation("runicskills", "auto_gate/spell_focus");
+            ResourceLocation.fromNamespaceAndPath("runicskills", "auto_gate/spell_focus");
 
     /** Any vanilla mining tag: the half of the harvest evidence that says a tool applies at all. */
     private static final String MINEABLE_TAG_PREFIX = "minecraft:mineable/";
@@ -79,9 +79,9 @@ public final class DescriptorFactory {
 
     /** Pack-extensible exclusion tags, for items and blocks respectively. */
     public static final ResourceLocation EXCLUDED_ITEM_TAG =
-            new ResourceLocation("runicskills", "auto_gate/excluded");
+            ResourceLocation.fromNamespaceAndPath("runicskills", "auto_gate/excluded");
     public static final ResourceLocation EXCLUDED_BLOCK_TAG =
-            new ResourceLocation("runicskills", "auto_gate/excluded");
+            ResourceLocation.fromNamespaceAndPath("runicskills", "auto_gate/excluded");
 
     /**
      * Creative and debug entries, and the temporary artifacts §7.4 excludes by name because nothing
@@ -137,7 +137,7 @@ public final class DescriptorFactory {
                 item instanceof AxeItem,
                 item instanceof DiggerItem,
                 item instanceof ProjectileWeaponItem,
-                item.isEdible(),
+                com.otectus.runicskills.common.util.FoodValues.isFood(item),
                 item instanceof BlockItem,
                 tags.contains(FOCUS_TAG.toString()),
                 attackDamage,
@@ -167,7 +167,12 @@ public final class DescriptorFactory {
         }
         if (item instanceof TieredItem tiered) {
             try {
-                put(features, missing, "tier", tiered.getTier().getLevel());
+                // 1.21 dropped Tier#getLevel(); a tier is defined by the blocks it cannot harvest.
+                // The vanilla tags map one-to-one onto the 1.20.1 levels the calibration corpus was
+                // built with; a modded tier with its own tag has no level to report.
+                Double level = tierLevel(tiered.getTier());
+                if (level != null) put(features, missing, "tier", level);
+                else missing.add("tier");
                 put(features, missing, "mining_speed", tiered.getTier().getSpeed());
             } catch (RuntimeException | LinkageError e) {
                 missing.add("tier");
@@ -177,7 +182,7 @@ public final class DescriptorFactory {
             missing.add("tier");
             missing.add("mining_speed");
         }
-        int durability = item.getMaxDamage();
+        int durability = stack.getMaxDamage();
         put(features, missing, "durability", durability > 0 ? durability : Double.NaN);
         int enchantmentValue = item.getEnchantmentValue();
         put(features, missing, "enchantment_value",
@@ -238,7 +243,7 @@ public final class DescriptorFactory {
         int depth = RecipeEvidence.UNKNOWN;
         try {
             var item = block.asItem();
-            var itemKey = ForgeRegistries.ITEMS.getKey(item);
+            var itemKey = BuiltInRegistries.ITEM.getKey(item);
             if (recipes != null && itemKey != null) depth = recipes.depth(itemKey.toString());
         } catch (RuntimeException | LinkageError ignored) {
             // A block with no item form simply has no recipe evidence.
@@ -266,16 +271,31 @@ public final class DescriptorFactory {
         else missing.add(name);
     }
 
+    /** The 1.20.1 harvest level of a tier, from the vanilla tag that defines it in 1.21; null if unknown. */
+    static Double tierLevel(net.minecraft.world.item.Tier tier) {
+        var tag = tier.getIncorrectBlocksForDrops();
+        if (tag == null) return null;
+        if (tag.equals(net.minecraft.tags.BlockTags.INCORRECT_FOR_WOODEN_TOOL)
+                || tag.equals(net.minecraft.tags.BlockTags.INCORRECT_FOR_GOLD_TOOL)) return 0.0;
+        if (tag.equals(net.minecraft.tags.BlockTags.INCORRECT_FOR_STONE_TOOL)) return 1.0;
+        if (tag.equals(net.minecraft.tags.BlockTags.INCORRECT_FOR_IRON_TOOL)) return 2.0;
+        if (tag.equals(net.minecraft.tags.BlockTags.INCORRECT_FOR_DIAMOND_TOOL)) return 3.0;
+        if (tag.equals(net.minecraft.tags.BlockTags.INCORRECT_FOR_NETHERITE_TOOL)) return 4.0;
+        return null;
+    }
+
     private static double attribute(ItemStack stack, EquipmentSlot slot,
-                                    net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+                                    net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
         try {
-            double total = 0;
-            for (AttributeModifier modifier : stack.getAttributeModifiers(slot).get(attribute)) {
-                if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
-                    total += modifier.getAmount();
+            // NeoForge's getAttributeModifiers() is the item's modifiers after
+            // ItemAttributeModifierEvent, as Forge's getAttributeModifiers(slot) was.
+            double[] total = {0};
+            stack.getAttributeModifiers().forEach(slot, (holder, modifier) -> {
+                if (holder.is(attribute) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                    total[0] += modifier.amount();
                 }
-            }
-            return total;
+            });
+            return total[0];
         } catch (RuntimeException | LinkageError e) {
             return Double.NaN;
         }
@@ -287,7 +307,7 @@ public final class DescriptorFactory {
 
     private static int rarity(Item item, ItemStack stack) {
         try {
-            Rarity rarity = item.getRarity(stack);
+            Rarity rarity = stack.getRarity();
             return rarity == null ? -1 : rarity.ordinal();
         } catch (RuntimeException | LinkageError e) {
             return -1;
@@ -297,10 +317,7 @@ public final class DescriptorFactory {
     private static Set<String> itemTags(Item item) {
         Set<String> tags = new TreeSet<>();
         try {
-            var manager = ForgeRegistries.ITEMS.tags();
-            if (manager == null) return tags;
-            manager.getReverseTag(item).ifPresent(reverse ->
-                    reverse.getTagKeys().forEach(key -> tags.add(key.location().toString())));
+            item.builtInRegistryHolder().tags().forEach(key -> tags.add(key.location().toString()));
         } catch (RuntimeException | LinkageError ignored) {
             // Tags are not bound yet. An empty set is the honest answer and simply lowers coverage.
         }
@@ -310,10 +327,7 @@ public final class DescriptorFactory {
     private static Set<String> blockTags(Block block) {
         Set<String> tags = new TreeSet<>();
         try {
-            var manager = ForgeRegistries.BLOCKS.tags();
-            if (manager == null) return tags;
-            manager.getReverseTag(block).ifPresent(reverse ->
-                    reverse.getTagKeys().forEach(key -> tags.add(key.location().toString())));
+            block.builtInRegistryHolder().tags().forEach(key -> tags.add(key.location().toString()));
         } catch (RuntimeException | LinkageError ignored) {
             // As above.
         }

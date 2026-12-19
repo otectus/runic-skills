@@ -23,15 +23,15 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.player.AnvilRepairEvent;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerXpEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.AABB;
 
@@ -39,7 +39,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public class CraftingEventHandler {
 
     /**
@@ -71,7 +70,7 @@ public class CraftingEventHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onPlayerCraft(PlayerEvent.ItemCraftedEvent event) {
+    public void onPlayerCraft(PlayerEvent.ItemCraftedEvent event) {
         // ItemCraftedEvent fires on BOTH logical sides. Rolling RNG here on the client produced
         // ghost bonus items the server never granted, and the durability edit below mutated a
         // client-side copy that the next inventory sync discarded (RS-061). Requiring a
@@ -125,7 +124,7 @@ public class CraftingEventHandler {
     public void onAnvilRepair(AnvilRepairEvent event) {
         Player player = event.getEntity();
         if (player instanceof ServerPlayer serverPlayer) {
-            double efficiency = serverPlayer.getAttributeValue(RegistryAttributes.REPAIR_EFFICIENCY.get());
+            double efficiency = serverPlayer.getAttributeValue(RegistryAttributes.REPAIR_EFFICIENCY);
             if (efficiency > 0) {
                 event.setBreakChance(Math.max(0.0f, event.getBreakChance() - (float) (efficiency * 0.01)));
             }

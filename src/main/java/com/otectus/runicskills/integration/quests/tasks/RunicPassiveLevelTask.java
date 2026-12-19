@@ -50,15 +50,15 @@ public class RunicPassiveLevelTask extends AbstractRunicTask {
     }
 
     @Override
-    public void writeData(CompoundTag nbt) {
-        super.writeData(nbt);
+    public void writeData(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+        super.writeData(nbt, provider);
         nbt.putString("passive", passiveName);
         nbt.putInt("required_level", requiredLevel);
     }
 
     @Override
-    public void readData(CompoundTag nbt) {
-        super.readData(nbt);
+    public void readData(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+        super.readData(nbt, provider);
         passiveName = nbt.getString("passive");
         if (passiveName.isEmpty()) passiveName = "magic_resist";
         requiredLevel = nbt.getInt("required_level");
@@ -66,14 +66,14 @@ public class RunicPassiveLevelTask extends AbstractRunicTask {
     }
 
     @Override
-    public void writeNetData(FriendlyByteBuf buffer) {
+    public void writeNetData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.writeNetData(buffer);
         buffer.writeUtf(passiveName);
         buffer.writeVarInt(requiredLevel);
     }
 
     @Override
-    public void readNetData(FriendlyByteBuf buffer) {
+    public void readNetData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.readNetData(buffer);
         passiveName = buffer.readUtf();
         requiredLevel = buffer.readVarInt();

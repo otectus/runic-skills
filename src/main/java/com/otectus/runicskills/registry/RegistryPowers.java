@@ -14,11 +14,10 @@ import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.IForgeRegistry;
-import net.minecraftforge.registries.RegistryBuilder;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.RegistryBuilder;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,13 +40,12 @@ import java.util.stream.Collectors;
 public class RegistryPowers {
 
     public static final ResourceKey<Registry<Power>> POWERS_KEY =
-            ResourceKey.createRegistryKey(new ResourceLocation(RunicSkills.MOD_ID, "powers"));
+            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "powers"));
     public static final DeferredRegister<Power> POWERS =
             DeferredRegister.create(POWERS_KEY, RunicSkills.MOD_ID);
     // disableSync(): contents are config-derived and must not join the login handshake.
     // See RegistryPerks for the full rationale (RS-015).
-    public static final Supplier<IForgeRegistry<Power>> POWERS_REGISTRY =
-            POWERS.makeRegistry(() -> new RegistryBuilder<Power>().disableSaving().disableSync());
+    public static final Registry<Power> POWERS_REGISTRY = POWERS.makeRegistry(builder -> builder.sync(false));
 
     /**
      * Every Power's registration lambda, so the tier gates can be re-derived when the
@@ -57,30 +55,30 @@ public class RegistryPowers {
     private static final java.util.Map<String, Supplier<Power>> REBUILDERS =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    public static final RegistryObject<Power> TIDE_STILLWATER_OATH = crossPower("tide_stillwater_oath", PowerTier.MARK, PowerSchool.ANGLING, RegistrySkills.DEXTERITY, 400);
-    public static final RegistryObject<Power> SS_SEAL_OF_THE_INTERVAL = crossPower("ss_seal_of_the_interval", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 400);
-    public static final RegistryObject<Power> SS_AWAKENED_ARSENAL = crossPower("ss_awakened_arsenal", PowerTier.CROWN, PowerSchool.WEAPON_MASTERY, RegistrySkills.WISDOM, 1200);
-    public static final RegistryObject<Power> SS_RESONANT_BREATH = crossPower("ss_resonant_breath", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.MAGIC, 300);
-    public static final RegistryObject<Power> SS_SEAL_OF_GEMGUARD = crossPower("ss_seal_of_gemguard", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.CONSTITUTION, 500);
-    public static final RegistryObject<Power> TOM_ARTIFICERS_ACCORD = crossPower("tom_artificers_accord", PowerTier.SEAL, PowerSchool.AQUAMANCY, RegistrySkills.TINKERING, 600);
-    public static final RegistryObject<Power> TOM_UNDERTOW = crossPower("tom_undertow", PowerTier.MARK, PowerSchool.AQUAMANCY, RegistrySkills.MAGIC, 240);
-    public static final RegistryObject<Power> TOM_CONFLUENCE = crossPower("tom_confluence", PowerTier.CROWN, PowerSchool.AQUAMANCY, RegistrySkills.MAGIC, 1200);
-    public static final RegistryObject<Power> SS_RETURNING_STEEL = crossPower("ss_returning_steel", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 240);
-    public static final RegistryObject<Power> SS_MARK_OF_THE_DRAW = crossPower("ss_mark_of_the_draw", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.STRENGTH, 240);
-    public static final RegistryObject<Power> SM_MEASURED_REACH = crossPower("sm_measured_reach", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 240);
-    public static final RegistryObject<Power> SM_BROKEN_GUARD = crossPower("sm_broken_guard", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.STRENGTH, 300);
-    public static final RegistryObject<Power> SM_HOLD_THE_BREACH = crossPower("sm_hold_the_breach", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.CONSTITUTION, 600);
-    public static final RegistryObject<Power> SM_CHANGING_ARSENAL = crossPower("sm_changing_arsenal", PowerTier.CROWN, PowerSchool.WEAPON_MASTERY, RegistrySkills.WISDOM, 1200);
-    public static final RegistryObject<Power> SM_REVERSAL = crossPower("sm_reversal", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 500);
-    public static final RegistryObject<Power> SM_FIRST_PASS = crossPower("sm_first_pass", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.ENDURANCE, 300);
-    public static final RegistryObject<Power> TOM_SHELTERING_CURRENT = crossPower("tom_sheltering_current", PowerTier.MARK, PowerSchool.AQUAMANCY, RegistrySkills.ENDURANCE, 300);
-    public static final RegistryObject<Power> TOM_COMPANIONS_WAKE = crossPower("tom_companions_wake", PowerTier.MARK, PowerSchool.AQUAMANCY, RegistrySkills.CONSTITUTION, 300);
-    public static final RegistryObject<Power> TOM_STILLWATER = crossPower("tom_stillwater", PowerTier.SEAL, PowerSchool.AQUAMANCY, RegistrySkills.WISDOM, 500);
-    public static final RegistryObject<Power> TIDE_UNBROKEN_THREAD = crossPower("tide_unbroken_thread", PowerTier.MARK, PowerSchool.ANGLING, RegistrySkills.TINKERING, 600);
-    public static final RegistryObject<Power> TIDE_KEEPER_OF_THE_BANKS = crossPower("tide_keeper_of_the_banks", PowerTier.SEAL, PowerSchool.ANGLING, RegistrySkills.WISDOM, 2400);
-    public static final RegistryObject<Power> TIDE_BETWEEN_EMBER_AND_STAR = crossPower("tide_between_ember_and_star", PowerTier.CROWN, PowerSchool.ANGLING, RegistrySkills.ENDURANCE, 3600);
-    public static final RegistryObject<Power> TIDE_ANGLERS_ALMANAC = crossPower("tide_anglers_almanac", PowerTier.MARK, PowerSchool.ANGLING, RegistrySkills.WISDOM, 1800);
-    public static final RegistryObject<Power> TIDE_FAVOR_FROM_THE_DEEP = crossPower("tide_favor_from_the_deep", PowerTier.SEAL, PowerSchool.ANGLING, RegistrySkills.FORTUNE, 2400);
+    public static final DeferredHolder<Power, Power> TIDE_STILLWATER_OATH = crossPower("tide_stillwater_oath", PowerTier.MARK, PowerSchool.ANGLING, RegistrySkills.DEXTERITY, 400);
+    public static final DeferredHolder<Power, Power> SS_SEAL_OF_THE_INTERVAL = crossPower("ss_seal_of_the_interval", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 400);
+    public static final DeferredHolder<Power, Power> SS_AWAKENED_ARSENAL = crossPower("ss_awakened_arsenal", PowerTier.CROWN, PowerSchool.WEAPON_MASTERY, RegistrySkills.WISDOM, 1200);
+    public static final DeferredHolder<Power, Power> SS_RESONANT_BREATH = crossPower("ss_resonant_breath", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.MAGIC, 300);
+    public static final DeferredHolder<Power, Power> SS_SEAL_OF_GEMGUARD = crossPower("ss_seal_of_gemguard", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.CONSTITUTION, 500);
+    public static final DeferredHolder<Power, Power> TOM_ARTIFICERS_ACCORD = crossPower("tom_artificers_accord", PowerTier.SEAL, PowerSchool.AQUAMANCY, RegistrySkills.TINKERING, 600);
+    public static final DeferredHolder<Power, Power> TOM_UNDERTOW = crossPower("tom_undertow", PowerTier.MARK, PowerSchool.AQUAMANCY, RegistrySkills.MAGIC, 240);
+    public static final DeferredHolder<Power, Power> TOM_CONFLUENCE = crossPower("tom_confluence", PowerTier.CROWN, PowerSchool.AQUAMANCY, RegistrySkills.MAGIC, 1200);
+    public static final DeferredHolder<Power, Power> SS_RETURNING_STEEL = crossPower("ss_returning_steel", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 240);
+    public static final DeferredHolder<Power, Power> SS_MARK_OF_THE_DRAW = crossPower("ss_mark_of_the_draw", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.STRENGTH, 240);
+    public static final DeferredHolder<Power, Power> SM_MEASURED_REACH = crossPower("sm_measured_reach", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 240);
+    public static final DeferredHolder<Power, Power> SM_BROKEN_GUARD = crossPower("sm_broken_guard", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.STRENGTH, 300);
+    public static final DeferredHolder<Power, Power> SM_HOLD_THE_BREACH = crossPower("sm_hold_the_breach", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.CONSTITUTION, 600);
+    public static final DeferredHolder<Power, Power> SM_CHANGING_ARSENAL = crossPower("sm_changing_arsenal", PowerTier.CROWN, PowerSchool.WEAPON_MASTERY, RegistrySkills.WISDOM, 1200);
+    public static final DeferredHolder<Power, Power> SM_REVERSAL = crossPower("sm_reversal", PowerTier.SEAL, PowerSchool.WEAPON_MASTERY, RegistrySkills.DEXTERITY, 500);
+    public static final DeferredHolder<Power, Power> SM_FIRST_PASS = crossPower("sm_first_pass", PowerTier.MARK, PowerSchool.WEAPON_MASTERY, RegistrySkills.ENDURANCE, 300);
+    public static final DeferredHolder<Power, Power> TOM_SHELTERING_CURRENT = crossPower("tom_sheltering_current", PowerTier.MARK, PowerSchool.AQUAMANCY, RegistrySkills.ENDURANCE, 300);
+    public static final DeferredHolder<Power, Power> TOM_COMPANIONS_WAKE = crossPower("tom_companions_wake", PowerTier.MARK, PowerSchool.AQUAMANCY, RegistrySkills.CONSTITUTION, 300);
+    public static final DeferredHolder<Power, Power> TOM_STILLWATER = crossPower("tom_stillwater", PowerTier.SEAL, PowerSchool.AQUAMANCY, RegistrySkills.WISDOM, 500);
+    public static final DeferredHolder<Power, Power> TIDE_UNBROKEN_THREAD = crossPower("tide_unbroken_thread", PowerTier.MARK, PowerSchool.ANGLING, RegistrySkills.TINKERING, 600);
+    public static final DeferredHolder<Power, Power> TIDE_KEEPER_OF_THE_BANKS = crossPower("tide_keeper_of_the_banks", PowerTier.SEAL, PowerSchool.ANGLING, RegistrySkills.WISDOM, 2400);
+    public static final DeferredHolder<Power, Power> TIDE_BETWEEN_EMBER_AND_STAR = crossPower("tide_between_ember_and_star", PowerTier.CROWN, PowerSchool.ANGLING, RegistrySkills.ENDURANCE, 3600);
+    public static final DeferredHolder<Power, Power> TIDE_ANGLERS_ALMANAC = crossPower("tide_anglers_almanac", PowerTier.MARK, PowerSchool.ANGLING, RegistrySkills.WISDOM, 1800);
+    public static final DeferredHolder<Power, Power> TIDE_FAVOR_FROM_THE_DEEP = crossPower("tide_favor_from_the_deep", PowerTier.SEAL, PowerSchool.ANGLING, RegistrySkills.FORTUNE, 2400);
 
     // ── Helpers ─────────────────────────────────────────────────────────────────────
 
@@ -89,7 +87,7 @@ public class RegistryPowers {
     }
 
     /** Builds an ISS-school Power. Returns null (skipping registration) if ISS isn't loaded. */
-    private static RegistryObject<Power> issPower(String path,
+    private static DeferredHolder<Power, Power> issPower(String path,
                                                    PowerTier tier,
                                                    ResourceLocation school,
                                                    Supplier<Skill> governingSkill,
@@ -100,7 +98,7 @@ public class RegistryPowers {
     }
 
     /** Builds a cross-cutting Power. IDs always register; spell-only Crowns still need their provider. */
-    private static RegistryObject<Power> crossPower(String path,
+    private static DeferredHolder<Power, Power> crossPower(String path,
                                                      PowerTier tier,
                                                      ResourceLocation category,
                                                      Supplier<Skill> governingSkill,
@@ -138,7 +136,7 @@ public class RegistryPowers {
     }
 
     /** Registers a Power and records how to rebuild it from the current configuration. */
-    private static RegistryObject<Power> registerPower(String path, Supplier<Power> factory) {
+    private static DeferredHolder<Power, Power> registerPower(String path, Supplier<Power> factory) {
         REBUILDERS.put(path, factory);
         return POWERS.register(path, factory);
     }
@@ -171,113 +169,113 @@ public class RegistryPowers {
     // ────────────────────────────────────────────────────────────────────────────────
 
     // Fire (§4.1)
-    public static final RegistryObject<Power> EMBER_TRAIL    = issPower("ember_trail",    PowerTier.MARK,  PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> KINDLE         = issPower("kindle",         PowerTier.MARK,  PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> HEAT_HAZE      = issPower("heat_haze",      PowerTier.SEAL,  PowerSchool.FIRE, RegistrySkills.MAGIC, 160);
-    public static final RegistryObject<Power> SCORCHED_EARTH = issPower("scorched_earth", PowerTier.SEAL,  PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> PYROCLASM      = issPower("pyroclasm",      PowerTier.CROWN, PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> EMBER_TRAIL    = issPower("ember_trail",    PowerTier.MARK,  PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> KINDLE         = issPower("kindle",         PowerTier.MARK,  PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> HEAT_HAZE      = issPower("heat_haze",      PowerTier.SEAL,  PowerSchool.FIRE, RegistrySkills.MAGIC, 160);
+    public static final DeferredHolder<Power, Power> SCORCHED_EARTH = issPower("scorched_earth", PowerTier.SEAL,  PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> PYROCLASM      = issPower("pyroclasm",      PowerTier.CROWN, PowerSchool.FIRE, RegistrySkills.MAGIC, 0);
 
     // Ice (§4.2)
-    public static final RegistryObject<Power> BRITTLE             = issPower("brittle",             PowerTier.MARK,  PowerSchool.ICE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> FROST_ECHO          = issPower("frost_echo",          PowerTier.MARK,  PowerSchool.ICE, RegistrySkills.MAGIC, 20);
-    public static final RegistryObject<Power> SHATTER             = issPower("shatter",             PowerTier.SEAL,  PowerSchool.ICE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> REFORGE_THE_SHADOW  = issPower("reforge_the_shadow",  PowerTier.SEAL,  PowerSchool.ICE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> GLACIAL_SOVEREIGN   = issPower("glacial_sovereign",   PowerTier.CROWN, PowerSchool.ICE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> BRITTLE             = issPower("brittle",             PowerTier.MARK,  PowerSchool.ICE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> FROST_ECHO          = issPower("frost_echo",          PowerTier.MARK,  PowerSchool.ICE, RegistrySkills.MAGIC, 20);
+    public static final DeferredHolder<Power, Power> SHATTER             = issPower("shatter",             PowerTier.SEAL,  PowerSchool.ICE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> REFORGE_THE_SHADOW  = issPower("reforge_the_shadow",  PowerTier.SEAL,  PowerSchool.ICE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> GLACIAL_SOVEREIGN   = issPower("glacial_sovereign",   PowerTier.CROWN, PowerSchool.ICE, RegistrySkills.MAGIC, 0);
 
     // Lightning (§4.3)
-    public static final RegistryObject<Power> STATIC_CLING = issPower("static_cling", PowerTier.MARK,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 20);
-    public static final RegistryObject<Power> CRACKLE_ARC  = issPower("crackle_arc",  PowerTier.MARK,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 10);
-    public static final RegistryObject<Power> SKYBREAKER   = issPower("skybreaker",   PowerTier.SEAL,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> CONDUIT_MARK = issPower("conduit_mark", PowerTier.SEAL,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> THUNDER_LORD = issPower("thunder_lord", PowerTier.CROWN, PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 40);
+    public static final DeferredHolder<Power, Power> STATIC_CLING = issPower("static_cling", PowerTier.MARK,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 20);
+    public static final DeferredHolder<Power, Power> CRACKLE_ARC  = issPower("crackle_arc",  PowerTier.MARK,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 10);
+    public static final DeferredHolder<Power, Power> SKYBREAKER   = issPower("skybreaker",   PowerTier.SEAL,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> CONDUIT_MARK = issPower("conduit_mark", PowerTier.SEAL,  PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> THUNDER_LORD = issPower("thunder_lord", PowerTier.CROWN, PowerSchool.LIGHTNING, RegistrySkills.MAGIC, 40);
 
     // Holy (§4.4)
-    public static final RegistryObject<Power> SANCTIFIED_STRIKE = issPower("sanctified_strike", PowerTier.MARK,  PowerSchool.HOLY, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> FORTIFYING_BOND   = issPower("fortifying_bond",   PowerTier.MARK,  PowerSchool.HOLY, RegistrySkills.MAGIC, 100);
-    public static final RegistryObject<Power> GUIDED_FATE       = issPower("guided_fate",       PowerTier.SEAL,  PowerSchool.HOLY, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> WINGS_OF_JUDGMENT = issPower("wings_of_judgment", PowerTier.SEAL,  PowerSchool.HOLY, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> HERALD_OF_DAWN    = issPower("herald_of_dawn",    PowerTier.CROWN, PowerSchool.HOLY, RegistrySkills.MAGIC, 600);
+    public static final DeferredHolder<Power, Power> SANCTIFIED_STRIKE = issPower("sanctified_strike", PowerTier.MARK,  PowerSchool.HOLY, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> FORTIFYING_BOND   = issPower("fortifying_bond",   PowerTier.MARK,  PowerSchool.HOLY, RegistrySkills.MAGIC, 100);
+    public static final DeferredHolder<Power, Power> GUIDED_FATE       = issPower("guided_fate",       PowerTier.SEAL,  PowerSchool.HOLY, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> WINGS_OF_JUDGMENT = issPower("wings_of_judgment", PowerTier.SEAL,  PowerSchool.HOLY, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> HERALD_OF_DAWN    = issPower("herald_of_dawn",    PowerTier.CROWN, PowerSchool.HOLY, RegistrySkills.MAGIC, 600);
 
     // Ender (§4.5)
-    public static final RegistryObject<Power> STEP_BETWEEN         = issPower("step_between",         PowerTier.MARK,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> ARCANE_ECHO          = issPower("arcane_echo",          PowerTier.MARK,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> COUNTERSPELL_RIPOSTE = issPower("counterspell_riposte", PowerTier.SEAL,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> BLACK_HOLE_RESONANCE = issPower("black_hole_resonance", PowerTier.SEAL,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> UNRAVELED            = issPower("unraveled",            PowerTier.CROWN, PowerSchool.ENDER, RegistrySkills.MAGIC, 12000); // 10-min ICD per spec
+    public static final DeferredHolder<Power, Power> STEP_BETWEEN         = issPower("step_between",         PowerTier.MARK,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> ARCANE_ECHO          = issPower("arcane_echo",          PowerTier.MARK,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> COUNTERSPELL_RIPOSTE = issPower("counterspell_riposte", PowerTier.SEAL,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> BLACK_HOLE_RESONANCE = issPower("black_hole_resonance", PowerTier.SEAL,  PowerSchool.ENDER, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> UNRAVELED            = issPower("unraveled",            PowerTier.CROWN, PowerSchool.ENDER, RegistrySkills.MAGIC, 12000); // 10-min ICD per spec
 
     // Evocation (§4.6)
-    public static final RegistryObject<Power> FANG_FOLLOW_THROUGH    = issPower("fang_follow_through",    PowerTier.MARK,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> VEX_TAUNT               = issPower("vex_taunt",              PowerTier.MARK,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> CREEPER_CASCADE_MASTERY = issPower("creeper_cascade_mastery", PowerTier.SEAL,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> SHIELD_WALL             = issPower("shield_wall",            PowerTier.SEAL,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 400);
-    public static final RegistryObject<Power> TRICKSTERS_ARIA         = issPower("tricksters_aria",        PowerTier.CROWN, PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> FANG_FOLLOW_THROUGH    = issPower("fang_follow_through",    PowerTier.MARK,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> VEX_TAUNT               = issPower("vex_taunt",              PowerTier.MARK,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> CREEPER_CASCADE_MASTERY = issPower("creeper_cascade_mastery", PowerTier.SEAL,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> SHIELD_WALL             = issPower("shield_wall",            PowerTier.SEAL,  PowerSchool.EVOCATION, RegistrySkills.MAGIC, 400);
+    public static final DeferredHolder<Power, Power> TRICKSTERS_ARIA         = issPower("tricksters_aria",        PowerTier.CROWN, PowerSchool.EVOCATION, RegistrySkills.MAGIC, 0);
 
     // Nature (§4.7)
-    public static final RegistryObject<Power> POISONERS_THUMB     = issPower("poisoners_thumb",     PowerTier.MARK,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> ROOTED              = issPower("rooted",              PowerTier.MARK,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> BLIGHT_SPREAD       = issPower("blight_spread",       PowerTier.SEAL,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> VENOMOUS_HARVEST    = issPower("venomous_harvest",    PowerTier.SEAL,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> THE_GROVE_REMEMBERS = issPower("the_grove_remembers", PowerTier.CROWN, PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> POISONERS_THUMB     = issPower("poisoners_thumb",     PowerTier.MARK,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> ROOTED              = issPower("rooted",              PowerTier.MARK,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> BLIGHT_SPREAD       = issPower("blight_spread",       PowerTier.SEAL,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> VENOMOUS_HARVEST    = issPower("venomous_harvest",    PowerTier.SEAL,  PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> THE_GROVE_REMEMBERS = issPower("the_grove_remembers", PowerTier.CROWN, PowerSchool.NATURE, RegistrySkills.MAGIC, 0);
 
     // Blood (§4.8)
-    public static final RegistryObject<Power> CRIMSON_TITHE     = issPower("crimson_tithe",     PowerTier.MARK,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> MARROW_SENSE      = issPower("marrow_sense",      PowerTier.MARK,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> SACRIFICE_CASCADE = issPower("sacrifice_cascade", PowerTier.SEAL,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> HARVEST_THE_WEAK  = issPower("harvest_the_weak",  PowerTier.SEAL,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> THE_HEARTS_TOLL   = issPower("the_hearts_toll",   PowerTier.CROWN, PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> CRIMSON_TITHE     = issPower("crimson_tithe",     PowerTier.MARK,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> MARROW_SENSE      = issPower("marrow_sense",      PowerTier.MARK,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> SACRIFICE_CASCADE = issPower("sacrifice_cascade", PowerTier.SEAL,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> HARVEST_THE_WEAK  = issPower("harvest_the_weak",  PowerTier.SEAL,  PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> THE_HEARTS_TOLL   = issPower("the_hearts_toll",   PowerTier.CROWN, PowerSchool.BLOOD, RegistrySkills.MAGIC, 0);
 
     // Eldritch (§4.9)
-    public static final RegistryObject<Power> FORBIDDEN_KNOWLEDGE   = issPower("forbidden_knowledge",   PowerTier.MARK,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> BLIND_WITNESS         = issPower("blind_witness",         PowerTier.MARK,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> KINETIC_AFFINITY      = issPower("kinetic_affinity",      PowerTier.SEAL,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> PIERCING_INSIGHT      = issPower("piercing_insight",      PowerTier.SEAL,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> THE_APOCRYPHA_AWAKENS = issPower("the_apocrypha_awakens", PowerTier.CROWN, PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> FORBIDDEN_KNOWLEDGE   = issPower("forbidden_knowledge",   PowerTier.MARK,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> BLIND_WITNESS         = issPower("blind_witness",         PowerTier.MARK,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> KINETIC_AFFINITY      = issPower("kinetic_affinity",      PowerTier.SEAL,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> PIERCING_INSIGHT      = issPower("piercing_insight",      PowerTier.SEAL,  PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> THE_APOCRYPHA_AWAKENS = issPower("the_apocrypha_awakens", PowerTier.CROWN, PowerSchool.ELDRITCH, RegistrySkills.MAGIC, 0);
 
     // ────────────────────────────────────────────────────────────────────────────────
     // Cross-cutting Powers — 6 categories × 5 each = 30
     // ────────────────────────────────────────────────────────────────────────────────
 
     // Projectile (§5.1)
-    public static final RegistryObject<Power> TRUESHOT           = crossPower("trueshot",           PowerTier.MARK,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> RICOCHET_PRIMER    = crossPower("ricochet_primer",    PowerTier.MARK,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 60);
-    public static final RegistryObject<Power> VOLLEY_MEMORY      = crossPower("volley_memory",      PowerTier.SEAL,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> GRAVITY_WELL       = crossPower("gravity_well",       PowerTier.SEAL,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> ARCANISTS_BARRAGE  = crossPower("arcanists_barrage",  PowerTier.CROWN, PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> TRUESHOT           = crossPower("trueshot",           PowerTier.MARK,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> RICOCHET_PRIMER    = crossPower("ricochet_primer",    PowerTier.MARK,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 60);
+    public static final DeferredHolder<Power, Power> VOLLEY_MEMORY      = crossPower("volley_memory",      PowerTier.SEAL,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> GRAVITY_WELL       = crossPower("gravity_well",       PowerTier.SEAL,  PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> ARCANISTS_BARRAGE  = crossPower("arcanists_barrage",  PowerTier.CROWN, PowerSchool.PROJECTILE, RegistrySkills.DEXTERITY, 0);
 
     // Channel/Beam (§5.2)
-    public static final RegistryObject<Power> UNBROKEN_FOCUS    = crossPower("unbroken_focus",    PowerTier.MARK,  PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> TIDAL_DRAW        = crossPower("tidal_draw",        PowerTier.MARK,  PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> HARMONIC_RESONANCE = crossPower("harmonic_resonance", PowerTier.SEAL, PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> SIPHON_BOND       = crossPower("siphon_bond",       PowerTier.SEAL,  PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
-    public static final RegistryObject<Power> THE_LONG_NOTE     = crossPower("the_long_note",     PowerTier.CROWN, PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> UNBROKEN_FOCUS    = crossPower("unbroken_focus",    PowerTier.MARK,  PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> TIDAL_DRAW        = crossPower("tidal_draw",        PowerTier.MARK,  PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> HARMONIC_RESONANCE = crossPower("harmonic_resonance", PowerTier.SEAL, PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> SIPHON_BOND       = crossPower("siphon_bond",       PowerTier.SEAL,  PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
+    public static final DeferredHolder<Power, Power> THE_LONG_NOTE     = crossPower("the_long_note",     PowerTier.CROWN, PowerSchool.CHANNEL, RegistrySkills.MAGIC, 0);
 
     // Summon (§5.3)
-    public static final RegistryObject<Power> PACK_TACTICS      = crossPower("pack_tactics",      PowerTier.MARK,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> FALLEN_ECHO       = crossPower("fallen_echo",       PowerTier.MARK,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> SOUL_TETHER       = crossPower("soul_tether",       PowerTier.SEAL,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> LINGERING_BINDING = crossPower("lingering_binding", PowerTier.SEAL,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> THE_CONDUCTOR     = crossPower("the_conductor",     PowerTier.CROWN, PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> PACK_TACTICS      = crossPower("pack_tactics",      PowerTier.MARK,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> FALLEN_ECHO       = crossPower("fallen_echo",       PowerTier.MARK,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> SOUL_TETHER       = crossPower("soul_tether",       PowerTier.SEAL,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> LINGERING_BINDING = crossPower("lingering_binding", PowerTier.SEAL,  PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> THE_CONDUCTOR     = crossPower("the_conductor",     PowerTier.CROWN, PowerSchool.SUMMON, RegistrySkills.WISDOM, 0);
 
     // Mobility/Teleport (§5.4)
-    public static final RegistryObject<Power> PHASE_RECOIL    = crossPower("phase_recoil",    PowerTier.MARK,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> VANISHING_TRAIL = crossPower("vanishing_trail", PowerTier.MARK,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> CLEAN_EXIT      = crossPower("clean_exit",      PowerTier.SEAL,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> BLINK_STRIKE    = crossPower("blink_strike",    PowerTier.SEAL,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
-    public static final RegistryObject<Power> FOLDED_SPACE    = crossPower("folded_space",    PowerTier.CROWN, PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> PHASE_RECOIL    = crossPower("phase_recoil",    PowerTier.MARK,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> VANISHING_TRAIL = crossPower("vanishing_trail", PowerTier.MARK,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> CLEAN_EXIT      = crossPower("clean_exit",      PowerTier.SEAL,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> BLINK_STRIKE    = crossPower("blink_strike",    PowerTier.SEAL,  PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
+    public static final DeferredHolder<Power, Power> FOLDED_SPACE    = crossPower("folded_space",    PowerTier.CROWN, PowerSchool.MOBILITY, RegistrySkills.DEXTERITY, 0);
 
     // Weapon-Caster Hybrid (§5.5)
-    public static final RegistryObject<Power> STAFF_STRIKE        = crossPower("staff_strike",        PowerTier.MARK,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
-    public static final RegistryObject<Power> SPELL_PARRY         = crossPower("spell_parry",         PowerTier.MARK,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
-    public static final RegistryObject<Power> IMBUED_RHYTHM       = crossPower("imbued_rhythm",       PowerTier.SEAL,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
-    public static final RegistryObject<Power> ARCANE_RIPOSTE      = crossPower("arcane_riposte",      PowerTier.SEAL,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
-    public static final RegistryObject<Power> WARMAGES_COVENANT   = crossPower("warmages_covenant",   PowerTier.CROWN, PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
+    public static final DeferredHolder<Power, Power> STAFF_STRIKE        = crossPower("staff_strike",        PowerTier.MARK,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
+    public static final DeferredHolder<Power, Power> SPELL_PARRY         = crossPower("spell_parry",         PowerTier.MARK,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
+    public static final DeferredHolder<Power, Power> IMBUED_RHYTHM       = crossPower("imbued_rhythm",       PowerTier.SEAL,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
+    public static final DeferredHolder<Power, Power> ARCANE_RIPOSTE      = crossPower("arcane_riposte",      PowerTier.SEAL,  PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
+    public static final DeferredHolder<Power, Power> WARMAGES_COVENANT   = crossPower("warmages_covenant",   PowerTier.CROWN, PowerSchool.WEAPON_CASTER, RegistrySkills.STRENGTH, 0);
 
     // Utility/Buff (§5.6)
-    public static final RegistryObject<Power> LINGERING_GRACE     = crossPower("lingering_grace",     PowerTier.MARK,  PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> SHARED_FLAME        = crossPower("shared_flame",        PowerTier.MARK,  PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> SHIELD_BREAK_COUNTER = crossPower("shield_break_counter", PowerTier.SEAL, PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> EMPOWERED_DISPEL    = crossPower("empowered_dispel",    PowerTier.SEAL,  PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
-    public static final RegistryObject<Power> THE_STILL_MIND      = crossPower("the_still_mind",      PowerTier.CROWN, PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> LINGERING_GRACE     = crossPower("lingering_grace",     PowerTier.MARK,  PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> SHARED_FLAME        = crossPower("shared_flame",        PowerTier.MARK,  PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> SHIELD_BREAK_COUNTER = crossPower("shield_break_counter", PowerTier.SEAL, PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> EMPOWERED_DISPEL    = crossPower("empowered_dispel",    PowerTier.SEAL,  PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
+    public static final DeferredHolder<Power, Power> THE_STILL_MIND      = crossPower("the_still_mind",      PowerTier.CROWN, PowerSchool.UTILITY, RegistrySkills.WISDOM, 0);
 
     // ────────────────────────────────────────────────────────────────────────────────
     // Artifice — the twelve Tinker's Construct Powers (spec §11)
@@ -295,28 +293,28 @@ public class RegistryPowers {
     // from the registration cannot drift from the registration. TcArtificePowersGameTest asserts
     // the tier here matches TConstructPowers, which is the other half of that guarantee.
     // Marks (§11.2)
-    public static final RegistryObject<Power> TC_FIRST_HEAT         = crossPower("tc_first_heat", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_first_heat"));
-    public static final RegistryObject<Power> TC_PLUMB_LINE         = crossPower("tc_plumb_line", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_plumb_line"));
-    public static final RegistryObject<Power> TC_QUENCH             = crossPower("tc_quench", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_quench"));
-    public static final RegistryObject<Power> TC_WORKING_MEMORY     = crossPower("tc_working_memory", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_working_memory"));
+    public static final DeferredHolder<Power, Power> TC_FIRST_HEAT         = crossPower("tc_first_heat", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_first_heat"));
+    public static final DeferredHolder<Power, Power> TC_PLUMB_LINE         = crossPower("tc_plumb_line", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_plumb_line"));
+    public static final DeferredHolder<Power, Power> TC_QUENCH             = crossPower("tc_quench", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_quench"));
+    public static final DeferredHolder<Power, Power> TC_WORKING_MEMORY     = crossPower("tc_working_memory", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_working_memory"));
     // Seals (§11.3)
-    public static final RegistryObject<Power> TC_HAMMER_AND_TONGS   = crossPower("tc_hammer_and_tongs", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_hammer_and_tongs"));
-    public static final RegistryObject<Power> TC_TEMPER_RESERVE     = crossPower("tc_temper_reserve", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_temper_reserve"));
-    public static final RegistryObject<Power> TC_RESONANT_RETURN    = crossPower("tc_resonant_return", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_resonant_return"));
-    public static final RegistryObject<Power> TC_WORKSHOP_AEGIS     = crossPower("tc_workshop_aegis", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_workshop_aegis"));
+    public static final DeferredHolder<Power, Power> TC_HAMMER_AND_TONGS   = crossPower("tc_hammer_and_tongs", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_hammer_and_tongs"));
+    public static final DeferredHolder<Power, Power> TC_TEMPER_RESERVE     = crossPower("tc_temper_reserve", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_temper_reserve"));
+    public static final DeferredHolder<Power, Power> TC_RESONANT_RETURN    = crossPower("tc_resonant_return", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_resonant_return"));
+    public static final DeferredHolder<Power, Power> TC_WORKSHOP_AEGIS     = crossPower("tc_workshop_aegis", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_workshop_aegis"));
     // Crowns (§11.4)
-    public static final RegistryObject<Power> TC_GREAT_WORK         = crossPower("tc_great_work", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_great_work"));
-    public static final RegistryObject<Power> TC_LAST_TEMPER        = crossPower("tc_last_temper", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_last_temper"));
-    public static final RegistryObject<Power> TC_FOUNDRY_HEART      = crossPower("tc_foundry_heart", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_foundry_heart"));
-    public static final RegistryObject<Power> TC_MANY_HANDS         = crossPower("tc_many_hands", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_many_hands"));
+    public static final DeferredHolder<Power, Power> TC_GREAT_WORK         = crossPower("tc_great_work", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_great_work"));
+    public static final DeferredHolder<Power, Power> TC_LAST_TEMPER        = crossPower("tc_last_temper", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_last_temper"));
+    public static final DeferredHolder<Power, Power> TC_FOUNDRY_HEART      = crossPower("tc_foundry_heart", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_foundry_heart"));
+    public static final DeferredHolder<Power, Power> TC_MANY_HANDS         = crossPower("tc_many_hands", PowerTier.CROWN, PowerSchool.TINKERING, RegistrySkills.TINKERING, TConstructPowers.defaultIcdTicks("tc_many_hands"));
 
     // Artisan Powers (2.3.0, Immersive series). Registered on every install for the same reason as the
     // Artifice set: a save that holds one must keep resolving it. ImmersivePowers.unavailable explains
     // why one cannot be equipped when its mod is absent or its integration is off.
-    public static final RegistryObject<Power> IMS_QUENCHING_BREATH = crossPower("ims_quenching_breath", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("ims_quenching_breath"));
-    public static final RegistryObject<Power> IMT_TANNERS_RHYTHM   = crossPower("imt_tanners_rhythm", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("imt_tanners_rhythm"));
-    public static final RegistryObject<Power> IMJ_LAPIDARY_TRANCE  = crossPower("imj_lapidary_trance", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.FORTUNE, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("imj_lapidary_trance"));
-    public static final RegistryObject<Power> IME_RUNEBINDERS_FOCUS = crossPower("ime_runebinders_focus", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.MAGIC, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("ime_runebinders_focus"));
+    public static final DeferredHolder<Power, Power> IMS_QUENCHING_BREATH = crossPower("ims_quenching_breath", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("ims_quenching_breath"));
+    public static final DeferredHolder<Power, Power> IMT_TANNERS_RHYTHM   = crossPower("imt_tanners_rhythm", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.TINKERING, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("imt_tanners_rhythm"));
+    public static final DeferredHolder<Power, Power> IMJ_LAPIDARY_TRANCE  = crossPower("imj_lapidary_trance", PowerTier.MARK, PowerSchool.TINKERING, RegistrySkills.FORTUNE, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("imj_lapidary_trance"));
+    public static final DeferredHolder<Power, Power> IME_RUNEBINDERS_FOCUS = crossPower("ime_runebinders_focus", PowerTier.SEAL, PowerSchool.TINKERING, RegistrySkills.MAGIC, com.otectus.runicskills.integration.immersive.ImmersivePowers.defaultIcdTicks("ime_runebinders_focus"));
 
     // ── Public API ──────────────────────────────────────────────────────────────────
 
@@ -329,7 +327,7 @@ public class RegistryPowers {
 
     public static List<Power> getCachedValues() {
         if (cachedValues == null) {
-            cachedValues = List.copyOf(POWERS_REGISTRY.get().getValues());
+            cachedValues = List.copyOf(POWERS_REGISTRY.stream().toList());
         }
         return cachedValues;
     }

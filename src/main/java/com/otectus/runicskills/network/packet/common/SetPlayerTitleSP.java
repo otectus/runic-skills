@@ -1,5 +1,9 @@
 package com.otectus.runicskills.network.packet.common;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.util.PacketBounds;
 import io.netty.handler.codec.DecoderException;
 import com.otectus.runicskills.RunicSkills;
@@ -12,14 +16,20 @@ import com.otectus.runicskills.network.packet.client.SyncSkillCapabilityCP;
 import com.otectus.runicskills.registry.RegistryTitles;
 import com.otectus.runicskills.registry.title.Title;
 
-import java.util.function.Supplier;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+public class SetPlayerTitleSP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<SetPlayerTitleSP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "set_player_title_sp"));
+    public static final StreamCodec<FriendlyByteBuf, SetPlayerTitleSP> STREAM_CODEC =
+            StreamCodec.ofMember(SetPlayerTitleSP::toBytes, SetPlayerTitleSP::new);
 
-public class SetPlayerTitleSP {
+    @Override
+    public CustomPacketPayload.Type<SetPlayerTitleSP> type() {
+        return TYPE;
+    }
+
     private final String title;
 
     public SetPlayerTitleSP(Title title) {
@@ -37,19 +47,16 @@ public class SetPlayerTitleSP {
         buffer.writeUtf(this.title, PacketBounds.MAX_CONTENT_ID_CHARS);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        // Admission control runs on the network thread, BEFORE enqueueWork. Rate limiting used
-        // to happen inside the scheduled task, so a flooding client still allocated a lambda and
-        // queued a main-thread task for every packet — the limiter discarded the work only after
-        // the server had already paid to schedule it (RS-150).
-        ServerPlayer sender = context.getSender();
+    public void handle(IPayloadContext context) {
+
+        // Admission control first: a rate-limited packet does no work at all (RS-150). NeoForge runs
+        // payload handlers on the main thread, so the work below runs here, once, not rescheduled.
+        ServerPlayer sender = ServerNetworking.sender(context);
         if (sender == null || !PacketRateLimiter.allow(sender, "set_title", 5)) {
-            context.setPacketHandled(true);
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
+        {
+            ServerPlayer player = ServerNetworking.sender(context);
             if (player == null) return;
             SkillCapability capability = SkillCapability.get(player);
             if (capability == null) return;
@@ -76,8 +83,7 @@ public class SetPlayerTitleSP {
             player.refreshTabListName();
 
             SyncSkillCapabilityCP.send(player);
-        });
-        context.setPacketHandled(true);
+        }
     }
 
     public static void send(Title title) {

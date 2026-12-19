@@ -1,0 +1,287 @@
+// Dependencies of the NeoForge 1.21.1 edition.
+//
+// Every optional integration compiles against the exact NeoForge 1.21.1 file recorded in
+// compat/neoforge-1.21.1.json (project, file id, filename, hash, channel, evidence); the coordinates
+// below are those files. Modrinth artifacts are pinned by their immutable version id and CurseForge
+// artifacts by their immutable file id, so a coordinate can never start meaning another jar.
+// `checkCompatManifest` fails the build if a pin here and the manifest disagree.
+//
+// Nothing optional is bundled. Compile pins are compileOnly; a runtime profile (-P<name>Profile=true)
+// puts a mod and its required libraries on the run classpaths for GameTests and manual sessions.
+
+repositories {
+    // Modrinth's Maven proxy: maven.modrinth:<slug>:<version id>.
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    // CurseForge files through CurseMaven: curse.maven:<slug>-<project id>:<file id>.
+    exclusiveContent {
+        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+
+
+// Every third-party NeoForge 1.21.1 file this edition is written against, compiled against or only
+// inspected. One row per file: the immutable coordinate, the version the file declares, its release
+// channel and its exact filename. compat/neoforge-1.21.1.json carries the evidence for each row
+// (hashes, mod ids, dependencies, adapter, hook profile); checkCompatManifest keeps the two in step.
+rootProject.ext.integrationPins = [
+        [key: 'curios', coord: 'maven.modrinth:curios:yohfFbgD', version: '9.5.1+1.21.1', channel: 'release', file: 'curios-neoforge-9.5.1+1.21.1.jar'],
+        [key: 'yacl', coord: 'maven.modrinth:yacl:7TVdVtxF', version: '3.8.2+1.21.1-neoforge', channel: 'release', file: 'yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar'],
+        [key: 'kubejs', coord: 'maven.modrinth:kubejs:GDXCpKlp', version: '2101.7.2-build.381', channel: 'release', file: 'kubejs-neoforge-2101.7.2-build.381.jar'],
+        [key: 'rhino', coord: 'maven.modrinth:rhino:cQ4POTah', version: '2101.2.7-build.85+Rhino-1.21', channel: 'release', file: 'rhino-2101.2.7-build.85.jar'],
+        [key: 'jei', coord: 'maven.modrinth:jei:iv3KiVkE', version: '19.64.0.455', channel: 'release', file: 'jei-1.21.1-neoforge-19.64.0.455.jar'],
+        [key: 'l2library', coord: 'maven.modrinth:l2library:tmLrL542', version: '3.0.10', channel: 'beta', file: 'l2library-3.0.10.jar'],
+        [key: 'customnpcs-unofficial', coord: 'maven.modrinth:customnpcs-unofficial:5gdSEvLv', version: 'NeoForge-1.21.1.20241226', channel: 'release', file: 'CustomNPCs-Unofficial-NeoForge-1.21.1.20241226.jar'],
+        [key: 'better-combat', coord: 'maven.modrinth:better-combat:VhIOvcXP', version: '2.4.0+1.21.1-neoforge', channel: 'release', file: 'bettercombat-neoforge-2.4.0+1.21.1.jar'],
+        [key: 'playeranimator', coord: 'maven.modrinth:playeranimator:HJZB6bmA', version: '2.0.4+1.21.1-forge', channel: 'beta', file: 'player-animation-lib-forge-2.0.4+1.21.1.jar'],
+        [key: 'cloth-config', coord: 'maven.modrinth:cloth-config:izKINKFg', version: '15.0.140+neoforge', channel: 'release', file: 'cloth-config-15.0.140-neoforge.jar'],
+        [key: 'architectury-api', coord: 'maven.modrinth:architectury-api:1IiqEQGl', version: '13.0.11+neoforge', channel: 'release', file: 'architectury-13.0.11-neoforge.jar'],
+        [key: 'irons-spells-n-spellbooks', coord: 'maven.modrinth:irons-spells-n-spellbooks:slKLosTb', version: '1.21.1-3.16.3', channel: 'release', file: 'irons_spellbooks-1.21.1-3.16.3.jar'],
+        [key: 'ars-nouveau', coord: 'maven.modrinth:ars-nouveau:ALmdjtiq', version: '5.13.5', channel: 'release', file: 'ars_nouveau-1.21.1-5.13.5.jar'],
+        [key: 'apotheosis', coord: 'maven.modrinth:apotheosis:veL1ccTb', version: '1.21.1-8.9.0', channel: 'release', file: 'Apotheosis-1.21.1-8.9.0.jar'],
+        [key: 'apothic-attributes', coord: 'maven.modrinth:apothic-attributes:64fZbLnj', version: '1.21.1-2.11.0', channel: 'release', file: 'ApothicAttributes-1.21.1-2.11.0.jar'],
+        [key: 'apothic-enchanting', coord: 'maven.modrinth:apothic-enchanting:JAQJkLJ1', version: '1.21.1-1.6.4', channel: 'release', file: 'ApothicEnchanting-1.21.1-1.6.4.jar'],
+        [key: 'placebo', coord: 'maven.modrinth:placebo:B5zbSVlT', version: '1.21.1-9.9.4', channel: 'release', file: 'Placebo-1.21.1-9.9.4.jar'],
+        [key: 'apprentices-codex', coord: 'maven.modrinth:apprentices-codex:4Wz2Dikf', version: '1.0.1', channel: 'release', file: 'apprentice_codex-1.0.1+mc1.21.1.jar'],
+        [key: 'simply-swords', coord: 'maven.modrinth:simply-swords:nS0Yahr5', version: '1.70.2-1.21.1', channel: 'release', file: 'simplyswords-neoforge-1.70.2-1.21.1.jar'],
+        [key: 'simplymore', coord: 'maven.modrinth:simplymore:bVBS14OK', version: '1.2.3+1.21.1', channel: 'release', file: 'simplymore-forge-1.2.3.jar'],
+        [key: 'tide', coord: 'maven.modrinth:tide:1ki6UyqV', version: '2.1.1', channel: 'release', file: 'tide-neoforge-1.21.1-2.1.1.jar'],
+        [key: 'starcatcher', coord: 'maven.modrinth:starcatcher:D3OA7xyh', version: '3.3.10-NEOFORGE-1.21.1', channel: 'release', file: 'starcatcher-3.3.10-NEOFORGE-1.21.1.jar'],
+        [key: 'overgeared', coord: 'maven.modrinth:overgeared:U1jaXO19', version: 'neoforge-1.21.1-1.6.20', channel: 'release', file: 'overgeared-neoforge-1.21.1-1.6.20.jar'],
+        [key: 'epic-samurais', coord: 'maven.modrinth:epic-samurais:k25W4oJ1', version: '0.1.4-1.21.1', channel: 'release', file: 'samurai_dynasty-0.1.4-1.21.1.jar'],
+        [key: 'parcool', coord: 'maven.modrinth:parcool:kMBO0X7s', version: '4.0.2.0', channel: 'release', file: 'ParCool-1.21.1-4.0.2.0.jar'],
+        [key: 'morevanillatools', coord: 'maven.modrinth:morevanillatools:p88CQ9cg', version: '21.1.3', channel: 'release', file: 'MoreVanillaTools-21.1.3.jar'],
+        [key: 'nichirin-dynasty', coord: 'maven.modrinth:nichirin-dynasty:acm9uk4h', version: '1.5', channel: 'release', file: 'nichirin_dynasty-1.5-neoforge-1.21.1.jar'],
+        [key: 'timeless-and-classics-zero', coord: 'maven.modrinth:timeless-and-classics-zero:O2Pfsh6w', version: '1.2.0', channel: 'beta', file: 'tacz-neoforge-1.21.1-1.2.0.jar'],
+        [key: 'vics-point-blank', coord: 'maven.modrinth:vics-point-blank:7jPye7PA', version: '2.2.0', channel: 'release', file: 'pointblank-neoforge-1.21-2.2.0.jar'],
+        [key: 'scorched-guns-neoforged', coord: 'maven.modrinth:scorched-guns-neoforged:8pMPZhvI', version: '1.5', channel: 'release', file: 'ScorchedGuns-1.5.jar'],
+        [key: 'iceandfire-ce', coord: 'maven.modrinth:iceandfire-ce:soR168tk', version: '2.0', channel: 'release', file: 'iceandfire-2.0.jar'],
+        [key: 'spartan-weaponry-unofficial', coord: 'maven.modrinth:spartan-weaponry-unofficial:ygaWB8ji', version: '1.21.1-1.2.3', channel: 'release', file: 'spartan_weaponry_unofficial-1.2.3-1.21.1.jar'],
+        [key: 'epic-knights-shields-armor-and-weapons', coord: 'maven.modrinth:epic-knights-shields-armor-and-weapons:Pzhaw0LB', version: '10.17', channel: 'release', file: 'epic-knights-1.21.1-neoforge-10.17.jar'],
+        [key: 'epic-knights-addon', coord: 'maven.modrinth:epic-knights-addon:ZLkRGFj6', version: '2.5', channel: 'release', file: 'epic-knights-addon-2.5-1.21.1-neoforge.jar'],
+        [key: 'epic-knights-antique-legacy', coord: 'maven.modrinth:epic-knights-antique-legacy:OQOu8iBP', version: '1.14', channel: 'release', file: 'epic-knights-antique-legacy-1.21.1-neoforge-1.14.jar'],
+        [key: 'aquaculture', coord: 'maven.modrinth:aquaculture:EVDXfAI9', version: '2.7.22', channel: 'release', file: 'Aquaculture-1.21.1-2.7.22.jar'],
+        [key: 'galosphere', coord: 'maven.modrinth:galosphere:IgULrnXA', version: '1.21.1-1.5.5', channel: 'release', file: 'Galosphere-1.21.1-1.5.5-NeoForge.jar'],
+        [key: 'the-undergarden', coord: 'maven.modrinth:the-undergarden:sY4KZ9q3', version: '0.9.6', channel: 'beta', file: 'The_Undergarden-1.21.1-0.9.6.jar'],
+        [key: 'deeperdarker', coord: 'maven.modrinth:deeperdarker:TuD0Zvi3', version: '1.4.1-neoforge-1.21.1', channel: 'release', file: 'deeperdarker-neoforge-1.21.1-1.4.1.jar'],
+        [key: 'dragonsteel-more-magic-series', coord: 'maven.modrinth:dragonsteel-more-magic-series:b4lGaPAk', version: '0.0.3-1.21.1', channel: 'release', file: 'dragonsteel-nf-0.0.3-1.21.1.jar'],
+        [key: 'l_enders-cataclysm', coord: 'maven.modrinth:l_enders-cataclysm:PsPYpoCC', version: '3.33', channel: 'release', file: 'L_Ender\'s Cataclysm 1.21.1-3.33.jar'],
+        [key: 'mowzies-mobs', coord: 'maven.modrinth:mowzies-mobs:xgAXTl17', version: '1.8.2', channel: 'release', file: 'mowziesmobs-1.21.1-1.8.2.jar'],
+        [key: 'medieval-siege-machines', coord: 'maven.modrinth:medieval-siege-machines:OVtxchAg', version: '1.33', channel: 'release', file: '[1.21.1-neoforge]-Siege-Machines-1.33.jar'],
+        [key: 'fantasy_armor', coord: 'maven.modrinth:fantasy_armor:zp0jA17O', version: '1.3.1-1.21.1', channel: 'release', file: 'fantasy-armor-1.3.1-1.21.1-neoforge.jar'],
+        [key: 'natures-aura', coord: 'maven.modrinth:natures-aura:kJ1hHmK0', version: '41.10', channel: 'release', file: 'NaturesAura-41.10.jar'],
+        [key: 'farmers-delight', coord: 'maven.modrinth:farmers-delight:XTVZDOol', version: '1.21.1-1.3.4', channel: 'release', file: 'FarmersDelight-1.21.1-1.3.4.jar'],
+        [key: 'dungeons_delight', coord: 'maven.modrinth:dungeons_delight:ObzSBT2S', version: '1.5.0', channel: 'release', file: 'neoforge-dungeonsdelight-1.21.1-1.5.2.jar'],
+        [key: 'fruits-delight', coord: 'maven.modrinth:fruits-delight:TWbuEFZt', version: '1.2.14', channel: 'release', file: 'fruitsdelight-1.2.14.jar'],
+        [key: 'rustic-delight', coord: 'maven.modrinth:rustic-delight:sAaG4pSA', version: '1.7.1', channel: 'release', file: 'rusticdelight-neoforge-1.21-1.7.1.jar'],
+        [key: 'vintage-delight-kots', coord: 'maven.modrinth:vintage-delight-kots:w8hjwAkG', version: '0.3.3', channel: 'release', file: 'vintagedelight-kots-0.3.3.jar'],
+        [key: 'brewin-and-chewin', coord: 'maven.modrinth:brewin-and-chewin:MbcR48Ou', version: '4.5.0+1.21.1-neoforge', channel: 'release', file: 'BrewinAndChewin-neoforge-4.5.0+1.21.1.jar'],
+        [key: 'lets-do-vinery', coord: 'maven.modrinth:lets-do-vinery:NmoLFrhq', version: '1.5.6', channel: 'release', file: 'letsdo-vinery-neoforge-1.5.6.jar'],
+        [key: 'lets-do-bakery-farmcharm-compat', coord: 'maven.modrinth:lets-do-bakery-farmcharm-compat:4pEnkp1M', version: '2.1.11', channel: 'release', file: 'letsdo-bakery-neoforge-2.1.11.jar'],
+        [key: 'lets-do-brewery-farmcharm-compat', coord: 'maven.modrinth:lets-do-brewery-farmcharm-compat:ZhOX0GeI', version: '2.1.13', channel: 'release', file: 'letsdo-brewery-neoforge-2.1.13.jar'],
+        [key: 'lets-do-candlelight-farmcharm-compat', coord: 'maven.modrinth:lets-do-candlelight-farmcharm-compat:4QhmIK8c', version: '2.1.15', channel: 'release', file: 'letsdo-candlelight-neoforge-2.1.15.jar'],
+        [key: 'lets-do-meadow', coord: 'maven.modrinth:lets-do-meadow:7lmxOKYR', version: '1.4.10', channel: 'release', file: 'letsdo-meadow-neoforge-1.4.10.jar'],
+        [key: 'lets-do-farm-charm', coord: 'maven.modrinth:lets-do-farm-charm:2eW1JdC8', version: '1.1.29', channel: 'release', file: 'letsdo-farm_and_charm-neoforge-1.1.29.jar'],
+        [key: 'lets-do-beachparty', coord: 'maven.modrinth:lets-do-beachparty:HN4rzKRl', version: '2.1.5', channel: 'release', file: 'letsdo-beachparty-neoforge-2.1.5.jar'],
+        [key: 'lets-do-herbalbrews', coord: 'maven.modrinth:lets-do-herbalbrews:kGYbyn9P', version: '1.1.4', channel: 'release', file: 'letsdo-herbalbrews-neoforge-1.1.4.jar'],
+        [key: 'mantle', coord: 'maven.modrinth:mantle:KmCa1VWK', version: '1.12.35', channel: 'alpha', file: 'Mantle-1.21.1-1.12.35.jar'],
+        [key: 'modern-foundry', coord: 'maven.modrinth:modern-foundry:AQNC3CFB', version: '1.21.1-4.1.6-NeoForge', channel: 'release', file: 'ModernFoundry-1.21.1-4.1.6-NeoForge.jar'],
+        [key: 'bigger-stacks-unofficial', coord: 'maven.modrinth:bigger-stacks-unofficial:pBAyyns5', version: '1.0.2', channel: 'release', file: 'biggerstacks-unofficial-1.21.1-1.0.2.jar'],
+        [key: 'legendary-tabs', coord: 'curse.maven:legendary-tabs-1172469:8590971', version: '1.21.1-2.0', channel: 'release', file: 'legendarytabs-1.21.1-2.0.jar'],
+        [key: 'mca-reputation', coord: 'curse.maven:mca-reputation-1656551:9023880', version: '0.6.1', channel: 'release', file: 'mcareputation-0.6.1.jar'],
+        [key: 'locks-reforged', coord: 'curse.maven:locks-reforged-1467684:9400848', version: '1.8.2', channel: 'release', file: 'locks_reforged-neoforge-1.21.1-1.8.2.jar'],
+        [key: 'cgm-unofficial', coord: 'curse.maven:mrcrayfishs-gun-mod-unofficial-945471:8978515', version: '1.4.21', channel: 'release', file: 'CGM-Unofficial-1.4.21+NeoForge+1.21.1.jar'],
+        [key: 'framework', coord: 'curse.maven:framework-549225:7530361', version: '0.13.11', channel: 'beta', file: 'framework-neoforge-1.21.1-0.13.11.jar'],
+        [key: 'scguns-unofficial-port', coord: 'curse.maven:scorched-guns-2-0-5-5-unofficial-port-1709719:9571141', version: '1.1.0hotfix', channel: 'release', file: 'scguns-1.1.0hotfix.jar'],
+        [key: 'iceandfire-ce-cf', coord: 'curse.maven:iceandfire-ce-1040076:9455119', version: '2.2', channel: 'release', file: 'IceAndFireCE-2.2-1.21.1-neoforge.jar'],
+        [key: 'epic-knights-dark-ages', coord: 'curse.maven:epic-knights-dark-ages-addon-1361923:9388290', version: '1.5', channel: 'release', file: '1.21.1-neoforge-Epic-Knights-Dark-Ages-1.5.jar'],
+        [key: 'call-of-yucatan', coord: 'curse.maven:call-of-yucatan-unofficial-port-1762582:9337918', version: '1.0.14', channel: 'release', file: 'call-of-yucutan-1.0.14-neoforge-1.21.1.jar.jar'],
+        [key: 'bomd', coord: 'curse.maven:bosses-of-mass-destruction-forge-941573:8448640', version: '1.3.3', channel: 'release', file: 'BOMD-NeoForge-1.21-1.3.3.jar'],
+        [key: 'ftb-quests', coord: 'curse.maven:ftb-quests-forge-289412:9405148', version: '2101.1.38', channel: 'release', file: 'ftb-quests-neoforge-2101.1.38.jar'],
+        [key: 'ftb-library', coord: 'curse.maven:ftb-library-forge-404465:9350706', version: '2101.1.39', channel: 'release', file: 'ftb-library-neoforge-2101.1.39.jar'],
+        [key: 'ftb-teams', coord: 'curse.maven:ftb-teams-forge-404468:9434081', version: '2101.1.12', channel: 'release', file: 'ftb-teams-neoforge-2101.1.12.jar'],
+        [key: 'minecolonies', coord: 'curse.maven:minecolonies-245506:9058295', version: '1.1.1403-1.21.1', channel: 'release', file: 'minecolonies-1.1.1403-1.21.1.jar'],
+        [key: 'structurize', coord: 'curse.maven:structurize-298744:9556249', version: '1.0.839-1.21.1', channel: 'release', file: 'structurize-1.0.839-1.21.1.jar'],
+        [key: 'blockui', coord: 'curse.maven:blockui-522992:7541336', version: '1.0.209-1.21.1', channel: 'release', file: 'blockui-1.0.209-1.21.1.jar'],
+        [key: 'domum-ornamentum', coord: 'curse.maven:domum-ornamentum-527361:7789217', version: '1.0.231-main', channel: 'release', file: 'domum-ornamentum-1.0.231-main.jar'],
+        // Libraries the integrations above declare as required (their neoforge.mods.toml), pinned so
+        // a runtime profile resolves the same set every time.
+        [key: 'geckolib', coord: 'maven.modrinth:geckolib:Grwn5rUB', version: '4.9.3', channel: 'release', file: 'geckolib-neoforge-1.21.1-4.9.3.jar'],
+        [key: 'irons-lib', coord: 'maven.modrinth:irons-lib:dgH7P81J', version: '1.21.1-2.3.0', channel: 'release', file: 'irons_lib-1.21.1-2.3.0.jar'],
+        [key: 'fzzy-config', coord: 'maven.modrinth:fzzy-config:jRuOkBAG', version: '0.7.7+fix1+1.21+neoforge', channel: 'release', file: 'fzzy_config-0.7.7+fix1+1.21+neoforge.jar'],
+        [key: 'simply-tooltips', coord: 'maven.modrinth:simply-tooltips:Zb6dytvm', version: '0.1.5', channel: 'release', file: 'SimplyTooltips-neoforge-0.1.5.jar'],
+        // Epic Samurais 0.1.4 links against the AzureLib 2.x API (mod.azure.azurelib.common.internal.common.AzureLib),
+        // which AzureLib 3.x moved; 2.3.28 is the last 2.x NeoForge 1.21.1 build before that release.
+        [key: 'azurelib', coord: 'maven.modrinth:azurelib:r1JnASnG', version: '2.3.28', channel: 'release', file: 'azurelib-neo-1.21.1-2.3.28.jar'],
+        [key: 'libx', coord: 'maven.modrinth:libx:CLe8cTHs', version: '1.21.1-6.0.9', channel: 'release', file: 'LibX-1.21.1-6.0.9.jar'],
+        [key: 'patchouli', coord: 'maven.modrinth:patchouli:BIogJv2D', version: '1.21.1-93-neoforge', channel: 'release', file: 'Patchouli-1.21.1-93-NEOFORGE.jar'],
+        [key: 'cerbons-api', coord: 'maven.modrinth:cerbons-api:5wbxkBQ1', version: '1.3.0', channel: 'release', file: 'CerbonsAPI-NeoForge-1.21-1.3.0.jar'],
+        [key: 'uranus', coord: 'maven.modrinth:uranus:1YdU56pR', version: '2.4.1', channel: 'release', file: 'uranus-2.4.1-1.21.1-neoforge.jar'],
+        [key: 'jupiter', coord: 'maven.modrinth:jupiter:Jpcw76rq', version: '2.3.7-1.21.1-neoforge', channel: 'release', file: 'jupiter-2.3.7-1.21.1-neoforge.jar'],
+        [key: 'lionfish-api', coord: 'maven.modrinth:lionfish-api:fTRMVgyZ', version: '3.1', channel: 'release', file: 'lionfishapi-3.1.jar'],
+        [key: 'runiclib', coord: 'maven.modrinth:runiclib:tk5EQpUG', version: '5.0.7', channel: 'release', file: 'neoforge-runiclib-1.21.1-5.0.7.jar'],
+        // fzzy_config (Simply Swords, Simply More) declares Kotlin for Forge [5.3.0,) as required.
+        [key: 'kotlin-for-forge', coord: 'maven.modrinth:kotlin-for-forge:uhJhCT7X', version: '5.12.0', channel: 'release', file: 'kotlinforforge-5.12.0-all.jar'],
+        // MCA Reputation declares MCA Reborn [7.7,8) as required; runtime profile only.
+        [key: 'mca-reborn', coord: 'maven.modrinth:minecraft-comes-alive-reborn:S2Ln2tIn', version: '7.7.36+1.21.1', channel: 'release', file: 'mca-neoforge-7.7.36-beta.3+1.21.1.jar'],
+].collectEntries { [(it.key): it] }
+
+// Resolution only: the target jars themselves, never on a compile or runtime classpath through this
+// configuration. The mixin-target and manifest checks read them, and syncAuditTargets copies them to
+// build/audit-targets for inspection.
+configurations {
+    auditTargets {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+dependencies {
+    integrationPins.values().each { auditTargets(it.coord) { transitive = false } }
+}
+tasks.register('syncAuditTargets', Sync) {
+    description = 'Copies every pinned third-party target jar to build/audit-targets for inspection.'
+    from configurations.auditTargets
+    into layout.buildDirectory.dir('audit-targets')
+}
+
+def profile = { String name -> providers.gradleProperty("${name}Profile").orNull == 'true' }
+
+// Runtime profiles: -P<name>Profile=true puts these pinned jars on every run configuration's
+// classpath (non-transitively), so a GameTest or client run loads exactly the target and the
+// libraries its neoforge.mods.toml declares as required. Profiles combine by listing several.
+def runtimeProfiles = [
+        irons       : ['irons-spells-n-spellbooks', 'irons-lib', 'geckolib', 'playeranimator', 'curios'],
+        ars         : ['ars-nouveau', 'curios', 'geckolib'],
+        codex       : ['apprentices-codex', 'irons-spells-n-spellbooks', 'irons-lib', 'geckolib', 'playeranimator', 'curios'],
+        apotheosis  : ['apotheosis', 'apothic-attributes', 'apothic-enchanting', 'placebo'],
+        curios      : ['curios'],
+        combat      : ['better-combat', 'playeranimator', 'cloth-config'],
+        parcool     : ['parcool'],
+        spartan     : ['spartan-weaponry-unofficial'],
+        swords      : ['simply-swords', 'simplymore', 'architectury-api', 'fzzy-config', 'kotlin-for-forge', 'simply-tooltips'],
+        tide        : ['tide', 'cloth-config'],
+        starcatcher : ['starcatcher'],
+        overgeared  : ['overgeared'],
+        kubejs      : ['kubejs', 'rhino'],
+        quests      : ['ftb-quests', 'ftb-library', 'ftb-teams', 'architectury-api'],
+        jei         : ['jei'],
+        tabs        : ['l2library', 'legendary-tabs'],
+        npcs        : ['customnpcs-unofficial'],
+        colonies    : ['minecolonies', 'structurize', 'blockui', 'domum-ornamentum'],
+        reputation  : ['mca-reputation', 'mca-reborn', 'architectury-api'],
+        cgm         : ['cgm-unofficial', 'framework'],
+        scguns      : ['scorched-guns-neoforged', 'framework', 'geckolib', 'curios'],
+        tacz        : ['timeless-and-classics-zero'],
+        pointblank  : ['vics-point-blank', 'geckolib'],
+        iceandfire  : ['iceandfire-ce-cf', 'uranus', 'jupiter'],
+        biggerStacks: ['bigger-stacks-unofficial'],
+        locks       : ['locks-reforged'],
+        // Namespace and culinary coverage: content mods whose required libraries are all pinned.
+        content     : ['farmers-delight', 'rustic-delight', 'fruits-delight', 'vintage-delight-kots',
+                       'dungeons_delight', 'runiclib', 'aquaculture', 'galosphere', 'the-undergarden',
+                       'deeperdarker', 'epic-knights-shields-armor-and-weapons', 'epic-knights-addon',
+                       'epic-knights-antique-legacy', 'epic-knights-dark-ages', 'architectury-api', 'cloth-config',
+                       'l_enders-cataclysm', 'lionfish-api', 'curios', 'mowzies-mobs', 'geckolib',
+                       'natures-aura', 'patchouli', 'fantasy_armor', 'morevanillatools', 'libx',
+                       'medieval-siege-machines', 'nichirin-dynasty', 'epic-samurais', 'azurelib'],
+]
+rootProject.ext.runtimeProfiles = runtimeProfiles
+
+// Profile tag used for the GameTest world directory, so each runtime combination has its own world.
+def activeProfiles = runtimeProfiles.keySet().findAll { profile(it) } as List
+rootProject.ext.profileTag = activeProfiles.isEmpty() ? 'core' : activeProfiles.join('-')
+rootProject.ext.activeProfiles = activeProfiles
+if (!activeProfiles.isEmpty()) logger.lifecycle("Runic Skills runtime profiles: ${activeProfiles.join(', ')}")
+
+// Version ranges written into neoforge.mods.toml for optional dependencies whose classes this jar
+// links against. Each floor is the file this build compiles against.
+rootProject.ext.integrationRanges = [
+        yacl_range: '[3.8.2,)',
+]
+
+// Optional dependencies written into neoforge.mods.toml: every mod whose classes this jar names (an
+// API call, an event type or a mixin target into its code), as opposed to the integrations that only
+// match registry namespaces. Each floor is the exact version the pinned file declares, so the file
+// this build was verified against always satisfies its own range; there is no ceiling, because a
+// ceiling would be a guess. A version outside a mixin's hook profile is still loaded and reported
+// unsupported-version for those hooks (integration.common.HookProfiles).
+rootProject.ext.optionalDependencies = [
+        [modId: 'kubejs',             range: '[2101.7.2-build.381,)',  side: 'BOTH'],
+        [modId: 'rhino',              range: '[2101.2.7-build.85,)',   side: 'BOTH'],
+        [modId: 'curios',             range: '[9.5.1+1.21.1,)',        side: 'BOTH'],
+        [modId: 'irons_spellbooks',   range: '[1.21.1-3.16.3,)',       side: 'BOTH'],
+        [modId: 'ars_nouveau',        range: '[5.13.5,)',              side: 'BOTH'],
+        [modId: 'apotheosis',         range: '[8.9.0,)',               side: 'BOTH'],
+        [modId: 'apothic_attributes', range: '[2.11.0,)',              side: 'BOTH'],
+        [modId: 'apothic_enchanting', range: '[1.6.4,)',               side: 'BOTH'],
+        [modId: 'placebo',            range: '[9.9.4,)',               side: 'BOTH'],
+        [modId: 'apprenticecodex',    range: '[1.0.1,)',               side: 'BOTH'],
+        [modId: 'ftbquests',          range: '[2101.1.38,)',           side: 'BOTH'],
+        [modId: 'bettercombat',       range: '[2.4.0+1.21.1,)',        side: 'BOTH'],
+        [modId: 'parcool',            range: '[4.0.2.0,)',             side: 'BOTH'],
+        [modId: 'tide',               range: '[2.1.1,)',               side: 'BOTH'],
+        [modId: 'pointblank',         range: '[2.2.0,)',               side: 'BOTH'],
+        [modId: 'tacz',               range: '[1.2.0,)',               side: 'BOTH'],
+        [modId: 'cgm',                range: '[1.4.21+NeoForge+1.21.1,)', side: 'BOTH'],
+        [modId: 'scguns',             range: '[1.5,)',                 side: 'BOTH'],
+        [modId: 'minecolonies',       range: '[1.1.1403-1.21.1,)',     side: 'BOTH'],
+        [modId: 'mcareputation',      range: '[0.6.1,)',               side: 'BOTH'],
+        [modId: 'l2tabs',             range: '[3.0.6,)',               side: 'CLIENT'],
+        [modId: 'legendarytabs',      range: '[1.21.1-2.0,)',          side: 'CLIENT'],
+        [modId: 'customnpcs',         range: '[1.21.1.20241226,)',     side: 'CLIENT'],
+        [modId: 'jei',                range: '[19.64.0.455,)',         side: 'CLIENT'],
+]
+
+// L2Tabs ships only inside L2Library (META-INF/jarjar/l2tabs-3.0.6+7.jar), as does L2Core, which
+// declares the supertypes of L2Tabs' config and registry holders. The nested jars are the API the
+// tab integration compiles against; they are extracted from the pinned L2Library file, never
+// downloaded separately, so the two cannot disagree.
+configurations {
+    l2libraryArchive { canBeConsumed = false; canBeResolved = true; transitive = false }
+}
+dependencies {
+    l2libraryArchive(integrationPins['l2library'].coord) { transitive = false }
+}
+def nestedApiDir = layout.buildDirectory.dir('nested-api')
+def extractNestedApis = tasks.register('extractNestedApis', Sync) {
+    description = 'Extracts the jar-in-jar APIs the integrations compile against (L2Tabs and L2Core from L2Library).'
+    from({ configurations.l2libraryArchive.collect { zipTree(it) } }) {
+        include 'META-INF/jarjar/l2tabs-*.jar', 'META-INF/jarjar/l2core-*.jar'
+        eachFile { it.path = it.name }
+    }
+    includeEmptyDirs = false
+    into nestedApiDir
+}
+
+// The optional APIs the main source set links against. Each is compileOnly: the class that names an
+// API is reached only after its mod is confirmed present (RunicSkills.tryLoadIntegration or a client
+// probe), and :checkSidedImports confines every package to its integration's own directories.
+def compileAgainst = ['curios', 'yacl', 'kubejs', 'rhino', 'jei', 'customnpcs-unofficial', 'better-combat',
+                      'playeranimator', 'irons-spells-n-spellbooks', 'irons-lib', 'geckolib', 'ars-nouveau',
+                      'apotheosis', 'apothic-attributes', 'apothic-enchanting', 'placebo', 'apprentices-codex',
+                      'spartan-weaponry-unofficial', 'tide', 'timeless-and-classics-zero', 'vics-point-blank',
+                      'scorched-guns-neoforged', 'cgm-unofficial', 'framework', 'ftb-quests', 'ftb-library',
+                      'ftb-teams', 'architectury-api', 'minecolonies', 'structurize', 'blockui',
+                      'domum-ornamentum', 'mca-reputation', 'legendary-tabs', 'parcool']
+rootProject.ext.compileAgainst = compileAgainst
+
+dependencies {
+    compileAgainst.each { key -> compileOnly(integrationPins[key].coord) { transitive = false } }
+    compileOnly files(nestedApiDir.map { it.asFileTree.matching { include '*.jar' } }) { builtBy extractNestedApis }
+
+    // YACL's screen builder backs the in-game config editor in every run configuration.
+    gametestRuntimeOnly integrationPins['yacl'].coord
+
+    activeProfiles.collectMany { runtimeProfiles[it] }.unique().each { key ->
+        def pin = integrationPins[key]
+        if (pin == null) throw new GradleException("Runtime profile names an unpinned jar: ${key}")
+        gametestRuntimeOnly(pin.coord) { transitive = false }
+    }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}

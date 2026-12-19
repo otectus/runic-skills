@@ -9,7 +9,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,22 +82,23 @@ public final class EnchantingLoreOutcome {
 
         boolean book = result.is(Items.ENCHANTED_BOOK);
         for (int added = 0; added < extra; added++) {
-            Map<Enchantment, Integer> present = EnchantmentHelper.getEnchantments(result);
-            List<Enchantment> candidates = new ArrayList<>();
-            for (Enchantment candidate : ForgeRegistries.ENCHANTMENTS) {
+            Map<net.minecraft.core.Holder<Enchantment>, Integer> present = com.otectus.runicskills.common.util.Enchants.on(result);
+            List<net.minecraft.core.Holder<Enchantment>> candidates = new ArrayList<>();
+            for (net.minecraft.core.Holder<Enchantment> candidate
+                    : com.otectus.runicskills.common.util.Enchants.all(player.level().registryAccess())) {
                 if (present.containsKey(candidate)) continue;
-                if (candidate.isCurse() || candidate.isTreasureOnly()) continue;
-                if (!book && !candidate.canEnchant(result)) continue;
-                if (present.keySet().stream().anyMatch(p -> !p.isCompatibleWith(candidate))) continue;
+                if (com.otectus.runicskills.common.util.Enchants.isCurse(candidate)
+                        || com.otectus.runicskills.common.util.Enchants.isTreasure(candidate)) continue;
+                if (!book && !result.supportsEnchantment(candidate)) continue;
+                if (present.keySet().stream().anyMatch(p -> !Enchantment.areCompatible(p, candidate))) continue;
                 candidates.add(candidate);
             }
             if (candidates.isEmpty()) return;
-            Enchantment chosen = candidates.get(player.getRandom().nextInt(candidates.size()));
-            if (book) {
-                EnchantedBookItem.addEnchantment(result, new EnchantmentInstance(chosen, 1));
-            } else {
-                result.enchant(chosen, 1);
-            }
+            net.minecraft.core.Holder<Enchantment> chosen = candidates.get(player.getRandom().nextInt(candidates.size()));
+            // Books carry stored enchantments and anything else carries enchantments; Enchants.set
+            // writes whichever this stack has, as EnchantedBookItem.addEnchantment and enchant did.
+            present.put(chosen, 1);
+            com.otectus.runicskills.common.util.Enchants.set(result, present);
         }
     }
 
@@ -111,11 +112,11 @@ public final class EnchantingLoreOutcome {
         double chance = config.tomeOfKnowledgePercent / 100.0;
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
 
-        Map<Enchantment, Integer> present = EnchantmentHelper.getEnchantments(result);
-        for (Map.Entry<Enchantment, Integer> entry : present.entrySet()) {
-            if (entry.getValue() >= entry.getKey().getMaxLevel()) continue;
+        Map<net.minecraft.core.Holder<Enchantment>, Integer> present = com.otectus.runicskills.common.util.Enchants.on(result);
+        for (Map.Entry<net.minecraft.core.Holder<Enchantment>, Integer> entry : present.entrySet()) {
+            if (entry.getValue() >= entry.getKey().value().getMaxLevel()) continue;
             entry.setValue(entry.getValue() + 1);
-            EnchantmentHelper.setEnchantments(present, result);
+            com.otectus.runicskills.common.util.Enchants.set(result, present);
             return;
         }
     }

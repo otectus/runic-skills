@@ -464,38 +464,7 @@ public class HandlerLockItemsConfig {
             new LockItem("minecolonies:scepterbeekeeper", new LockItem.Skill("intelligence", 10)),
             new LockItem("minecolonies:blockhutbuilder", new LockItem.Skill("building", 10), new LockItem.Skill("intelligence", 8)),
 
-            // --- Stalwart Dungeons - Weapons ---
-            new LockItem("stalwart_dungeons:chorundum_sword", new LockItem.Skill("strength", 20)),
-            new LockItem("stalwart_dungeons:chorundum_axe", new LockItem.Skill("strength", 22), new LockItem.Skill("building", 16)),
-            new LockItem("stalwart_dungeons:tungsten_sword", new LockItem.Skill("strength", 16)),
-            new LockItem("stalwart_dungeons:tungsten_hammer", new LockItem.Skill("strength", 22), new LockItem.Skill("endurance", 16)),
-            new LockItem("stalwart_dungeons:tungsten_axe", new LockItem.Skill("strength", 18), new LockItem.Skill("building", 12)),
-            new LockItem("stalwart_dungeons:nether_hammer", new LockItem.Skill("strength", 26), new LockItem.Skill("endurance", 20)),
-            new LockItem("stalwart_dungeons:netherite_hammer", new LockItem.Skill("strength", 24), new LockItem.Skill("endurance", 18)),
-            new LockItem("stalwart_dungeons:diamond_hammer", new LockItem.Skill("strength", 20), new LockItem.Skill("endurance", 14)),
-            new LockItem("stalwart_dungeons:iron_hammer", new LockItem.Skill("strength", 12), new LockItem.Skill("endurance", 8)),
-            new LockItem("stalwart_dungeons:golden_hammer", new LockItem.Skill("strength", 8)),
-            new LockItem("stalwart_dungeons:stone_hammer", new LockItem.Skill("strength", 10)),
-            new LockItem("stalwart_dungeons:wooden_hammer", new LockItem.Skill("strength", 4)),
-            new LockItem("stalwart_dungeons:awful_dagger", new LockItem.Skill("dexterity", 14), new LockItem.Skill("magic", 10)),
-            // Stalwart Dungeons - Tools
-            new LockItem("stalwart_dungeons:chorundum_pickaxe", new LockItem.Skill("building", 20)),
-            new LockItem("stalwart_dungeons:chorundum_shovel", new LockItem.Skill("building", 20)),
-            new LockItem("stalwart_dungeons:tungsten_pickaxe", new LockItem.Skill("building", 16)),
-            new LockItem("stalwart_dungeons:tungsten_shovel", new LockItem.Skill("building", 16)),
-            // Stalwart Dungeons - Armor
-            new LockItem("stalwart_dungeons:chorundum_armor_helmet", new LockItem.Skill("endurance", 22), new LockItem.Skill("constitution", 16)),
-            new LockItem("stalwart_dungeons:chorundum_armor_chestplate", new LockItem.Skill("endurance", 22), new LockItem.Skill("constitution", 16)),
-            new LockItem("stalwart_dungeons:chorundum_armor_leggings", new LockItem.Skill("endurance", 22), new LockItem.Skill("constitution", 16)),
-            new LockItem("stalwart_dungeons:chorundum_armor_boots", new LockItem.Skill("endurance", 22), new LockItem.Skill("constitution", 16)),
-            new LockItem("stalwart_dungeons:tungsten_helmet", new LockItem.Skill("endurance", 18), new LockItem.Skill("constitution", 12)),
-            new LockItem("stalwart_dungeons:tungsten_chestplate", new LockItem.Skill("endurance", 18), new LockItem.Skill("constitution", 12)),
-            new LockItem("stalwart_dungeons:tungsten_leggings", new LockItem.Skill("endurance", 18), new LockItem.Skill("constitution", 12)),
-            new LockItem("stalwart_dungeons:tungsten_boots", new LockItem.Skill("endurance", 18), new LockItem.Skill("constitution", 12)),
-            new LockItem("stalwart_dungeons:warted_tungsten_helmet", new LockItem.Skill("endurance", 20), new LockItem.Skill("constitution", 14)),
-            new LockItem("stalwart_dungeons:warted_tungsten_chestplate", new LockItem.Skill("endurance", 20), new LockItem.Skill("constitution", 14)),
-            new LockItem("stalwart_dungeons:warted_tungsten_leggings", new LockItem.Skill("endurance", 20), new LockItem.Skill("constitution", 14)),
-            new LockItem("stalwart_dungeons:warted_tungsten_boots", new LockItem.Skill("endurance", 20), new LockItem.Skill("constitution", 14)),
+            // Stalwart Dungeons: omitted from this edition (OmittedIntegrations.STALWART_DUNGEONS); no default locks.
 
             // --- Nichirin Dynasty - Katanas ---
             new LockItem("nichirin_dynasty:tanjirokatanav_2", new LockItem.Skill("strength", 30), new LockItem.Skill("dexterity", 22)),

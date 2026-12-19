@@ -4,7 +4,7 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.LockItem;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,7 +18,7 @@ import java.util.Optional;
  * {@code io.redspace.ironsspellbooks.*} import: the event-handler integration ({@code
  * IronsSpellbooksIntegration}) hard-references the ISS API and so must never be touched from the
  * always-loaded {@link LockProviderRegistry} static init (JVM eager-resolution would crash packs
- * without ISS). This provider only ever reads {@link net.minecraftforge.registries.ForgeRegistries}
+ * without ISS). This provider only ever reads {@link net.minecraft.core.registries.BuiltInRegistries}
  * via {@link LockGen}, so it is safe to reference unconditionally.
  *
  * <p>Coverage is discovered by scanning the {@code irons_spellbooks} namespace. Staves, scrolls,
@@ -128,6 +128,34 @@ public final class IronsSpellbooksLockProvider implements LockItemProvider {
             if (skills.isEmpty()) continue;
             items.add(new LockItem(itemId, skills.toArray(new LockItem.Skill[0])));
         }
+        // Also discover addon spellbooks and StaffItem foci in external namespaces (e.g.
+        // darkermagic, ironsbotany) without intruding on dedicated module-owned or omitted namespaces.
+        for (ResourceLocation id : net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet()) {
+            if (MOD_ID.equals(id.getNamespace())) continue;
+            if (com.otectus.runicskills.integration.common.IntegrationModule.owner(id.getNamespace()).isPresent()) {
+                continue;
+            }
+            if (com.otectus.runicskills.integration.OmittedIntegrations.ownerOfMod(id.getNamespace()).isPresent()) {
+                continue;
+            }
+            String itemId = id.toString();
+            if (LockProviderRegistry.suppressesGenerated(id(), itemId)) continue;
+            if (metadata.isSpellBook(itemId)) {
+                BookGate gate = resolveBook(itemId, mult);
+                if (gate == null) continue;
+                LockItem rule = new LockItem(itemId, gate.skills().toArray(new LockItem.Skill[0]));
+                rule.Source = gate.source();
+                items.add(rule);
+                evidence.put(itemId, gate.reason());
+            } else if (metadata.isMagicStaff(itemId)) {
+                List<LockItem.Skill> skills = new ArrayList<>();
+                add(skills, "magic", 14, mult);
+                add(skills, "intelligence", 8, mult);
+                if (!skills.isEmpty()) {
+                    items.add(new LockItem(itemId, skills.toArray(new LockItem.Skill[0])));
+                }
+            }
+        }
         reasons = Map.copyOf(evidence);
         RunicSkills.getLOGGER().debug("Iron's Spells Integration: generated {} lock item(s), {} of them books",
                 items.size(), evidence.size());
@@ -230,5 +258,18 @@ public final class IronsSpellbooksLockProvider implements LockItemProvider {
         return p.contains("helmet") || p.contains("chestplate") || p.contains("leggings")
                 || p.contains("boots") || p.contains("hat") || p.contains("robe")
                 || p.contains("hood") || p.contains("_cap") || p.contains("crown");
+    }
+
+    /**
+     * Maps an Iron's Spells casting slot name (hand, armor, or Curios slot) to the corresponding
+     * {@link LockAction} checked when verifying the casting implement.
+     */
+    public static LockAction castImplementActionForSlot(String slot) {
+        if (slot == null || slot.isBlank()) return LockAction.USE;
+        String normalized = slot.toLowerCase(Locale.ROOT);
+        if ("mainhand".equals(normalized) || "offhand".equals(normalized)) {
+            return LockAction.USE;
+        }
+        return LockAction.EQUIP;
     }
 }

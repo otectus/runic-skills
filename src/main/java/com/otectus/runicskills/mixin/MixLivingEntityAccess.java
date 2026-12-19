@@ -24,4 +24,8 @@ public interface MixLivingEntityAccess {
 
     @Accessor("attackStrengthTicker")
     void runicskills$setAttackStrengthTicker(int ticks);
+
+    /** NeoForge's per-entity stack of damage being processed; read by {@code MixPlayerDamageStages}. */
+    @Accessor("damageContainers")
+    java.util.Stack<net.neoforged.neoforge.common.damagesource.DamageContainer> runicskills$damageContainers();
 }

@@ -10,8 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import com.mojang.authlib.GameProfile;
 
@@ -37,13 +37,14 @@ public class XpBonusGameTest {
     private static final String EMPTY = "empty";
 
     /** A modifier id that belongs to no passive, so this test cannot collide with a real one. */
-    private static final UUID TEST_MODIFIER = UUID.fromString("2e4f7a10-9c2b-4b57-8f21-0d5a6c3e1b44");
+    private static final net.minecraft.resources.ResourceLocation TEST_MODIFIER =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("runicskills", "gametest_xp_bonus");
 
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        return new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), com.otectus.runicskills.gametest.MockPlayers.profileName(name));
+        return new ServerPlayer(level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
     }
 
     @GameTest(template = EMPTY)
@@ -52,13 +53,13 @@ public class XpBonusGameTest {
         // No carry left over from an earlier run of this test in the same server process.
         PerkEffectsHandler.clearPlayer(player.getUUID());
 
-        AttributeInstance attribute = player.getAttribute(RegistryAttributes.XP_BONUS.get());
+        AttributeInstance attribute = player.getAttribute(RegistryAttributes.XP_BONUS);
         if (attribute == null) {
             throw new GameTestAssertException("player has no xp_bonus attribute instance");
         }
         attribute.addPermanentModifier(new AttributeModifier(
-                TEST_MODIFIER, "runicskills:gametest_xp_bonus", 0.25D,
-                AttributeModifier.Operation.ADDITION));
+                TEST_MODIFIER, 0.25D,
+                AttributeModifier.Operation.ADD_VALUE));
 
         for (int i = 0; i < 100; i++) {
             player.giveExperiencePoints(1);

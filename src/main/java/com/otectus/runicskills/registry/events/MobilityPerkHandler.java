@@ -5,10 +5,10 @@ import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.perks.Perk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Movement perks that act at a single moment — a jump leaving the ground, a pearl landing — rather
@@ -61,7 +61,7 @@ public class MobilityPerkHandler {
         event.setAttackDamage((float) (event.getAttackDamage() * (1.0 - reduction)));
     }
 
-    private static boolean enabled(RegistryObject<Perk> perk, Player player) {
+    private static boolean enabled(DeferredHolder<Perk, Perk> perk, Player player) {
         return perk != null && perk.get() != null && perk.get().isEnabled(player);
     }
 }

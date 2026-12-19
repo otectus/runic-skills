@@ -12,11 +12,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,17 +122,7 @@ public class IceAndFireIntegration {
 
     /** Base lock level for an iceandfire item, derived from its material/creature family. */
     private static int iceFireFamilyBase(String path) {
-        String p = path.toLowerCase(java.util.Locale.ROOT);
-        if (p.contains("dragonsteel")) return 28;
-        if (p.contains("dragonbone")) return 22;
-        if (p.contains("deathworm")) return 16;
-        if (p.contains("myrmex")) return 14;
-        if (p.contains("cockatrice") || p.contains("stymphalian") || p.contains("amphithere")
-                || p.contains("siren") || p.contains("gorgon") || p.contains("pixie")) return 14;
-        if (p.contains("troll")) return 12;
-        if (p.contains("hippogryph") || p.contains("hippocampus")) return 10;
-        if (p.contains("dragon")) return 20; // generic dragon-themed gear
-        return 12; // unknown family but gear-like -> moderate requirement
+        return com.otectus.runicskills.integration.lock.DeeperDarkerLockRules.iceFireFamilyBase(path);
     }
 
     // --- Myrmex Equipment (Level 14-16) ---
@@ -253,7 +243,7 @@ public class IceAndFireIntegration {
     // --- Event Handlers ---
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onLivingHurt(LivingHurtEvent event) {
+    public void onLivingHurt(RunicHurtEvent event) {
         if (!isActive()) return;
         if (!isModLoaded()) return;
         Entity source = event.getSource().getEntity();
@@ -261,7 +251,7 @@ public class IceAndFireIntegration {
         // Dragon Slayer: Player attacks Ice and Fire entity -> bonus damage
         if (source instanceof Player player && !player.isCreative()) {
             Entity target = event.getEntity();
-            ResourceLocation targetType = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+            ResourceLocation targetType = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
             if (targetType != null && MOD_ID.equals(targetType.getNamespace())) {
                 if (RegistryPerks.DRAGON_SLAYER != null && RegistryPerks.DRAGON_SLAYER.get().isEnabled(player)) {
                     float bonus = HandlerCommonConfig.HANDLER.instance().dragonSlayerPercent / 100.0f;
@@ -294,12 +284,12 @@ public class IceAndFireIntegration {
      * which is why the match here requires the item to be one of the magical ones.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onDragonMagicDamage(LivingHurtEvent event) {
+    public void onDragonMagicDamage(RunicHurtEvent event) {
         if (!isActive() || !isModLoaded()) return;
         if (!(event.getSource().getEntity() instanceof Player player) || player.isCreative()) return;
         if (RegistryPerks.DRAGON_MAGIC == null || !RegistryPerks.DRAGON_MAGIC.get().isEnabled(player)) return;
 
-        ResourceLocation held = ForgeRegistries.ITEMS.getKey(player.getMainHandItem().getItem());
+        ResourceLocation held = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
         if (held == null || !MOD_ID.equals(held.getNamespace())) return;
         if (!isMagicalDragonItem(held.getPath())) return;
 
@@ -329,7 +319,7 @@ public class IceAndFireIntegration {
      * the sound and the item cost all still happen.
      */
     @SubscribeEvent
-    public void onTameAttempt(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+    public void onTameAttempt(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
         if (!isActive() || !isModLoaded()) return;
         Player player = event.getEntity();
         if (player.level().isClientSide() || player.isCreative()) return;
@@ -337,7 +327,7 @@ public class IceAndFireIntegration {
 
         if (!(event.getTarget() instanceof net.minecraft.world.entity.TamableAnimal creature)) return;
         if (creature.isTame() || !creature.isBaby()) return;
-        ResourceLocation type = ForgeRegistries.ENTITY_TYPES.getKey(creature.getType());
+        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(creature.getType());
         if (type == null || !MOD_ID.equals(type.getNamespace())) return;
 
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
@@ -366,7 +356,7 @@ public class IceAndFireIntegration {
     }
 
     private static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 
     private record SkillReq(String skill, int level) {}

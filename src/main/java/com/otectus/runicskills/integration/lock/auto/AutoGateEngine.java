@@ -272,7 +272,7 @@ public final class AutoGateEngine {
     }
 
     private static Path frozenPath(MinecraftServer server) {
-        return server.getServerDirectory().toPath().resolve(FROZEN_PATH);
+        return server.getServerDirectory().resolve(FROZEN_PATH);
     }
 
     private static Path writeFrozen(MinecraftServer server, AutoGateCatalog catalog) throws IOException {
@@ -385,9 +385,9 @@ public final class AutoGateEngine {
         fingerprints.put("config", settings(cfg).fingerprint());
         fingerprints.put("calibration", CalibrationCorpus.shipped().fingerprint());
         fingerprints.put("items", String.valueOf(
-                net.minecraftforge.registries.ForgeRegistries.ITEMS.getKeys().size()));
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet().size()));
         fingerprints.put("blocks", String.valueOf(
-                net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKeys().size()));
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet().size()));
         var index = com.otectus.runicskills.integration.lock.GateRuleIndex.get();
         fingerprints.put("explicit_rules", index.revision() + "/" + index.size());
         fingerprints.put("prior_rules", String.valueOf(prior.existingRuleCount()));

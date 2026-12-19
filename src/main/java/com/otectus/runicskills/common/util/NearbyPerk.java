@@ -4,7 +4,7 @@ import com.otectus.runicskills.registry.perks.Perk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Finds the player a block should attribute a perk to.
@@ -30,7 +30,7 @@ public final class NearbyPerk {
      * The nearest player within {@code reach} of {@code pos} for whom {@code perk} is enabled, or
      * {@code null} if there is none.
      */
-    public static Player holder(Level level, BlockPos pos, double reach, RegistryObject<Perk> perk) {
+    public static Player holder(Level level, BlockPos pos, double reach, DeferredHolder<Perk, Perk> perk) {
         if (level == null || perk == null || perk.get() == null) return null;
         double reachSqr = reach * reach;
         Player best = null;
@@ -46,7 +46,7 @@ public final class NearbyPerk {
     }
 
     /** Whether any player within {@code reach} of {@code pos} has {@code perk} enabled. */
-    public static boolean anyHolder(Level level, BlockPos pos, double reach, RegistryObject<Perk> perk) {
+    public static boolean anyHolder(Level level, BlockPos pos, double reach, DeferredHolder<Perk, Perk> perk) {
         return holder(level, pos, reach, perk) != null;
     }
 }

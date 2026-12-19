@@ -16,11 +16,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Loaded by IronsGameTests only when the real optional mod is present. */
 @PrefixGameTestTemplate(false)
@@ -33,25 +33,25 @@ public final class SchoolPowerStabilizationGameTest {
             victim.setHealth(victim.getMaxHealth() - 10);
             victim.setTicksFrozen(victim.getTicksRequiredToFreeze());
             var source = player.damageSources().playerAttack(player);
-            LivingDamageEvent absorbed = new LivingDamageEvent(victim, source, 0);
-            MinecraftForge.EVENT_BUS.post(absorbed);
+            RunicDamageEvent absorbed = new RunicDamageEvent(victim, source, 0);
+            NeoForge.EVENT_BUS.post(absorbed);
             helper.assertTrue(absorbed.getAmount() == 0 && victim.isFullyFrozen(),
                     "an absorbed hit must not deal bonus damage or consume freeze");
 
-            LivingDamageEvent secondary = new LivingDamageEvent(victim, source, 2);
+            RunicDamageEvent secondary = new RunicDamageEvent(victim, source, 2);
             try (DamageContext.Scope ignored = DamageContext.push(player.getUUID(), DamageContext.Origin.CLEAVE)) {
-                MinecraftForge.EVENT_BUS.post(secondary);
+                NeoForge.EVENT_BUS.post(secondary);
             }
             helper.assertTrue(secondary.getAmount() == 2 && victim.isFullyFrozen(),
                     "secondary damage must not trigger another Power or consume freeze");
 
-            LivingDamageEvent primary = new LivingDamageEvent(victim, source, 2);
-            MinecraftForge.EVENT_BUS.post(primary);
+            RunicDamageEvent primary = new RunicDamageEvent(victim, source, 2);
+            NeoForge.EVENT_BUS.post(primary);
             helper.assertTrue(Math.abs(primary.getAmount() - 5) < 0.001 && victim.getTicksFrozen() == 0,
                     "a qualifying hit must add 30% of missing health and thaw the target");
             victim.setTicksFrozen(victim.getTicksRequiredToFreeze());
-            LivingDamageEvent repeated = new LivingDamageEvent(victim, source, 2);
-            MinecraftForge.EVENT_BUS.post(repeated);
+            RunicDamageEvent repeated = new RunicDamageEvent(victim, source, 2);
+            NeoForge.EVENT_BUS.post(repeated);
             helper.assertTrue(repeated.getAmount() == 2 && victim.isFullyFrozen(),
                     "immediate re-freezing must not bypass Shatter's target cooldown");
         } finally {
@@ -69,18 +69,18 @@ public final class SchoolPowerStabilizationGameTest {
         try {
             field.setOwner(player);
             field.setDuration(100);
-            MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(field, helper.getLevel()));
+            NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(field, helper.getLevel()));
             helper.assertTrue(field.getDuration() == 140, "Scorched Earth did not extend the owned field by 40%");
             CompoundTag saved = new CompoundTag();
             field.saveWithoutId(saved);
-            MinecraftForge.EVENT_BUS.post(new EntityLeaveLevelEvent(field, helper.getLevel()));
+            NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(field, helper.getLevel()));
             restored.load(saved);
             helper.assertTrue(restored.getOwner() == player, "the native fire field lost its owner through NBT");
-            MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(restored, helper.getLevel()));
+            NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(restored, helper.getLevel()));
             helper.assertTrue(restored.getDuration() == 140,
                     "chunk reload compounded Scorched Earth's already applied duration multiplier");
         } finally {
-            MinecraftForge.EVENT_BUS.post(new EntityLeaveLevelEvent(restored, helper.getLevel()));
+            NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(restored, helper.getLevel()));
             PowerRuntime.clearPlayer(player.getUUID());
             MockPlayers.logOut(player);
         }

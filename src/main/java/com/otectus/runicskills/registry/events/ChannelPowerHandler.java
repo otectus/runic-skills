@@ -13,19 +13,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * The Channel/Beam cross-cutting Powers (RUNIC_SKILLS_POWERS.md §5.2), bound to vanilla actions as
  * well as to spells.
@@ -85,9 +85,8 @@ public class ChannelPowerHandler {
      * <p>Runs on the END phase so the item-use state observed is the one the tick settled on.
      */
     @SubscribeEvent
-    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide()) return;
 
         long now = player.level().getGameTime();
@@ -132,7 +131,7 @@ public class ChannelPowerHandler {
 
     /** Taking damage breaks a channel: Unbroken Focus is explicitly conditional on not being hit. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onChannelInterrupted(LivingDamageEvent event) {
+    public void onChannelInterrupted(RunicDamageEvent event) {
         if (event.getAmount() > 0 && event.getEntity() instanceof Player player
                 && !player.level().isClientSide()) {
             Channel channel = CHANNELS.get(player.getUUID());
@@ -187,7 +186,7 @@ public class ChannelPowerHandler {
      * <p>{@code LOW} so percentage bonuses sit after other mods' flat adjustments and before armour.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onChannelledProjectileHit(LivingHurtEvent event) {
+    public void onChannelledProjectileHit(RunicHurtEvent event) {
         // Only a PRIMARY impact spends what the channel earned; the splash below re-enters here,
         // as does every other hit the mod emits (see DamageContext).
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -218,7 +217,7 @@ public class ChannelPowerHandler {
 
     /** Heal only from health damage dealt by a projectile that actually came from a channel. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onSiphonDamage(LivingDamageEvent event) {
+    public void onSiphonDamage(RunicDamageEvent event) {
         if (event.getAmount() <= 0 || !DamageContext.allowsStandardOutgoingModifiers()) return;
         if (!(event.getSource().getDirectEntity() instanceof Projectile projectile)
                 || !projectile.getPersistentData().getBoolean(CHANNELLED)

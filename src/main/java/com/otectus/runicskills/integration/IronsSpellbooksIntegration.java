@@ -12,42 +12,56 @@ import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.RunicAttributeModifiers;
 import com.otectus.runicskills.registry.RegistrySkills;
 import com.otectus.runicskills.registry.skill.Skill;
+import com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider;
+import com.otectus.runicskills.integration.lock.LockAction;
 import io.redspace.ironsspellbooks.api.events.*;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.api.spells.CastType;
+import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.api.spells.SchoolType;
+import io.redspace.ironsspellbooks.api.spells.SpellSlot;
+import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.compat.Curios;
 import io.redspace.ironsspellbooks.damage.SpellDamageSource;
 import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.item.ItemStack;
+import top.theillusivec4.curios.api.CuriosApi;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public class IronsSpellbooksIntegration {
+    /** T.O. Magic 'n Extras' Aqua school id (traveloptics:aqua); see OmittedIntegrations.TOM. */
+    private static final ResourceLocation TOM_AQUA_SCHOOL = ResourceLocation.fromNamespaceAndPath("traveloptics", "aqua");
     private static final ThreadLocal<Boolean> EXPLICIT_MANA_GRANT = ThreadLocal.withInitial(() -> false);
 
     /**
@@ -205,7 +219,8 @@ public class IronsSpellbooksIntegration {
         }
 
         if (player.isCreative()) return;
-        if (!allowsCast(player, spellId, nativeSpellLevel(player, event), true)) {
+        if (!allowsCast(player, spellId, nativeSpellLevel(player, event), true)
+                || !allowsCastingImplement(player, spellId, event.getCastSource())) {
             event.setCanceled(true);
         }
     }
@@ -296,6 +311,133 @@ public class IronsSpellbooksIntegration {
         return metadata.orElse(0);
     }
 
+    private record ImplementCandidate(ItemStack stack, LockAction action) {
+    }
+
+    /**
+     * Enforces item locks on the spellbook, scroll, or imbued implement backing a keybind or
+     * direct cast so offhand/imbued keybind casts cannot bypass hand/equipment requirements.
+     */
+    private static boolean allowsCastingImplement(Player player, String spellId, CastSource castSource) {
+        if (player == null || castSource == null || spellId == null || spellId.isBlank()) return true;
+        if (!HandlerCommonConfig.HANDLER.instance().enableItemLocks) return true;
+        SkillCapability provider = SkillCapability.get(player);
+        if (provider == null) return true;
+
+        if (castSource == CastSource.SPELLBOOK) {
+            ItemStack book = Utils.getPlayerSpellbookStack(player);
+            if (book != null && !book.isEmpty()) {
+                return provider.canUseItem(player, book,
+                        IronsSpellbooksLockProvider.castImplementActionForSlot(Curios.SPELLBOOK_SLOT));
+            }
+            return true;
+        }
+
+        if (castSource == CastSource.SCROLL) {
+            return allowsHeldImplementForSpell(player, provider, spellId, false);
+        }
+
+        if (castSource == CastSource.SWORD) {
+            SpellSelectionManager manager = new SpellSelectionManager(player);
+            SpellSelectionManager.SelectionOption selected = manager.getSelection();
+            if (selected != null && selected.getCastSource() == CastSource.SWORD
+                    && selected.spellData != null && selected.spellData.getSpell() != null
+                    && spellId.equals(selected.spellData.getSpell().getSpellId())) {
+                ItemStack selectedStack = resolveCastSlotStack(player, selected.slot);
+                if (!selectedStack.isEmpty() && containerContainsSpell(selectedStack, spellId)) {
+                    return provider.canUseItem(player, selectedStack,
+                            IronsSpellbooksLockProvider.castImplementActionForSlot(selected.slot));
+                }
+            }
+            return allowsHeldImplementForSpell(player, provider, spellId, true);
+        }
+
+        return true;
+    }
+
+    private static boolean allowsHeldImplementForSpell(Player player, SkillCapability provider,
+                                                       String spellId, boolean includeWorn) {
+        java.util.List<ImplementCandidate> candidates = new java.util.ArrayList<>();
+        collectIfContainsSpell(player.getMainHandItem(), LockAction.USE, spellId, candidates);
+        collectIfContainsSpell(player.getOffhandItem(), LockAction.USE, spellId, candidates);
+        if (includeWorn) {
+            for (EquipmentSlot slot : new EquipmentSlot[]{
+                    EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                collectIfContainsSpell(player.getItemBySlot(slot), LockAction.EQUIP, spellId, candidates);
+            }
+            if (com.otectus.runicskills.handler.HandlerCurios.isModLoaded()) {
+                CuriosApi.getCuriosInventory(player).ifPresent(curios -> curios.getCurios().forEach((id, handler) -> {
+                    if (Curios.SPELLBOOK_SLOT.equals(id)) return;
+                    var stacks = handler.getStacks();
+                    for (int i = 0; i < stacks.getSlots(); i++) {
+                        collectIfContainsSpell(stacks.getStackInSlot(i), LockAction.EQUIP, spellId, candidates);
+                    }
+                }));
+            }
+        }
+        if (candidates.isEmpty()) return true;
+        ImplementCandidate firstDenied = null;
+        for (ImplementCandidate candidate : candidates) {
+            if (provider.canUseItemSilent(player, candidate.stack(), candidate.action())) {
+                return true;
+            }
+            if (firstDenied == null) firstDenied = candidate;
+        }
+        if (firstDenied != null) {
+            provider.canUseItem(player, firstDenied.stack(), firstDenied.action());
+            return false;
+        }
+        return true;
+    }
+
+    private static void collectIfContainsSpell(ItemStack stack, LockAction action, String spellId,
+                                               java.util.List<ImplementCandidate> out) {
+        if (stack != null && !stack.isEmpty() && containerContainsSpell(stack, spellId)) {
+            out.add(new ImplementCandidate(stack, action));
+        }
+    }
+
+    private static ItemStack resolveCastSlotStack(Player player, String slot) {
+        if (player == null || slot == null || slot.isBlank()) return ItemStack.EMPTY;
+        if (SpellSelectionManager.MAINHAND.equals(slot)) return player.getMainHandItem();
+        if (SpellSelectionManager.OFFHAND.equals(slot)) return player.getOffhandItem();
+        for (EquipmentSlot eq : new EquipmentSlot[]{
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            if (eq.getName().equals(slot)) return player.getItemBySlot(eq);
+        }
+        int sep = slot.lastIndexOf('_');
+        if (sep > 0 && com.otectus.runicskills.handler.HandlerCurios.isModLoaded()) {
+            String identifier = slot.substring(0, sep);
+            try {
+                int index = Integer.parseInt(slot.substring(sep + 1));
+                ItemStack[] found = { ItemStack.EMPTY };
+                CuriosApi.getCuriosInventory(player).ifPresent(curios ->
+                        curios.getStacksHandler(identifier).ifPresent(handler -> {
+                            var stacks = handler.getStacks();
+                            if (index >= 0 && index < stacks.getSlots()) {
+                                found[0] = stacks.getStackInSlot(index);
+                            }
+                        }));
+                return found[0];
+            } catch (NumberFormatException ignored) {
+                return ItemStack.EMPTY;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean containerContainsSpell(ItemStack stack, String spellId) {
+        if (stack == null || stack.isEmpty() || !ISpellContainer.isSpellContainer(stack)) return false;
+        ISpellContainer container = ISpellContainer.get(stack);
+        if (container == null) return false;
+        for (SpellSlot slot : container.getActiveSpells()) {
+            if (slot != null && slot.getSpell() != null && spellId.equals(slot.getSpell().getSpellId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Says which gate refused a spellbook, when one did.
      *
@@ -306,17 +448,20 @@ public class IronsSpellbooksIntegration {
      * decision has already been taken — this observes a denial, it never causes one.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onSpellbookEquipDenied(top.theillusivec4.curios.api.event.CurioEquipEvent event) {
+    public void onSpellbookEquipDenied(top.theillusivec4.curios.api.event.CurioCanEquipEvent event) {
         if (!isActive()) return;
-        if (event.getResult() != net.minecraftforge.eventbus.api.Event.Result.DENY) return;
+        if (event.getEquipResult() != net.neoforged.neoforge.common.util.TriState.FALSE) return;
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
         net.minecraft.world.item.ItemStack stack = event.getStack();
         if (stack == null || stack.isEmpty()) return;
-        ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) return;
         var required = com.otectus.runicskills.handler.HandlerSkill.getValue(id.toString());
         if (required == null || required.isEmpty()) return;
-        if (!com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.isBook(id.getPath())) return;
+        if (!com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.isBook(id.getPath())
+                && !com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.metadataSource().isSpellBook(id.toString())) {
+            return;
+        }
         var highest = required.stream().max(java.util.Comparator.comparingInt(
                 com.otectus.runicskills.common.model.Skills::getSkillLvl)).orElse(null);
         if (highest == null) return;
@@ -414,7 +559,9 @@ public class IronsSpellbooksIntegration {
                                     .orElse(null);
                             if (secondarySkill != null) {
                                 int secondaryLevel = casterCap.getSkillLevel(secondarySkill);
-                                boolean aqua = com.otectus.runicskills.integration.tom.TomAquaAttunement.SCHOOL.equals(schoolId);
+                                // T.O.'s Aqua school: that integration is omitted from this edition, so the
+                                // TOM availability check below always reports EXCLUDED and Aqua gets no bonus.
+                                boolean aqua = TOM_AQUA_SCHOOL.equals(schoolId);
                                 float coefficient = aqua ? (com.otectus.runicskills.integration.common.IntegrationRuntime.check(
                                         com.otectus.runicskills.integration.common.IntegrationModule.TOM,
                                         com.otectus.runicskills.integration.common.IntegrationAvailability.Feature.AQUA,
@@ -459,7 +606,7 @@ public class IronsSpellbooksIntegration {
             // Resonant Casting: while above mana threshold, +damage.
             if (RegistryPerks.RESONANT_CASTING != null && RegistryPerks.RESONANT_CASTING.get().isEnabled(caster)) {
                 MagicData magic = MagicData.getPlayerMagicData(caster);
-                AttributeInstance maxMana = caster.getAttribute(AttributeRegistry.MAX_MANA.get());
+                AttributeInstance maxMana = caster.getAttribute(AttributeRegistry.MAX_MANA);
                 if (magic != null && maxMana != null && maxMana.getValue() > 0) {
                     double manaPct = magic.getMana() / maxMana.getValue() * 100.0;
                     double threshold = HandlerCommonConfig.HANDLER.instance().resonantCastingManaThreshold;
@@ -596,7 +743,7 @@ public class IronsSpellbooksIntegration {
             if (GameTimeWindow.ready(now, arcaneReprieveLastUse.get(player.getUUID()), cdTicks)) {
                 double[] values = RegistryPerks.ARCANE_REPRIEVE.get().getActiveValue(player);
                 double pct = values.length > 0 ? values[0] : 40.0;
-                AttributeInstance maxMana = player.getAttribute(AttributeRegistry.MAX_MANA.get());
+                AttributeInstance maxMana = player.getAttribute(AttributeRegistry.MAX_MANA);
                 float restore = (float) ((maxMana != null ? maxMana.getValue() : 100.0) * pct / 100.0);
                 event.setNewMana(restore);
                 arcaneReprieveLastUse.put(player.getUUID(), now);
@@ -616,41 +763,41 @@ public class IronsSpellbooksIntegration {
     // Stable UUIDs for each permanent modifier so we can idempotently
     // add/remove per-perk. Generated once; do NOT change — loaded worlds
     // store these UUIDs in player attribute NBT.
-    private static final UUID MANA_REGENERATION_UUID    = RunicAttributeModifiers.MANA_REGENERATION;
-    private static final UUID SPELL_QUICKENING_UUID     = RunicAttributeModifiers.SPELL_QUICKENING;
-    private static final UUID SPELLCRAFT_KNOWLEDGE_UUID = RunicAttributeModifiers.SPELLCRAFT_KNOWLEDGE;
-    private static final UUID ARCANE_LINGUIST_UUID      = RunicAttributeModifiers.ARCANE_LINGUIST;
-    private static final UUID WELLSPRING_UUID     = RunicAttributeModifiers.WELLSPRING;
-    private static final UUID QUICKENING_UUID     = RunicAttributeModifiers.QUICKENING;
-    private static final UUID RESERVOIR_UUID      = RunicAttributeModifiers.RESERVOIR;
-    private static final UUID TEMPO_UUID          = RunicAttributeModifiers.TEMPO;
-    private static final UUID MANA_SURGE_SP_UUID  = RunicAttributeModifiers.MANA_SURGE_SP;
-    private static final UUID MANA_SURGE_MR_UUID  = RunicAttributeModifiers.MANA_SURGE_MR;
-    private static final UUID IRONS_COOLDOWN_SCALING_UUID = RunicAttributeModifiers.IRONS_COOLDOWN_SCALING;
+    private static final net.minecraft.resources.ResourceLocation MANA_REGENERATION_UUID    = RunicAttributeModifiers.MANA_REGENERATION;
+    private static final net.minecraft.resources.ResourceLocation SPELL_QUICKENING_UUID     = RunicAttributeModifiers.SPELL_QUICKENING;
+    private static final net.minecraft.resources.ResourceLocation SPELLCRAFT_KNOWLEDGE_UUID = RunicAttributeModifiers.SPELLCRAFT_KNOWLEDGE;
+    private static final net.minecraft.resources.ResourceLocation ARCANE_LINGUIST_UUID      = RunicAttributeModifiers.ARCANE_LINGUIST;
+    private static final net.minecraft.resources.ResourceLocation WELLSPRING_UUID     = RunicAttributeModifiers.WELLSPRING;
+    private static final net.minecraft.resources.ResourceLocation QUICKENING_UUID     = RunicAttributeModifiers.QUICKENING;
+    private static final net.minecraft.resources.ResourceLocation RESERVOIR_UUID      = RunicAttributeModifiers.RESERVOIR;
+    private static final net.minecraft.resources.ResourceLocation TEMPO_UUID          = RunicAttributeModifiers.TEMPO;
+    private static final net.minecraft.resources.ResourceLocation MANA_SURGE_SP_UUID  = RunicAttributeModifiers.MANA_SURGE_SP;
+    private static final net.minecraft.resources.ResourceLocation MANA_SURGE_MR_UUID  = RunicAttributeModifiers.MANA_SURGE_MR;
+    private static final net.minecraft.resources.ResourceLocation IRONS_COOLDOWN_SCALING_UUID = RunicAttributeModifiers.IRONS_COOLDOWN_SCALING;
 
     // Phase 1b: per-school mancer/warded modifier UUIDs. Two per school, nine
     // schools = 18 stable UUIDs. Do NOT reorder — stored in player attribute NBT.
-    private static final UUID FIRE_MANCER_UUID       = RunicAttributeModifiers.FIRE_MANCER;
-    private static final UUID FIRE_WARDED_UUID       = RunicAttributeModifiers.FIRE_WARDED;
-    private static final UUID ICE_MANCER_UUID        = RunicAttributeModifiers.ICE_MANCER;
-    private static final UUID ICE_WARDED_UUID        = RunicAttributeModifiers.ICE_WARDED;
-    private static final UUID LIGHTNING_MANCER_UUID  = RunicAttributeModifiers.LIGHTNING_MANCER;
-    private static final UUID LIGHTNING_WARDED_UUID  = RunicAttributeModifiers.LIGHTNING_WARDED;
-    private static final UUID HOLY_MANCER_UUID       = RunicAttributeModifiers.HOLY_MANCER;
-    private static final UUID HOLY_WARDED_UUID       = RunicAttributeModifiers.HOLY_WARDED;
-    private static final UUID ENDER_MANCER_UUID      = RunicAttributeModifiers.ENDER_MANCER;
-    private static final UUID ENDER_WARDED_UUID      = RunicAttributeModifiers.ENDER_WARDED;
-    private static final UUID BLOOD_MANCER_UUID      = RunicAttributeModifiers.BLOOD_MANCER;
-    private static final UUID BLOOD_WARDED_UUID      = RunicAttributeModifiers.BLOOD_WARDED;
-    private static final UUID EVOCATION_MANCER_UUID  = RunicAttributeModifiers.EVOCATION_MANCER;
-    private static final UUID EVOCATION_WARDED_UUID  = RunicAttributeModifiers.EVOCATION_WARDED;
-    private static final UUID NATURE_MANCER_UUID     = RunicAttributeModifiers.NATURE_MANCER;
-    private static final UUID NATURE_WARDED_UUID     = RunicAttributeModifiers.NATURE_WARDED;
-    private static final UUID ELDRITCH_MANCER_UUID   = RunicAttributeModifiers.ELDRITCH_MANCER;
-    private static final UUID ELDRITCH_WARDED_UUID   = RunicAttributeModifiers.ELDRITCH_WARDED;
+    private static final net.minecraft.resources.ResourceLocation FIRE_MANCER_UUID       = RunicAttributeModifiers.FIRE_MANCER;
+    private static final net.minecraft.resources.ResourceLocation FIRE_WARDED_UUID       = RunicAttributeModifiers.FIRE_WARDED;
+    private static final net.minecraft.resources.ResourceLocation ICE_MANCER_UUID        = RunicAttributeModifiers.ICE_MANCER;
+    private static final net.minecraft.resources.ResourceLocation ICE_WARDED_UUID        = RunicAttributeModifiers.ICE_WARDED;
+    private static final net.minecraft.resources.ResourceLocation LIGHTNING_MANCER_UUID  = RunicAttributeModifiers.LIGHTNING_MANCER;
+    private static final net.minecraft.resources.ResourceLocation LIGHTNING_WARDED_UUID  = RunicAttributeModifiers.LIGHTNING_WARDED;
+    private static final net.minecraft.resources.ResourceLocation HOLY_MANCER_UUID       = RunicAttributeModifiers.HOLY_MANCER;
+    private static final net.minecraft.resources.ResourceLocation HOLY_WARDED_UUID       = RunicAttributeModifiers.HOLY_WARDED;
+    private static final net.minecraft.resources.ResourceLocation ENDER_MANCER_UUID      = RunicAttributeModifiers.ENDER_MANCER;
+    private static final net.minecraft.resources.ResourceLocation ENDER_WARDED_UUID      = RunicAttributeModifiers.ENDER_WARDED;
+    private static final net.minecraft.resources.ResourceLocation BLOOD_MANCER_UUID      = RunicAttributeModifiers.BLOOD_MANCER;
+    private static final net.minecraft.resources.ResourceLocation BLOOD_WARDED_UUID      = RunicAttributeModifiers.BLOOD_WARDED;
+    private static final net.minecraft.resources.ResourceLocation EVOCATION_MANCER_UUID  = RunicAttributeModifiers.EVOCATION_MANCER;
+    private static final net.minecraft.resources.ResourceLocation EVOCATION_WARDED_UUID  = RunicAttributeModifiers.EVOCATION_WARDED;
+    private static final net.minecraft.resources.ResourceLocation NATURE_MANCER_UUID     = RunicAttributeModifiers.NATURE_MANCER;
+    private static final net.minecraft.resources.ResourceLocation NATURE_WARDED_UUID     = RunicAttributeModifiers.NATURE_WARDED;
+    private static final net.minecraft.resources.ResourceLocation ELDRITCH_MANCER_UUID   = RunicAttributeModifiers.ELDRITCH_MANCER;
+    private static final net.minecraft.resources.ResourceLocation ELDRITCH_WARDED_UUID   = RunicAttributeModifiers.ELDRITCH_WARDED;
 
     // Phase 1c
-    private static final UUID LORD_OF_THE_DEAD_UUID  = RunicAttributeModifiers.LORD_OF_THE_DEAD;
+    private static final net.minecraft.resources.ResourceLocation LORD_OF_THE_DEAD_UUID  = RunicAttributeModifiers.LORD_OF_THE_DEAD;
 
     // Per-player transient state.
     private static final Map<UUID, Integer> spellweaverCount = new HashMap<>();
@@ -730,21 +877,20 @@ public class IronsSpellbooksIntegration {
      * every value here is re-derived on the reconciliation tick below, and
      * {@code RegistryAttributes} re-derives on login.
      */
-    private static void reconcileModifier(Player player, RegistryObject<Attribute> attrObj, UUID uuid,
+    private static void reconcileModifier(Player player, DeferredHolder<Attribute, Attribute> attrObj, ResourceLocation uuid,
                                           String name, boolean wanted, double value,
                                           AttributeModifier.Operation op) {
         // Gated here rather than by an early return in the tick handlers that call this: turning
         // the integration off has to actively REMOVE the modifiers it owns, and a handler that
         // returned early would strand them until the player next logged out (RS10-011).
-        if (attrObj == null || !attrObj.isPresent()) return;
-        TransientModifiers.reconcile(player, attrObj.get(), uuid, name, wanted && isActive(), value, op);
+        if (attrObj == null || !attrObj.isBound()) return;
+        TransientModifiers.reconcile(player, attrObj, uuid, name, wanted && isActive(), value, op);
     }
 
     /** Tick-throttled reconciliation of permanent & transient attribute perks. */
     @SubscribeEvent
-    public void onPlayerTickPhase1a(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onPlayerTickPhase1a(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide) return;
         // Throttle to every 10 ticks (0.5s). Cheap enough that we can go full rate.
         if ((player.tickCount % 10) != 0) return;
@@ -755,7 +901,7 @@ public class IronsSpellbooksIntegration {
                 ? HandlerCommonConfig.HANDLER.instance().wellspringManaBonus : 0;
         reconcileModifier(player, AttributeRegistry.MAX_MANA, WELLSPRING_UUID,
                 "runicskills:wellspring", wellspring, wellspringValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Quickening → CAST_TIME_REDUCTION (values are 0..1 percent units)
         boolean quickening = RegistryPerks.QUICKENING != null && RegistryPerks.QUICKENING.get().isEnabled(player);
@@ -763,7 +909,7 @@ public class IronsSpellbooksIntegration {
                 ? HandlerCommonConfig.HANDLER.instance().quickeningPercent / 100.0 : 0;
         reconcileModifier(player, AttributeRegistry.CAST_TIME_REDUCTION, QUICKENING_UUID,
                 "runicskills:quickening", quickening, quickeningValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Reservoir → MANA_REGEN (base 1.0; ADDITION of 0.20 = +20%)
         boolean reservoir = RegistryPerks.RESERVOIR != null && RegistryPerks.RESERVOIR.get().isEnabled(player);
@@ -771,7 +917,7 @@ public class IronsSpellbooksIntegration {
                 ? HandlerCommonConfig.HANDLER.instance().reservoirPercent / 100.0 : 0;
         reconcileModifier(player, AttributeRegistry.MANA_REGEN, RESERVOIR_UUID,
                 "runicskills:reservoir", reservoir, reservoirValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Tempo → COOLDOWN_REDUCTION (values are 0..1 percent units)
         boolean tempo = RegistryPerks.TEMPO != null && RegistryPerks.TEMPO.get().isEnabled(player);
@@ -779,7 +925,7 @@ public class IronsSpellbooksIntegration {
                 ? HandlerCommonConfig.HANDLER.instance().tempoPercent / 100.0 : 0;
         reconcileModifier(player, AttributeRegistry.COOLDOWN_REDUCTION, TEMPO_UUID,
                 "runicskills:tempo", tempo, tempoValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Magic level → COOLDOWN_REDUCTION. ironsEnableCooldownReduction, ironsCooldownReductionPerLevel
         // and ironsMaxCooldownReduction were three public, documented config fields that nothing read
@@ -797,7 +943,7 @@ public class IronsSpellbooksIntegration {
         }
         reconcileModifier(player, AttributeRegistry.COOLDOWN_REDUCTION, IRONS_COOLDOWN_SCALING_UUID,
                 "runicskills:irons_cooldown_scaling", cooldownScalingValue > 0, cooldownScalingValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // The four perks completed in 2.0.0. Each was registered with a config value, a texture and
         // a tooltip naming an Iron's Spells stat, and none of them touched that stat or anything
@@ -810,7 +956,7 @@ public class IronsSpellbooksIntegration {
         reconcileModifier(player, AttributeRegistry.MANA_REGEN, MANA_REGENERATION_UUID,
                 "runicskills:mana_regeneration", manaRegeneration,
                 manaRegeneration ? HandlerCommonConfig.HANDLER.instance().manaRegenerationPercent / 100.0 : 0,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Spell Quickening and Spellcraft Knowledge → CAST_TIME_REDUCTION. Both tooltips describe
         // the same thing from opposite ends — "cast time reduced" and "casting speed increased" —
@@ -821,14 +967,14 @@ public class IronsSpellbooksIntegration {
         reconcileModifier(player, AttributeRegistry.CAST_TIME_REDUCTION, SPELL_QUICKENING_UUID,
                 "runicskills:spell_quickening", spellQuickening,
                 spellQuickening ? HandlerCommonConfig.HANDLER.instance().spellQuickeningPercent / 100.0 : 0,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         boolean spellcraftKnowledge = RegistryPerks.SPELLCRAFT_KNOWLEDGE != null
                 && RegistryPerks.SPELLCRAFT_KNOWLEDGE.get().isEnabled(player);
         reconcileModifier(player, AttributeRegistry.CAST_TIME_REDUCTION, SPELLCRAFT_KNOWLEDGE_UUID,
                 "runicskills:spellcraft_knowledge", spellcraftKnowledge,
                 spellcraftKnowledge ? HandlerCommonConfig.HANDLER.instance().spellcraftKnowledgePercent / 100.0 : 0,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Arcane Linguist → SPELL_POWER. "Reading spell types grants bonus effectiveness" is the
         // scholar's version of the caster perks: what a spell is worth once it lands, which in
@@ -838,7 +984,7 @@ public class IronsSpellbooksIntegration {
         reconcileModifier(player, AttributeRegistry.SPELL_POWER, ARCANE_LINGUIST_UUID,
                 "runicskills:arcane_linguist", arcaneLinguist,
                 arcaneLinguist ? HandlerCommonConfig.HANDLER.instance().arcaneLinguistPercent / 100.0 : 0,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Mana Surge → transient SPELL_POWER + MANA_REGEN while HP% < threshold
         boolean manaSurgeActive = false;
@@ -854,10 +1000,10 @@ public class IronsSpellbooksIntegration {
                 ? HandlerCommonConfig.HANDLER.instance().manaSurgeRegenPercent / 100.0 : 0;
         reconcileModifier(player, AttributeRegistry.SPELL_POWER, MANA_SURGE_SP_UUID,
                 "runicskills:mana_surge_sp", manaSurgeActive, surgeSpValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
         reconcileModifier(player, AttributeRegistry.MANA_REGEN, MANA_SURGE_MR_UUID,
                 "runicskills:mana_surge_mr", manaSurgeActive, surgeMrValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
 
         // Phase 1b: per-school mancer (+X_SPELL_POWER) and warded (+X_MAGIC_RESIST)
         // attribute reconciliation. Percent values live in 0..1 units, so "+20%"
@@ -907,7 +1053,7 @@ public class IronsSpellbooksIntegration {
         double lotdValue = lotd ? c.lordOfTheDeadDamagePercent / 100.0 : 0;
         reconcileModifier(player, AttributeRegistry.SUMMON_DAMAGE, LORD_OF_THE_DEAD_UUID,
                 "runicskills:lord_of_the_dead", lotd, lotdValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
     }
 
     /**
@@ -939,9 +1085,8 @@ public class IronsSpellbooksIntegration {
         // whether the summoner is online, and nothing re-derives it per tick the way the player
         // paths do. Never route a player through here.
         if (maxHp.getModifier(LORD_OF_THE_DEAD_UUID) == null) {
-            maxHp.addPermanentModifier(new AttributeModifier(LORD_OF_THE_DEAD_UUID,
-                    "runicskills:lord_of_the_dead_hp", bonus,
-                    AttributeModifier.Operation.MULTIPLY_BASE));
+            maxHp.addPermanentModifier(new AttributeModifier(LORD_OF_THE_DEAD_UUID, bonus,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             livingSummon.setHealth(livingSummon.getMaxHealth());
         }
     }
@@ -951,7 +1096,7 @@ public class IronsSpellbooksIntegration {
      * return a percent of that damage as mana to the summoner.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onSummonHurt(LivingHurtEvent event) {
+    public void onSummonHurt(RunicHurtEvent event) {
         if (!isActive()) return;
         if (RegistryPerks.LIFE_LEECH_BOUND == null) return;
         Entity attacker = event.getSource().getEntity();
@@ -969,12 +1114,12 @@ public class IronsSpellbooksIntegration {
 
     /** Shared wrapper around reconcileModifier for null-safe school mancer/warded perks. */
     private static void reconcileMancer(Player player,
-                                        net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
-                                        RegistryObject<Attribute> attr,
-                                        UUID uuid, String name, int configPercent) {
+                                        net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
+                                        DeferredHolder<Attribute, Attribute> attr,
+                                        ResourceLocation uuid, String name, int configPercent) {
         boolean enabled = perk != null && perk.get().isEnabled(player);
         double value = enabled ? configPercent / 100.0 : 0;
-        reconcileModifier(player, attr, uuid, name, enabled, value, AttributeModifier.Operation.ADDITION);
+        reconcileModifier(player, attr, uuid, name, enabled, value, AttributeModifier.Operation.ADD_VALUE);
     }
 
     /** Arcane Recovery — restore mana on kill, scaled by victim max HP. */
@@ -999,7 +1144,7 @@ public class IronsSpellbooksIntegration {
 
     /** Focus — 1-in-N chance to ignore a damage-source's cast-interrupt on a LONG cast. */
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onLivingAttackFocus(LivingAttackEvent event) {
+    public void onLivingAttackFocus(LivingIncomingDamageEvent event) {
         if (!isActive()) return;
         if (RegistryPerks.FOCUS == null) return;
         if (!(event.getEntity() instanceof Player player) || player.isCreative()) return;
@@ -1013,7 +1158,7 @@ public class IronsSpellbooksIntegration {
         if (probability <= 0) return;
         if (player.getRandom().nextInt(probability) == 0) {
             // ISS cancels the cast off the damage-applied path, not here. Cancelling the
-            // LivingAttackEvent means the damage never lands, which also preserves the cast.
+            // LivingIncomingDamageEvent means the damage never lands, which also preserves the cast.
             event.setCanceled(true);
         }
     }
@@ -1036,17 +1181,17 @@ public class IronsSpellbooksIntegration {
         HandlerCommonConfig c = HandlerCommonConfig.HANDLER.instance();
         switch (schoolName) {
             case "lightning" -> tryCatalyst(caster, RegistryPerks.LIGHTNING_CATALYST,
-                    MobEffectRegistry.CHARGED.get(), c.lightningCatalystProbability, DurationMath.secondsToTicks(c.lightningCatalystDuration));
+                    MobEffectRegistry.CHARGED, c.lightningCatalystProbability, DurationMath.secondsToTicks(c.lightningCatalystDuration));
             case "holy" -> tryCatalyst(caster, RegistryPerks.HOLY_CATALYST,
-                    MobEffectRegistry.FORTIFY.get(), c.holyCatalystProbability, DurationMath.secondsToTicks(c.holyCatalystDuration));
+                    MobEffectRegistry.FORTIFY, c.holyCatalystProbability, DurationMath.secondsToTicks(c.holyCatalystDuration));
             case "ender" -> tryCatalyst(caster, RegistryPerks.ENDER_CATALYST,
-                    MobEffectRegistry.PLANAR_SIGHT.get(), c.enderCatalystProbability, DurationMath.secondsToTicks(c.enderCatalystDuration));
+                    MobEffectRegistry.PLANAR_SIGHT, c.enderCatalystProbability, DurationMath.secondsToTicks(c.enderCatalystDuration));
             case "evocation" -> tryCatalyst(caster, RegistryPerks.EVOCATION_CATALYST,
-                    MobEffectRegistry.ECHOING_STRIKES.get(), c.evocationCatalystProbability, DurationMath.secondsToTicks(c.evocationCatalystDuration));
+                    MobEffectRegistry.ECHOING_STRIKES, c.evocationCatalystProbability, DurationMath.secondsToTicks(c.evocationCatalystDuration));
             case "nature" -> tryCatalyst(caster, RegistryPerks.NATURE_CATALYST,
-                    MobEffectRegistry.OAKSKIN.get(), c.natureCatalystProbability, DurationMath.secondsToTicks(c.natureCatalystDuration));
+                    MobEffectRegistry.OAKSKIN, c.natureCatalystProbability, DurationMath.secondsToTicks(c.natureCatalystDuration));
             case "eldritch" -> tryCatalyst(caster, RegistryPerks.ELDRITCH_CATALYST,
-                    MobEffectRegistry.ABYSSAL_SHROUD.get(), c.eldritchCatalystProbability, c.eldritchCatalystDuration);
+                    MobEffectRegistry.ABYSSAL_SHROUD, c.eldritchCatalystProbability, c.eldritchCatalystDuration);
             default -> { /* no-op for offensive-school casts */ }
         }
     }
@@ -1073,18 +1218,18 @@ public class IronsSpellbooksIntegration {
         HandlerCommonConfig c = HandlerCommonConfig.HANDLER.instance();
         switch (schoolName) {
             case "fire" -> tryCatalystOn(caster, victim, RegistryPerks.FIRE_CATALYST,
-                    MobEffectRegistry.IMMOLATE.get(), c.fireCatalystProbability, DurationMath.secondsToTicks(c.fireCatalystDuration));
+                    MobEffectRegistry.IMMOLATE, c.fireCatalystProbability, DurationMath.secondsToTicks(c.fireCatalystDuration));
             case "ice" -> tryCatalystOn(caster, victim, RegistryPerks.ICE_CATALYST,
-                    MobEffectRegistry.CHILLED.get(), c.iceCatalystProbability, DurationMath.secondsToTicks(c.iceCatalystDuration));
+                    MobEffectRegistry.CHILLED, c.iceCatalystProbability, DurationMath.secondsToTicks(c.iceCatalystDuration));
             case "blood" -> tryCatalystOn(caster, victim, RegistryPerks.BLOOD_CATALYST,
-                    MobEffectRegistry.REND.get(), c.bloodCatalystProbability, DurationMath.secondsToTicks(c.bloodCatalystDuration));
+                    MobEffectRegistry.REND, c.bloodCatalystProbability, DurationMath.secondsToTicks(c.bloodCatalystDuration));
             default -> { /* other schools buff via SpellOnCastEvent branch */ }
         }
     }
 
     private static void tryCatalyst(Player caster,
-                                    net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
-                                    MobEffect effect, int probability, int durationTicks) {
+                                    net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
+                                    Holder<MobEffect> effect, int probability, int durationTicks) {
         if (perk == null || !perk.get().isEnabled(caster)) return;
         if (effect == null || probability <= 0) return;
         if (caster.getRandom().nextInt(probability) == 0) {
@@ -1093,8 +1238,8 @@ public class IronsSpellbooksIntegration {
     }
 
     private static void tryCatalystOn(Player caster, LivingEntity victim,
-                                      net.minecraftforge.registries.RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
-                                      MobEffect effect, int probability, int durationTicks) {
+                                      net.neoforged.neoforge.registries.DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
+                                      Holder<MobEffect> effect, int probability, int durationTicks) {
         if (perk == null || !perk.get().isEnabled(caster)) return;
         if (effect == null || probability <= 0) return;
         if (caster.getRandom().nextInt(probability) == 0) {
@@ -1107,9 +1252,9 @@ public class IronsSpellbooksIntegration {
     // ════════════════════════════════════════════════════════════════════════
 
     // Stable UUIDs for the three Triple Threat modifiers.
-    private static final UUID TT_MAX_MANA_UUID = RunicAttributeModifiers.TRIPLE_THREAT_MAX_MANA;
-    private static final UUID TT_MANA_REGEN_UUID = RunicAttributeModifiers.TRIPLE_THREAT_MANA_REGEN;
-    private static final UUID TT_SPELL_POWER_UUID = RunicAttributeModifiers.TRIPLE_THREAT_SPELL_POWER;
+    private static final net.minecraft.resources.ResourceLocation TT_MAX_MANA_UUID = RunicAttributeModifiers.TRIPLE_THREAT_MAX_MANA;
+    private static final net.minecraft.resources.ResourceLocation TT_MANA_REGEN_UUID = RunicAttributeModifiers.TRIPLE_THREAT_MANA_REGEN;
+    private static final net.minecraft.resources.ResourceLocation TT_SPELL_POWER_UUID = RunicAttributeModifiers.TRIPLE_THREAT_SPELL_POWER;
 
     /**
      * Triple Threat — when all three of Iron's, Ars, and Apotheosis are loaded
@@ -1118,9 +1263,8 @@ public class IronsSpellbooksIntegration {
      * mod is absent or the perk is disabled.
      */
     @SubscribeEvent
-    public void onPlayerTickPhase3(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onPlayerTickPhase3(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide) return;
         if ((player.tickCount % 10) != 0) return;
 
@@ -1135,13 +1279,13 @@ public class IronsSpellbooksIntegration {
 
         reconcileModifier(player, AttributeRegistry.MAX_MANA, TT_MAX_MANA_UUID,
                 "runicskills:triple_threat_mana", tripleThreat, ttValue * 100.0,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
         reconcileModifier(player, AttributeRegistry.MANA_REGEN, TT_MANA_REGEN_UUID,
                 "runicskills:triple_threat_regen", tripleThreat, ttValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
         reconcileModifier(player, AttributeRegistry.SPELL_POWER, TT_SPELL_POWER_UUID,
                 "runicskills:triple_threat_sp", tripleThreat, ttValue,
-                AttributeModifier.Operation.ADDITION);
+                AttributeModifier.Operation.ADD_VALUE);
     }
 
     /**
@@ -1161,9 +1305,7 @@ public class IronsSpellbooksIntegration {
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             net.minecraft.world.item.ItemStack stack = player.getItemBySlot(slot);
             if (stack.isEmpty()) continue;
-            if (!dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper.hasAffixes(stack)) continue;
-            var rarity = dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper.getRarity(stack);
-            if (rarity.isBound() && rarity.get().ordinal() >= 2) count++;
+            if (com.otectus.runicskills.integration.apotheosis.ApotheosisGear.rareOrBetter(stack)) count++;
         }
         if (count >= required) {
             int bonus = HandlerCommonConfig.HANDLER.instance().xAffixFocusBonusLevels;
@@ -1186,8 +1328,8 @@ public class IronsSpellbooksIntegration {
         int totalSockets = 0;
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             net.minecraft.world.item.ItemStack stack = player.getItemBySlot(slot);
-            if (stack.isEmpty() || !dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper.hasAffixes(stack)) continue;
-            totalSockets += dev.shadowsoffire.apotheosis.adventure.socket.SocketHelper.getSockets(stack);
+            if (stack.isEmpty()) continue;
+            totalSockets += com.otectus.runicskills.integration.apotheosis.ApotheosisGear.affixedSockets(stack);
         }
 
         int socketsPerLevel = Math.max(1, HandlerCommonConfig.HANDLER.instance().spellsocketSocketsPerLevel);
@@ -1212,9 +1354,7 @@ public class IronsSpellbooksIntegration {
         int count = 0;
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             net.minecraft.world.item.ItemStack stack = player.getItemBySlot(slot);
-            if (stack.isEmpty() || !dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper.hasAffixes(stack)) continue;
-            var rarity = dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper.getRarity(stack);
-            if (rarity.isBound() && rarity.get().ordinal() >= 2) count++;
+            if (!stack.isEmpty() && com.otectus.runicskills.integration.apotheosis.ApotheosisGear.rareOrBetter(stack)) count++;
         }
         if (count <= 0) return;
 
@@ -1240,7 +1380,7 @@ public class IronsSpellbooksIntegration {
 
     /** Mana Bulwark — redirect a % of incoming damage into mana at a 2:1 conversion. */
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onLivingHurtBulwark(LivingHurtEvent event) {
+    public void onLivingHurtBulwark(RunicHurtEvent event) {
         if (!isActive()) return;
         if (RegistryPerks.MANA_BULWARK == null) return;
         if (!(event.getEntity() instanceof Player player) || player.isCreative()) return;

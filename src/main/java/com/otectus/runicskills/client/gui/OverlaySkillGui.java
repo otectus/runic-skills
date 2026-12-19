@@ -14,23 +14,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.bus.api.SubscribeEvent;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * Skill-requirement warning overlay. Since 1.2.0 this renders through the named
  * Forge overlay layer {@code runicskills:skill_overlay} (registered via
- * {@code RegisterGuiOverlaysEvent}) instead of piggy-backing on the F3 debug
+ * {@code RegisterGuiLayersEvent}) instead of piggy-backing on the F3 debug
  * event — resource packs can now relocate it via the standard above/below
  * overlay APIs. The tick subscriber remains on the Forge bus.
  */
 @OnlyIn(Dist.CLIENT)
-public class OverlaySkillGui implements IGuiOverlay {
+public class OverlaySkillGui implements LayeredDraw.Layer {
     public static final OverlaySkillGui INSTANCE = new OverlaySkillGui();
 
     private final Minecraft client = Minecraft.getInstance();
@@ -38,7 +38,10 @@ public class OverlaySkillGui implements IGuiOverlay {
     private static int showTicks = 0;
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics matrixStack, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics matrixStack, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        int screenWidth = matrixStack.guiWidth();
+        int screenHeight = matrixStack.guiHeight();
         // In-game HUD pass (no screen open). Forge skips this whole pass while a Screen
         // is up, which is exactly why the warning used to vanish behind the crafting menu;
         // the onScreenRender hook below covers the screen-open case.
@@ -60,7 +63,7 @@ public class OverlaySkillGui implements IGuiOverlay {
     }
 
     private void draw(GuiGraphics matrixStack) {
-        if (this.client.level != null && this.client.player != null && showTicks > 0 && skills != null && this.client.player.getCapability(RegistryCapabilities.SKILL).isPresent()) {
+        if (this.client.level != null && this.client.player != null && showTicks > 0 && skills != null && (com.otectus.runicskills.common.capability.SkillCapability.get(this.client.player) != null)) {
             matrixStack.pose().pushPose();
             try {
                 int xOff = this.client.getWindow().getGuiScaledWidth() / 2;
@@ -103,16 +106,15 @@ public class OverlaySkillGui implements IGuiOverlay {
     }
 
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent event) {
+    public void onClientTick(ClientTickEvent.Post event) {
         // ClientTickEvent fires twice per tick (START and END). Without this guard the
         // countdown ran at 2 ticks/tick and every overlay vanished in half its configured
         // duration. OverlayTitleGui has always guarded correctly; these two did not.
-        if (event.phase != TickEvent.Phase.END) return;
         if (showTicks > 0) showTicks--;
     }
 
     public static void showWarning(String skill) {
-        List<Skills> requirements = HandlerSkill.getValue(skill);
+        List<Skills> requirements = HandlerSkill.resolveDisplayRequirements(skill);
         if (requirements == null || requirements.isEmpty()) {
             // No requirements registered for this item; nothing to render.
             skills = null;

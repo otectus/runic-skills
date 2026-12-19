@@ -7,11 +7,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.ItemAttributeModifierEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
-import java.util.UUID;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Weapon Smith — "Repaired weapons gain %s bonus damage" — read back off the weapon.
@@ -23,7 +24,7 @@ import java.util.UUID;
  * anyone's hands. There is deliberately no perk check here at all — the property travels with the
  * weapon, which is what the tooltip promises and what makes a smith's work worth trading for.
  *
- * <p>{@link ItemAttributeModifierEvent} rather than a {@code LivingHurtEvent} bonus, because an
+ * <p>{@link ItemAttributeModifierEvent} rather than a {@code RunicHurtEvent} bonus, because an
  * attribute modifier is what vanilla renders: the item's tooltip grows a green "+10% Attack Damage"
  * line for free, and the value is consistent between the tooltip the client draws and the damage
  * the server computes. {@code MULTIPLY_TOTAL} makes it a percentage of the finished attack rather
@@ -35,7 +36,7 @@ import java.util.UUID;
  * unequip, and on every tooltip render — for stacks that almost never carry the stamp. The slot
  * check and the allocation-free {@link ItemBonusTags#read} come before anything that allocates.
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public class SmithingPerkHandler {
 
     /**
@@ -46,21 +47,24 @@ public class SmithingPerkHandler {
      * This one is {@code Scope.ITEM}: it lives on the weapon, and vanilla adds and removes it as
      * the stack is equipped.
      */
-    private static final UUID WEAPON_SMITH_DAMAGE_UUID = RunicAttributeModifiers.WEAPON_SMITH_DAMAGE;
+    private static final ResourceLocation WEAPON_SMITH_DAMAGE_UUID = RunicAttributeModifiers.WEAPON_SMITH_DAMAGE;
 
     /** The modifier's name; namespaced so a player reading NBT can see which mod added it. */
     private static final String WEAPON_SMITH_DAMAGE_NAME = "runicskills:weapon_smith";
 
+    /**
+     * NeoForge fires this once per stack with every slot's modifiers, rather than once per slot as
+     * Forge did; the 1.20.1 handler answered only the main-hand query, so the bonus is added for the
+     * main-hand slot group and nothing else.
+     */
     @SubscribeEvent
     public static void onItemAttributes(ItemAttributeModifierEvent event) {
-        if (event.getSlotType() != EquipmentSlot.MAINHAND) return;
-
         ItemStack stack = event.getItemStack();
         int bonus = ItemBonusTags.read(stack, ItemBonusTags.WEAPON_SMITH);
         if (bonus <= 0) return;
 
         event.addModifier(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                WEAPON_SMITH_DAMAGE_UUID, WEAPON_SMITH_DAMAGE_NAME, bonus / 100.0D,
-                AttributeModifier.Operation.MULTIPLY_TOTAL));
+                WEAPON_SMITH_DAMAGE_UUID, bonus / 100.0D,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
     }
 }

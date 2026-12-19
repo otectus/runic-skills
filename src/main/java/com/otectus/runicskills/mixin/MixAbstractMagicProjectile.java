@@ -29,15 +29,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>{@code @Pseudo} + {@code remap=false} because Iron's Spells is optional: a reshaped target
  * should mean the Power quietly stops working, not a startup crash for the whole pack (same
  * reasoning as {@link MixTrueInvisibilityEffect}).
- * Target verified against Iron's Spells 1.20.1-3.16.3.
+ * Target verified against Iron's Spells 1.21.1-3.16.3 (Modrinth slKLosTb): {@code onHit(HitResult)}
+ * is declared there. NeoForge 1.21.1 runs Mojang names in production, so the SRG twin the Forge
+ * line listed is gone, and the mixin applies only to that build ({@code HookProfiles.IRONS_SPELLBOOKS}).
  */
 @Pseudo
 @Mixin(targets = "io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile", remap = false)
 public abstract class MixAbstractMagicProjectile {
 
-    @Inject(method = {"onHit(Lnet/minecraft/world/phys/HitResult;)V",
-                      "m_6532_(Lnet/minecraft/world/phys/HitResult;)V"},
-            at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "onHit(Lnet/minecraft/world/phys/HitResult;)V", at = @At("HEAD"), require = 1)
     private void runicskills$publishBlockHit(HitResult result, CallbackInfo ci) {
         if (!(result instanceof BlockHitResult blockHit)) return;
         if (result.getType() != HitResult.Type.BLOCK) return;

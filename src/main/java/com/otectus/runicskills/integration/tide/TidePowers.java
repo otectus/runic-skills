@@ -10,13 +10,13 @@ import com.otectus.runicskills.registry.powers.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Catch-triggered Angling Powers. Native fish delivery is their sole grant authority. */
@@ -81,7 +81,7 @@ public final class TidePowers {
                 || !PowerCooldownDebt.checkAndStart(player, oath(), now, cooldownTicks())) return;
         cap.setPowerWindow(STILLWATER_OATH, now + chargeTicks());
         SyncSkillCapabilityCP.send(player);
-        MinecraftForge.EVENT_BUS.post(new PowerProcEvent(player, oath(), null, null, 0, 128, false, true));
+        NeoForge.EVENT_BUS.post(new PowerProcEvent(player, oath(), null, null, 0, 128, false, true));
     }
     public static void clearCharge(Player player) {
         var cap = SkillCapability.get(player);
@@ -110,8 +110,8 @@ public final class TidePowers {
         if (event.getEntity() instanceof ServerPlayer player) clearAll(player);
     }
     private static void clearAll(Player player) { TideJournal.clear(SkillCapability.get(player), null); TideEmberAndStar.clear(SkillCapability.get(player)); clearCharge(player); TideUnbrokenThread.clear(player); TideManyWaters.clearCharge(player); TideKeeperOfTheBanks.clear(player); }
-    @SubscribeEvent public void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    @SubscribeEvent public void tick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         TideUnbrokenThread.tick(player);
         TideManyWaters.tick(player);
         TideKeeperOfTheBanks.tick(player);

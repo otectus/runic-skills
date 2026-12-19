@@ -150,6 +150,9 @@ run/
 run/*
 run-data
 run-data/*
+# Dedicated-server and per-profile GameTest run directories (build.gradle runs).
+run-server/
+run-gametest/
 runs/
 .cache/
 server/

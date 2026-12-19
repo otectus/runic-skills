@@ -15,35 +15,24 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ShulkerBullet.class})
+/**
+ * Turtle Shield: a shulker bullet's Levitation does not take hold of a player with the perk.
+ *
+ * <p>The Forge line replaced the whole {@code onHitEntity} body with a copy that skipped the effect.
+ * 1.21 changed that body (post-attack enchantment effects now run through
+ * {@code EnchantmentHelper.doPostAttackEffects}), so a copy would drift from vanilla; this wraps only
+ * the Levitation call and leaves every other line, and every other mod's change to it, as it is.
+ */
+@Mixin(ShulkerBullet.class)
 public abstract class MixShulkerBullet {
-
-    @Unique
-    private final ShulkerBullet this$class = (ShulkerBullet) (Object) this;
-
-    @Inject(method = {"onHitEntity"}, at = {@At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/Projectile;onHitEntity(Lnet/minecraft/world/phys/EntityHitResult;)V", shift = At.Shift.AFTER)}, cancellable = true)
-    protected void onHitEntity(EntityHitResult hitResult, CallbackInfo info) {
-        info.cancel();
-        Entity entity = hitResult.getEntity();
-        Entity entity1 = this.this$class.getOwner();
-        LivingEntity livingentity = (entity1 instanceof LivingEntity) ? (LivingEntity) entity1 : null;
-        boolean flag = entity.hurt(this.this$class.damageSources().mobProjectile(this.this$class, livingentity), 4.0F);
-        if (flag) {
-            // Guard instead of `assert livingentity != null` (assertions are off in production, so the
-            // assert was a no-op and doEnchantDamageEffects could NPE when the bullet has no living owner).
-            if (livingentity != null) this.this$class.doEnchantDamageEffects(livingentity, entity);
-            if (entity instanceof LivingEntity livingentity1) {
-                if (livingentity1 instanceof Player player) {
-                    if (RegistryPerks.TURTLE_SHIELD == null || !RegistryPerks.TURTLE_SHIELD.get().isEnabled(player)) {
-                        player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(entity1, this.this$class));
-                    }
-                } else {
-                    livingentity1.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(entity1, this.this$class));
-                }
-            }
-
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "onHitEntity", require = 1,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean runicskills$turtleShield(LivingEntity target, MobEffectInstance effect, Entity source,
+                                             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original) {
+        if (target instanceof Player player && RegistryPerks.TURTLE_SHIELD != null
+                && RegistryPerks.TURTLE_SHIELD.get().isEnabled(player)) {
+            return false;
         }
+        return original.call(target, effect, source);
     }
 }
-
-

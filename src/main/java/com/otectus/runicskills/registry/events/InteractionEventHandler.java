@@ -9,19 +9,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
 import java.util.Objects;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public class InteractionEventHandler {
 
     // `item` is the acting-hand stack: PlayerInteractEvent fires once per hand and
@@ -40,7 +39,7 @@ public class InteractionEventHandler {
         // getKey() returns null for an unregistered/removed-mod item. requireNonNull threw an NPE
         // mid-interaction; an unregistered item can't match any lock, so allow it (same fix as
         // SkillCapability.canUseItem).
-        ResourceLocation location = ForgeRegistries.ITEMS.getKey(item.getItem());
+        ResourceLocation location = BuiltInRegistries.ITEM.getKey(item.getItem());
         if (location == null) return false;
         if (!provider.canUseItem(player, item, action)) return true;
         if (block != null && !provider.canUseBlock(player, block, blockActionFor(action))) return true;
@@ -78,7 +77,7 @@ public class InteractionEventHandler {
      * that is a rule somebody wrote rather than one the engine proposed.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onPlaceBlock(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event) {
+    public void onPlaceBlock(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.isCreative() || player instanceof FakePlayer) return;
         if (player.level().isClientSide()) return;
@@ -100,7 +99,7 @@ public class InteractionEventHandler {
      * {@code autoGateHarvestBlocks}, on the same terms as placement.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onHarvestBlock(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+    public void onHarvestBlock(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
         Player player = event.getPlayer();
         if (player == null || player.isCreative() || player instanceof FakePlayer) return;
         if (player.level().isClientSide()) return;
@@ -147,7 +146,7 @@ public class InteractionEventHandler {
     public void onChangeEquipment(LivingEquipmentChangeEvent event) {
         LivingEntity livingEntity = event.getEntity();
         if (livingEntity instanceof Player player) {
-            if (!player.isCreative() && event.getSlot().getType() == EquipmentSlot.Type.ARMOR) {
+            if (!player.isCreative() && event.getSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
                 SkillCapability provider = SkillCapability.get(player);
                 if (provider == null) return;
                 ItemStack item = event.getTo();

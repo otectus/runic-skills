@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.UUID;
 
@@ -71,7 +71,7 @@ public final class CodexEquipmentGameTest {
                     "a fully levelled player was still refused the container");
 
             helper.assertTrue(HandlerSkill.snapshot().sourceOf(GateTarget.item(
-                            new ResourceLocation("apprenticecodex", "spellstained_runic_tablet")))
+                            ResourceLocation.fromNamespaceAndPath("apprenticecodex", "spellstained_runic_tablet")))
                             == GateSource.NATIVE_ADAPTER,
                     "the tablet's rule was not recorded as coming from the native adapter layer");
         } finally {
@@ -107,7 +107,7 @@ public final class CodexEquipmentGameTest {
     }
 
     private static ItemStack stack(String id) {
-        Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
 

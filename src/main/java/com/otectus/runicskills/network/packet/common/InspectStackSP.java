@@ -1,25 +1,36 @@
 package com.otectus.runicskills.network.packet.common;
 
+import com.otectus.runicskills.network.ServerNetworking;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.integration.lock.*;
 import com.otectus.runicskills.network.*;
 import com.otectus.runicskills.network.packet.client.StackRequirementsCP;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 import java.util.*;
-import java.util.function.Supplier;
-
 /** Read only: the client names a visible menu slot, never an arbitrary tool/NBT or another player. */
-public record InspectStackSP(int menu, int slot, long request) {
+public record InspectStackSP(int menu, int slot, long request) implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<InspectStackSP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "inspect_stack_sp"));
+    public static final StreamCodec<FriendlyByteBuf, InspectStackSP> STREAM_CODEC =
+            StreamCodec.ofMember(InspectStackSP::toBytes, InspectStackSP::new);
+
+    @Override
+    public CustomPacketPayload.Type<InspectStackSP> type() {
+        return TYPE;
+    }
+
     public InspectStackSP(FriendlyByteBuf buffer) { this(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarLong()); }
     public void toBytes(FriendlyByteBuf buffer) { buffer.writeVarInt(menu); buffer.writeVarInt(slot); buffer.writeVarLong(request); }
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        var context = supplier.get(); var player = context.getSender();
-        if (player != null && PacketRateLimiter.allow(player, "inspect_stack", 5)) context.enqueueWork(() -> {
+    public void handle(IPayloadContext context) {
+var player = ServerNetworking.sender(context);
+        if (player != null && PacketRateLimiter.allow(player, "inspect_stack", 5)) {
             StackRequirementsCP response = inspect(player); if (response != null) ServerNetworking.sendToPlayer(response, player);
-        });
-        context.setPacketHandled(true);
+        }
     }
     public StackRequirementsCP inspect(ServerPlayer player) {
         var container = player.containerMenu;
@@ -35,6 +46,6 @@ public record InspectStackSP(int menu, int slot, long request) {
             LockProviderRegistry.resolveStack(player, stack, action).ifPresent(d -> decisions.put(action,
                     new StackRequirementsCP.View(d.allowed(), d.requirements(), d.matchedRuleIds(), d.unsupportedFacts())));
         }
-        return new StackRequirementsCP(menu, slot, request, container.getStateId(), StackRequirementsCP.fingerprint(stack), decisions);
+        return new StackRequirementsCP(menu, slot, request, container.getStateId(), StackRequirementsCP.fingerprint(stack, player.level().registryAccess()), decisions);
     }
 }

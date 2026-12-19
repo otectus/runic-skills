@@ -1,0 +1,57 @@
+# Runic Skills, NeoForge 1.21.1 edition. Generated from src/main/templates by generateModMetadata;
+# every substituted value comes from gradle.properties or gradle/dependencies.gradle.
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/otectus/runic-skills/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+# NeoForge's update checker reads the 1.21.1 promos from the NeoForge branch's manifest.
+updateJSONURL="https://raw.githubusercontent.com/otectus/runic-skills/neoforge/1.21.1/update.json"
+displayURL="https://github.com/otectus/runic-skills"
+logoFile="runicskills_logo.png"
+authors="${mod_authors}"
+description='''${mod_description}'''
+
+[[mixins]]
+config="runicskills.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# ── Optional mods this build links against directly ──────────────────────────────────────────
+# Each entry below names a mod whose classes this jar references (an API call, an event type or a
+# mixin target), as opposed to the integrations that only match registry namespaces. A range starts
+# at the NeoForge 1.21.1 file this build compiles against (compat/neoforge-1.21.1.json) and is open
+# upward: the floor is a fact, a ceiling would be a guess. Optional means optional: Runic Skills
+# starts, joins and progresses with none of them installed.
+
+# YACL: the in-game configuration screen. Client-only.
+[[dependencies.${mod_id}]]
+    modId="yet_another_config_lib_v3"
+    type="optional"
+    versionRange="${yacl_range}"
+    ordering="AFTER"
+    side="CLIENT"
+<% optionalDependencies.each { dep -> %>
+[[dependencies.${mod_id}]]
+    modId="${dep.modId}"
+    type="optional"
+    versionRange="${dep.range}"
+    ordering="AFTER"
+    side="${dep.side}"
+<% } %>

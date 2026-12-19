@@ -10,11 +10,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
 
@@ -64,8 +64,8 @@ public class CulinaryIntegration {
      * CULINARY_EXPERT hook in PerkEffectsHandler.
      */
     public static boolean isCulinaryFood(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || stack.getItem().getFoodProperties() == null) return false;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (stack == null || stack.isEmpty() || stack.getFoodProperties(null) == null) return false;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) return false;
         if (!HandlerCommonConfig.HANDLER.instance().enableCulinaryIntegration) {
             return "farmersdelight".equals(id.getNamespace());
@@ -80,7 +80,7 @@ public class CulinaryIntegration {
 
         ItemStack item = event.getItem();
         if (!isCulinaryFood(item)) return;
-        FoodProperties food = item.getItem().getFoodProperties();
+        FoodProperties food = item.getFoodProperties(player);
         if (food == null) return;
         HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
 
@@ -91,9 +91,9 @@ public class CulinaryIntegration {
             float bonusMultiplier = cfg.masterChefPercent / 100.0f;
 
             for (MobEffectInstance activeEffect : player.getActiveEffects().stream().toList()) {
-                for (var pair : food.getEffects()) {
-                    MobEffectInstance foodEffect = pair.getFirst();
-                    if (foodEffect.getEffect() == activeEffect.getEffect()) {
+                for (var possible : food.effects()) {
+                    MobEffectInstance foodEffect = possible.effect();
+                    if (foodEffect.getEffect().equals(activeEffect.getEffect())) {
                         int bonusDuration = (int) (foodEffect.getDuration() * bonusMultiplier);
                         player.addEffect(new MobEffectInstance(
                                 foodEffect.getEffect(),
@@ -111,7 +111,8 @@ public class CulinaryIntegration {
         // NOURISHING_MEAL — a share of the meal's saturation again as bonus saturation. Saturation is
         // capped at the current food level (vanilla rule), so this can never grant infinite buffer.
         if (RegistryPerks.NOURISHING_MEAL != null && RegistryPerks.NOURISHING_MEAL.get().isEnabled(player)) {
-            float vanillaSaturation = food.getNutrition() * food.getSaturationModifier() * 2.0f;
+            // 1.21's saturation() is already nutrition x modifier x 2, the value computed here on 1.20.1.
+            float vanillaSaturation = food.saturation();
             float bonus = vanillaSaturation * cfg.nourishingMealPercent / 100.0f;
             if (bonus > 0) {
                 FoodData data = player.getFoodData();
@@ -123,7 +124,7 @@ public class CulinaryIntegration {
         if (RegistryPerks.COMFORT_FOOD != null && RegistryPerks.COMFORT_FOOD.get().isEnabled(player)
                 && player.getRandom().nextDouble() < cfg.comfortFoodPercent / 100.0) {
             player.getActiveEffects().stream()
-                    .filter(e -> e.getEffect().getCategory() == MobEffectCategory.HARMFUL)
+                    .filter(e -> e.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
                     .findFirst()
                     .ifPresent(e -> player.removeEffect(e.getEffect()));
         }

@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -105,11 +105,11 @@ public abstract class MixResultSlot {
         // Saving all inputs on compression/decompression is a material duplicator just as an
         // extra output is. Resolve before consumption; on shift-click the delivered stack may
         // already be empty, while the grid still describes the native operation exactly.
-        CraftingRecipe recipe = player.level().getRecipeManager()
-                .getRecipeFor(RecipeType.CRAFTING, this.craftSlots, player.level()).orElse(null);
+        net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe> recipe = player.level().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, this.craftSlots.asCraftInput(), player.level()).orElse(null);
         if (recipe == null || CraftOperationContext.classifyGrid(
                 CraftOperationContext.gridInputs(this.craftSlots), recipe,
-                recipe.assemble(this.craftSlots, player.level().registryAccess()), player.level())
+                recipe.value().assemble(this.craftSlots.asCraftInput(), player.level().registryAccess()), player.level())
                 != CraftOperationKind.MANUFACTURE) return;
         if (!ProcRoll.rollsPercent(HandlerCommonConfig.HANDLER.instance().efficientCraftingPercent)) {
             return;
@@ -155,16 +155,17 @@ public abstract class MixResultSlot {
      * damage lives too. So a tool that came back one use worse is a different key and is never
      * refunded, exactly as an empty bucket is. A two-element {@link List} is the key rather than a
      * dedicated type because {@code List} equality is already element-wise, {@code Item} equality is
-     * identity and {@code CompoundTag} equality is by value — the three parts of
-     * {@code ItemStack.isSameItemSameTags}, without needing a stack to ask it of. An absent tag is
+     * identity and {@code DataComponentPatch} equality is by value — the three parts of
+     * {@code ItemStack.isSameItemSameComponents}, without needing a stack to ask it of. An absent tag is
      * normalised to an empty one; the two describe the same stack.
      */
     @Unique
     private static CraftingRefund.SlotView runicskills$view(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new CraftingRefund.SlotView(null, 0);
-        CompoundTag tag = stack.getTag();
+        // The component patch is the 1.21 form of the tag and compares by value, as the tag did; an
+        // item in its default state has an empty patch, the counterpart of an absent tag.
         return new CraftingRefund.SlotView(
-                List.of(stack.getItem(), tag == null ? new CompoundTag() : tag.copy()),
+                List.of(stack.getItem(), stack.getComponentsPatch()),
                 stack.getCount());
     }
 

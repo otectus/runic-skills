@@ -1,5 +1,8 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.util.PacketBounds;
 import com.otectus.runicskills.event.PowerProcEvent;
@@ -9,12 +12,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
-
-import java.util.function.Supplier;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Server to clients: a Power fired, and here is everything needed to present it.
@@ -42,7 +40,17 @@ import java.util.function.Supplier;
  * and discards anything implausible: an unknown Power id, a missing entity, a non-finite or absurd
  * origin. A malformed packet costs a dropped visual and nothing else.
  */
-public class PowerProcCP {
+public class PowerProcCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<PowerProcCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "power_proc_cp"));
+    public static final StreamCodec<FriendlyByteBuf, PowerProcCP> STREAM_CODEC =
+            StreamCodec.ofMember(PowerProcCP::toBytes, PowerProcCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<PowerProcCP> type() {
+        return TYPE;
+    }
+
 
     /** Presentation flags. Deliberately not gameplay state. */
     public static final int FLAG_CRITICAL = 1;
@@ -115,11 +123,6 @@ public class PowerProcCP {
         buffer.writeByte(this.flags);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> ClientHandler.present(this));
-        context.setPacketHandled(true);
-    }
 
     public String powerId() {
         return powerId;
@@ -209,17 +212,4 @@ public class PowerProcCP {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private static class ClientHandler {
-        static void present(PowerProcCP packet) {
-            try {
-                com.otectus.runicskills.client.vfx.PowerProcVfxManager.accept(packet);
-            } catch (Throwable t) {
-                // Presentation must never take the client down. A descriptor that cannot resolve,
-                // a Power that only exists on the server, an entity that has already despawned --
-                // each is a dropped visual, not an error.
-                RunicSkills.getLOGGER().debug("Power proc presentation failed: {}", t.toString());
-            }
-        }
-    }
 }

@@ -3826,280 +3826,280 @@
     "kind": "skill",
     "id": "strength / 1",
     "concept": "Physical force, close combat and weapon damage.",
-    "pixels_sha256": "67e247caaf0934e7798de3fa3cb13ce76e714d28dde6010f9af32dd971cd29fa"
+    "pixels_sha256": "e7fd82803d58fb15c51f7144c1344bf16ba0808426249e3b4200d346c8c33182"
   },
   {
     "path": "textures/skill/strength/locked_8.png",
     "kind": "skill",
     "id": "strength / 2",
     "concept": "Physical force, close combat and weapon damage.",
-    "pixels_sha256": "ba6b4b7310a3bd8fa91b791a90f7a2a08312058cec6e63bd5cf24235f25a1741"
+    "pixels_sha256": "e6b234a174fda8f05d0a82abf6177f4e3ae6439a2ff4f118ad55d91a32f877be"
   },
   {
     "path": "textures/skill/strength/locked_16.png",
     "kind": "skill",
     "id": "strength / 3",
     "concept": "Physical force, close combat and weapon damage.",
-    "pixels_sha256": "b52b1a0a20035cfd9a84a0cdbc493a3bb2124f8921b76d4ee1ee7e36f230c7e7"
+    "pixels_sha256": "672085c195e76aa77c248fa92be79ded6f7a1cafbb4dd54d6b13f6c05b8700b9"
   },
   {
     "path": "textures/skill/strength/locked_24.png",
     "kind": "skill",
     "id": "strength / 4",
     "concept": "Physical force, close combat and weapon damage.",
-    "pixels_sha256": "7350665b3b5be080d7ceaf11c9491b055e7f7b1822f6ec6a8baf4a6cf0899fef"
+    "pixels_sha256": "8415629df4ca6aece3697818b5ef2507a18c24a082cbe903362488491545cb22"
   },
   {
     "path": "textures/skill/constitution/locked_0.png",
     "kind": "skill",
     "id": "constitution / 1",
     "concept": "Health, nourishment and recovery.",
-    "pixels_sha256": "e2ff7f0133626cd2611bfe6fbb144d565aacae2007993c6726645b2d4930b720"
+    "pixels_sha256": "d356b5d3a0f933a70f0a21c925deb5334dbe14c79d4bfa838329f2539d9fa3d3"
   },
   {
     "path": "textures/skill/constitution/locked_8.png",
     "kind": "skill",
     "id": "constitution / 2",
     "concept": "Health, nourishment and recovery.",
-    "pixels_sha256": "4d412d7480d9cc08042fc019edaefe75e22098856ef4a83c4feeef177ded36a2"
+    "pixels_sha256": "be9d231fed4bb3b23c87ec34b62d15917c217fe27847a66e1bf76c19dc205a60"
   },
   {
     "path": "textures/skill/constitution/locked_16.png",
     "kind": "skill",
     "id": "constitution / 3",
     "concept": "Health, nourishment and recovery.",
-    "pixels_sha256": "4698a98ed997c1c1a11771c8530fed59b3dcf90d579cc63662e997e543ce88cc"
+    "pixels_sha256": "98995024931fe15b69faeb02d15d13e1b226ed561d78761b67ab68df009b225f"
   },
   {
     "path": "textures/skill/constitution/locked_24.png",
     "kind": "skill",
     "id": "constitution / 4",
     "concept": "Health, nourishment and recovery.",
-    "pixels_sha256": "4914349e05c2cff330204c1cc94b38ef3e51c928480ad07dd61a395f0474fb77"
+    "pixels_sha256": "8d17466338bfbb6442ebcee303fd7fcee3a26b15f62e837bdae96778582936ac"
   },
   {
     "path": "textures/skill/dexterity/locked_0.png",
     "kind": "skill",
     "id": "dexterity / 1",
     "concept": "Aim, agility and ranged combat.",
-    "pixels_sha256": "3b1ee366efa3f5ede2a63e4ef9d626da9d9aa8a3234ac89986105ef51602bdf2"
+    "pixels_sha256": "f88408dc12602bcbc3145b1c82390fef19f2dd38e1e6c31d7d105e0f35a007eb"
   },
   {
     "path": "textures/skill/dexterity/locked_8.png",
     "kind": "skill",
     "id": "dexterity / 2",
     "concept": "Aim, agility and ranged combat.",
-    "pixels_sha256": "3f4b859afadfb62cf60c637164f9e2bde27d28b8e23bc3a87c3e85c0e1dbcd2b"
+    "pixels_sha256": "bfe7153eb2e6dbb7f51fb89d5c7f3afe935b35e8f3fb348fa9c0083f2c8fd2af"
   },
   {
     "path": "textures/skill/dexterity/locked_16.png",
     "kind": "skill",
     "id": "dexterity / 3",
     "concept": "Aim, agility and ranged combat.",
-    "pixels_sha256": "355030a165a135f32ab8b46fbe57854fdfa89c7cc0161aa8c60f978ba1830e3e"
+    "pixels_sha256": "a6b7df2d538c09abfcd83be8852b6e15c60989fde32db598d8302be046cdf448"
   },
   {
     "path": "textures/skill/dexterity/locked_24.png",
     "kind": "skill",
     "id": "dexterity / 4",
     "concept": "Aim, agility and ranged combat.",
-    "pixels_sha256": "aef66f42148a1014ee038266d1b57e505eb0eac65fcc631bb4031f9c958b42b5"
+    "pixels_sha256": "989bfb55db04b9d5e3d56624f2ad946c640f0aa5f38838407274ee03da3707c7"
   },
   {
     "path": "textures/skill/endurance/locked_0.png",
     "kind": "skill",
     "id": "endurance / 1",
     "concept": "Armor, resilience and survival.",
-    "pixels_sha256": "00558cf7c37f6cf56a8df6f34b289cb607323495a041d177ab388fe39eda7919"
+    "pixels_sha256": "8b11c4820ce17e8991d41e88f4af11f65fafa848599c563393d731be235f44ab"
   },
   {
     "path": "textures/skill/endurance/locked_8.png",
     "kind": "skill",
     "id": "endurance / 2",
     "concept": "Armor, resilience and survival.",
-    "pixels_sha256": "93f6aaae6a96b022f8803d57fb28b79c8359950a4f8b8578f263ab2fdc736bf5"
+    "pixels_sha256": "52d2b304dfcaf56490922cc7ada63bd736b8ef810fb6373c3e90cb8ac9a61759"
   },
   {
     "path": "textures/skill/endurance/locked_16.png",
     "kind": "skill",
     "id": "endurance / 3",
     "concept": "Armor, resilience and survival.",
-    "pixels_sha256": "db3bf0b00343a7e4e7965ce8d8734ed270c53bef29afcbea4eefb44bdf398570"
+    "pixels_sha256": "91e936f2a6a2f4eee57b6232f7c7b4ae9408c70c62ac8aa8ff08c6ffd5840b45"
   },
   {
     "path": "textures/skill/endurance/locked_24.png",
     "kind": "skill",
     "id": "endurance / 4",
     "concept": "Armor, resilience and survival.",
-    "pixels_sha256": "34fa6ee1b6c3d5bd8f12411b853b5698a1ca463fb25921424d1233f7f36fc539"
+    "pixels_sha256": "48e4ce5cf2fd32f4c545430e0e57855c9f52cafccad304d2559ab433902aa369"
   },
   {
     "path": "textures/skill/intelligence/locked_0.png",
     "kind": "skill",
     "id": "intelligence / 1",
     "concept": "Learning, experience and studied precision.",
-    "pixels_sha256": "d316bf8e96b18f1ef38995698db0d5249058c7fe6559f0a978827dcc42a92f54"
+    "pixels_sha256": "803b2cc76a044bea5f0fad9a9ec8083e603942bab739a9bee4a04f50a463f5fd"
   },
   {
     "path": "textures/skill/intelligence/locked_8.png",
     "kind": "skill",
     "id": "intelligence / 2",
     "concept": "Learning, experience and studied precision.",
-    "pixels_sha256": "2d77a8c056a0428ad1bbe386b9b7b266154ed580f1082cb4d226bda9b6dd7b70"
+    "pixels_sha256": "260e1ffb961df19b63fb5da6422b063c2162779089c60093eaf5d690d69f0d03"
   },
   {
     "path": "textures/skill/intelligence/locked_16.png",
     "kind": "skill",
     "id": "intelligence / 3",
     "concept": "Learning, experience and studied precision.",
-    "pixels_sha256": "08dcc66fc171e857be01f8ce44ffd0339eb7105a5f1151e6074c9e4ea2f31142"
+    "pixels_sha256": "762a24b4bba660bd78ca2dbdad39e28fe33e2bd62bf1b444deb9d49892dbbba5"
   },
   {
     "path": "textures/skill/intelligence/locked_24.png",
     "kind": "skill",
     "id": "intelligence / 4",
     "concept": "Learning, experience and studied precision.",
-    "pixels_sha256": "5493acb99d996903c972fbb4b5e40978892aa1e0238cf38a275274161bd8547a"
+    "pixels_sha256": "76443dfc142111977151e99ca615914272e680665a8db808cee011a4ed110f34"
   },
   {
     "path": "textures/skill/building/locked_0.png",
     "kind": "skill",
     "id": "building / 1",
     "concept": "Mining, placement and construction.",
-    "pixels_sha256": "0abee4d963b88349ac8fc2fbacdead63ccc571e5a190fae8e60c821da43ba996"
+    "pixels_sha256": "9640a6ef84bc4f62d520c70f21eaf02858531c817b6a437c29d15bd3a825c7bb"
   },
   {
     "path": "textures/skill/building/locked_8.png",
     "kind": "skill",
     "id": "building / 2",
     "concept": "Mining, placement and construction.",
-    "pixels_sha256": "da1c12ec2a5a38ddfde764bcbd9a5d55edc924e2292304a8acf3e11fac80305e"
+    "pixels_sha256": "6c1a4ddc7a41daf298a3c3300a1a8db7fcbb2509caab80aef5f8c64e8eb0e046"
   },
   {
     "path": "textures/skill/building/locked_16.png",
     "kind": "skill",
     "id": "building / 3",
     "concept": "Mining, placement and construction.",
-    "pixels_sha256": "fd1ba6580ec96f86aa24ca78dcc05c0eba5c3449a8359166b5187a507dc30205"
+    "pixels_sha256": "12c59aa3adf69bbbb5eea1d1adb540f4cd6c33652d5d088973a303e3d451039b"
   },
   {
     "path": "textures/skill/building/locked_24.png",
     "kind": "skill",
     "id": "building / 4",
     "concept": "Mining, placement and construction.",
-    "pixels_sha256": "7200a0df1e19a87516e8d521de4ffb4c8b8614e070ece482bd9eec1aba97586b"
+    "pixels_sha256": "42fc055df8fb5c2f53dd5982107e41227d44622afac140e4434233f73ee47f09"
   },
   {
     "path": "textures/skill/wisdom/locked_0.png",
     "kind": "skill",
     "id": "wisdom / 1",
     "concept": "Understanding, beneficial effects and insight.",
-    "pixels_sha256": "be005bb758c6ac359a8cf4763f29ce19915f365bac40720efe6933de6f5d0249"
+    "pixels_sha256": "63dd78bddcacfdb35b7cc3eeec0ffdd4547764c79fcc01319615a247ae187c01"
   },
   {
     "path": "textures/skill/wisdom/locked_8.png",
     "kind": "skill",
     "id": "wisdom / 2",
     "concept": "Understanding, beneficial effects and insight.",
-    "pixels_sha256": "1eb1bec15032fe9151f98a0f0da4148f9c9029a2b74b853e57d4c080531dd46c"
+    "pixels_sha256": "b20a5f065b67a43f2db0ffdb3a4c810f13f2a0ab43ae0dd429450b6ec7078727"
   },
   {
     "path": "textures/skill/wisdom/locked_16.png",
     "kind": "skill",
     "id": "wisdom / 3",
     "concept": "Understanding, beneficial effects and insight.",
-    "pixels_sha256": "471888ea0be400453d6b1d5f01bc2be08333f4031a881e785dcf71f8cedb16e9"
+    "pixels_sha256": "992f3adc49af0b51523e2d56be97bf5fe3ad867d7d374a05c6a4a9cc3146375b"
   },
   {
     "path": "textures/skill/wisdom/locked_24.png",
     "kind": "skill",
     "id": "wisdom / 4",
     "concept": "Understanding, beneficial effects and insight.",
-    "pixels_sha256": "bf721ca314063bf15a3742dc2fa45df3d28212f4c319303d06100c38beecda4c"
+    "pixels_sha256": "65fabb066e63982a294ad4373d3164bc0a980619103345739a16c97cfd6d7dbf"
   },
   {
     "path": "textures/skill/magic/locked_0.png",
     "kind": "skill",
     "id": "magic / 1",
     "concept": "Arcane power, mana and spellcasting.",
-    "pixels_sha256": "d535ada9a61cd132b76926c076f40a8d14dd28bc85395a25bacd74558c3c805b"
+    "pixels_sha256": "ee5a2af561784e68973c0faf705ccf09006460b1f9d3f463c8be3fba14f31e91"
   },
   {
     "path": "textures/skill/magic/locked_8.png",
     "kind": "skill",
     "id": "magic / 2",
     "concept": "Arcane power, mana and spellcasting.",
-    "pixels_sha256": "0859acdf8e4c57c2206c09d0180cceaa506a05f290ad26cd3712aa957d4f12eb"
+    "pixels_sha256": "f1f7d5e4ae28b5a1621a2142f698ef0bcfe1f18d16322582d306c447fee81845"
   },
   {
     "path": "textures/skill/magic/locked_16.png",
     "kind": "skill",
     "id": "magic / 3",
     "concept": "Arcane power, mana and spellcasting.",
-    "pixels_sha256": "b6e996ed8416dc6736d40bd6529d5ea3813335d12251bfef2deb6c3d38afcccf"
+    "pixels_sha256": "b55c2c0a79d28207550dd500de3099fa3ff344910362bcecfb892560bbdd73e4"
   },
   {
     "path": "textures/skill/magic/locked_24.png",
     "kind": "skill",
     "id": "magic / 4",
     "concept": "Arcane power, mana and spellcasting.",
-    "pixels_sha256": "41206dc33e9c186af11c0fddfdd9e89ed38f602ce84ac31cdc910fa5b9657366"
+    "pixels_sha256": "85974ef4f0268d480b2ac559be1758e4d98933e2b8d4e019468feca28f8f986a"
   },
   {
     "path": "textures/skill/fortune/locked_0.png",
     "kind": "skill",
     "id": "fortune / 1",
     "concept": "Luck, treasures and exceptional rewards.",
-    "pixels_sha256": "ae4d31dd187c06f4f20cd42a14fd35398786173fc5576daa2acbdfb789ea6742"
+    "pixels_sha256": "6c643630613d682f6101e1fee1a7aa2a0f8807d6cdbcc0ffbe2a9f79a5f5156b"
   },
   {
     "path": "textures/skill/fortune/locked_8.png",
     "kind": "skill",
     "id": "fortune / 2",
     "concept": "Luck, treasures and exceptional rewards.",
-    "pixels_sha256": "5676f491a930ff9a7ea8076f939120905c759180c9d0df4d30607983310487fe"
+    "pixels_sha256": "36d75177107f1a91b596b2b4e7efdf0c290d58d5514697ae3e122de979e813a6"
   },
   {
     "path": "textures/skill/fortune/locked_16.png",
     "kind": "skill",
     "id": "fortune / 3",
     "concept": "Luck, treasures and exceptional rewards.",
-    "pixels_sha256": "d0b939ae683ae78650eed7bedfae740c83f01e317ca8c6d2330bb0be3319b824"
+    "pixels_sha256": "f01b4326ada009eef41b1e6d12786e1c565c754ca527322f4b123350b500f8d9"
   },
   {
     "path": "textures/skill/fortune/locked_24.png",
     "kind": "skill",
     "id": "fortune / 4",
     "concept": "Luck, treasures and exceptional rewards.",
-    "pixels_sha256": "dc360c7185b5828bc6ded380a90515f00c3104f0f2157747d9275145009e4991"
+    "pixels_sha256": "ee676f22c064662f9cd02b5264e7d81ff7cf507cde29d011deca7068e79161aa"
   },
   {
     "path": "textures/skill/tinkering/locked_0.png",
     "kind": "skill",
     "id": "tinkering / 1",
     "concept": "Tools, repair and the forge.",
-    "pixels_sha256": "db26a41d6137fbb7c4094e832a02449548b084c8d2128f6dc798618b848e4a83"
+    "pixels_sha256": "83588b1934e7b0e074f1cce116283aec0b0d1b2cbdcfceec325c80f6fd08ad37"
   },
   {
     "path": "textures/skill/tinkering/locked_8.png",
     "kind": "skill",
     "id": "tinkering / 2",
     "concept": "Tools, repair and the forge.",
-    "pixels_sha256": "e5cedeb1505ec85745cfee601d7c779edcad3c2b5d42fc58b1564182f1c04b7c"
+    "pixels_sha256": "85e4ea7216963d48961ed35a68553dc924308ffb6e20ec24aa7792dff96af378"
   },
   {
     "path": "textures/skill/tinkering/locked_16.png",
     "kind": "skill",
     "id": "tinkering / 3",
     "concept": "Tools, repair and the forge.",
-    "pixels_sha256": "8889c1e0004dc2195ca83e056d0b46dec6b1a834e285be3f2d089af90bcd77d2"
+    "pixels_sha256": "60771f29de16c2800e62370a42d433cc318a808ee1102ae8b9cb8856032bdc21"
   },
   {
     "path": "textures/skill/tinkering/locked_24.png",
     "kind": "skill",
     "id": "tinkering / 4",
     "concept": "Tools, repair and the forge.",
-    "pixels_sha256": "222ba89e81fc49106787fd9312d928f318726d0ebecbdcd1423c7f85be67e1c0"
+    "pixels_sha256": "2dd3daed366062b304404af82fa3d49566f1b7802a50be7c997effb86e5a9076"
   },
   {
     "path": "textures/power/tide_stillwater_oath.png",
@@ -5052,5 +5052,180 @@
     "id": "ime_runebinders_focus",
     "concept": "A window in which the next ritual is simpler.",
     "pixels_sha256": "ea9cc9475797861af42dd3191408914ed4f3318f0b54ce08692c2805fddd6edd"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_crawl.png",
+    "kind": "perk",
+    "id": "parcool_crawl",
+    "concept": "Low crouched silhouette creeping under a stone lintel.",
+    "pixels_sha256": "ed1cc7e49f918976ca0ae2716f47a8f49d72bb6de7fa48a91d6cb6f6c66d4213"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_hide_in_block.png",
+    "kind": "perk",
+    "id": "parcool_hide_in_block",
+    "concept": "Tucked figure concealed inside a hollow wooden crate.",
+    "pixels_sha256": "cd325898c0e07b50ebf85ed1f644d60afc0846830a9bf269808e1645a58db2ce"
+  },
+  {
+    "path": "textures/skill/strength/parcool_charge_jump.png",
+    "kind": "perk",
+    "id": "parcool_charge_jump",
+    "concept": "Coiled spring-boots launching upward with an amber shockwave.",
+    "pixels_sha256": "ed17dbbb53a7b42240d7bd6c4030f66ae0445ac2ba0390d98ef559ab989d7902"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_slide.png",
+    "kind": "perk",
+    "id": "parcool_slide",
+    "concept": "Low angled slide leaving cyan speed streaks.",
+    "pixels_sha256": "97187ec4ce0fbba2ee9b3e15643dd6246a2787a69f36398671cb9ccd75abc0ab"
+  },
+  {
+    "path": "textures/skill/endurance/parcool_hang_on.png",
+    "kind": "perk",
+    "id": "parcool_hang_on",
+    "concept": "Gloved hand gripping a stone ledge from below.",
+    "pixels_sha256": "18d753f40264016df64256e080e4e8a89b93c95ce7b3c6c291add189f146b4ea"
+  },
+  {
+    "path": "textures/skill/endurance/parcool_slide_down.png",
+    "kind": "perk",
+    "id": "parcool_slide_down",
+    "concept": "Braced wall descent with friction sparks and downward arrow.",
+    "pixels_sha256": "da68a37589387bbbe5d86ce0f9ebce25881194943ad2a184fa0efb8090fbfe9a"
+  },
+  {
+    "path": "textures/skill/endurance/parcool_hang_down.png",
+    "kind": "perk",
+    "id": "parcool_hang_down",
+    "concept": "Hands gripping an overhead iron bar from underneath.",
+    "pixels_sha256": "e68a09b5e01c4f090bc2f594b1098ae15578749393c618617fac07da364e182b"
+  },
+  {
+    "path": "textures/skill/endurance/parcool_climb_up.png",
+    "kind": "perk",
+    "id": "parcool_climb_up",
+    "concept": "Upward pull over a ledge with a bright emerald arrow.",
+    "pixels_sha256": "a9dc7288e8833670daf81b3f2470ef41f868d500612fe1736fc59d6974ab2ff2"
+  },
+  {
+    "path": "textures/skill/endurance/parcool_pole_climb.png",
+    "kind": "perk",
+    "id": "parcool_pole_climb",
+    "concept": "Hands ascending a vertical iron pole.",
+    "pixels_sha256": "82488176743f82517f3a2884363c0e470c83715cc4e5c31d2ed59c0204522697"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_fast_run.png",
+    "kind": "perk",
+    "id": "parcool_fast_run",
+    "concept": "Winged sprint boot surging forward with wind lines.",
+    "pixels_sha256": "0723faf20b9d598acaad6c9e1ba07f754486666e101f704d42e1b868da475ef6"
+  },
+  {
+    "path": "textures/skill/constitution/parcool_fast_swim.png",
+    "kind": "perk",
+    "id": "parcool_fast_swim",
+    "concept": "Hydrodynamic dolphin fin cutting through cyan waves.",
+    "pixels_sha256": "0e4acc682224e7cd878aeb409d231e30b43e155e7c29d0209cf6f77b0642386d"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_trick_jump.png",
+    "kind": "perk",
+    "id": "parcool_trick_jump",
+    "concept": "Acrobatic somersault arc with golden star trail.",
+    "pixels_sha256": "95127618bda62bfdd5a7937d63b0069fa08bd0c7f49a2bea06d7189b543ddc80"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_vault.png",
+    "kind": "perk",
+    "id": "parcool_vault",
+    "concept": "Curved motion arc vaulting cleanly over a stone block.",
+    "pixels_sha256": "3b9f5eba2588c12f6d81a781a5198fc2e47798cc6709c4ae29d41189567b2b27"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_dive.png",
+    "kind": "perk",
+    "id": "parcool_dive",
+    "concept": "Forward diving trajectory plunging diagonally.",
+    "pixels_sha256": "c76fc88f46a7c932da5b6a7cc1d484813f13312d7a8c4b0fd158eb3d72222878"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_wall_jump.png",
+    "kind": "perk",
+    "id": "parcool_wall_jump",
+    "concept": "Rebound arrow kicking away from a vertical masonry wall.",
+    "pixels_sha256": "038ed743872085b70ce94b06014658e9c3ed85f53865973360ee31d570c31476"
+  },
+  {
+    "path": "textures/skill/strength/parcool_long_jump.png",
+    "kind": "perk",
+    "id": "parcool_long_jump",
+    "concept": "Wide parabolic leap spanning a chasm between two ledges.",
+    "pixels_sha256": "5b6215c6c769f245e9b0038a14f9779a5d83c82e76b279c045d62e60c8b6514b"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_breakfall.png",
+    "kind": "perk",
+    "id": "parcool_breakfall",
+    "concept": "Cushioned landing roll absorbing downward impact.",
+    "pixels_sha256": "39f8bd320a339bc7c33fc8590d9b441eefcaefa94dc703f8af60dd3696a29523"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_skydive.png",
+    "kind": "perk",
+    "id": "parcool_skydive",
+    "concept": "Spread-eagle gliding silhouette surrounded by sky wind trails.",
+    "pixels_sha256": "28e49c77ca05170fd8b08898bc3645b253791b7d53ed86560252c2d7808c72ca"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_dodge.png",
+    "kind": "perk",
+    "id": "parcool_dodge",
+    "concept": "Crisp sidestepping silhouette with ghostly afterimages.",
+    "pixels_sha256": "b74fc5ac17c2c3d1cea0397505ece8f6f2986ff818ca735e96ebd9120c444163"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_wall_run.png",
+    "kind": "perk",
+    "id": "parcool_wall_run",
+    "concept": "Vertical footprints scaling straight up a stone wall.",
+    "pixels_sha256": "01187a632fb18ccbcce36760982f9dadd7907ec1a0f30c7db8582f8d3e1dc933"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_horizontal_wall_run.png",
+    "kind": "perk",
+    "id": "parcool_horizontal_wall_run",
+    "concept": "Sideways dash arrow skimming across a brick wall.",
+    "pixels_sha256": "438abf099c30f20389d692789869db6f3a62b5333520071b46fd5defee412c04"
+  },
+  {
+    "path": "textures/skill/dexterity/parcool_castaway.png",
+    "kind": "perk",
+    "id": "parcool_castaway",
+    "concept": "Dynamic backflip kick-off arc away from a sheer wall.",
+    "pixels_sha256": "d14480bb016019cee81bce588bf507b40e77b1dd8a570a358beee2e20dac19f8"
+  },
+  {
+    "path": "textures/skill/endurance/passive_parcool_max_stamina.png",
+    "kind": "passive",
+    "id": "parcool_max_stamina",
+    "concept": "Emerald stamina flask filled to capacity with a golden band.",
+    "pixels_sha256": "88c80b0185e851c1690962715aefaa77be0aac99e7f2340307ef6fa05338dae1"
+  },
+  {
+    "path": "textures/skill/constitution/passive_parcool_stamina_recovery.png",
+    "kind": "passive",
+    "id": "parcool_stamina_recovery",
+    "concept": "Refreshing emerald spiral wind renewing stamina.",
+    "pixels_sha256": "e71f8e1d3a3724153d43199e4f71b33161719bc2acb802c032a7d20d3d40e497"
+  },
+  {
+    "path": "textures/skill/dexterity/passive_parcool_fast_run_speed.png",
+    "kind": "passive",
+    "id": "parcool_fast_run_speed",
+    "concept": "Golden lightning spur behind a swift sprinting sole.",
+    "pixels_sha256": "827dcc95fe3027b8e2743a86dcbdc0c427b19b54e7fca11566bb47187c2b18b5"
   }
 ]

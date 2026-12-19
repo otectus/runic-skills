@@ -1,18 +1,16 @@
 package com.otectus.runicskills.network.packet.client;
 
-import com.otectus.runicskills.client.gui.OverlayNoticeGui;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.network.ServerNetworking;
 import io.netty.handler.codec.DecoderException;
-
-import java.util.function.Supplier;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkEvent;
-
 /**
  * Server → client packet for transient over-GUI denial banners (see {@link OverlayNoticeGui}).
  *
@@ -22,7 +20,26 @@ import net.minecraftforge.network.NetworkEvent;
  * same encoding works for both nested-key args (a school/skill name) and literal args. This keeps
  * localization client-side without serializing whole {@link Component} trees.
  */
-public class NoticeOverlayCP {
+public class NoticeOverlayCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<NoticeOverlayCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "notice_overlay_cp"));
+    public static final StreamCodec<FriendlyByteBuf, NoticeOverlayCP> STREAM_CODEC =
+            StreamCodec.ofMember(NoticeOverlayCP::toBytes, NoticeOverlayCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<NoticeOverlayCP> type() {
+        return TYPE;
+    }
+
+    public String key() {
+        return this.key;
+    }
+
+    public String[] args() {
+        return this.args;
+    }
+
+
     /** Real notices carry 0-2 args; a count beyond this is a corrupt or hostile packet. */
     private static final int MAX_ARGS = 16;
 
@@ -50,16 +67,6 @@ public class NoticeOverlayCP {
         for (String arg : this.args) buffer.writeUtf(arg);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
-            Object[] resolved = new Object[this.args.length];
-            for (int i = 0; i < this.args.length; i++) resolved[i] = Component.translatable(this.args[i]);
-            MutableComponent component = Component.translatable(this.key, resolved);
-            OverlayNoticeGui.show(component);
-        });
-        context.setPacketHandled(true);
-    }
 
     public static void send(Player player, String key, String... args) {
         if (player instanceof ServerPlayer serverPlayer) {

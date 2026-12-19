@@ -1,5 +1,8 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.network.ServerNetworking;
 import com.otectus.runicskills.registry.skill.SkillVisuals;
 import com.otectus.runicskills.registry.skill.SkillVisualsManager;
@@ -7,14 +10,21 @@ import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Supplier;
-
 /** Full replacement; an empty snapshot clears the preceding server's presentation rules. */
-public final class SkillVisualsSyncCP {
+public final class SkillVisualsSyncCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<SkillVisualsSyncCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "skill_visuals_sync_cp"));
+    public static final StreamCodec<FriendlyByteBuf, SkillVisualsSyncCP> STREAM_CODEC =
+            StreamCodec.ofMember(SkillVisualsSyncCP::toBytes, SkillVisualsSyncCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<SkillVisualsSyncCP> type() {
+        return TYPE;
+    }
+
     private final Map<ResourceLocation, SkillVisuals> visuals;
     public SkillVisualsSyncCP() { visuals = SkillVisualsManager.serverSnapshot(); }
 
@@ -43,10 +53,9 @@ public final class SkillVisualsSyncCP {
     }
 
     public void apply() { SkillVisualsManager.receive(visuals); }
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        var context = supplier.get();
-        context.enqueueWork(this::apply);
-        context.setPacketHandled(true);
+    public void handle(IPayloadContext context) {
+
+        this.apply();
     }
     public static void sendToPlayer(ServerPlayer player) { ServerNetworking.sendToPlayer(new SkillVisualsSyncCP(), player); }
 

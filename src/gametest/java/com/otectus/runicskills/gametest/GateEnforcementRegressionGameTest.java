@@ -15,14 +15,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.*;
-import net.minecraftforge.gametest.*;
+import net.neoforged.neoforge.gametest.*;
 
 import java.util.*;
 
 @GameTestHolder("runicskills")
 @PrefixGameTestTemplate(false)
 public class GateEnforcementRegressionGameTest {
-    private static GateTarget item(String path) { return GateTarget.item(new ResourceLocation("minecraft", path)); }
+    private static GateTarget item(String path) { return GateTarget.item(ResourceLocation.fromNamespaceAndPath("minecraft", path)); }
     private static GateRule require(GateTarget target, LockAction action, GateSource source) {
         return GateRule.requiring(target, Set.of(action), Map.of("strength", 20), source,
                 "gametest:scoped", GateRule.SCALING_ABSOLUTE, 1);
@@ -104,14 +104,14 @@ public class GateEnforcementRegressionGameTest {
     public static void wirePreservesActionAndDomainDecisions(GameTestHelper h) {
         try (State ignored = new State()) {
             GateRuleIndex.install(List.of(require(item("stone"), LockAction.ATTACK, GateSource.INFERENCE),
-                    require(GateTarget.block(new ResourceLocation("minecraft:furnace")),
+                    require(GateTarget.block(ResourceLocation.parse("minecraft:furnace")),
                             LockAction.INTERACT_BLOCK, GateSource.EXPLICIT_RULE)));
             HandlerSkill.getSkill();
             ConfigSyncCP.packets().forEach(packet -> roundTrip(packet).installChunk());
             var server = HandlerSkill.snapshot();
             var client = HandlerSkill.clientSnapshot();
             for (GateTarget target : List.of(item("stone"), item("furnace"),
-                    GateTarget.block(new ResourceLocation("minecraft:furnace")))) {
+                    GateTarget.block(ResourceLocation.parse("minecraft:furnace")))) {
                 for (LockAction action : LockAction.values()) {
                     h.assertTrue(server.typedVerdict(target, action).equals(client.typedVerdict(target, action)),
                             "wire changed " + target + " " + action);

@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "自動ゲートのモード（LIVE / FROZEN）",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's Codex 連携",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "スペルディスペンサーの自動化ポリシー（DEVICE / ONLINE_OWNER）"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "スペルディスペンサーの自動化ポリシー（DEVICE / ONLINE_OWNER）",
+  "screen.runicskills.powers.narration.equip": "%sを装備",
+  "screen.runicskills.powers.narration.unequip": "%sを外す"
 }

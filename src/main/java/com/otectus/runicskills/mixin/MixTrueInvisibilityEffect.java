@@ -7,7 +7,6 @@ import com.otectus.runicskills.registry.powers.Power;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,18 +20,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * @Pseudo + remap=false: ISS is an optional dependency. The mixin self-disables when the
  * target class isn't on the classpath. Target re-verified against ISS 8680180 (1.20.1-3.16.3):
- * io.redspace.ironsspellbooks.effect.TrueInvisibilityEffect.onDealDamage(LivingHurtEvent).
+ * io.redspace.ironsspellbooks.effect.TrueInvisibilityEffect.onDealDamage(RunicHurtEvent).
  */
 @Pseudo
 @Mixin(targets = "io.redspace.ironsspellbooks.effect.TrueInvisibilityEffect", remap = false)
 public abstract class MixTrueInvisibilityEffect {
 
-    // require = 0: this targets an OPTIONAL third-party mod. Under the inherited
-    // defaultRequire of 1, the target mod renaming or reshaping this method in any update
-    // turned a missing injection point into a hard startup crash for the whole pack,
-    // rather than the perk quietly not applying (RS-048).
-    @Inject(method = "onDealDamage", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private static void runicskills$tricksterAriaSuppress(LivingHurtEvent event, CallbackInfo ci) {
+    // Iron's 1.21.1-3.16.3 breaks True Invisibility from a LivingIncomingDamageEvent listener
+    // (NeoForge's pre-shield damage event; Forge 1.20.1 used LivingHurtEvent). Applied only to that
+    // build (HookProfiles.IRONS_SPELLBOOKS), so the injector requires its target: a reshaped method is
+    // a verification failure (checkMixinTargets), not a Power that silently stops working.
+    @Inject(method = "onDealDamage(Lnet/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent;)V",
+            at = @At("HEAD"), cancellable = true, require = 1)
+    private static void runicskills$tricksterAriaSuppress(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event, CallbackInfo ci) {
         if (event == null) return;
         Entity attacker = event.getSource().getEntity();
         if (!(attacker instanceof Player player)) return;

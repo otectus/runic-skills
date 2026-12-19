@@ -3,7 +3,7 @@ package com.otectus.runicskills.common.durability;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.perks.Perk;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.function.Predicate;
 
@@ -60,7 +60,7 @@ public final class PassiveRepairAccumulator {
      *                predicate rather than the player keeps this free of the capability lookup and
      *                of any assumption about which side it runs on
      */
-    public static double rate(HandlerCommonConfig config, Predicate<RegistryObject<Perk>> enabled) {
+    public static double rate(HandlerCommonConfig config, Predicate<DeferredHolder<Perk, Perk>> enabled) {
         double rate = 0.0;
         if (enabled.test(RegistryPerks.AUTO_REPAIR)) rate += config.autoRepairPercent;
         return rate;

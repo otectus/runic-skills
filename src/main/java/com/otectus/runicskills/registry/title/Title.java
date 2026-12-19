@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,7 +87,7 @@ public class Title {
             capability.setUnlockTitle(this, true);
             // Fire public Forge event (since 1.2.0). Non-cancelable — unlock is already
             // committed to the capability by the time subscribers see this.
-            MinecraftForge.EVENT_BUS.post(new TitleEarnedEvent(serverPlayer, this));
+            NeoForge.EVENT_BUS.post(new TitleEarnedEvent(serverPlayer, this));
             // Quest bridge (since 1.3.0). FTB Quests title_unlocked tasks re-evaluate here.
             com.otectus.runicskills.integration.quests.RunicQuestBridge.onTitleUnlockedChanged(serverPlayer, this, true);
             SyncSkillCapabilityCP.send(serverPlayer);

@@ -1,10 +1,11 @@
 package com.otectus.runicskills.gametest;
 
-import net.minecraftforge.event.RegisterGameTestsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * Conditional registration for the Apprentice's Codex gametests.
  *
@@ -14,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
  * a test executed. Because the annotation is absent, each {@code @GameTest} in them states
  * {@code templateNamespace} itself.
  */
-@Mod.EventBusSubscriber(modid = "runicskills", bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = "runicskills")
 public final class CodexGameTests {
 
     private CodexGameTests() {

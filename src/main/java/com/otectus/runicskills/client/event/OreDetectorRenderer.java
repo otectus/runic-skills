@@ -14,17 +14,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * Ore Detector — "Nearby ores glow through walls, revealing their location".
  *
@@ -41,7 +42,7 @@ import java.util.List;
  * plain position-colour buffer rather than a {@code RenderType} — every vanilla line type has
  * depth testing baked into its state, so borrowing one would have drawn outlines that stone hides.
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
 public final class OreDetectorRenderer {
 
     private OreDetectorRenderer() {}
@@ -69,24 +70,24 @@ public final class OreDetectorRenderer {
     /** Positions found by the last scan, in the level they were found in. */
     private static final List<BlockPos> MARKED = new ArrayList<>();
     private static Level markedLevel;
-    private static int lastScanTick;
+    private static int lastScanTick = -SCAN_INTERVAL_TICKS;
 
     /** Drops the cache when the perk switches off, the player leaves, or the level changes. */
     private static void clear() {
         if (!MARKED.isEmpty()) MARKED.clear();
         markedLevel = null;
+        lastScanTick = -SCAN_INTERVAL_TICKS;
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
         Player player = client.player;
         if (player == null || client.level == null) {
             clear();
             return;
         }
-        if (RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled()) {
+        if (RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled(player)) {
             clear();
             return;
         }
@@ -94,7 +95,7 @@ public final class OreDetectorRenderer {
             clear();
             markedLevel = client.level;
         }
-        if (player.tickCount - lastScanTick < SCAN_INTERVAL_TICKS && !MARKED.isEmpty()) return;
+        if (player.tickCount >= lastScanTick && player.tickCount - lastScanTick < SCAN_INTERVAL_TICKS) return;
         lastScanTick = player.tickCount;
         scan(client.level, player.blockPosition());
     }
@@ -120,7 +121,8 @@ public final class OreDetectorRenderer {
         // being sorted against them, and before the level renderer tears its state down.
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         if (MARKED.isEmpty()) return;
-        if (RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled()) return;
+        Player player = Minecraft.getInstance().player;
+        if (player == null || RegistryPerks.ORE_DETECTOR == null || !RegistryPerks.ORE_DETECTOR.get().isEnabled(player)) return;
 
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -135,11 +137,11 @@ public final class OreDetectorRenderer {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.lineWidth(2.0F);
 
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.getBuilder();
-        buffer.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
         for (BlockPos pos : MARKED) outlineBlock(buffer, matrix, pos);
-        tesselator.end();
+        // build() is null when nothing was emitted; buildOrThrow() would throw on an empty set.
+        com.mojang.blaze3d.vertex.MeshData mesh = buffer.build();
+        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
 
         RenderSystem.lineWidth(1.0F);
         RenderSystem.enableCull();
@@ -182,7 +184,7 @@ public final class OreDetectorRenderer {
 
     private static void edge(BufferBuilder buffer, Matrix4f matrix,
                              float x0, float y0, float z0, float x1, float y1, float z1) {
-        buffer.vertex(matrix, x0, y0, z0).color(R, G, B, A).endVertex();
-        buffer.vertex(matrix, x1, y1, z1).color(R, G, B, A).endVertex();
+        buffer.addVertex(matrix, x0, y0, z0).setColor(R, G, B, A);
+        buffer.addVertex(matrix, x1, y1, z1).setColor(R, G, B, A);
     }
 }

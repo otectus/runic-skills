@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.*;
 @Pseudo
 @Mixin(targets="net.rosemarythyme.simplymore.item.uniques.MimicryItem",remap=false)
 public abstract class MixMimicryTransition {
-    @WrapMethod(method={"inventoryTick","m_6883_"},remap=false)
+    @WrapMethod(method="inventoryTick(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;IZ)V",require=1)
     private void runicskills$automaticForm(ItemStack stack,Level level,Entity actor,int slot,boolean selected,Operation<Void> original) {
         try(var scope=MoreMimicry.replacement(stack,actor)) {original.call(stack,level,actor,slot,selected);}
     }
-    @WrapMethod(method={"overrideOtherStackedOnMe","m_142305_"},remap=false)
+    @WrapMethod(method="overrideOtherStackedOnMe(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/inventory/ClickAction;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/SlotAccess;)Z",require=1)
     private boolean runicskills$manualForm(ItemStack stack,ItemStack other,Slot slot,ClickAction action,Player player,SlotAccess access,Operation<Boolean> original) {
         boolean changed=original.call(stack,other,slot,action,player,access);
         if(changed)MoreMimicry.manual(player,stack);return changed;

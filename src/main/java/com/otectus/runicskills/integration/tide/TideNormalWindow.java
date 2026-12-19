@@ -5,7 +5,7 @@ import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.integration.common.*;
 import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import java.lang.reflect.Method;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 

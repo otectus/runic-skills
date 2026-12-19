@@ -52,15 +52,15 @@ public class RunicPerkRankTask extends AbstractRunicTask {
     }
 
     @Override
-    public void writeData(CompoundTag nbt) {
-        super.writeData(nbt);
+    public void writeData(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+        super.writeData(nbt, provider);
         nbt.putString("perk", perkName);
         nbt.putInt("required_rank", requiredRank);
     }
 
     @Override
-    public void readData(CompoundTag nbt) {
-        super.readData(nbt);
+    public void readData(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+        super.readData(nbt, provider);
         perkName = nbt.getString("perk");
         if (perkName.isEmpty()) perkName = "berserker";
         requiredRank = nbt.getInt("required_rank");
@@ -68,14 +68,14 @@ public class RunicPerkRankTask extends AbstractRunicTask {
     }
 
     @Override
-    public void writeNetData(FriendlyByteBuf buffer) {
+    public void writeNetData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.writeNetData(buffer);
         buffer.writeUtf(perkName);
         buffer.writeVarInt(requiredRank);
     }
 
     @Override
-    public void readNetData(FriendlyByteBuf buffer) {
+    public void readNetData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.readNetData(buffer);
         perkName = buffer.readUtf();
         requiredRank = buffer.readVarInt();

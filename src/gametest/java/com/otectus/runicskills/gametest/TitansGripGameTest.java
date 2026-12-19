@@ -17,7 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -29,14 +29,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.NeoForge;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Titan's Grip, against the mod that used to make it impossible.
@@ -61,8 +60,6 @@ public class TitansGripGameTest {
     private static final float BASE_DAMAGE = 10.0F;
 
     /** The mod's own {@code SimpleChannel}; every packet asserted here travels on it. */
-    private static final ResourceLocation RUNIC_CHANNEL =
-            new ResourceLocation(RunicSkills.MOD_ID, "network");
 
     /**
      * The whole mechanical claim: Better Combat hides the off-hand, Titan's Grip gives it back, and
@@ -184,7 +181,7 @@ public class TitansGripGameTest {
 
             // Not melee: the player loosed it, but they did not swing a weapon held beside a
             // shield, which is the whole subject of the perk.
-            Arrow arrow = new Arrow(helper.getLevel(), player);
+            Arrow arrow = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             float shot = hurt(handler, target, player.damageSources().arrow(arrow, player), player);
             assertEquals(BASE_DAMAGE, shot, "an arrow is not a two-handed melee swing");
 
@@ -229,19 +226,19 @@ public class TitansGripGameTest {
             boolean shieldHidden = player.getOffhandItem().isEmpty();
             assertTrue(shieldHidden,
                     "Better Combat reports an empty off-hand, which is what used to grant this");
-            TickEventHandler.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+            TickEventHandler.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
             var withShield = oneHandedModifier(player);
             assertTrue(withShield == null, "a shield in the real off-hand denies One-Handed");
 
             // Positive control: with the off-hand genuinely empty the perk still pays out, so the
             // case above is about the shield and not about the perk being broken outright.
             arm(player, twoHanded(), ItemStack.EMPTY);
-            TickEventHandler.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+            TickEventHandler.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
             var withEmpty = oneHandedModifier(player);
             assertTrue(withEmpty != null, "an empty off-hand still grants One-Handed");
             RunicSkills.getLOGGER().info("TITANS_GRIP_TEST one-handed: getOffhandItemEmpty={} "
                             + "modifierWithShield={} modifierWithEmptyOffhand={}",
-                    shieldHidden, withShield, withEmpty.getAmount());
+                    shieldHidden, withShield, withEmpty.amount());
         } finally {
             config.dropLockedItems = previousDrop;
             MockPlayers.logOut(player);
@@ -388,7 +385,7 @@ public class TitansGripGameTest {
             // handler is actually subscribed — an @EventBusSubscriber that never registered would
             // pass a direct call and do nothing in a game.
             viewerChannel.outboundMessages().clear();
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.StartTracking(viewer, wielder));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.StartTracking(viewer, wielder));
             int afterTracking = countTitansGripPackets(viewerChannel, wielder.getId());
             assertCount(1, afterTracking, "a newly-tracking client is sent the current state");
 
@@ -403,7 +400,7 @@ public class TitansGripGameTest {
 
             // Nothing to tell a tracker about a player without the perk.
             viewerChannel.outboundMessages().clear();
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.StartTracking(viewer, wielder));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.StartTracking(viewer, wielder));
             assertCount(0, countTitansGripPackets(viewerChannel, wielder.getId()),
                     "tracking a player without the perk sends nothing");
 
@@ -451,7 +448,7 @@ public class TitansGripGameTest {
     /** Posts one outgoing-damage evaluation through the handler and returns the resulting amount. */
     private static float hurt(CombatEventHandler handler, LivingEntity target, DamageSource source,
                               ServerPlayer player) {
-        LivingHurtEvent event = new LivingHurtEvent(target, source, BASE_DAMAGE);
+        RunicHurtEvent event = new RunicHurtEvent(target, source, BASE_DAMAGE);
         handler.onLivingHurtStrengthAttacker(event);
         return event.getAmount();
     }
@@ -465,7 +462,7 @@ public class TitansGripGameTest {
      * player passes on the first run of a new world and fails on the second, which is exactly what
      * happened while this test was being written.
      */
-    private static void clearPerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void clearPerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         if (registered == null) return;
         SkillCapability capability = SkillCapability.get(player);
         if (capability == null) return;
@@ -474,7 +471,7 @@ public class TitansGripGameTest {
         capability.setSkillLevel(perk.getSkill(), 0);
     }
 
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         if (registered == null) {
             throw new GameTestAssertException("the perk under test is not registered; with Better "
                     + "Combat present it must be");
@@ -505,30 +502,15 @@ public class TitansGripGameTest {
      * How many {@code TitansGripSyncCP} messages addressed to {@code entityId} are sitting in this
      * player's outbound queue.
      *
-     * <p>Forge's {@code SimpleChannel} writes its messages inside a
-     * {@link ClientboundCustomPayloadPacket} on the mod's channel, prefixed by a one-byte message
-     * discriminator. The discriminator's value depends on registration order, which is not something
-     * a test should assert, so this identifies the message by decoding the rest of the payload with
-     * the packet's own reader and requiring it to consume the payload exactly. Every buffer is read
-     * from a copy: the queued packets have not been encoded yet, and moving their reader index would
-     * corrupt them.
+     * <p>NeoForge sends a payload as a {@link ClientboundCustomPayloadPacket} holding the typed payload
+     * object, and the queued packets in an {@link EmbeddedChannel} have not been encoded yet, so the
+     * payload is read directly rather than decoded from bytes as the Forge line had to.
      */
     private static int countTitansGripPackets(EmbeddedChannel channel, int entityId) {
         int found = 0;
         for (Object message : channel.outboundMessages()) {
-            if (!(message instanceof ClientboundCustomPayloadPacket payload)) continue;
-            if (!payload.getIdentifier().equals(RUNIC_CHANNEL)) continue;
-            FriendlyByteBuf copy = new FriendlyByteBuf(payload.getData().copy());
-            try {
-                if (copy.readableBytes() < 2) continue;
-                copy.readByte();
-                TitansGripSyncCP decoded = new TitansGripSyncCP(copy);
-                if (copy.readableBytes() == 0 && decoded.entityId() == entityId) found++;
-            } catch (RuntimeException notThisMessage) {
-                // Some other message on the same channel; a failed decode is how we know.
-            } finally {
-                copy.release();
-            }
+            if (message instanceof ClientboundCustomPayloadPacket packet
+                    && packet.payload() instanceof TitansGripSyncCP sync && sync.entityId() == entityId) found++;
         }
         return found;
     }

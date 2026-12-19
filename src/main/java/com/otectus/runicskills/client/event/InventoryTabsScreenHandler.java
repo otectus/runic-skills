@@ -13,11 +13,12 @@ import com.otectus.runicskills.integration.InventoryTabOwnership;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.List;
 
 /**
@@ -36,7 +37,7 @@ import java.util.List;
  * <p>Every handler returns immediately when an external tab mod owns the strip or when the player
  * has turned it off, so none of this runs for players who are not using it.
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID, value = Dist.CLIENT)
 public final class InventoryTabsScreenHandler {
 
     /** In-progress Shift-drag. Null whenever the strip is not being moved. */

@@ -13,7 +13,11 @@ public final class IntegrationAvailability {
         ARMOR_COMMIT, CATCH_COMMIT, CAST_PREPARATION, NORMAL_WINDOW, BAIT_CONSUMPTION,
         JOURNAL, SPECIES_WEIGHTING, GUARD
     }
-    public enum State { ABSENT, UNVERIFIED_VERSION, UNVERIFIED_ARTIFACT, DISABLED, OBSERVE, UNAVAILABLE, AVAILABLE }
+    /**
+     * {@code EXCLUDED} (NeoForge 1.21.1 edition): the integration is omitted from this build because its
+     * target has no usable NeoForge 1.21.1 release; reported whether or not a jar with its id is installed.
+     */
+    public enum State { ABSENT, UNVERIFIED_VERSION, UNVERIFIED_ARTIFACT, DISABLED, OBSERVE, UNAVAILABLE, AVAILABLE, EXCLUDED }
     public enum Feature { GATES, ABILITIES, PERKS, POWERS, WORKSHOP, MIMICRY, AQUA, ACTIVATIONS, JOURNAL, MINIGAME, WEIGHTING }
     public record Evidence(String version, String sha256, Map<Capability, String> capabilities) {
         public Evidence {
@@ -27,8 +31,14 @@ public final class IntegrationAvailability {
 
     private IntegrationAvailability() {}
 
+    /** The result for content of an integration this edition omits. */
+    public static Result excluded(String reason) {
+        return new Result(State.EXCLUDED, reason);
+    }
+
     public static Result evaluate(IntegrationModule module, Evidence evidence, Request request,
                                   Set<Capability> required) {
+        if (module == IntegrationModule.TOM) return excluded(com.otectus.runicskills.integration.OmittedIntegrations.TOM.reason());
         if (evidence == null) return new Result(State.ABSENT, "Required mod is not installed.");
         if (!module.version.equals(evidence.version()))
             return new Result(State.UNVERIFIED_VERSION, "Native support is unverified for version " + evidence.version() + ".");

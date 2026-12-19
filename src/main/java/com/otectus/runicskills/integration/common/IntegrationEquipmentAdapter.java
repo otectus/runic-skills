@@ -3,7 +3,7 @@ package com.otectus.runicskills.integration.common;
 import com.otectus.runicskills.common.durability.RepairSource;
 import com.otectus.runicskills.common.equipment.*;
 import net.minecraft.world.item.*;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.EnumSet;
 import java.util.Optional;
@@ -15,7 +15,7 @@ public final class IntegrationEquipmentAdapter implements EquipmentAdapter {
     @Override public String id() { return module.id; }
     @Override public Optional<EquipmentProfile> profile(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return Optional.empty();
-        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) return Optional.empty();
         boolean tideVanillaRod = module == IntegrationModule.TIDE && "minecraft:fishing_rod".equals(id.toString())
                 && com.otectus.runicskills.integration.tide.TideFishingOrigin.isNativeRod(stack.getItem());

@@ -1,6 +1,6 @@
 package com.otectus.runicskills.integration;
 
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 public class FantasyArmorIntegration {
 

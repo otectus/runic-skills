@@ -7,9 +7,19 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
+import net.neoforged.neoforge.network.registration.NetworkChannel;
+import net.neoforged.neoforge.network.registration.NetworkPayloadSetup;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.neoforged.neoforge.network.registration.PayloadRegistration;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -75,18 +85,36 @@ public final class MockPlayers {
      * elsewhere in this package; the player is never added to the server's player list.
      */
     public static ServerPlayer connectedServerPlayer(GameTestHelper helper, String name) {
-        ServerLevel level = helper.getLevel();
-        GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
+        return connectedServerPlayer(helper.getLevel(), name);
+    }
 
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        // Registering the connection as the channel's only handler fires channelActive, and that is
-        // what assigns Connection.channel and the protocol attribute the send path reads back.
-        CHANNELS.put(profile.getId(), new EmbeddedChannel(connection));
-        // The listener's constructor assigns itself to player.connection.
-        new ServerGamePacketListenerImpl(level.getServer(), connection, player);
+    /** {@link #connectedServerPlayer(GameTestHelper, String)} for callers outside a GameTest (production validation). */
+    public static ServerPlayer connectedServerPlayer(ServerLevel level, String name) {
+        GameProfile profile = new GameProfile(
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), profileName(name));
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        attachConnection(player);
         return player;
+    }
+
+    /**
+     * Gives an already-constructed server player (an anonymous subclass a test needs, say) the same
+     * in-memory, negotiated connection {@link #connectedServerPlayer} builds.
+     */
+    public static void attachConnection(ServerPlayer player) {
+        attachConnection(player, new Connection(PacketFlow.SERVERBOUND));
+    }
+
+    /** {@link #attachConnection(ServerPlayer)} over a caller-supplied connection (a recording subclass). */
+    public static void attachConnection(ServerPlayer player, Connection connection) {
+        // Registering the connection as the channel's only handler fires channelActive, and that is
+        // what assigns Connection.channel the send path reads back.
+        CHANNELS.put(player.getUUID(), new EmbeddedChannel(connection));
+        negotiateAsModdedClient(connection);
+        // The listener's constructor assigns itself to player.connection.
+        new ServerGamePacketListenerImpl(player.server, connection, player,
+                moddedCookie(CommonListenerCookie.createInitial(player.getGameProfile(), false)));
     }
 
     /**
@@ -107,13 +135,69 @@ public final class MockPlayers {
     public static ServerPlayer onlineServerPlayer(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         GameProfile profile = new GameProfile(
-                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), name);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
+                UUID.nameUUIDFromBytes(("runicskills-gametest:" + name).getBytes()), profileName(name));
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
 
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         CHANNELS.put(profile.getId(), new EmbeddedChannel(connection));
-        level.getServer().getPlayerList().placeNewPlayer(connection, player);
+        negotiateAsModdedClient(connection);
+        try {
+            level.getServer().getPlayerList().placeNewPlayer(connection, player, moddedCookie(cookie));
+        } catch (RuntimeException failure) {
+            // Another mod's login handling threw; say where, since the reporter logs only the message.
+            throw GameTestHolders.describe(failure);
+        }
         return player;
+    }
+
+    /**
+     * Gives {@code connection} the payload setup a NeoForge client running this exact mod set ends the
+     * configuration phase with: every registered payload, at its registered version.
+     *
+     * <p>NeoForge refuses to send a payload on a connection that did not negotiate its channel
+     * ({@code NetworkRegistry.checkPacket}: "Payload ... may not be sent to the client!"). A real
+     * client negotiates during configuration, which these hand-built connections skip, so without
+     * this every send to a test player would throw. Negotiating the whole registry, rather than just
+     * Runic's own payloads, is what keeps another mod's clone or login packet from failing a test
+     * that has no opinion about it. The registry is read reflectively because NeoForge keeps it
+     * private; this is test scaffolding only.
+     */
+    @SuppressWarnings("unchecked")
+    static void negotiateAsModdedClient(Connection connection) {
+        Map<ConnectionProtocol, Map<ResourceLocation, PayloadRegistration<?>>> registrations;
+        try {
+            java.lang.reflect.Field field = NetworkRegistry.class.getDeclaredField("PAYLOAD_REGISTRATIONS");
+            field.setAccessible(true);
+            registrations = (Map<ConnectionProtocol, Map<ResourceLocation, PayloadRegistration<?>>>) field.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("NeoForge's payload registry moved; update MockPlayers", e);
+        }
+        Map<ConnectionProtocol, Map<ResourceLocation, NetworkChannel>> channels = new LinkedHashMap<>();
+        registrations.forEach((protocol, byId) -> {
+            Map<ResourceLocation, NetworkChannel> negotiated = new LinkedHashMap<>();
+            byId.forEach((id, registration) -> negotiated.put(id, new NetworkChannel(id, registration.version())));
+            channels.put(protocol, negotiated);
+        });
+        ChannelAttributes.setPayloadSetup(connection, new NetworkPayloadSetup(channels));
+        ChannelAttributes.setConnectionType(connection, ConnectionType.NEOFORGE);
+    }
+
+    private static CommonListenerCookie moddedCookie(CommonListenerCookie cookie) {
+        return new CommonListenerCookie(cookie.gameProfile(), cookie.latency(), cookie.clientInformation(),
+                cookie.transferred(), ConnectionType.NEOFORGE);
+    }
+
+    /**
+     * A player name a real client could have: at most 16 characters. Fixture names are descriptive
+     * and often longer, and some mods write the profile name into a packet with vanilla's 16-character
+     * bound (FTB Teams does, on login). A longer fixture name keeps its first eleven characters and gains
+     * a short hash, so it stays readable in logs and distinct within a batch; the UUID is still derived
+     * from the full name.
+     */
+    public static String profileName(String name) {
+        if (name.length() <= 16) return name;
+        return name.substring(0, 11) + "_" + String.format("%04x", name.hashCode() & 0xffff);
     }
 
     /** Logs one out again, so the next test in the batch starts without it. */

@@ -1,6 +1,7 @@
 package com.otectus.runicskills.common.util;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,8 +71,8 @@ public final class AdvancementAccess {
     public static int completedCount(ServerPlayer player) {
         if (player == null || player.server == null) return 0;
         int count = 0;
-        for (Advancement advancement : player.server.getAdvancements().getAllAdvancements()) {
-            if (advancement.getDisplay() != null
+        for (AdvancementHolder advancement : player.server.getAdvancements().getAllAdvancements()) {
+            if (advancement.value().display().isPresent()
                     && player.getAdvancements().getOrStartProgress(advancement).isDone()) {
                 count++;
             }
@@ -88,7 +89,7 @@ public final class AdvancementAccess {
                     "Runic Skills: '{}' is not a valid advancement id; treating it as not completed.", id);
             return null;
         }
-        Advancement advancement = player.server.getAdvancements().getAdvancement(key);
+        AdvancementHolder advancement = player.server.getAdvancements().get(key);
         if (advancement == null) {
             LogOnce.debugOnce("advancement-id:" + id,
                     "Runic Skills: no advancement '{}' is loaded; treating it as not completed.", id);

@@ -2,7 +2,6 @@ package com.otectus.runicskills.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.otectus.runicskills.common.inventory.PlayerStackPolicy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -12,20 +11,17 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Native algorithms retain their callbacks and payments. Every insertion uses its destination. */
+/**
+ * Native algorithms retain their callbacks and payments. Every insertion uses its destination.
+ *
+ * <p>NeoForge 1.21.1's {@code moveItemStackTo} already asks the destination slot,
+ * {@code slot.getMaxStackSize(stack)}, in both its merge and its placement loop — which is what the
+ * Forge line's two {@code moveItemStackTo} wrappers made it do — so quick-move reaches Pack Mule's
+ * capacity through {@code MixSlot} natively and those wrappers are gone. The cursor and drag reads
+ * below are still item-only in vanilla and keep their owner/destination rules.
+ */
 @Mixin(AbstractContainerMenu.class)
 public abstract class MixPackMuleMenu {
-    @WrapOperation(method = "moveItemStackTo", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/inventory/Slot;getMaxStackSize()I"))
-    private int runicskills$destination(Slot slot, Operation<Integer> original,
-            ItemStack source, int start, int end, boolean reverse) {
-        return slot.getMaxStackSize(source);
-    }
-    @WrapOperation(method = "moveItemStackTo", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/item/ItemStack;getMaxStackSize()I"))
-    private int runicskills$mergeCapacity(ItemStack stack, Operation<Integer> original, @Local Slot slot) {
-        return slot.getMaxStackSize(stack);
-    }
     /** These reads bound the cursor/clone; drag insertion additionally takes the destination minimum. */
     @WrapOperation(method = "doClick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;getMaxStackSize()I"))

@@ -2,7 +2,7 @@ package com.otectus.runicskills.api.client;
 
 import com.otectus.runicskills.client.gui.InventoryTabLayout;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
 import java.util.List;
 

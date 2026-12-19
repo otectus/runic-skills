@@ -1,5 +1,8 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.network.ServerNetworking;
 import com.otectus.runicskills.registry.perks.PerkGroup;
 import com.otectus.runicskills.registry.perks.PerkGroupManager;
@@ -7,22 +10,28 @@ import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
-
 /**
  * Pushes the server's data-driven perk groups to every client. Sent on player login and
  * after {@code /skillsreload}. The GUI uses the client-side copy purely for display hints;
  * the authoritative cap check runs server-side in {@code TogglePerkSP}.
  */
-public class PerkGroupsSyncCP {
+public class PerkGroupsSyncCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<PerkGroupsSyncCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "perk_groups_sync_cp"));
+    public static final StreamCodec<FriendlyByteBuf, PerkGroupsSyncCP> STREAM_CODEC =
+            StreamCodec.ofMember(PerkGroupsSyncCP::toBytes, PerkGroupsSyncCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<PerkGroupsSyncCP> type() {
+        return TYPE;
+    }
+
 
     private final List<PerkGroup> groups;
 
@@ -72,14 +81,13 @@ public class PerkGroupsSyncCP {
         }
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+    public void handle(IPayloadContext context) {
+
+        {
             Map<ResourceLocation, PerkGroup> next = new HashMap<>();
             for (PerkGroup g : this.groups) next.put(g.id(), g);
             PerkGroupManager.replaceAll(next);
-        });
-        context.setPacketHandled(true);
+        }
     }
 
     public static void sendToPlayer(ServerPlayer player) {

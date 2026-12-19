@@ -50,7 +50,8 @@ public abstract class MixGrindstoneMenu {
      * removing what remains keeps every other rule vanilla owns — repair cost, item damage, which
      * enchantments count — exactly as it was, and changes only the one thing the perk describes.
      */
-    @ModifyReturnValue(method = "removeNonCurses", at = @At("RETURN"))
+    @ModifyReturnValue(method = "removeNonCursesFrom(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;",
+            at = @At("RETURN"), require = 1)
     private ItemStack runicskills$alsoRemoveCurses(ItemStack result) {
         Player user = this.runicskills$user;
         if (user == null || result == null || result.isEmpty()) return result;
@@ -58,17 +59,17 @@ public abstract class MixGrindstoneMenu {
                 || !RegistryPerks.CURSE_BREAKER.get().isEnabled(user)) {
             return result;
         }
-        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(result);
-        if (!enchantments.keySet().removeIf(Enchantment::isCurse)) return result;
-        // EnchantmentHelper only appends StoredEnchantments on books; an empty map clears the
-        // ordinary Enchantments tag but leaves a cursed book's stored curse untouched.
-        if (result.is(Items.ENCHANTED_BOOK)) result.removeTagKey("StoredEnchantments");
-        EnchantmentHelper.setEnchantments(enchantments, result);
-        result.setRepairCost(0);
+        java.util.Map<net.minecraft.core.Holder<Enchantment>, Integer> enchantments =
+                com.otectus.runicskills.common.util.Enchants.on(result);
+        if (!enchantments.keySet().removeIf(com.otectus.runicskills.common.util.Enchants::isCurse)) return result;
+        // Enchants.set writes stored_enchantments on a book and enchantments on anything else, so a
+        // cursed book's stored curse is replaced as well as an item's.
+        com.otectus.runicskills.common.util.Enchants.set(result, enchantments);
+        result.set(net.minecraft.core.component.DataComponents.REPAIR_COST, 0);
         if (result.is(Items.ENCHANTED_BOOK) && enchantments.isEmpty()) {
-            ItemStack book = new ItemStack(Items.BOOK, result.getCount());
-            if (result.hasTag()) book.setTag(result.getTag().copy());
-            return book;
+            // As vanilla's grindstone does for a book it has emptied: the same stack as a plain book,
+            // keeping its other data (a name, lore).
+            return result.transmuteCopy(Items.BOOK, result.getCount());
         }
         return result;
     }

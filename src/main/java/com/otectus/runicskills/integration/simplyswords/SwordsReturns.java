@@ -12,15 +12,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.lang.reflect.*;
 import java.util.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
-@Mod.EventBusSubscriber(modid=RunicSkills.MOD_ID)
+@EventBusSubscriber(modid=RunicSkills.MOD_ID)
 public final class SwordsReturns {
-    private record Reader(Class<?> type,Method stack,Field returning,Field nonReturning) {}
+    // 1.70.2-1.21.1 keeps the thrown weapon in a public `stack` field; the 1.20.1 getWeaponStack() is gone.
+    private record Reader(Class<?> type,Field stack,Field returning,Field nonReturning) {}
     private static List<Reader> readers=List.of();
     private static final Map<AbstractArrow,Shot> SHOTS=new WeakHashMap<>();
     private static final class Shot {
@@ -36,7 +40,7 @@ public final class SwordsReturns {
         List<Reader> found=new ArrayList<>();
         for(String name:List.of("ThrownSwordEntity","ThrownSpearEntity")) {
             Class<?> type=Class.forName("net.sweenus.simplyswords.entity."+name);
-            found.add(new Reader(type,type.getMethod("getWeaponStack"),type.getField("returnToPlayer"),type.getField("nonReturning")));
+            found.add(new Reader(type,type.getField("stack"),type.getField("returnToPlayer"),type.getField("nonReturning")));
         }
         readers=List.copyOf(found);
     }
@@ -46,7 +50,7 @@ public final class SwordsReturns {
         Reader reader=reader(arrow);if(reader==null || SHOTS.size()>=1024 || arrow.getOwner()!=player || arrow.isRemoved()
                 || player.serverLevel().getEntity(arrow.getId())!=arrow || !WeaponCombat.owner(source,"simplyswords"))return;
         try {
-            ItemStack weapon=(ItemStack)reader.stack.invoke(arrow);
+            ItemStack weapon=(ItemStack)reader.stack.get(arrow);
             if(!weapon.isEmpty() && weapon.getItem()==source.getItem() && SkillCapability.get(player).canUseItemSilent(player,weapon))SHOTS.put(arrow,new Shot(player,revision));
         } catch(ReflectiveOperationException | RuntimeException e) {failed();}
     }
@@ -81,20 +85,20 @@ public final class SwordsReturns {
     }
     public static void clear(SkillCapability cap) {
         cap.setPowerWindow("ss_returning_steel",0);
-        if(net.minecraftforge.fml.util.thread.EffectiveSide.get().isServer())SHOTS.values().forEach(s->{if(SkillCapability.get(s.player)==cap)s.steel=false;});
+        if(net.neoforged.fml.util.thread.EffectiveSide.get().isServer())SHOTS.values().forEach(s->{if(SkillCapability.get(s.player)==cap)s.steel=false;});
     }
     private static void failed() {IntegrationRuntime.capability(IntegrationModule.SIMPLY_SWORDS,Capability.RETURN_PROVENANCE,"Native return reader failed; unavailable until restart.");}
-    @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ServerTickEvent e) {
-        if(e.phase==net.minecraftforge.event.TickEvent.Phase.END) {
+    @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
+        {
             SHOTS.entrySet().removeIf(s->s.getKey().isRemoved() || !s.getValue().valid());
             SHOTS.values().forEach(s->{if(!active(s.player))s.steel=false;});
         }
     }
-    @SubscribeEvent public static void playerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
-        if(e.phase==net.minecraftforge.event.TickEvent.Phase.END && e.player instanceof ServerPlayer p && (!p.isAlive() || !active(p))) {var cap=SkillCapability.get(p);if(cap!=null)clear(cap);}
+    @SubscribeEvent public static void playerTick(PlayerTickEvent.Post e) {
+        if(e.getEntity() instanceof ServerPlayer p && (!p.isAlive() || !active(p))) {var cap=SkillCapability.get(p);if(cap!=null)clear(cap);}
     }
-    @SubscribeEvent public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {clearOwner(e.getEntity());}
-    @SubscribeEvent public static void dimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {clearOwner(e.getEntity());}
+    @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {clearOwner(e.getEntity());}
+    @SubscribeEvent public static void dimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {clearOwner(e.getEntity());}
     private static void clearOwner(Player p) {SHOTS.values().removeIf(s->s.player==p);var cap=SkillCapability.get(p);if(cap!=null)clear(cap);}
-    @SubscribeEvent public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent e) {SHOTS.clear();}
+    @SubscribeEvent public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent e) {SHOTS.clear();}
 }

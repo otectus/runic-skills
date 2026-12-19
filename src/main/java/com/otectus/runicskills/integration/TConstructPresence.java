@@ -1,6 +1,6 @@
 package com.otectus.runicskills.integration;
 
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Whether Tinker's Construct is installed, asked without naming a single one of its classes.
@@ -29,7 +29,13 @@ public final class TConstructPresence {
     }
 
     /** Whether Tinker's Construct is loaded. */
+    /**
+     * Always {@code false} on this edition. Tinkers' Construct has no NeoForge 1.21.1 release, and this
+     * edition carries none of its adapters, so even a jar with this mod id must not switch on the
+     * Tinkers' perks (registered only when this answers {@code true}) or the Tinkers' lock tier rules:
+     * they would be selectable and inert. See {@link OmittedIntegrations#TINKERS}.
+     */
     public static boolean isModLoaded() {
-        return ModList.get() != null && ModList.get().isLoaded(MOD_ID);
+        return false;
     }
 }

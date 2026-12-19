@@ -14,14 +14,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.ItemAttributeModifierEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.ShieldBlockEvent;
-import net.minecraftforge.event.entity.player.ArrowLooseEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +81,7 @@ public class WeaponCasterPowerHandler {
      * drawn further than it was.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onMeleeHit(LivingHurtEvent event) {
+    public void onMeleeHit(RunicHurtEvent event) {
         // Only a PRIMARY hit builds marks and rhythm; Spell Parry's own reflect, and every other
         // hit this mod emits, is excluded by the shared context rather than by a private flag.
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -142,19 +142,19 @@ public class WeaponCasterPowerHandler {
     /**
      * Spell Parry — a blocked ranged or magical hit is partly returned to whoever sent it.
      *
-     * <p>Uses {@link ShieldBlockEvent} rather than reconstructing "was blocking" from a damage
+     * <p>Uses {@link LivingShieldBlockEvent} rather than reconstructing "was blocking" from a damage
      * event: it fires only when a shield genuinely absorbed something, so the Power cannot pay out
      * on a hit that went through.
      */
     @SubscribeEvent
-    public void onShieldBlock(ShieldBlockEvent event) {
+    public void onShieldBlock(LivingShieldBlockEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
         if (!PowerDispatch.isEquipped(player, RegistryPowers.SPELL_PARRY)) return;
 
         // Only ranged and magical damage reflects — the spec is about parrying a *spell*, and the
         // vanilla reading of that is something that reached you without its source being in reach.
-        boolean reflectable = event.getDamageSource().isIndirect()
+        boolean reflectable = !event.getDamageSource().isDirect()
                 || event.getDamageSource().is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO);
         if (!reflectable) return;
         if (!(event.getDamageSource().getEntity() instanceof LivingEntity attacker)) return;
@@ -179,7 +179,7 @@ public class WeaponCasterPowerHandler {
 
     /** Ranged half of Imbued Rhythm's alternation. */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onRangedHit(LivingHurtEvent event) {
+    public void onRangedHit(RunicHurtEvent event) {
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
         Entity direct = event.getSource().getDirectEntity();
         if (!(direct instanceof Projectile projectile)) return;
@@ -194,7 +194,7 @@ public class WeaponCasterPowerHandler {
      * <p>The counter advances only when the action differs from the last one, which is the whole
      * rule: the reward is for switching, not for attacking.
      */
-    private static void applyRhythm(LivingHurtEvent event, Player player, Action action, long now) {
+    private static void applyRhythm(RunicHurtEvent event, Player player, Action action, long now) {
         if (!PowerDispatch.isEquipped(player, RegistryPowers.IMBUED_RHYTHM)) return;
         Power power = RegistryPowers.IMBUED_RHYTHM.get();
         double perStep = PowerOverridesManager.valueOr(power, "damage_bonus_per_alternation", 0.08);

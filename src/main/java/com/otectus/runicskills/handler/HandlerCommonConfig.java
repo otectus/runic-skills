@@ -2065,9 +2065,14 @@ public class HandlerCommonConfig {
     @Clamp(min = 0, max = 100)
     public int trophyHunterPercent = 15;
 
+    // Entity namespaces, matched exactly. Bosses of Mass Destruction registers under
+    // bosses_of_mass_destruction (the Forge default's "bossesofmass" never matched it), and Saints
+    // Dragons is omitted from this edition (OmittedIntegrations.SAINTS_DRAGONS).
     @SerialEntry(comment = "Trophy Hunter perk: namespaces whose mobs count as 'elite/boss' for the damage bonus")
     public List<String> trophyHunterBossNamespaces = Arrays.asList(
-            "apotheosis", "cataclysm", "iceandfire", "mowziesmobs", "saintsdragons", "bossesofmass");
+            "apotheosis", "cataclysm", "iceandfire", "mowziesmobs",
+            "bosses_of_mass_destruction", "block_factorys_bosses", "legendary_monsters",
+            "callfromthedepth_", "deeperdarker", "godforged");
 
     @SerialEntry(comment = "Trophy Hunter perk: min max-health for a non-namespace-matched mob to count as 'elite'")
     @AutoGen(category = "common", group = "perks")
@@ -6493,17 +6498,17 @@ public class HandlerCommonConfig {
     public int arsArcaneWardRequiredLevel = 20;
 
     // ── Apothic Attributes Integration - Attribute Delegation ──
-    @SerialEntry(comment = "Use Apothic Attributes crit_damage instead of runicskills:critical_damage when attributeslib is loaded")
+    @SerialEntry(comment = "Use Apothic Attributes crit_damage instead of runicskills:critical_damage when apothic_attributes is loaded")
     @AutoGen(category = "common", group = "apothic_attributes")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean apothicDelegateCritDamage = true;
 
-    @SerialEntry(comment = "Use Apothic Attributes mining_speed instead of runicskills:break_speed when attributeslib is loaded")
+    @SerialEntry(comment = "Use Apothic Attributes mining_speed instead of runicskills:break_speed when apothic_attributes is loaded")
     @AutoGen(category = "common", group = "apothic_attributes")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean apothicDelegateMiningSpeed = true;
 
-    @SerialEntry(comment = "Use Apothic Attributes arrow_damage instead of runicskills:projectile_damage when attributeslib is loaded")
+    @SerialEntry(comment = "Use Apothic Attributes arrow_damage instead of runicskills:projectile_damage when apothic_attributes is loaded")
     @AutoGen(category = "common", group = "apothic_attributes")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean apothicDelegateArrowDamage = true;
@@ -6994,4 +6999,194 @@ public class HandlerCommonConfig {
     @IntField(min = -1)
     @Clamp(min = -1)
     public int masterSmithRequiredLevel = 24;
+
+    // ── ParCool! 4.x Skill Tree Integration (since 2.4.3) ──
+    @SerialEntry(comment = "Master toggle for ParCool 4.x Skill Tree integration. When true and ParCool 4.x is installed, ParCool's native Skill Tree UI and XP-unlocking are disabled and transferred to Runic Skills' perks, passives, and equipment locks. Read live; /skillsreload takes effect in both directions.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableParCoolIntegration = true;
+
+    @SerialEntry(comment = "When true, Runic Skills perks gate ParCool's 22 learnable Skill Tree actions. When false (with the integration on), ParCool's Skill Tree stays disabled, the ParCool action perks are disabled, and every learnable action is available without learning.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableParCoolActionGating = true;
+
+    @SerialEntry(comment = "When true, ParCool's parent -> child skill tree dependencies are enforced on Runic Skills perks, and disabling a parent perk cascades to its unlocked descendants.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean parcoolEnforceSkillTreePrerequisites = true;
+
+    @SerialEntry(comment = "When true, active ParCool action perks count toward maxActivePerks / perksPerGlobalLevel budgets. False by default so parkour unlocks do not reduce combat/crafting perk slots on capped packs.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean parcoolPerksCountTowardBudget = false;
+
+    @SerialEntry(comment = "Enable reviewed skill requirements on ParCool parkour gear (Traceur's Gloves, Traceur's Boots, Grappling Hook).")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableParCoolLockItems = true;
+
+    @SerialEntry(comment = "Log ParCool integration status at startup and report it in /skills integrations status.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean parcoolCompatibilityDiagnostics = true;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Crawl (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolCrawlRequiredLevel = 2;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Hide In Block (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHideInBlockRequiredLevel = 6;
+
+    @SerialEntry(comment = "Strength level required for ParCool: Charge Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolChargeJumpRequiredLevel = 6;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Slide (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolSlideRequiredLevel = 8;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Hang On (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHangOnRequiredLevel = 2;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Slide Down (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolSlideDownRequiredLevel = 6;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Hang Down (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHangDownRequiredLevel = 8;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Climb Up (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolClimbUpRequiredLevel = 10;
+
+    @SerialEntry(comment = "Endurance level required for ParCool: Pole Climb (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolPoleClimbRequiredLevel = 14;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Fast Run (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolFastRunRequiredLevel = 2;
+
+    @SerialEntry(comment = "Constitution level required for ParCool: Fast Swim (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolFastSwimRequiredLevel = 5;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Trick Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolTrickJumpRequiredLevel = 5;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Vault (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolVaultRequiredLevel = 6;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Dive (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolDiveRequiredLevel = 6;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Wall Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolWallJumpRequiredLevel = 8;
+
+    @SerialEntry(comment = "Strength level required for ParCool: Long Jump (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolLongJumpRequiredLevel = 10;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Breakfall (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolBreakfallRequiredLevel = 12;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Skydive (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolSkydiveRequiredLevel = 12;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Dodge (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolDodgeRequiredLevel = 14;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Wall Run (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolWallRunRequiredLevel = 14;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Horizontal Wall Run (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolHorizontalWallRunRequiredLevel = 16;
+
+    @SerialEntry(comment = "Dexterity level required for ParCool: Castaway (reference cap 32; 0 disables).")
+    @AutoGen(category = "common", group = "integrations")
+    @IntField(min = 0, max = 32)
+    @Clamp(min = 0, max = 32)
+    public int parcoolCastawayRequiredLevel = 18;
+
+    @SerialEntry(comment = "ParCool Max Stamina passive total bonus at max passive level.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 8000.0f)
+    @Clamp(min = 0.0, max = 8000.0)
+    public float parcoolMaxStaminaValue = 1600.0f;
+
+    @SerialEntry(comment = "ParCool Max Stamina passive levels. Don't modify the length of the array!")
+    public int[] parcoolMaxStaminaPassiveLevels = new int[]{2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32};
+
+    @SerialEntry(comment = "ParCool Stamina Recovery passive total bonus at max passive level.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 100.0f)
+    @Clamp(min = 0.0, max = 100.0)
+    public float parcoolStaminaRecoveryValue = 8.0f;
+
+    @SerialEntry(comment = "ParCool Stamina Recovery passive levels. Don't modify the length of the array!")
+    public int[] parcoolStaminaRecoveryPassiveLevels = new int[]{4, 8, 12, 16, 20, 24, 28, 32};
+
+    @SerialEntry(comment = "ParCool Fast Run Speed passive total bonus at max passive level.")
+    @AutoGen(category = "common", group = "integrations")
+    @FloatField(min = 0.0f, max = 0.2f)
+    @Clamp(min = 0.0, max = 0.2)
+    public float parcoolFastRunSpeedValue = 0.016f;
+
+    @SerialEntry(comment = "ParCool Fast Run Speed passive levels. Don't modify the length of the array!")
+    public int[] parcoolFastRunSpeedPassiveLevels = new int[]{4, 8, 12, 16, 20, 24, 28, 32};
 }

@@ -26,9 +26,29 @@ class IntegrationContractsTest {
     }
     @Test void schoolIdentityNeverFallsBackToAnUnrelatedNamespace() {
         assertEquals("endurance", SchoolDescriptors.find("irons_spellbooks:ice").orElseThrow().secondarySkill());
+        assertEquals("intelligence", SchoolDescriptors.find("irons_spellbooks:eldritch").orElseThrow().secondarySkill());
+        assertEquals("constitution", SchoolDescriptors.find("ironsbotany:botany").orElseThrow().secondarySkill());
+        assertEquals("constitution", SchoolDescriptors.find("gtbcs_geomancy_plus:geo").orElseThrow().secondarySkill());
+        assertEquals("dexterity", SchoolDescriptors.find("wind_spellbooks:wind").orElseThrow().secondarySkill());
+        assertEquals("wisdom", SchoolDescriptors.find("familiarslib:sound").orElseThrow().secondarySkill());
+        assertEquals("intelligence", SchoolDescriptors.find("legendary_spellbooks:annihilation").orElseThrow().secondarySkill());
         assertTrue(SchoolDescriptors.find("unrelated:ice").isEmpty());
         assertTrue(SchoolDescriptors.find("ice").isEmpty());
         assertThrows(IllegalArgumentException.class, () -> SchoolDescriptors.register(new SchoolDescriptors.Descriptor("irons_spellbooks:ice", "strength")));
+    }
+    @Test void castImplementSlotMapsHandVsEquippedActions() {
+        assertEquals(com.otectus.runicskills.integration.lock.LockAction.USE,
+                com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.castImplementActionForSlot("mainhand"));
+        assertEquals(com.otectus.runicskills.integration.lock.LockAction.USE,
+                com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.castImplementActionForSlot("offhand"));
+        assertEquals(com.otectus.runicskills.integration.lock.LockAction.USE,
+                com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.castImplementActionForSlot(null));
+        assertEquals(com.otectus.runicskills.integration.lock.LockAction.EQUIP,
+                com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.castImplementActionForSlot("head"));
+        assertEquals(com.otectus.runicskills.integration.lock.LockAction.EQUIP,
+                com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.castImplementActionForSlot("spellbook"));
+        assertEquals(com.otectus.runicskills.integration.lock.LockAction.EQUIP,
+                com.otectus.runicskills.integration.lock.IronsSpellbooksLockProvider.castImplementActionForSlot("ring_0"));
     }
     @Test void nativeValuesAndConservationFloorsSurviveExtremeTunables() {
         assertEquals(23, IntegrationLimits.preparation(25, .10));

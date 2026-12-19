@@ -1,7 +1,7 @@
 package com.otectus.runicskills.event;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Fired on the Forge bus after {@code /respec} has reset a player's progression: every skill is back

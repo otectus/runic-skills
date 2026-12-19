@@ -45,7 +45,7 @@ class ConfigSchemaCoverageTest {
             Pattern.compile("@Scope\\s*\\(\\s*(?:ConfigScope\\s*\\.\\s*)?([A-Z_]+)\\s*\\)");
 
     private static File commonConfigFile() {
-        return new File(System.getProperty("user.dir"),
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(),
                 "src/main/java/com/otectus/runicskills/handler/HandlerCommonConfig.java");
     }
 

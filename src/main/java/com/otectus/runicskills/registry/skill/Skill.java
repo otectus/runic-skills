@@ -53,7 +53,7 @@ public class Skill {
 
     // Both of these iterate the memoised registry snapshot once.
     //
-    // They previously called `PERKS_REGISTRY.get().getValues().stream().toList()` twice per
+    // They previously called `PERKS_REGISTRY.stream().toList().stream().toList()` twice per
     // iteration — once to evaluate the loop bound and once to index the element — so listing the
     // perks of a single skill copied all 471 registry entries 942 times, roughly 450,000 element
     // copies per GUI rebuild, and the Skills screen rebuilds on every page change (RS-077).

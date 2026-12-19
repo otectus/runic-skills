@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 public class DrawTabs {
-    public static final ResourceLocation TEXTURE = new ResourceLocation(RunicSkills.MOD_ID, "textures/gui/container/tabs.png");
+    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "textures/gui/container/tabs.png");
     public static final Minecraft client = Minecraft.getInstance();
     public static ArrayList<Tabs> tabList = new ArrayList<>();
     public static boolean isMouseCheck = false;

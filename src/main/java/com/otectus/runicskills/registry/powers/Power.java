@@ -129,7 +129,7 @@ public class Power {
                            int requiredSkillLevel,
                            ResourceLocation texture,
                            int defaultIcdTicks) {
-        return new Power(new ResourceLocation(RunicSkills.MOD_ID, path), tier, schoolId,
+        return new Power(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, path), tier, schoolId,
                 governingSkill, requiredSkillLevel, texture, defaultIcdTicks, null);
     }
 
@@ -140,7 +140,7 @@ public class Power {
                               int requiredSkillLevel,
                               ResourceLocation texture,
                               int defaultIcdTicks) {
-        return new Power(new ResourceLocation(RunicSkills.MOD_ID, path), tier, schoolId,
+        return new Power(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, path), tier, schoolId,
                 governingSkill, requiredSkillLevel, texture, defaultIcdTicks, "irons_spellbooks");
     }
 }

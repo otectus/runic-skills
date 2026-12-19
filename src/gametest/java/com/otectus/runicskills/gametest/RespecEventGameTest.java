@@ -10,9 +10,9 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,13 +48,13 @@ public class RespecEventGameTest {
                 // A subscriber restoring a grant, as a class layer does.
                 capability.setSkillLevel(strength, 8);
             };
-            MinecraftForge.EVENT_BUS.addListener(listener);
+            NeoForge.EVENT_BUS.addListener(listener);
             try {
                 MinecraftServer server = helper.getLevel().getServer();
-                server.getCommands().performPrefixedCommand(
+                com.otectus.runicskills.gametest.GameTestHolders.command(server, 
                         server.createCommandSourceStack(), "respec " + player.getGameProfile().getName());
             } finally {
-                MinecraftForge.EVENT_BUS.unregister(listener);
+                NeoForge.EVENT_BUS.unregister(listener);
             }
 
             if (fired.get() != 1) {

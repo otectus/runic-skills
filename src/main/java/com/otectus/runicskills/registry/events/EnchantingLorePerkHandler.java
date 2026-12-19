@@ -6,6 +6,7 @@ import com.otectus.runicskills.common.util.GameTimeWindow;
 import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
+import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -18,15 +19,14 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.AnvilUpdateEvent;
-import net.minecraftforge.event.GrindstoneEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.neoforge.event.GrindstoneEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Enchanting and lore perks from the Wisdom and Tinkering trees, all previously registered with
  * config, tooltips and textures but no runtime effect whatsoever (RS10-004).
@@ -53,7 +54,7 @@ public class EnchantingLorePerkHandler {
      * Master Artificer's enchantable-candidate list per item type; see {@code candidatesFor}.
      * Bounded, and cleared on server stop, because the enchantment registry itself is per-server.
      */
-    private static final Map<Item, List<Enchantment>> ARTIFICER_CANDIDATES = new ConcurrentHashMap<>();
+    private static final Map<Item, List<Holder<Enchantment>>> ARTIFICER_CANDIDATES = new ConcurrentHashMap<>();
 
     /** Distinct item types the Artificer cache holds before it is thrown away and rebuilt. */
     private static final int MAX_CACHED_ARTIFICER_ITEMS = 512;
@@ -102,7 +103,7 @@ public class EnchantingLorePerkHandler {
     /** Remembers the dying player's main-hand item, which Soul Binding is about to rescue. */
     // Wait for resurrection handlers so a canceled death cannot leave a stale bound-item snapshot.
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
-    public void onPlayerDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    public void onPlayerDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
         if (RegistryPerks.SOUL_BINDING == null || !RegistryPerks.SOUL_BINDING.get().isEnabled(player)) {
             return;
@@ -133,7 +134,7 @@ public class EnchantingLorePerkHandler {
      * every item a player loses on death arrives here.
      */
     @SubscribeEvent
-    public void onPlayerDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public void onPlayerDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
         ItemStack bound = HELD_AT_DEATH.remove(player.getUUID());
 
@@ -188,7 +189,11 @@ public class EnchantingLorePerkHandler {
 
         ItemStack tool = player.getMainHandItem();
         if (tool.isEmpty()) return;
-        int current = EnchantmentHelper.getBlockEfficiency(player);
+        // 1.20.1's getBlockEfficiency(player) was the main-hand Efficiency level. 1.21 applies that
+        // enchantment through the mining-efficiency attribute with the same level*level+1 curve, so the
+        // boost below keeps the 1.20.1 arithmetic on top of it.
+        int current = com.otectus.runicskills.common.util.Enchants.level(player,
+                net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY, tool);
         // Efficiency only applies when the tool is actually effective on the block; matching that
         // keeps the perk from making a bare hand dig stone.
         if (!tool.isCorrectToolForDrops(event.getState())) return;
@@ -225,7 +230,7 @@ public class EnchantingLorePerkHandler {
         ItemStack crafted = event.getCrafting();
         if (crafted.isEmpty() || crafted.isEnchanted() || !crafted.isEnchantable()) return;
 
-        List<Enchantment> candidates = candidatesFor(crafted);
+        List<Holder<Enchantment>> candidates = candidatesFor(crafted, player.level().registryAccess());
         if (candidates.isEmpty()) return;
         crafted.enchant(candidates.get(player.getRandom().nextInt(candidates.size())), 1);
     }
@@ -234,25 +239,29 @@ public class EnchantingLorePerkHandler {
      * Which enchantments could go on {@code crafted}, cached per item type.
      *
      * <p>The walk is the whole enchantment registry — several hundred entries in a modded pack,
-     * each one a {@code canEnchant} call into third-party code — and it was being repeated on
-     * every proc. The answer depends only on the item type in every implementation vanilla and
-     * Forge ship (they test {@code stack.getItem()} against an {@code EnchantmentCategory}), so
-     * caching by {@link Item} is sound and turns a per-craft registry walk into a map lookup.
+     * each one a {@code supportsEnchantment} call into third-party code — and it was being repeated
+     * on every proc. In 1.21 the answer is the enchantment's supported-items tag (plus any item
+     * override NeoForge's {@code supportsEnchantment} consults, which is what the anvil asks, as
+     * 1.20.1's {@code canEnchant} was), so it depends only on the item type and the loaded tags.
+     * Caching by {@link Item} is sound as long as the cache is dropped when tags reload
+     * ({@link #onTagsUpdated}) and when the world changes ({@link #clearCache}).
      *
-     * <p>A {@code canEnchant} that throws costs its own enchantment and nothing else: before this,
-     * one broken enchantment destroyed the craft of any player who had the perk.
+     * <p>A check that throws costs its own enchantment and nothing else: before this, one broken
+     * enchantment destroyed the craft of any player who had the perk.
      */
-    private static List<Enchantment> candidatesFor(ItemStack crafted) {
-        List<Enchantment> cached = ARTIFICER_CANDIDATES.get(crafted.getItem());
+    private static List<Holder<Enchantment>> candidatesFor(ItemStack crafted, net.minecraft.core.RegistryAccess access) {
+        List<Holder<Enchantment>> cached = ARTIFICER_CANDIDATES.get(crafted.getItem());
         if (cached != null) return cached;
 
-        List<Enchantment> candidates = new ArrayList<>();
-        for (Enchantment candidate : net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS) {
-            if (candidate.isCurse() || candidate.isTreasureOnly()) continue;
+        List<Holder<Enchantment>> candidates = new ArrayList<>();
+        for (Holder<Enchantment> candidate : com.otectus.runicskills.common.util.Enchants.all(access)) {
+            // Curses and treasure are tags in 1.21, not methods; the same two exclusions as 1.20.1.
+            if (com.otectus.runicskills.common.util.Enchants.isCurse(candidate)
+                    || com.otectus.runicskills.common.util.Enchants.isTreasure(candidate)) continue;
             try {
-                if (candidate.canEnchant(crafted)) candidates.add(candidate);
+                if (crafted.supportsEnchantment(candidate)) candidates.add(candidate);
             } catch (RuntimeException e) {
-                var id = net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getKey(candidate);
+                var id = com.otectus.runicskills.common.util.Enchants.id(candidate);
                 LogOnce.warnOnce("artificer:" + id,
                         "[Runic Skills] Master Artificer skipped enchantment {} because canEnchant threw"
                         + " {}. The craft was allowed to continue.",
@@ -264,7 +273,7 @@ public class EnchantingLorePerkHandler {
         // map away costs one rebuild per item still in use, and there is no sensible victim to
         // pick when a pack somehow presents more than 512 enchantable item types.
         if (ARTIFICER_CANDIDATES.size() >= MAX_CACHED_ARTIFICER_ITEMS) ARTIFICER_CANDIDATES.clear();
-        List<Enchantment> immutable = List.copyOf(candidates);
+        List<Holder<Enchantment>> immutable = List.copyOf(candidates);
         ARTIFICER_CANDIDATES.put(crafted.getItem(), immutable);
         return immutable;
     }
@@ -272,6 +281,18 @@ public class EnchantingLorePerkHandler {
     /** Drops the Master Artificer cache, so one world's registry cannot answer for the next. */
     public static void clearCache() {
         ARTIFICER_CANDIDATES.clear();
+    }
+
+    /**
+     * Supported items are tags in 1.21, and {@code /reload} can change them without changing the
+     * world, so the per-item answers are dropped when the server's tags reload. A client-side tag
+     * sync changes nothing the server rolls against, so it is ignored.
+     */
+    @SubscribeEvent
+    public void onTagsUpdated(net.neoforged.neoforge.event.TagsUpdatedEvent event) {
+        if (event.getUpdateCause() == net.neoforged.neoforge.event.TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            clearCache();
+        }
     }
 
     // ── Scroll perks ────────────────────────────────────────────────────────────────────────
@@ -323,16 +344,17 @@ public class EnchantingLorePerkHandler {
 
         // Whichever input carried enchantments is the one that was just stripped.
         ItemStack source = event.getTopItem().isEnchanted() ? event.getTopItem() : event.getBottomItem();
-        Map<Enchantment, Integer> removed = EnchantmentHelper.getEnchantments(source);
-        removed.keySet().removeIf(Enchantment::isCurse);
+        Map<Holder<Enchantment>, Integer> removed = com.otectus.runicskills.common.util.Enchants.on(source);
+        removed.keySet().removeIf(com.otectus.runicskills.common.util.Enchants::isCurse);
         if (removed.isEmpty()) return;
 
-        List<Map.Entry<Enchantment, Integer>> options = new ArrayList<>(removed.entrySet());
-        Map.Entry<Enchantment, Integer> recovered =
+        List<Map.Entry<Holder<Enchantment>, Integer>> options = new ArrayList<>(removed.entrySet());
+        Map.Entry<Holder<Enchantment>, Integer> recovered =
                 options.get(player.getRandom().nextInt(options.size()));
 
-        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-        net.minecraft.world.item.EnchantedBookItem.addEnchantment(book,
+        // EnchantedBookItem.createForEnchantment: the book's stored enchantments, as 1.20.1's
+        // addEnchantment wrote them.
+        ItemStack book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
                 new net.minecraft.world.item.enchantment.EnchantmentInstance(
                         recovered.getKey(), recovered.getValue()));
         if (!player.getInventory().add(book)) player.drop(book, false);
@@ -348,7 +370,7 @@ public class EnchantingLorePerkHandler {
      * dimension. Anywhere that is not the Overworld counts as "other", including modded dimensions.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onOutgoingDamage(LivingHurtEvent event) {
+    public void onOutgoingDamage(RunicHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
         if (player.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) return;
@@ -360,7 +382,7 @@ public class EnchantingLorePerkHandler {
         if (weapon.isEmpty() || !weapon.isEnchanted()) return;
 
         int levels = 0;
-        for (int level : EnchantmentHelper.getEnchantments(weapon).values()) levels += level;
+        for (int level : com.otectus.runicskills.common.util.Enchants.on(weapon).values()) levels += level;
         if (levels <= 0) return;
 
         double perLevel = HandlerCommonConfig.HANDLER.instance().dimensionalWisdomPercent / 100.0;
@@ -373,7 +395,7 @@ public class EnchantingLorePerkHandler {
 
     /** Records when a player was last in combat, which is what Temporal Wisdom keys off. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onCombat(LivingHurtEvent event) {
+    public void onCombat(RunicHurtEvent event) {
         if (event.getEntity() instanceof Player hurt) {
             LAST_COMBAT_TICK.put(hurt.getUUID(), hurt.level().getGameTime());
         }
@@ -398,9 +420,8 @@ public class EnchantingLorePerkHandler {
      * so the effect refreshes rather than accumulating.
      */
     @SubscribeEvent
-    public void onSightTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onSightTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide() || player.tickCount % 20 != 0) return;
         if (RegistryPerks.MYSTIC_SIGHT == null
                 || !RegistryPerks.MYSTIC_SIGHT.get().isEnabled(player)) {

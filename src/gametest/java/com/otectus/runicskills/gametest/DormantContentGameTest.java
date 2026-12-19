@@ -15,16 +15,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Removing an optional mod loses nothing and frees nothing (L02, §15.1).
  *
- * <p>This run <em>is</em> the scenario: Tinker's Construct is not installed, so every {@code tc_}
- * perk id in a save is a name the registry cannot resolve and every {@code tc_} Power is registered
- * but has no native seam behind it. What §15.1 requires of that state is three separate things, and
- * each is a different mechanism:
+ * <p>This run <em>is</em> the scenario: this NeoForge 1.21.1 edition omits the Tinkers' Construct
+ * integration ({@code OmittedIntegrations.TINKERS}), so every {@code tc_} perk id in a save is a name
+ * the registry cannot resolve and every {@code tc_} Power is registered but can never become
+ * available, whatever jar is installed. What §15.1 requires of that state is three separate things,
+ * and each is a different mechanism:
  *
  * <ul>
  *   <li>the saved ids survive a load and save, so reinstalling the mod restores the player's
@@ -94,8 +95,11 @@ public class DormantContentGameTest {
         }
         Power power = RegistryPowers.getPower("ims_quenching_breath");
         if (power == null) throw new GameTestAssertException("ims_quenching_breath is registered on every install");
-        if (!present && PowerAvailability.reason(power) != PowerEligibility.Reason.MISSING_CAPABILITY) {
-            throw new GameTestAssertException("without Immersive Smithing the Power reads " + PowerAvailability.reason(power));
+        // The Immersive series is omitted from this edition, so the dormant reason is the omission
+        // itself, not a missing mod: installing a jar with that id would not make the Power available.
+        if (PowerAvailability.reason(power) != PowerEligibility.Reason.OMITTED_INTEGRATION) {
+            throw new GameTestAssertException("an omitted-family Power reads " + PowerAvailability.reason(power)
+                    + "; the player would be told to install a mod this edition does not support");
         }
         helper.succeed();
     }
@@ -146,16 +150,11 @@ public class DormantContentGameTest {
             throw new GameTestAssertException("an Artifice Power was active with no native seam "
                     + "behind it; an unavailable Power must contribute no effect");
         }
-        // The specific reason is only meaningful where the integration is genuinely absent. With
-        // Tinkers' installed a fresh mock player is refused for an ordinary skill requirement, which
-        // is the same "not active, not automatic" outcome by a different route.
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("tconstruct")
-                && active.reason() != PowerEligibility.Reason.MISSING_CAPABILITY
-                && active.reason() != PowerEligibility.Reason.MISSING_DEPENDENCY
-                && active.reason() != PowerEligibility.Reason.INERT_CONTENT
-                && active.reason() != PowerEligibility.Reason.DISABLED_BY_CONFIG) {
+        // Tinkers' is omitted from this edition, so the reason is the omission whether or not a jar
+        // with that id is installed; anything else would tell the player the wrong remedy.
+        if (active.reason() != PowerEligibility.Reason.OMITTED_INTEGRATION) {
             throw new GameTestAssertException("the Power was refused for " + active.reason()
-                    + " rather than for the missing integration; the dormant reason a player is "
+                    + " rather than for the omitted integration; the dormant reason a player is "
                     + "shown would be the wrong one");
         }
 
@@ -165,6 +164,64 @@ public class DormantContentGameTest {
         if (equip.eligible()) {
             throw new GameTestAssertException("an unavailable Power could be equipped; saved intent "
                     + "is preserved but activation has to be revalidated");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The "supported but not installed" case, on a retained integration: an Iron's Spells Power with
+     * Iron's absent is refused for the missing dependency, actively and at equip time. With Iron's
+     * installed the Power is live content and this has nothing to assert.
+     */
+    @GameTest(template = EMPTY)
+    public static void aPowerOfAnAbsentSupportedModIsRefusedForTheDependency(GameTestHelper helper) {
+        if (net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")) {
+            helper.succeed();
+            return;
+        }
+        Power power = null;
+        for (Power candidate : RegistryPowers.getCachedValues()) {
+            if ("irons_spellbooks".equals(candidate.requiredModId)
+                    && !com.otectus.runicskills.integration.OmittedIntegrations.isOmitted(candidate.getName())) {
+                power = candidate;
+                break;
+            }
+        }
+        if (power == null) throw new GameTestAssertException("no Iron's Spells Power is registered on this install");
+        if (PowerAvailability.reason(power) != PowerEligibility.Reason.MISSING_DEPENDENCY) {
+            throw new GameTestAssertException(power.getName() + " reads " + PowerAvailability.reason(power)
+                    + " with Iron's Spells absent; expected MISSING_DEPENDENCY");
+        }
+        ServerPlayer player = MockPlayers.connectedServerPlayer(helper, "dormant_irons");
+        if (PowerEligibility.evaluateActive(player, power).eligible() || PowerEligibility.evaluateEquip(player, power).eligible()) {
+            throw new GameTestAssertException(power.getName() + " was active or equippable without Iron's Spells");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void parcoolsSelectionsRemainDormantWhenAbsent(GameTestHelper helper) {
+        boolean supported = com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported();
+        if ((RegistryPerks.getPerk("parcool_crawl") != null) != supported) {
+            throw new GameTestAssertException("parcool_crawl registered=" + (RegistryPerks.getPerk("parcool_crawl") != null)
+                    + " while ParCool SkillTree supported=" + supported);
+        }
+        if ((com.otectus.runicskills.registry.RegistryPassives.getPassive("parcool_max_stamina") != null) != supported) {
+            throw new GameTestAssertException("parcool_max_stamina registered mismatch with ParCool support=" + supported);
+        }
+
+        CompoundTag saved = new CompoundTag();
+        saved.putInt("perk.parcool_crawl", 1);
+        SkillCapability capability = new SkillCapability();
+        capability.deserializeNBT(saved);
+        CompoundTag written = capability.serializeNBT();
+
+        if (written.getInt("perk.parcool_crawl") != 1) {
+            throw new GameTestAssertException("saved rank of parcool_crawl was dropped on save round-trip");
+        }
+        int counted = RegistryPerks.countEnabledPerks(capability);
+        if (counted != 0) {
+            throw new GameTestAssertException("parcool_crawl should charge 0 budget (dormant when absent, exempt by default when present), got " + counted);
         }
         helper.succeed();
     }

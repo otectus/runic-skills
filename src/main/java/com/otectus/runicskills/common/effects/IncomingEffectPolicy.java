@@ -42,7 +42,7 @@ public final class IncomingEffectPolicy {
      * @param cut fraction of the duration to remove, clamped to {@code [0, 1]}
      */
     public static MobEffectInstance shorten(MobEffectInstance incoming, double cut) {
-        if (incoming == null || incoming.isInfiniteDuration() || incoming.getEffect().isInstantenous()) return incoming;
+        if (incoming == null || incoming.isInfiniteDuration() || incoming.getEffect().value().isInstantenous()) return incoming;
         double bounded = Double.isFinite(cut) ? Math.max(0.0, Math.min(1.0, cut)) : 0;
         if (bounded <= 0) return incoming;
 
@@ -55,7 +55,7 @@ public final class IncomingEffectPolicy {
 
     /** Percentage bonuses compose additively, then potion flat ticks are added once. */
     public static MobEffectInstance extend(MobEffectInstance incoming, double percent, double flatTicks, int amplifierBonus) {
-        if (incoming == null || incoming.isInfiniteDuration() || incoming.getEffect().isInstantenous()) return incoming;
+        if (incoming == null || incoming.isInfiniteDuration() || incoming.getEffect().value().isInstantenous()) return incoming;
         double extra = Double.isFinite(percent) ? Math.max(0, percent) : 0;
         double flat = Double.isFinite(flatTicks) ? Math.max(0, flatTicks) : 0;
         int duration = (int) Math.min(Integer.MAX_VALUE,
@@ -75,9 +75,12 @@ public final class IncomingEffectPolicy {
             warnUnsupportedInstance(original.getClass());
             return original;
         }
-        CompoundTag tag = original.save(new CompoundTag());
-        tag.putInt("Duration", duration);
-        tag.putByte("Amplifier", (byte) amplifier);
+        // 1.21 serialises an instance through its codec: lower-case "duration" and "amplifier", the
+        // hidden-effect chain under "hidden_effect" and NeoForge's cures under "neoforge:cures", all of
+        // which the round trip keeps, as the Forge line kept the 1.20.1 fields.
+        if (!(original.save() instanceof CompoundTag tag)) return original;
+        tag.putInt("duration", duration);
+        tag.putByte("amplifier", (byte) amplifier);
         MobEffectInstance rebuilt = MobEffectInstance.load(tag);
         return rebuilt == null ? original : rebuilt;
     }

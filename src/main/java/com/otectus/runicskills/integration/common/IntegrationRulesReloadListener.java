@@ -5,8 +5,8 @@ import com.otectus.runicskills.RunicSkills;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.*;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -40,8 +40,8 @@ public final class IntegrationRulesReloadListener extends SimplePreparableReload
             return;
         }
         boolean success=IntegrationRules.reload(candidate.resources(),id->ModList.get().isLoaded(id),
-                id->ForgeRegistries.ITEMS.containsKey(new ResourceLocation(id)),
-                id->{ var tag=new ResourceLocation(id); return manager.getResource(new ResourceLocation(tag.getNamespace(),"tags/items/"+tag.getPath()+".json")).isPresent(); });
+                id->BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)),
+                id->{ var tag=ResourceLocation.parse(id); return manager.getResource(ResourceLocation.fromNamespaceAndPath(tag.getNamespace(),"tags/items/"+tag.getPath()+".json")).isPresent(); });
         if (success) RunicSkills.getLOGGER().info("Integration rules revision {}: {} active rules, {} dormant resources",
                 IntegrationRules.current().revision(),IntegrationRules.current().index().rules().size(),IntegrationRules.current().dormantResources().size());
         else RunicSkills.getLOGGER().error("Integration rules rejected; retaining revision {}: {}",IntegrationRules.current().revision(),IntegrationRules.lastFailure());

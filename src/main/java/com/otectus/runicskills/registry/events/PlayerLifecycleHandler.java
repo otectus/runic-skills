@@ -10,7 +10,6 @@ import java.util.List;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.capability.SkillCapability;
-import com.otectus.runicskills.common.capability.LazySkillCapability;
 import com.otectus.runicskills.common.command.*;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.network.PacketRateLimiter;
@@ -25,19 +24,24 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+/**
+ * Login, logout, clone, world join, commands and reload listeners.
+ *
+ * <p>Every listener is an instance method: NeoForge's bus refuses a class that mixes static and
+ * instance listeners, and {@code RegistryCommonEvents} registers one instance of this.
+ */
 public class PlayerLifecycleHandler {
 
     /**
@@ -156,7 +160,7 @@ public class PlayerLifecycleHandler {
     }
 
     @SubscribeEvent
-    public static void onRegisterCommands(RegisterCommandsEvent event) {
+    public void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         List<LiteralCommandNode<CommandSourceStack>> roots = List.of(
                 SkillLevelCommand.register(dispatcher),
@@ -202,22 +206,7 @@ public class PlayerLifecycleHandler {
     }
 
     @SubscribeEvent
-    public static void onAttachCapabilitiesPlayer(AttachCapabilitiesEvent<Entity> event) {
-        if (event.getObject() instanceof Player && !(event.getObject() instanceof FakePlayer)) {
-            SkillCapability skillCapability = new SkillCapability();
-            // Lets the earned-level budgets ask SkillCapHooks about this owner (2.4.0).
-            skillCapability.bindOwner((Player) event.getObject());
-            LazySkillCapability lazySkillCapability = new LazySkillCapability(skillCapability);
-            event.addCapability(new ResourceLocation(RunicSkills.MOD_ID, "skills"), lazySkillCapability);
-            // Tie the LazyOptional's lifetime to the entity's. Without this listener, an optional
-            // already handed to a caller kept resolving to this player's capability after the
-            // entity was discarded on death or dimension change (RS-007).
-            event.addListener(lazySkillCapability::invalidate);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onAddReloadListeners(AddReloadListenerEvent event) {
+    public void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new PerkGroupsReloadListener());
         event.addListener(new com.otectus.runicskills.registry.skill.SkillVisualsReloadListener());
         event.addListener(new PowerOverridesReloadListener());
@@ -258,16 +247,19 @@ public class PlayerLifecycleHandler {
      * true.
      */
     @SubscribeEvent
-    public void onServerStarted(final net.minecraftforge.event.server.ServerStartedEvent event) {
+    public void onServerStarted(final net.neoforged.neoforge.event.server.ServerStartedEvent event) {
         com.otectus.runicskills.integration.lock.auto.AutoGateEngine.requestRebuild();
         com.otectus.runicskills.handler.HandlerSkill.getSkill();
+        // Every mod is constructed and every common target loaded by now, so the mixin audit and
+        // the per-integration states describe the install as it will run.
+        com.otectus.runicskills.integration.common.IntegrationStatusReport.write(event.getServer());
     }
 
 
 
     /** Vanilla /reload must refresh the same client decisions as login and /skillsreload. */
     @SubscribeEvent
-    public void onDatapackSync(net.minecraftforge.event.OnDatapackSyncEvent event) {
+    public void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
         if (event.getPlayer() != null) return; // Login already sends the full snapshot in order.
         // Tags, recipes and native material data are now committed. Rebuild once on the
         // server, then send that exact revision; clients never regenerate providers.
@@ -280,43 +272,48 @@ public class PlayerLifecycleHandler {
         }
     }
 
-    @SubscribeEvent
+    /**
+     * Carries progression into the new body and re-derives everything computed from it.
+     *
+     * <p>One owner per copy. NeoForge copies every serializable attachment itself when a player
+     * returns from the End (a serialize/deserialize into a fresh value bound to the new body), and
+     * copies none on death because the attachment does not opt into {@code copyOnDeath}. So this
+     * copies on death only, through {@link SkillCapability#copyFrom}, and never on the End return,
+     * where a second copy would apply the old data over NeoForge's copy of it. {@code LOW} priority
+     * puts this after NeoForge's own clone listener, so the derivations below always read the copied
+     * data rather than the new body's blank default.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
     public void onPlayerClone(PlayerEvent.Clone event) {
-        Player player = event.getEntity();
-        if (player instanceof ServerPlayer serverPlayerNew) {
-            player = event.getOriginal();
-            if (player instanceof ServerPlayer serverPlayerOld) {
-                serverPlayerOld.reviveCaps();
-                serverPlayerOld.getCapability(RegistryCapabilities.SKILL).ifPresent((oldAbilities) -> {
-                    serverPlayerNew.getCapability(RegistryCapabilities.SKILL).ifPresent((newAbilities) -> {
-                        newAbilities.copyFrom(oldAbilities);
-                    });
-                });
-                RegistryAttributes.modifierAttributes(serverPlayerNew);
-                RegistryTitles.syncTitles(serverPlayerNew);
-                com.otectus.runicskills.integration.quests.RunicQuestBridge.refreshAll(serverPlayerNew);
-                if (!serverPlayerOld.isDeadOrDying()) {
-                    serverPlayerNew.setHealth(serverPlayerOld.getHealth());
-                } else {
-                    serverPlayerNew.setHealth(serverPlayerOld.getMaxHealth());
-                }
-                // A death ends the in-combat windows the old body was carrying. Cooldowns are not
-                // touched: a survive-lethal perk or a Chaos Roll that death made ready again would
-                // turn dying into the cheapest way to use it.
-                if (event.isWasDeath()) {
-                    com.otectus.runicskills.common.powers.PowerRuntime.clearPlayer(serverPlayerOld.getUUID());
-                    com.otectus.runicskills.common.powers.PowerCooldownDebt.restore(serverPlayerNew);
-                    PerkEffectsHandler.clearCombatWindows(serverPlayerOld.getUUID());
-                    EnchantingLorePerkHandler.clearCombatWindows(serverPlayerOld.getUUID());
-                    // A death ends the repair budget too. The gear that earned the fraction is on
-                    // the ground, and a fraction carried onto the replacement body would be credit
-                    // for wear that the new body has not done.
-                    com.otectus.runicskills.common.durability.RepairBudget.clear(serverPlayerOld.getUUID());
-                    // And the workshop: a player who has just died is not operating anything.
-                    com.otectus.runicskills.common.workshop.WorkshopFocusService.clear(serverPlayerOld.getUUID());
-                }
-                serverPlayerOld.invalidateCaps();
-            }
+        if (!(event.getEntity() instanceof ServerPlayer serverPlayerNew)
+                || !(event.getOriginal() instanceof ServerPlayer serverPlayerOld)) return;
+        if (event.isWasDeath()) {
+            SkillCapability oldAbilities = SkillCapability.get(serverPlayerOld);
+            SkillCapability newAbilities = SkillCapability.get(serverPlayerNew);
+            if (oldAbilities != null && newAbilities != null) newAbilities.copyFrom(oldAbilities);
+        }
+        RegistryAttributes.modifierAttributes(serverPlayerNew);
+        RegistryTitles.syncTitles(serverPlayerNew);
+        com.otectus.runicskills.integration.quests.RunicQuestBridge.refreshAll(serverPlayerNew);
+        if (!serverPlayerOld.isDeadOrDying()) {
+            serverPlayerNew.setHealth(serverPlayerOld.getHealth());
+        } else {
+            serverPlayerNew.setHealth(serverPlayerOld.getMaxHealth());
+        }
+        // A death ends the in-combat windows the old body was carrying. Cooldowns are not
+        // touched: a survive-lethal perk or a Chaos Roll that death made ready again would
+        // turn dying into the cheapest way to use it.
+        if (event.isWasDeath()) {
+            com.otectus.runicskills.common.powers.PowerRuntime.clearPlayer(serverPlayerOld.getUUID());
+            com.otectus.runicskills.common.powers.PowerCooldownDebt.restore(serverPlayerNew);
+            PerkEffectsHandler.clearCombatWindows(serverPlayerOld.getUUID());
+            EnchantingLorePerkHandler.clearCombatWindows(serverPlayerOld.getUUID());
+            // A death ends the repair budget too. The gear that earned the fraction is on
+            // the ground, and a fraction carried onto the replacement body would be credit
+            // for wear that the new body has not done.
+            com.otectus.runicskills.common.durability.RepairBudget.clear(serverPlayerOld.getUUID());
+            // And the workshop: a player who has just died is not operating anything.
+            com.otectus.runicskills.common.workshop.WorkshopFocusService.clear(serverPlayerOld.getUUID());
         }
     }
 
@@ -330,7 +327,7 @@ public class PlayerLifecycleHandler {
     }
 
     @SubscribeEvent
-    public static void onPlayerJoinWorld(EntityJoinLevelEvent event) {
+    public void onPlayerJoinWorld(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide()) {
             Entity entity = event.getEntity();
             if (entity instanceof FakePlayer) return;

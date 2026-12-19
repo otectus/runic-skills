@@ -39,7 +39,7 @@ class LockProviderRegistryTest {
     private static final Set<String> ALLOW_UNREGISTERED = new HashSet<>();
 
     private static File integrationDir() {
-        return new File(System.getProperty("user.dir"),
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(),
                 "src/main/java/com/otectus/runicskills/integration");
     }
 

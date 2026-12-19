@@ -10,14 +10,15 @@ import com.otectus.runicskills.registry.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.moddiscovery.ModInfo;
-import net.minecraftforge.forgespi.language.IModInfo;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.ModContainer;
+import com.otectus.runicskills.common.util.EventListeners;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.moddiscovery.ModInfo;
+import net.neoforged.neoforgespi.language.IModInfo;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -53,9 +54,9 @@ public class RunicSkills {
      */
     public static String availableUpdate() {
         return ModList.get().getModContainerById(MOD_ID)
-                .map(container -> net.minecraftforge.fml.VersionChecker.getResult(container.getModInfo()))
-                .filter(result -> result.status() == net.minecraftforge.fml.VersionChecker.Status.OUTDATED
-                        || result.status() == net.minecraftforge.fml.VersionChecker.Status.BETA_OUTDATED)
+                .map(container -> net.neoforged.fml.VersionChecker.getResult(container.getModInfo()))
+                .filter(result -> result.status() == net.neoforged.fml.VersionChecker.Status.OUTDATED
+                        || result.status() == net.neoforged.fml.VersionChecker.Status.BETA_OUTDATED)
                 .map(result -> result.target() == null ? null : result.target().toString())
                 .orElse(null);
     }
@@ -63,12 +64,19 @@ public class RunicSkills {
     // Required for the titles prefix
     public static MinecraftServer server;
 
-    public RunicSkills() {
-        IEventBus eventBus = FMLJavaModLoadingContext.get().getModEventBus();
+    /** The mod bus, for integration bootstraps that subscribe themselves to MOD-bus events. */
+    private static IEventBus modBus;
+
+    public static IEventBus modBus() {
+        return modBus;
+    }
+
+    public RunicSkills(IEventBus eventBus, ModContainer container) {
+        modBus = eventBus;
         eventBus.addListener(this::attributeSetup);
         eventBus.addListener(this::commonSetup);
 
-        Configuration.Init();
+        Configuration.Init(container);
 
         RegistryItems.load(eventBus);
         RegistrySkills.load(eventBus);
@@ -81,21 +89,23 @@ public class RunicSkills {
         RegistryArguments.load(eventBus);
         RegistryTitles.load(eventBus);
         RegistryLootModifiers.load(eventBus);
+        RegistryCapabilities.load(eventBus);
+        com.otectus.runicskills.common.advancements.RunicCriteriaTriggers.load(eventBus);
 
-        MinecraftForge.EVENT_BUS.register(new RegistryCommonEvents());
+        EventListeners.register(NeoForge.EVENT_BUS, new RegistryCommonEvents());
         // The Powers system is split in two. The vanilla half touches no optional-mod types and is
         // always registered: without it, a pack running no magic mod had every cross-cutting Power
         // selectable and inert, and no handler at all to release per-player Power runtime state on
         // logout (RS10-006). The Iron's Spells half imports that mod's event types at class-load
         // time, so it stays gated on its presence to avoid NoClassDefFoundError.
-        MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.VanillaPowerEventDispatcher());
-        MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.ChannelPowerHandler());
-        MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.SummonPowerHandler());
-        MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.WeaponCasterPowerHandler());
-        MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.UtilityPowerHandler());
+        EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.VanillaPowerEventDispatcher());
+        EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.ChannelPowerHandler());
+        EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.SummonPowerHandler());
+        EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.WeaponCasterPowerHandler());
+        EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.UtilityPowerHandler());
         if (IronsSpellbooksIntegration.isModLoaded()) {
-            MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.IronsSpellbooksPowerEventDispatcher());
-            MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.IronsSpellbooksSchoolPowerDispatcher());
+            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.IronsSpellbooksPowerEventDispatcher());
+            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.IronsSpellbooksSchoolPowerDispatcher());
         }
 
         // Integrations that import external mod APIs — loaded via Class.forName so the
@@ -122,7 +132,7 @@ public class RunicSkills {
         tryLoadIntegration("irons_spellbooks", "com.otectus.runicskills.integration.IronsSpellbooksIntegration");
         tryLoadIntegration("ars_nouveau",      "com.otectus.runicskills.integration.ArsNouveauIntegration");
         tryLoadIntegration("apotheosis",       "com.otectus.runicskills.integration.ApotheosisIntegration");
-        // The attributeslib-typed perks load as their own class so an AttributesLib version
+        // The apothic_attributes-typed perks load as their own class so an Apothic Attributes version
         // mismatch (NoClassDefFoundError during class init) degrades only these ten attribute
         // perks instead of also killing affix-rarity and gem gating above.
         if (ApothicAttributesIntegration.isModLoaded())
@@ -135,35 +145,31 @@ public class RunicSkills {
         // Integration classes with live @SubscribeEvent landing sites for mod-gated Strength-tree
         // perks (DRACONIC_FURY for Saints' Dragons; NICHIRIN_BLADE for Nichirin; CLEAVE / TITANS_GRIP
         // / SAMURAIS_EDGE for Samurai). Reflective load keeps the JVM from resolving the upstream APIs.
-        tryLoadIntegration("saintsdragons",    "com.otectus.runicskills.integration.SaintsDragonsIntegration");
+        // Saints' Dragons is omitted from this edition (OmittedIntegrations.SAINTS_DRAGONS).
         tryLoadIntegration("nichirin_dynasty", "com.otectus.runicskills.integration.NichirinDynastyIntegration");
         tryLoadIntegration("samurai_dynasty",  "com.otectus.runicskills.integration.SamuraiDynastyIntegration");
         // Heritage Builder's only landing site: installs the HeritageBuilderHook predicate the
         // PathingStuckHandler mixin calls, and subscribes the explosion handler. Reflective load
         // keeps every MineColonies type out of the main constant pool.
         tryLoadIntegration("minecolonies",     "com.otectus.runicskills.integration.MineColoniesIntegration");
-        // Tinker's Construct. Loaded by name for the usual reason, and for one more: the bootstrap
-        // has to subscribe ITSELF to the MOD bus, because tryLoadIntegration registers on the FORGE
-        // bus and modifier registration is a MOD-bus event. See TConstructBootstrap.
-        tryLoadIntegration("tconstruct",       "com.otectus.runicskills.integration.tconstruct.TConstructBootstrap");
+        // Tinker's Construct, its add-ons, and the Immersive series have no NeoForge 1.21.1 release, so
+        // this edition carries none of their adapters. Their perk and Power ids stay registered or
+        // retained exactly as on a Forge install without those mods: dormant, budget-free, and kept in
+        // the save (docs/NEOFORGE_1_21_1_PARITY.md, "Omitted integrations").
         // Apprentice's Codex. The gates are published by the always-loaded lock registry; this
         // bootstrap exists so the jp.aquafactory types the automation policy needs are resolved on
         // installations that have the mod and nowhere else.
         tryLoadIntegration("apprenticecodex",  "com.otectus.runicskills.integration.apprenticecodex.CodexBootstrap");
-        // The Immersive series (2.3.0). One bootstrap per mod, each reached by name so a Tanning-only
-        // install never resolves a Smithing type; each probes the seams it needs by class name and
-        // publishes an ImmersiveCompatibilityStatus row. The station and tool gates are common code
-        // in LockProviderRegistry; these register the event bridges, the sister-API gates and the
-        // assist sources, and subscribe themselves to the MOD bus where they need common setup.
-        tryLoadIntegration("immersive_smithing",   "com.otectus.runicskills.integration.immersive.smithing.SmithingBootstrap");
-        tryLoadIntegration("immersive_tanning",    "com.otectus.runicskills.integration.immersive.tanning.TanningBootstrap");
-        tryLoadIntegration("immersive_jewelry",    "com.otectus.runicskills.integration.immersive.jewelry.JewelryBootstrap");
-        tryLoadIntegration("immersive_enchanting", "com.otectus.runicskills.integration.immersive.enchanting.EnchantingBootstrap");
-        tryLoadIntegration("immersive_apotheosis", "com.otectus.runicskills.integration.immersive.apotheosis.ApotheosisPerformanceBootstrap");
-        if (cfg.immersiveCompatibilityDiagnostics && com.otectus.runicskills.integration.ImmersivePresence.isAnyLoaded()) {
-            for (String line : com.otectus.runicskills.integration.immersive.ImmersiveCompatibilityStatus.describe()) {
-                LOGGER.info("[Runic Skills] Immersive: {}", line);
-            }
+        if (com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()) {
+            tryLoadIntegration(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID,
+                    "com.otectus.runicskills.integration.parcool.ParCoolBootstrap");
+        } else if (com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.publish(
+                    com.otectus.runicskills.integration.ParCoolCompatibilityStatus.State.UNSUPPORTED_VERSION,
+                    "requires ParCool 4.x SkillTree API; ParCool 3.x is left untouched");
+        }
+        if (cfg.parcoolCompatibilityDiagnostics && com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
+            LOGGER.info("[Runic Skills] ParCool: {}", com.otectus.runicskills.integration.ParCoolCompatibilityStatus.describe());
         }
         // Installs the ProgressionHooks vetoes that post RunicSkillsEvents.skillLevelUp. Reflective
         // for the usual reason, and because a KubeJS whose event API moved must degrade to "scripts
@@ -184,39 +190,43 @@ public class RunicSkills {
         // Integrations that use only Forge/MC APIs — safe for direct instantiation. Same rule as
         // above: presence decides registration, the toggle decides behaviour, checked live.
         if (SpartanIntegration.isAnyLoaded())
-            MinecraftForge.EVENT_BUS.register(new SpartanIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new SpartanIntegration());
 
         // Titan's Grip's weapon test. Two mods can call a stack two-handed and they decide it from
         // unrelated data, so each contributes a source and common code asks TwoHandedWielding
-        // rather than either of them. Reflective for the usual reason: these two classes are the
-        // only ones that name net.bettercombat and com.oblivioussp, and neither may be resolved on
-        // an installation without the mod that declares it.
+        // rather than either of them. Reflective for the usual reason: the source is the only class
+        // that names net.bettercombat. On NeoForge 1.21.1 there is one source: the Spartan Weaponry
+        // port this edition supports (spartan_weaponry_unofficial) has no two-handed trait and
+        // declares its two-handed weapons as Better Combat weapon attributes, so Better Combat's
+        // answer already covers them (docs/NEOFORGE_1_21_1_PARITY.md, "Spartan Weaponry").
         com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
                 BetterCombatPresence.MOD_ID,
                 "com.otectus.runicskills.integration.bettercombat.BetterCombatTwoHanded");
-        com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
-                "spartanweaponry",
-                "com.otectus.runicskills.integration.spartanweaponry.SpartanTwoHanded");
         if (IceAndFireIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new IceAndFireIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new IceAndFireIntegration());
         if (CataclysmIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new CataclysmIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new CataclysmIntegration());
         if (MowziesMobsIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new MowziesMobsIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new MowziesMobsIntegration());
         // Culinary layer (since 1.6.0): Farmer's Delight + addons + Let's Do series, detected by
         // registry namespace + FoodProperties. Replaces the farmersdelight-only FarmersDelightIntegration.
         if (CulinaryIntegration.isAnyLoaded())
-            MinecraftForge.EVENT_BUS.register(new CulinaryIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new CulinaryIntegration());
         if (StarcatcherIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new StarcatcherIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new StarcatcherIntegration());
         if (OvergearedIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new OvergearedIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new OvergearedIntegration());
         if (LocksIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new LocksIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new LocksIntegration());
         if (com.otectus.runicskills.integration.SiegeMachinesIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.SiegeMachinesIntegration());
+            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.SiegeMachinesIntegration());
 
-        ServerNetworking.init();
+        // L2Tabs 3 keeps tabs in a registry whose icon and order are synced data maps, so the Skills
+        // tab is registered on both sides here; the client half (factories, strip) is set up from
+        // RunicSkillsClient. Reflective, so no L2 type enters this class.
+        com.otectus.runicskills.integration.L2TabsIntegration.registerCommon(eventBus);
+
+        eventBus.addListener(ServerNetworking::register);
 
         // The update check is Forge's now (RS10-018). `updateJSONURL` in mods.toml points at a
         // version manifest Forge fetches, parses with real version ranges, and reports in the mods
@@ -231,9 +241,12 @@ public class RunicSkills {
         if (!ModList.get().isLoaded(modId)) return;
         try {
             Object instance = Class.forName(className).getDeclaredConstructor().newInstance();
-            MinecraftForge.EVENT_BUS.register(instance);
+            // An adapter that only installs hooks has no listener; NeoForge's bus would refuse it.
+            EventListeners.register(NeoForge.EVENT_BUS, instance);
+            com.otectus.runicskills.integration.common.IntegrationStatusReport.adapterLoaded(modId, className);
             LOGGER.debug("Loaded integration {} for mod {}", className, modId);
         } catch (Exception | NoClassDefFoundError e) {
+            com.otectus.runicskills.integration.common.IntegrationStatusReport.adapterFailed(modId, className, e);
             // Pass the throwable (not e.getMessage()) so the stack trace is logged — NoClassDefFoundError
             // and NPE often have a null message, which otherwise produced "Failed to load integration …: null".
             // This path only runs after ModList.isLoaded(modId) passed, so a failure here is a real problem.
@@ -249,41 +262,38 @@ public class RunicSkills {
      * its own static initialiser, so the write is enqueued onto the main thread and is complete
      * before the first advancement file is parsed.
      */
-    private void commonSetup(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) {
+    private void commonSetup(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             com.otectus.runicskills.integration.common.IntegrationRuntime.inspectArtifacts();
             com.otectus.runicskills.integration.tide.TideHookVerification.probe();
             com.otectus.runicskills.integration.simplyswords.SwordsInspection.probe();
             com.otectus.runicskills.integration.simplyswords.SwordsHookVerification.probe();
             com.otectus.runicskills.common.durability.WearAvoidance.addSinglePointContributor(com.otectus.runicskills.integration.simplyswords.SwordsWear::contribution);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tide.TideCatchBridge());
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tide.TidePowers());
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tom.TomAquaAttunement());
+            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.tide.TideCatchBridge());
+            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.tide.TidePowers());
             for (var module : com.otectus.runicskills.integration.common.IntegrationModule.values()) {
                 if (module != com.otectus.runicskills.integration.common.IntegrationModule.TOM)
                     com.otectus.runicskills.common.equipment.EquipmentProfileService.register(
                             new com.otectus.runicskills.integration.common.IntegrationEquipmentAdapter(module));
             }
         });
-        event.enqueueWork(
-                com.otectus.runicskills.common.advancements.RunicCriteriaTriggers::register);
     }
 
     private void attributeSetup(EntityAttributeModificationEvent event) {
         for (EntityType<? extends LivingEntity> type : event.getTypes()) {
             // Always register non-overlapping custom attributes
-            event.add(type, RegistryAttributes.MAGIC_RESIST.get());
-            event.add(type, RegistryAttributes.BENEFICIAL_EFFECT.get());
-            event.add(type, RegistryAttributes.ENCHANTING_POWER.get());
-            event.add(type, RegistryAttributes.XP_BONUS.get());
-            event.add(type, RegistryAttributes.REPAIR_EFFICIENCY.get());
-            event.add(type, RegistryAttributes.CRAFTING_LUCK.get());
+            event.add(type, RegistryAttributes.MAGIC_RESIST);
+            event.add(type, RegistryAttributes.BENEFICIAL_EFFECT);
+            event.add(type, RegistryAttributes.ENCHANTING_POWER);
+            event.add(type, RegistryAttributes.XP_BONUS);
+            event.add(type, RegistryAttributes.REPAIR_EFFICIENCY);
+            event.add(type, RegistryAttributes.CRAFTING_LUCK);
 
             // Delegation can change on /skillsreload. Keep the owned attributes available at
             // their neutral defaults; only modifiers and effect consumers choose a provider.
-            event.add(type, RegistryAttributes.CRITICAL_DAMAGE.get());
-            event.add(type, RegistryAttributes.BREAK_SPEED.get());
-            event.add(type, RegistryAttributes.PROJECTILE_DAMAGE.get());
+            event.add(type, RegistryAttributes.CRITICAL_DAMAGE);
+            event.add(type, RegistryAttributes.BREAK_SPEED);
+            event.add(type, RegistryAttributes.PROJECTILE_DAMAGE);
         }
     }
 

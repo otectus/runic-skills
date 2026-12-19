@@ -40,9 +40,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CraftingMenu.class)
 public abstract class MixCraftingMenu {
 
-    @Inject(at = @At("TAIL"), method = "slotChangedCraftingGrid")
+    @Inject(at = @At("TAIL"), method = "slotChangedCraftingGrid", require = 1)
     private static void slotChangedCraftingGrid(AbstractContainerMenu menu, Level level, Player player,
                                                 CraftingContainer container, ResultContainer resultContainer,
+                                                @org.jetbrains.annotations.Nullable net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe> recipe,
                                                 CallbackInfo ci) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         if (serverPlayer.isCreative()) return;
@@ -80,22 +81,26 @@ public abstract class MixCraftingMenu {
      * <p>Both the crafting table and the 2x2 inventory grid route through this same static, so one
      * injection covers both.
      */
-    @Inject(at = @At("TAIL"), method = "slotChangedCraftingGrid")
+    @Inject(at = @At("TAIL"), method = "slotChangedCraftingGrid", require = 1)
     private static void runicskills$transformCraftedResult(AbstractContainerMenu menu, Level level, Player player,
                                                            CraftingContainer container, ResultContainer resultContainer,
+                                                           @org.jetbrains.annotations.Nullable net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe> recipe,
                                                            CallbackInfo ci) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         ItemStack result = resultContainer.getItem(0);
         if (result.isEmpty()) return;
         // Classify from the recipe vanilla just used, so a repair-by-crafting or a special
         // recipe never receives a manufacturing restore (RS207-05).
-        CraftOperationKind kind = resultContainer.getRecipeUsed() instanceof CraftingRecipe recipe
-                ? CraftOperationContext.classifyGrid(CraftOperationContext.gridInputs(container), recipe, result, level)
+        net.minecraft.world.item.crafting.RecipeHolder<?> used = resultContainer.getRecipeUsed();
+        @SuppressWarnings("unchecked")
+        CraftOperationKind kind = used != null && used.value() instanceof CraftingRecipe
+                ? CraftOperationContext.classifyGrid(CraftOperationContext.gridInputs(container),
+                        (net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe>) used, result, level)
                 : CraftOperationKind.UNKNOWN;
         CraftResultTransformer.transform(serverPlayer, result, kind);
         // And the adjustments that need the recipe and the grid rather than only the item — the
         // repair-kit bonus is the difference between an input tool and this result, so it cannot be
         // computed from the result alone.
-        CraftResultTransformer.adjustGrid(serverPlayer, container, resultContainer.getRecipeUsed(), result);
+        CraftResultTransformer.adjustGrid(serverPlayer, container, used == null ? null : used.value(), result);
     }
 }

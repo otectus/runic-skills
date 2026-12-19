@@ -7,8 +7,8 @@ import com.otectus.runicskills.handler.HandlerTitlesConfig;
 import com.otectus.runicskills.registry.RegistryTitles;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,15 +19,15 @@ public class TitleConfigGameTest {
     @GameTest(template = "empty")
     public static void advancementPathsAndLegacyAliasesReachTheSameEarnedProgress(GameTestHelper helper) {
         var player = MockPlayers.connectedServerPlayer(helper, "TitleAdvancement");
-        var id = new net.minecraft.resources.ResourceLocation("minecraft", "story/mine_stone");
-        var advancement = helper.getLevel().getServer().getAdvancements().getAdvancement(id);
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft", "story/mine_stone");
+        var advancement = helper.getLevel().getServer().getAdvancements().get(id);
         helper.assertTrue(advancement != null, "Vanilla advancement fixture missing");
         var current = new TitleModel("test", List.of("Advancement/minecraft:story/mine_stone/equals/true"), false);
         var legacy = new TitleModel("test", List.of("Advancement/minecraft:story-mine_stone/equals/true"), false);
-        for (String criterion : advancement.getCriteria().keySet()) player.getAdvancements().revoke(advancement, criterion);
+        for (String criterion : advancement.value().criteria().keySet()) player.getAdvancements().revoke(advancement, criterion);
         helper.assertTrue(!current.CheckRequirements(player) && !legacy.CheckRequirements(player),
                 "Unearned advancement passed a title gate");
-        for (String criterion : advancement.getCriteria().keySet()) player.getAdvancements().award(advancement, criterion);
+        for (String criterion : advancement.value().criteria().keySet()) player.getAdvancements().award(advancement, criterion);
         helper.assertTrue(current.CheckRequirements(player) && legacy.CheckRequirements(player),
                 "Current path or legacy slash alias failed to recognize earned advancement");
         helper.succeed();

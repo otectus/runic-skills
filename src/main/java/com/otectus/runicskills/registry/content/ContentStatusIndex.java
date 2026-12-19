@@ -3,7 +3,7 @@ package com.otectus.runicskills.registry.content;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.perks.Perk;
 import com.otectus.runicskills.registry.powers.Power;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.util.Map;
 import java.util.Set;

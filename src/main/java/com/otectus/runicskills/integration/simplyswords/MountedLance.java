@@ -13,16 +13,17 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class MountedLance {
     private static final Map<ServerPlayer, Ride> RIDES = new WeakHashMap<>();
     private static final class Ride {
@@ -44,7 +45,7 @@ public final class MountedLance {
                 || !mount.isAlive() || mount.getControllingPassenger() != player
                 || !WeaponCombat.owner(player.getMainHandItem(), "simplymore")
                 || !WeaponCombat.tagged(player.getMainHandItem(), "simplymore:weapon_types/lances")
-                || !player.getOffhandItem().getItem().getDefaultAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE).isEmpty()) return null;
+                || com.otectus.runicskills.common.util.ItemModifiers.defaultGrants(player.getOffhandItem(), EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE)) return null;
         UUID owner = mount instanceof TamableAnimal animal ? animal.getOwnerUUID()
                 : mount instanceof AbstractHorse horse ? horse.getOwnerUUID() : null;
         if (owner != null && !owner.equals(player.getUUID())) return null;
@@ -93,15 +94,15 @@ public final class MountedLance {
             double speed = IntegrationLimits.bounded(PowerOverridesManager.valueOr(power, "speed_percent", 15) / 100.0, 0, .20);
             IntegrationBuffs.grant(mount, power.getName(), IntegrationBuffs.Kind.SPEED, speed, 60,
                     () -> MountedLance.mount(player) == mount && active(player, power), player);
-            MinecraftForge.EVENT_BUS.post(new PowerProcEvent(player, power, mount, null, 0, 128, false, true));
+            NeoForge.EVENT_BUS.post(new PowerProcEvent(player, power, mount, null, 0, 128, false, true));
         }
     }
     private static boolean active(ServerPlayer player, Power power) { return power.isEquippedBy(player) && PowerEligibility.evaluateActive(player, power).eligible(); }
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) sample(player);
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) sample(player);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) { RIDES.remove(e.getEntity()); }
-    @SubscribeEvent public static void mountEvent(net.minecraftforge.event.entity.EntityMountEvent event) {
+    @SubscribeEvent public static void mountEvent(net.neoforged.neoforge.event.entity.EntityMountEvent event) {
         if (event.isDismounting() && event.getEntityMounting() instanceof ServerPlayer player) {
             RIDES.remove(player); IntegrationBuffs.clear(SkillCapability.get(player), "sm_first_pass");
         }

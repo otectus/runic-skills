@@ -15,12 +15,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -60,7 +60,7 @@ public class LuckyCharmGameTest {
                 if (event.getEntity() == player) additions.incrementAndGet();
             }
         };
-        MinecraftForge.EVENT_BUS.register(counter);
+        NeoForge.EVENT_BUS.register(counter);
         try {
             config.luckyCharmPercent = 25;
             player.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 0));
@@ -76,7 +76,7 @@ public class LuckyCharmGameTest {
                         + " times; shortening it must not be a second application (RS207-04)");
             }
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(counter);
+            NeoForge.EVENT_BUS.unregister(counter);
             config.luckyCharmPercent = previous;
             player.removeAllEffects();
         }
@@ -134,8 +134,10 @@ public class LuckyCharmGameTest {
     public static void shorteningKeepsEverythingElse(GameTestHelper helper) {
         MobEffectInstance hidden = new MobEffectInstance(MobEffects.POISON, 100, 0);
         MobEffectInstance original = new MobEffectInstance(MobEffects.POISON, 200, 1,
-                true, false, false, hidden, java.util.Optional.empty());
-        original.setCurativeItems(List.of(new ItemStack(Items.GOLDEN_APPLE)));
+                true, false, false, hidden);
+        // NeoForge 1.21.1 replaced curative items with named effect cures.
+        original.getCures().clear();
+        original.getCures().add(net.neoforged.neoforge.common.EffectCure.get("runicskills_gametest_golden_apple"));
 
         MobEffectInstance shortened = IncomingEffectPolicy.shorten(original, 0.25);
 
@@ -149,8 +151,8 @@ public class LuckyCharmGameTest {
             throw new GameTestAssertException("shortening changed the amplifier or one of the"
                     + " ambient/particle/icon flags; only the duration may move");
         }
-        if (shortened.getCurativeItems().size() != 1
-                || shortened.getCurativeItems().get(0).getItem() != Items.GOLDEN_APPLE) {
+        if (shortened.getCures().size() != 1
+                || !shortened.getCures().contains(net.neoforged.neoforge.common.EffectCure.get("runicskills_gametest_golden_apple"))) {
             throw new GameTestAssertException("shortening lost the curative items, so what cures"
                     + " the effect silently changed");
         }
@@ -170,9 +172,9 @@ public class LuckyCharmGameTest {
 
     // -- helpers -------------------------------------------------------------------------------
 
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(1, perk.requiredLevel));
         capability.setPerkRank(perk, 1);

@@ -9,9 +9,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -59,8 +59,8 @@ public class KubeJsTinkerEventsGameTest {
     /** One operation, of the shape the station bridge builds. */
     private static TinkerScriptHooks.Operation operation(String kind) {
         return new TinkerScriptHooks.Operation(kind,
-                new ResourceLocation("tconstruct", "tinker_station_repair"), 7L,
-                new ResourceLocation("tconstruct", "pickaxe"), 1,
+                ResourceLocation.fromNamespaceAndPath("tconstruct", "tinker_station_repair"), 7L,
+                ResourceLocation.fromNamespaceAndPath("tconstruct", "pickaxe"), 1,
                 Map.of("minecraft:iron_ingot", 2), 40, 0);
     }
 
@@ -100,7 +100,7 @@ public class KubeJsTinkerEventsGameTest {
             AtomicReference<TinkerScriptHooks.ToolLevelChange> level = new AtomicReference<>();
             TinkerScriptHooks.toolLevelObserver = (who, change) -> level.set(change);
             TinkerScriptHooks.postToolLevelChanged(player, new TinkerScriptHooks.ToolLevelChange(
-                    new ResourceLocation("tconstruct", "pickaxe"), 3, 4, "experience", 12));
+                    ResourceLocation.fromNamespaceAndPath("tconstruct", "pickaxe"), 3, 4, "experience", 12));
             if (level.get() == null || level.get().oldLevel() != 3 || level.get().newLevel() != 4) {
                 throw new GameTestAssertException("the level observer was not told the transition: "
                         + level.get());
@@ -209,8 +209,8 @@ public class KubeJsTinkerEventsGameTest {
     }
 
     private static void reload(MinecraftServer server) {
-        server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack(), "kubejs reload server_scripts");
+        com.otectus.runicskills.gametest.GameTestHolders.command(server, 
+                server.createCommandSourceStack(), "kubejs reload server-scripts");
     }
 
     private static void deleteQuietly(Path script) {

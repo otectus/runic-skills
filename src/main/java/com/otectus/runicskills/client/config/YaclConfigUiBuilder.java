@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,8 +50,8 @@ public final class YaclConfigUiBuilder {
      * gradle.properties by the {@code checkVersionConsistency} build task — nothing else stops a
      * dependency bump from silently making the error message below lie about what we built against.
      */
-    private static final String YACL_COMPILED_VERSION = "3.5.0+1.20.1-forge";
-    /** Forge mod id YACL v3 registers under. */
+    private static final String YACL_COMPILED_VERSION = "3.8.2+1.21.1-neoforge";
+    /** The mod id YACL v3 registers under. */
     private static final String YACL_MOD_ID = "yet_another_config_lib_v3";
 
     /**
@@ -81,7 +81,7 @@ public final class YaclConfigUiBuilder {
             RunicSkills.getLOGGER().error(
                     "Runic Skills config UI could not open: the installed Yet Another Config Lib (YACL) is "
                     + "missing or binary-incompatible. This mod is built against YACL {} for Minecraft "
-                    + "1.20.1; installed YACL: '{}'. Install a YACL v3 build for Minecraft 1.20.1.",
+                    + "1.21.1 (NeoForge); installed YACL: '{}'. Install a YACL v3 NeoForge build for Minecraft 1.21.1.",
                     YACL_COMPILED_VERSION, found, e);
             return new YaclUnavailableScreen(parent,
                     Component.translatable("runicskills.config.unavailable.body", found));
@@ -173,7 +173,7 @@ public final class YaclConfigUiBuilder {
         var session = new java.util.concurrent.atomic.AtomicReference<ConfigHolder.EditSession<T>>(
                 readOnly ? new ConfigHolder.EditSession<>(holder.instance(), null) : holder.beginEdit());
         return ConfigClassHandler.createBuilder(holder.type())
-                .id(new ResourceLocation(RunicSkills.MOD_ID, "config"))
+                .id(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "config"))
                 .serializer(c -> new ConfigSerializer<T>(c) {
                     @Override public LoadResult loadSafely(java.util.Map<ConfigField<?>, FieldAccess<?>> fields) {
                         try {

@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    {
-      "id": "#tconstruct:modifiable/bonus_slots",
-      "required": false
-    }
-  ]
-}

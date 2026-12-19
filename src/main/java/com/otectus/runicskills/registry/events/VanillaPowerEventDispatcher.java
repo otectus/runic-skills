@@ -20,12 +20,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The half of the Powers system that needs no optional mod.
  *
@@ -122,23 +123,22 @@ public class VanillaPowerEventDispatcher {
     }
 
     @SubscribeEvent
-    public void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+    public void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         LAST_LAUNCH.clear();
         RECENT_HITS.clear();
         BARRAGE.clear();
     }
 
     @SubscribeEvent
-    public void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+    public void onServerTick(ServerTickEvent.Post event) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null && server.getTickCount() % 20 == 0) {
             PowerRuntime.sweep(server.overworld().getGameTime());
         }
     }
 
     @SubscribeEvent
-    public void onHealing(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+    public void onHealing(net.neoforged.neoforge.event.entity.living.LivingHealEvent event) {
         if (!event.getEntity().level().isClientSide()) event.setAmount(PowerRuntime.HealingSuppression.scale(
                 event.getEntity(), event.getAmount(), event.getEntity().level().getGameTime()));
     }
@@ -179,7 +179,8 @@ public class VanillaPowerEventDispatcher {
             if (rested && projectile instanceof AbstractArrow arrow
                     && player.getRandom().nextDouble() < chance) {
                 // "Pierce one extra entity" — vanilla's own mechanic for exactly this.
-                arrow.setPierceLevel((byte) Math.min(127, arrow.getPierceLevel() + 1));
+                ((com.otectus.runicskills.mixin.MixAbstractArrowAccess) arrow)
+                        .runicskills$setPierceLevel((byte) Math.min(127, arrow.getPierceLevel() + 1));
                 PowerDispatch.fireProc(player, power);
             }
         }
@@ -202,7 +203,7 @@ public class VanillaPowerEventDispatcher {
      * and before armour reduction, which is where a percentage bonus belongs.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onProjectileHurt(LivingHurtEvent event) {
+    public void onProjectileHurt(RunicHurtEvent event) {
         // Only a PRIMARY hit is scaled here. The echo below re-enters this handler, as does every
         // other hit the mod emits (see DamageContext).
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -283,7 +284,7 @@ public class VanillaPowerEventDispatcher {
      * weaker echo is discarded before damage events, despite the proc animation firing. One
      * impact also lets armor, absorption and other mods resolve the whole payoff consistently.
      */
-    private static void applyBarrage(Player player, LivingEntity victim, LivingHurtEvent event) {
+    private static void applyBarrage(Player player, LivingEntity victim, RunicHurtEvent event) {
         Power power = RegistryPowers.ARCANISTS_BARRAGE.get();
         // Accept the original ISS-only keys too, so consolidation never silently discards a
         // pack's tuning. Canonical cross-projectile keys win when both spellings are supplied.
@@ -398,7 +399,7 @@ public class VanillaPowerEventDispatcher {
     // ── helpers ─────────────────────────────────────────────────────────────────────────────
 
     /** The player responsible for this damage, whether they hit directly or through a projectile. */
-    private static Player attackerOf(LivingHurtEvent event) {
+    private static Player attackerOf(RunicHurtEvent event) {
         Entity direct = event.getSource().getDirectEntity();
         if (direct instanceof Projectile projectile && projectile.getOwner() instanceof Player owner) {
             return owner;

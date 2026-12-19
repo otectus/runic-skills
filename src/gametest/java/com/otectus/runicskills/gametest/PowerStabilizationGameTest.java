@@ -23,8 +23,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +37,7 @@ public class PowerStabilizationGameTest {
         final UUID player;
         int count;
         ProcCounter(UUID player) { this.player = player; }
-        @net.minecraftforge.eventbus.api.SubscribeEvent
+        @net.neoforged.bus.api.SubscribeEvent
         public void proc(com.otectus.runicskills.event.PowerProcEvent event) {
             if (event.getEntity().getUUID().equals(player)) count++;
         }
@@ -47,13 +47,13 @@ public class PowerStabilizationGameTest {
     public static void visualThrottlingNeverDropsPublicProcEvents(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ProcCounter observer = new ProcCounter(player.getUUID());
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(observer);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(observer);
         try {
             com.otectus.runicskills.registry.powers.PowerDispatch.fireProc(player, RegistryPowers.TRUESHOT.get());
             com.otectus.runicskills.registry.powers.PowerDispatch.fireProc(player, RegistryPowers.TRUESHOT.get());
             helper.assertTrue(observer.count == 2, "presentation throttling swallowed a committed API event");
         } finally {
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(observer);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(observer);
             PowerRuntime.clearPlayer(player.getUUID());
         }
         helper.succeed();
@@ -65,7 +65,7 @@ public class PowerStabilizationGameTest {
         SkillCapability cap = SkillCapability.get(player(helper));
         cap.setPerkRank(perk, 1);
         var group = new com.otectus.runicskills.registry.perks.PerkGroup(
-                new ResourceLocation("runicskills", "test"), 2,
+                ResourceLocation.fromNamespaceAndPath("runicskills", "test"), 2,
                 java.util.Set.of(perk.getName(), "runicskills:" + perk.getName()), null);
         helper.assertTrue(com.otectus.runicskills.registry.perks.PerkGroupManager.countEnabledInGroup(cap, group) == 1,
                 "path and full ID counted the same perk twice");
@@ -184,7 +184,7 @@ public class PowerStabilizationGameTest {
         var wolf = EntityType.WOLF.create(helper.getLevel());
         helper.assertTrue(!PowerRuntime.AllyDetector.isAlly(player, wolf), "wild wolf became an ally");
         wolf.setOwnerUUID(player.getUUID());
-        wolf.setTame(true);
+        wolf.setTame(true, true);
         helper.assertTrue(PowerRuntime.AllyDetector.isAlly(player, wolf), "owned wolf not an ally");
         helper.succeed();
     }
@@ -210,7 +210,7 @@ public class PowerStabilizationGameTest {
         values.put("radius_blocks", Double.MAX_VALUE);
         values.put("custom_tuning", 1.75);
         values.put("x".repeat(129), 1.0);
-        PowerOverrides override = new PowerOverrides(new ResourceLocation("runicskills", "test"), -1, -5, values);
+        PowerOverrides override = new PowerOverrides(ResourceLocation.fromNamespaceAndPath("runicskills", "test"), -1, -5, values);
         helper.assertTrue(override.valueOr("damage", 4) == 4, "NaN reached gameplay");
         helper.assertTrue(override.intValueOr("duration_ticks", 1) == 0, "negative duration accepted");
         helper.assertTrue(override.valueOr("radius_blocks", 1) == 64, "unbounded scan accepted");
@@ -242,7 +242,7 @@ public class PowerStabilizationGameTest {
         PowerRuntime.TimedModifiers.apply(player, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,
                 com.otectus.runicskills.registry.RunicAttributeModifiers.HARVEST_THE_WEAK,
                 "runicskills.harvest_the_weak", 10,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION, now);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE, now);
         player.setHealth(player.getMaxHealth());
         PowerRuntime.TimedModifiers.sweep(now);
         helper.assertTrue(player.getMaxHealth() == originalMaximum && player.getHealth() == originalMaximum,
@@ -252,6 +252,6 @@ public class PowerStabilizationGameTest {
 
     private static ServerPlayer player(GameTestHelper helper) {
         return new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),
-                new GameProfile(UUID.randomUUID(), "power_test"));
+                new GameProfile(UUID.randomUUID(), "power_test"), net.minecraft.server.level.ClientInformation.createDefault());
     }
 }

@@ -6,12 +6,12 @@ import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Siege Machines integration.
@@ -40,7 +40,7 @@ public class SiegeMachinesIntegration {
      * where a multiplier belongs.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onSiegeDamage(LivingHurtEvent event) {
+    public void onSiegeDamage(RunicHurtEvent event) {
         if (!isModLoaded()) return;
         if (RegistryPerks.SIEGE_ENGINEER == null) return;
 
@@ -69,7 +69,7 @@ public class SiegeMachinesIntegration {
 
     private static boolean isSiegeEntity(Entity entity) {
         if (entity == null) return false;
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return id != null && MOD_ID.equals(id.getNamespace());
     }
 }

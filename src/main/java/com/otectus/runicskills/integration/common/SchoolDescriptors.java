@@ -19,8 +19,13 @@ public final class SchoolDescriptors {
     static {
         Map.of("fire", "strength", "ice", "endurance", "lightning", "dexterity",
                 "holy", "wisdom", "nature", "constitution", "blood", "constitution",
-                "ender", "intelligence", "evocation", "wisdom").forEach((school, skill) ->
+                "ender", "intelligence", "evocation", "wisdom", "eldritch", "intelligence").forEach((school, skill) ->
                 register(new Descriptor("irons_spellbooks:" + school, skill)));
+        register(new Descriptor("ironsbotany:botany", "constitution"));
+        register(new Descriptor("gtbcs_geomancy_plus:geo", "constitution"));
+        register(new Descriptor("wind_spellbooks:wind", "dexterity"));
+        register(new Descriptor("familiarslib:sound", "wisdom"));
+        register(new Descriptor("legendary_spellbooks:annihilation", "intelligence"));
     }
 
     private SchoolDescriptors() {}

@@ -17,13 +17,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.UUID;
 
 @GameTestHolder(RunicSkills.MOD_ID)
-@net.minecraftforge.gametest.PrefixGameTestTemplate(false)
+@net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)
 public class SwordsWearGameTest {
     private static final class Rolls extends LegacyRandomSource {
         double value; int draws;
@@ -33,9 +33,8 @@ public class SwordsWearGameTest {
     private static final class WearPlayer extends ServerPlayer {
         final Rolls rolls = new Rolls();
         WearPlayer(GameTestHelper helper) {
-            super(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "swords_wear"));
-            connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
-                    new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), this);
+            super(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "swords_wear"), net.minecraft.server.level.ClientInformation.createDefault());
+            MockPlayers.attachConnection(this);
         }
         @Override public RandomSource getRandom() { return rolls == null ? super.getRandom() : rolls; }
     }
@@ -61,8 +60,8 @@ public class SwordsWearGameTest {
         try {
             cfg.simplySwordsIntegrationMode = "auto"; cfg.simplySwordsPerks = true; cfg.ssPatientTemperPercent = 30;
             for (var skill : RegistrySkills.getCachedValues()) cap.setSkillLevel(skill, cfg.skillMaxLevel);
-            Item item = ForgeRegistries.ITEMS.getValues().stream().filter(candidate -> candidate instanceof SwordItem
-                    && "simplyswords".equals(ForgeRegistries.ITEMS.getKey(candidate).getNamespace())
+            Item item = BuiltInRegistries.ITEM.stream().filter(candidate -> candidate instanceof SwordItem
+                    && "simplyswords".equals(BuiltInRegistries.ITEM.getKey(candidate).getNamespace())
                     && candidate.getClass().getSimpleName().equals("SimplySwordsSwordItem")).findFirst().orElseThrow();
             ItemStack stack = new ItemStack(item);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -99,11 +98,11 @@ public class SwordsWearGameTest {
                 player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             }
             stack.setDamageValue(0);
-            stack.hurtAndBreak(5, player, ignored -> {});
+            stack.hurtAndBreak(5, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
             helper.assertTrue(stack.getDamageValue() == 5, "Unidentified ability payments receive no conservation");
             cfg.unbreakingMasteryPercent = 100;
             cap.setPerkRank(RegistryPerks.UNBREAKING_MASTERY.get(), 1);
-            stack.enchant(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING, 1);
+            stack.enchant(com.otectus.runicskills.gametest.GameTestHolders.enchantment(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 1);
             helper.assertTrue(WearAvoidance.avoidance(player, stack) == .9, "Fixture reaches the shared cap");
             player.rolls.value = .95; player.rolls.draws = 0;
             try (var root = RunicActionContext.push(ActionOrigin.BLOCK_BREAK, player.getUUID()); var spend = SwordsWear.spend(stack, player, null, true)) {

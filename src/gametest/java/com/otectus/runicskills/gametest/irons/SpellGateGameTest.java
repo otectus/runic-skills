@@ -20,9 +20,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -249,7 +249,7 @@ public final class SpellGateGameTest {
     }
 
     private static String id(ItemStack stack) {
-        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem()).toString();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
     /** A copper spellbook with one spell written in it, built without touching a player's book. */
@@ -258,7 +258,9 @@ public final class SpellGateGameTest {
         ISpellContainer.getOrCreate(book).mutableCopy();
         ((io.redspace.ironsspellbooks.api.spells.IPresetSpellContainer) book.getItem())
                 .initializeSpellContainer(book);
-        ISpellContainer.get(book).addSpell(spell, 1, false, book);
+        var container = ISpellContainer.get(book).mutableCopy();
+        container.addSpell(spell, 1, false);
+        ISpellContainer.set(book, container.toImmutable());
         return book;
     }
 
@@ -269,7 +271,7 @@ public final class SpellGateGameTest {
         SkillCapability.get(player).setSkillLevel(RegistrySkills.MAGIC.get(), magicLevel);
         // Iron's builds its spell configuration during native login/datapack synchronization;
         // without it every spell reports the default school and its rarity is not yet resolved.
-        MinecraftForge.EVENT_BUS.post(new OnDatapackSyncEvent(
+        NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(
                 helper.getLevel().getServer().getPlayerList(), player));
         return player;
     }

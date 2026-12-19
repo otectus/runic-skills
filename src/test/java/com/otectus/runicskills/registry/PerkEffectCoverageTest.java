@@ -42,12 +42,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PerkEffectCoverageTest {
 
     private static final Pattern PERK_DECL =
-            Pattern.compile("public static final RegistryObject<Perk>\\s+([A-Z0-9_]+)");
+            Pattern.compile("public static final DeferredHolder<Perk, Perk>\\s+([A-Z0-9_]+)");
     private static final Pattern PERK_REF =
             Pattern.compile("RegistryPerks\\.([A-Z0-9_]+)");
 
     private static File mainRoot() {
-        return new File(System.getProperty("user.dir"), "src/main/java/com/otectus/runicskills");
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(), "src/main/java/com/otectus/runicskills");
     }
 
     private static File registryPerksFile() {
@@ -55,7 +55,7 @@ class PerkEffectCoverageTest {
     }
 
     private static File allowlistFile() {
-        return new File(System.getProperty("user.dir"), "src/test/resources/perk_no_effect_allowlist.txt");
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(), "src/test/resources/perk_no_effect_allowlist.txt");
     }
 
     private static String read(File f) throws IOException {
@@ -103,6 +103,17 @@ class PerkEffectCoverageTest {
         return out;
     }
 
+    /**
+     * Content owned by an integration this NeoForge 1.21.1 edition omits. Its ids stay registered so
+     * saves and loadouts keep resolving, but its effect sites were in the omitted adapters, and
+     * {@code OmittedIntegrations} makes it unselectable at runtime ({@code PowerAvailability},
+     * {@code RegistryPerks}), so it can neither be bought nor equipped. It is therefore neither
+     * an implemented definition nor an inert one waiting in the backlog.
+     */
+    private static boolean omitted(String constant) {
+        return com.otectus.runicskills.integration.OmittedIntegrations.isOmitted(constant.toLowerCase(java.util.Locale.ROOT));
+    }
+
     @Test
     void everyRegisteredPerkHasAnEffectOrIsAllowlisted() throws IOException {
         Set<String> registered = registeredPerks();
@@ -112,7 +123,7 @@ class PerkEffectCoverageTest {
 
         List<String> uncovered = new ArrayList<>();
         for (String p : registered) {
-            if (!effects.contains(p) && !allow.contains(p)) uncovered.add(p);
+            if (!omitted(p) && !effects.contains(p) && !allow.contains(p)) uncovered.add(p);
         }
         assertTrue(uncovered.isEmpty(),
                 "Registered perks with no effect site and not in the backlog allowlist "

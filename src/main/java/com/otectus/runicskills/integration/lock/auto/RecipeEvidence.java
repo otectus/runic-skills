@@ -4,7 +4,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,12 +94,13 @@ public final class RecipeEvidence {
         Map<String, List<List<Set<String>>>> routes = new TreeMap<>();
         Map<String, String> upgrades = new TreeMap<>();
         int considered = 0;
-        List<Recipe<?>> recipes = new ArrayList<>(server.getRecipeManager().getRecipes());
+        List<net.minecraft.world.item.crafting.RecipeHolder<?>> recipes = new ArrayList<>(server.getRecipeManager().getRecipes());
         // Stable order: the relaxation below is order-independent, but the truncation at MAX_RECIPES
         // is not, and a catalog digest that changed with recipe-manager iteration order would fail
         // the determinism guarantee for no benefit.
-        recipes.sort((a, b) -> a.getId().compareTo(b.getId()));
-        for (Recipe<?> recipe : recipes) {
+        recipes.sort((a, b) -> a.id().compareTo(b.id()));
+        for (net.minecraft.world.item.crafting.RecipeHolder<?> holder : recipes) {
+            Recipe<?> recipe = holder.value();
             if (++considered > MAX_RECIPES) break;
             ItemStack output;
             try {
@@ -108,7 +109,7 @@ public final class RecipeEvidence {
                 continue; // An unsupported custom serializer contributes no evidence, and no crash.
             }
             if (output == null || output.isEmpty()) continue;
-            var outputKey = ForgeRegistries.ITEMS.getKey(output.getItem());
+            var outputKey = BuiltInRegistries.ITEM.getKey(output.getItem());
             if (outputKey == null) continue;
             String outputId = outputKey.toString();
 
@@ -126,7 +127,7 @@ public final class RecipeEvidence {
                 }
                 for (ItemStack stack : stacks) {
                     if (alternatives.size() >= MAX_ALTERNATIVES) break;
-                    var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+                    var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
                     if (key != null) alternatives.add(key.toString());
                 }
                 if (!alternatives.isEmpty()) ingredients.add(alternatives);

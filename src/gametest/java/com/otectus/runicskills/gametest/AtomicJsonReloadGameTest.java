@@ -17,8 +17,8 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.InactiveProfiler;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -53,7 +53,7 @@ public final class AtomicJsonReloadGameTest {
             reload(loader, documents(PerkGroupsReloadListener.FOLDER, Map.of("nested/live", GROUP)));
             var installed = PerkGroupManager.all();
             helper.assertTrue(installed.size() == 1 && installed.iterator().next().id()
-                    .equals(new ResourceLocation("gametest", "nested/live")), "Resource folder/path mapping changed");
+                    .equals(ResourceLocation.fromNamespaceAndPath("gametest", "nested/live")), "Resource folder/path mapping changed");
             for (String bad : new String[] { "{", "", "null", GROUP + " false" }) {
                 reload(loader, documents(PerkGroupsReloadListener.FOLDER, Map.of("new", GROUP, "broken", bad)));
                 helper.assertTrue(PerkGroupManager.all() == installed,
@@ -142,7 +142,7 @@ public final class AtomicJsonReloadGameTest {
 
     private static ResourceManager resources(String folder, Map<String, IoSupplier<InputStream>> files) {
         Map<ResourceLocation, Resource> resources = new LinkedHashMap<>();
-        files.forEach((id, stream) -> resources.put(new ResourceLocation("gametest", folder + "/" + id + ".json"),
+        files.forEach((id, stream) -> resources.put(ResourceLocation.fromNamespaceAndPath("gametest", folder + "/" + id + ".json"),
                 new Resource(null, stream)));
         return new ResourceManager() {
             @Override public Set<String> getNamespaces() { return Set.of("gametest"); }

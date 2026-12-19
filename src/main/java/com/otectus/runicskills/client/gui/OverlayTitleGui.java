@@ -9,22 +9,22 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.awt.*;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * Title-earned overlay. Since 1.2.0 rendered through the named Forge overlay
  * layer {@code runicskills:title_overlay} (registered via
- * {@code RegisterGuiOverlaysEvent}) instead of the F3 debug event.
+ * {@code RegisterGuiLayersEvent}) instead of the F3 debug event.
  */
 @OnlyIn(Dist.CLIENT)
-public class OverlayTitleGui implements IGuiOverlay {
+public class OverlayTitleGui implements LayeredDraw.Layer {
     public static final OverlayTitleGui INSTANCE = new OverlayTitleGui();
 
     private final Minecraft client = Minecraft.getInstance();
@@ -34,9 +34,12 @@ public class OverlayTitleGui implements IGuiOverlay {
     private static int scaleTick = 0;
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics matrixStack, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics matrixStack, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        int screenWidth = matrixStack.guiWidth();
+        int screenHeight = matrixStack.guiHeight();
         if (this.client.level == null || this.client.player == null || showTicks < 0) return;
-        if (!this.client.player.getCapability(RegistryCapabilities.SKILL).isPresent()) return;
+        if ((com.otectus.runicskills.common.capability.SkillCapability.get(this.client.player) == null)) return;
         if (list.count() <= 0) {
             showTicks = 0;
             return;
@@ -80,8 +83,7 @@ public class OverlayTitleGui implements IGuiOverlay {
     }
 
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public void onClientTick(ClientTickEvent.Post event) {
         if (list.count() > 0 && showTicks == timerTicks) Utils.getTitleSound();
         if (showTicks > 0) {
             showTicks--;

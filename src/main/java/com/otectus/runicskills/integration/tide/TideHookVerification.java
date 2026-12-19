@@ -28,6 +28,7 @@ public final class TideHookVerification {
         } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
             reason = "Native casting class could not load.";
         }
+        explain(Capability.CAST_PREPARATION, reason, List.of("MixTideFishingRodItem"));
         IntegrationRuntime.capability(IntegrationModule.TIDE, Capability.CAST_PREPARATION, reason);
         reason = "Native cast/delivery/retrieval hooks did not all apply.";
         try {
@@ -41,11 +42,13 @@ public final class TideHookVerification {
             applied &= retrieval != null && calls(retrieval.target(), "runicskills$observeDelivery") == 3
                     && calls(retrieval.target(), "runicskills$observeFish") == 1;
             if (applied) reason = "";
-            if (net.minecraftforge.fml.ModList.get().isLoaded("fishingreal") || net.minecraftforge.fml.ModList.get().isLoaded("hybrid_aquatic"))
+            if (net.neoforged.fml.ModList.get().isLoaded("fishingreal") || net.neoforged.fml.ModList.get().isLoaded("hybrid_aquatic"))
                 reason = "External fishing delivery acknowledgment has not been verified for this profile.";
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             reason = "Native retrieval API could not be verified.";
+            com.otectus.runicskills.RunicSkills.getLOGGER().warn("Tide retrieval probe failed", e);
         }
+        explain(Capability.CATCH_COMMIT, reason, List.of("MixTideCastLifecycle", "MixTideFishingHook"));
         IntegrationRuntime.capability(IntegrationModule.TIDE, Capability.CATCH_COMMIT, reason);
         IntegrationRuntime.capability(IntegrationModule.TIDE, Capability.ORDINARY_WEAR, reason);
         String baitReason="Native bait consumption hooks did not apply.";
@@ -58,7 +61,11 @@ public final class TideHookVerification {
                 applied &= node!=null && MixinHookVerification.missingHandlers(node.mixin(),node.target()).isEmpty();
             }
             if (applied) baitReason="";
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) { baitReason="Native bait API could not be verified."; }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            baitReason="Native bait API could not be verified.";
+            com.otectus.runicskills.RunicSkills.getLOGGER().warn("Tide bait probe failed", e);
+        }
+        explain(Capability.BAIT_CONSUMPTION, baitReason, List.of("MixTideBaitLifecycle", "MixTideBaitContents"));
         IntegrationRuntime.capability(IntegrationModule.TIDE,Capability.BAIT_CONSUMPTION,baitReason);
         String windowReason = "Native normal-window packet hook did not apply.";
         try {
@@ -66,7 +73,11 @@ public final class TideHookVerification {
             Class.forName("com.li64.tide.data.minigame.FishCatchMinigame", false, TideHookVerification.class.getClassLoader());
             Pending node = pending.get("MixTideNormalWindow");
             if (node != null && MixinHookVerification.missingHandlers(node.mixin(), node.target()).isEmpty()) windowReason = "";
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) { windowReason = "Native minigame API could not be verified."; }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            windowReason = "Native minigame API could not be verified.";
+            com.otectus.runicskills.RunicSkills.getLOGGER().warn("Tide minigame probe failed", e);
+        }
+        explain(Capability.NORMAL_WINDOW, windowReason, List.of("MixTideNormalWindow"));
         IntegrationRuntime.capability(IntegrationModule.TIDE, Capability.NORMAL_WINDOW, windowReason);
         String journalReason = "Native journal API could not be verified.", weightingReason = "Native species weighting hooks did not all apply.";
         try {
@@ -78,11 +89,34 @@ public final class TideHookVerification {
                 applied &= node != null && MixinHookVerification.missingHandlers(node.mixin(), node.target()).isEmpty();
             }
             if (applied) weightingReason = "";
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) { journalReason = "Native journal API could not be verified."; }
-        finally { pending.clear(); }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            journalReason = "Native journal API could not be verified.";
+            com.otectus.runicskills.RunicSkills.getLOGGER().warn("Tide journal probe failed", e);
+        }
+        finally {
+            explain(Capability.SPECIES_WEIGHTING, weightingReason, List.of("MixTideSpeciesRoll", "MixTideSpeciesWeight"));
+            pending.clear();
+        }
         IntegrationRuntime.capability(IntegrationModule.TIDE, Capability.JOURNAL, journalReason);
         IntegrationRuntime.capability(IntegrationModule.TIDE, Capability.SPECIES_WEIGHTING, weightingReason);
     }
+    /** Why the named hooks are not verified, or empty when every one recorded a node with all its handler calls. */
+    private static String problems(List<String> names) {
+        StringBuilder out = new StringBuilder();
+        for (String name : names) {
+            Pending node = pending.get(name);
+            if (node == null) { out.append(name).append(": no postApply record; "); continue; }
+            List<String> missing = MixinHookVerification.missingHandlers(node.mixin(), node.target());
+            if (!missing.isEmpty()) out.append(name).append(": no call to ").append(missing).append("; ");
+        }
+        return out.toString();
+    }
+
+    private static void explain(Capability capability, String reason, List<String> names) {
+        if (reason.isEmpty()) return;
+        com.otectus.runicskills.RunicSkills.getLOGGER().warn("Tide {} unverified: {} {}", capability, reason, problems(names));
+    }
+
     private static int calls(ClassNode target, String handler) {
         int count = 0;
         for (var method : target.methods) for (var instruction : method.instructions)

@@ -1,5 +1,8 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.config.models.ESkill;
 import com.otectus.runicskills.config.models.LockItem;
 import com.otectus.runicskills.config.snapshot.GameplayConfigSnapshot;
@@ -11,12 +14,19 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkEvent;
 import java.util.*;
-import java.util.function.Supplier;
-
 /** Bounded server-resolved chunks. A complete revision installs its config and locks together. */
-public class ConfigSyncCP {
+public class ConfigSyncCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<ConfigSyncCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "config_sync_cp"));
+    public static final StreamCodec<FriendlyByteBuf, ConfigSyncCP> STREAM_CODEC =
+            StreamCodec.ofMember(ConfigSyncCP::toBytes, ConfigSyncCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<ConfigSyncCP> type() {
+        return TYPE;
+    }
+
     private static final int CHUNK_ITEMS = 128, CHUNK_GATES = 256, MAX_CHUNKS = 512, MAX_CONFIG = 262144;
 
     /** Display entries and enforcement rules have separate, bounded chunk budgets. */
@@ -133,17 +143,16 @@ public class ConfigSyncCP {
         buf.writeVarInt(gates.size());
         for (GateRule gate : gates) writeGate(buf, gate);
     }
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+    public void handle(IPayloadContext context) {
+
+        {
             try { installChunk(); }
             catch (RuntimeException e) {
                 clearPending();
                 com.otectus.runicskills.RunicSkills.getLOGGER().error("Rejected resolved configuration snapshot", e);
-                context.getNetworkManager().disconnect(net.minecraft.network.chat.Component.translatable("runicskills.disconnect.config_malformed"));
+                context.disconnect(net.minecraft.network.chat.Component.translatable("runicskills.disconnect.config_malformed"));
             }
-        });
-        context.setPacketHandled(true);
+        }
     }
     public void installChunk() {
         if (revision <= installedRevision || revision < pendingRevision) return;
@@ -172,18 +181,49 @@ public class ConfigSyncCP {
     }
     public static List<ConfigSyncCP> packets() {
         HandlerSkill.Snapshot snapshot = HandlerSkill.snapshot();
-        List<LockItem> items = snapshot.items();
-        List<GateRule> gates = snapshot.actionRules().values().stream().flatMap(Collection::stream).toList();
-        int chunks = Math.max(1, Math.max((items.size() + CHUNK_ITEMS - 1) / CHUNK_ITEMS,
-                (gates.size() + CHUNK_GATES - 1) / CHUNK_GATES));
-        byte[] config = snapshot.configuration();
-        if (chunks > MAX_CHUNKS || config.length > MAX_CONFIG) throw new IllegalStateException("Resolved lock snapshot exceeds supported bounds");
-        List<ConfigSyncCP> packets = new ArrayList<>();
-        for (int i = 0; i < chunks; i++) packets.add(new ConfigSyncCP(snapshot.revision(), i, chunks,
-                items.subList(Math.min(items.size(), i * CHUNK_ITEMS), Math.min(items.size(), (i + 1) * CHUNK_ITEMS)),
-                i == 0 ? config : new byte[0],
-                gates.subList(Math.min(gates.size(), i * CHUNK_GATES), Math.min(gates.size(), (i + 1) * CHUNK_GATES))));
-        return packets;
+        return chunk(snapshot.revision(), snapshot.items(),
+                snapshot.actionRules().values().stream().flatMap(Collection::stream).toList(), snapshot.configuration());
+    }
+
+    /**
+     * One revision as chunks whose <em>encoded</em> size each fits {@link ServerNetworking#CLIENTBOUND_BUDGET_BYTES}.
+     *
+     * <p>The counts per chunk bound what a decoder will accept; the bytes are what the connection
+     * carries, and an id can be 256 characters, so the counts alone do not bound the bytes. Each chunk
+     * is therefore encoded and measured, and if any exceeds the budget the whole revision is laid out
+     * again with half as many entries per chunk. A revision that cannot fit {@link #MAX_CHUNKS} chunks
+     * is refused whole: the client keeps its previous complete revision rather than a partial one.
+     */
+    public static List<ConfigSyncCP> chunk(long revision, List<LockItem> items, List<GateRule> gates, byte[] config) {
+        if (config.length > MAX_CONFIG) throw new IllegalStateException("Resolved configuration exceeds " + MAX_CONFIG + " bytes");
+        for (int perItems = CHUNK_ITEMS, perGates = CHUNK_GATES; perItems >= 1 && perGates >= 1; perItems /= 2, perGates /= 2) {
+            int chunks = Math.max(1, Math.max((items.size() + perItems - 1) / perItems, (gates.size() + perGates - 1) / perGates));
+            if (chunks > MAX_CHUNKS) break;
+            List<ConfigSyncCP> packets = new ArrayList<>(chunks);
+            boolean fits = true;
+            for (int i = 0; i < chunks && fits; i++) {
+                ConfigSyncCP packet = new ConfigSyncCP(revision, i, chunks,
+                        items.subList(Math.min(items.size(), i * perItems), Math.min(items.size(), (i + 1) * perItems)),
+                        i == 0 ? config : new byte[0],
+                        gates.subList(Math.min(gates.size(), i * perGates), Math.min(gates.size(), (i + 1) * perGates)));
+                fits = packet.encodedSize() <= ServerNetworking.CLIENTBOUND_BUDGET_BYTES;
+                packets.add(packet);
+            }
+            if (fits) return packets;
+        }
+        throw new IllegalStateException("Resolved lock snapshot (" + items.size() + " entries, " + gates.size()
+                + " action rules) does not fit " + MAX_CHUNKS + " chunks within the clientbound budget");
+    }
+
+    /** The bytes this chunk puts on the wire. */
+    public int encodedSize() {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            toBytes(buffer);
+            return buffer.readableBytes();
+        } finally {
+            buffer.release();
+        }
     }
     public static void sendToPlayer(Player player) {
         for (ConfigSyncCP packet : packets()) ServerNetworking.sendToPlayer(packet, (ServerPlayer) player);

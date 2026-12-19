@@ -10,7 +10,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -25,8 +25,8 @@ public final class ApothicDelegationGameTest {
         ServerPlayer player = MockPlayers.connectedServerPlayer(helper, "delegation_reload");
         Passive[] passives = {RegistryPassives.BREAK_SPEED.get(), RegistryPassives.CRITICAL_DAMAGE.get(),
                 RegistryPassives.PROJECTILE_DAMAGE.get()};
-        Attribute[] owned = {RegistryAttributes.BREAK_SPEED.get(), RegistryAttributes.CRITICAL_DAMAGE.get(),
-                RegistryAttributes.PROJECTILE_DAMAGE.get()};
+        @SuppressWarnings("unchecked") net.minecraft.core.Holder<Attribute>[] owned = new net.minecraft.core.Holder[]{RegistryAttributes.BREAK_SPEED, RegistryAttributes.CRITICAL_DAMAGE,
+                RegistryAttributes.PROJECTILE_DAMAGE};
         try {
             for (Passive passive : passives) {
                 SkillCapability.get(player).setSkillLevel(passive.getSkill(), config.skillMaxLevel);
@@ -35,25 +35,25 @@ public final class ApothicDelegationGameTest {
             setDelegation(config, true);
             RegistryPassives.refreshFromConfig();
             RegistryAttributes.modifierAttributes(player);
-            Attribute[] delegated = {passives[0].attribute, passives[1].attribute, passives[2].attribute};
+            java.util.List<net.minecraft.core.Holder<Attribute>> delegatedList = java.util.List.of(passives[0].attribute, passives[1].attribute, passives[2].attribute);
             for (int index = 0; index < passives.length; index++) {
-                helper.assertTrue(delegated[index] != owned[index], "fixture did not resolve Apothic's real attribute");
-                assertOnlyProvider(helper, player, passives[index], delegated[index], owned[index]);
+                helper.assertTrue(!delegatedList.get(index).is(owned[index]), "fixture did not resolve Apothic's real attribute");
+                assertOnlyProvider(helper, player, passives[index], delegatedList.get(index), owned[index]);
             }
 
             setDelegation(config, false);
             RegistryPassives.refreshFromConfig();
             RegistryAttributes.modifierAttributes(player);
             for (int index = 0; index < passives.length; index++) {
-                helper.assertTrue(passives[index].attribute == owned[index], "reload kept the old attribute provider");
-                assertOnlyProvider(helper, player, passives[index], owned[index], delegated[index]);
+                helper.assertTrue(passives[index].attribute.is(owned[index]), "reload kept the old attribute provider");
+                assertOnlyProvider(helper, player, passives[index], owned[index], delegatedList.get(index));
             }
 
             setDelegation(config, true);
             RegistryPassives.refreshFromConfig();
             RegistryAttributes.modifierAttributes(player);
             for (int index = 0; index < passives.length; index++) {
-                assertOnlyProvider(helper, player, passives[index], delegated[index], owned[index]);
+                assertOnlyProvider(helper, player, passives[index], delegatedList.get(index), owned[index]);
             }
         } finally {
             config.apothicDelegateMiningSpeed = oldMining;
@@ -72,13 +72,13 @@ public final class ApothicDelegationGameTest {
     }
 
     private static void assertOnlyProvider(GameTestHelper helper, ServerPlayer player, Passive passive,
-                                           Attribute active, Attribute inactive) {
-        UUID id = UUID.fromString(passive.attributeUuid);
+                                           net.minecraft.core.Holder<Attribute> active, net.minecraft.core.Holder<Attribute> inactive) {
+        net.minecraft.resources.ResourceLocation id = com.otectus.runicskills.registry.RunicAttributeModifiers.passiveModifierId(passive);
         var current = player.getAttribute(active);
         var previous = player.getAttribute(inactive);
         helper.assertTrue(current != null && previous != null, "both providers must remain available after reload");
         var modifier = current.getModifier(id);
-        helper.assertTrue(modifier != null && Math.abs(modifier.getAmount() - passive.getValue()) < 0.0001,
+        helper.assertTrue(modifier != null && Math.abs(modifier.amount() - passive.getValue()) < 0.0001,
                 "active provider lost the earned passive bonus for " + passive.getName());
         helper.assertTrue(previous.getModifier(id) == null,
                 "inactive provider retained a duplicate bonus for " + passive.getName());

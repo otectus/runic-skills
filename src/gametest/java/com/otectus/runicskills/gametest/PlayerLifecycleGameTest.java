@@ -8,13 +8,12 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 
 /**
@@ -23,7 +22,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * <p>1.9.0 fixed a bug that wiped every player's progression on death, and shipped with the release
  * note "Not verified in a running game." The only test guarding it was a source-scanning invariant
  * whose own comment asked for this file. The bug was not a wrong value — {@code PlayerEvent.Clone}
- * never copied anything, because the shared {@link LazyOptional} had been irreversibly invalidated
+ * never copied anything, because the shared {@code LazyOptional} had been irreversibly invalidated
  * when the old entity was discarded, so {@code ifPresent} silently no-opped and the blank
  * attach-time capability was written over the player's real save on the next autosave. Every
  * assertion below is therefore about the whole capability, not one field.
@@ -39,7 +38,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public class PlayerLifecycleGameTest {
 
     /**
-     * Our own empty template, at {@code data/runicskills/structures/empty.nbt}.
+     * Our own empty template, at {@code data/runicskills/structure/empty.nbt}.
      *
      * <p>Not {@code forge:empty3x3x3}: Forge namespaces every {@code @GameTest} template with the
      * holder's mod id, so any value containing a colon resolves as
@@ -73,21 +72,19 @@ public class PlayerLifecycleGameTest {
     }
 
     private static SkillCapability capabilityOf(GameTestHelper helper, ServerPlayer player, String who) {
-        return player.getCapability(RegistryCapabilities.SKILL)
+        return java.util.Optional.ofNullable(SkillCapability.get(player))
                 .orElseThrow(() -> new GameTestAssertException(
-                        who + " has no Runic Skills capability attached"));
+                        who + " has no Runic Skills attachment"));
     }
 
     /**
-     * Posts the clone event exactly as Forge does on respawn and on dimension change.
-     *
-     * <p>Deliberately includes the {@code invalidateCaps()} that {@code PlayerList#respawn}
-     * performs on the outgoing entity <em>before</em> the event is fired. That ordering is the
-     * whole bug: without it the test would pass against the broken code too.
+     * Posts the clone event as NeoForge does on respawn and on dimension change. NeoForge 1.21.1 has
+     * no capability invalidation step any more (the state is an attachment owned by each entity), so
+     * the event is the whole of it; NeoForge's own listener copies serializable attachments on a
+     * non-death clone, and Runic Skills' copies on death.
      */
     private static void fireClone(ServerPlayer oldPlayer, ServerPlayer newPlayer, boolean wasDeath) {
-        oldPlayer.invalidateCaps();
-        MinecraftForge.EVENT_BUS.post(new PlayerEvent.Clone(newPlayer, oldPlayer, wasDeath));
+        NeoForge.EVENT_BUS.post(new PlayerEvent.Clone(newPlayer, oldPlayer, wasDeath));
     }
 
     private static void assertSameCapability(SkillCapability expected, SkillCapability actual, String context) {
@@ -166,71 +163,52 @@ public class PlayerLifecycleGameTest {
         helper.succeed();
     }
 
-    // -- LazyOptional invariants ---------------------------------------------------------------
+    // -- Attachment invariants (the Forge line's LazyOptional ones) ---------------------------------------------------------------
 
     /**
-     * RS-007: an optional handed out before the clone must go dead, so nothing keeps reading and
-     * writing the discarded entity's state.
+     * RS-007, attachment form: the respawned player's state must be its own copy, so nothing that
+     * kept a reference to the discarded entity's state can keep writing the live player's progression.
      */
     @GameTest(template = EMPTY)
-    public static void previouslyIssuedOptionalIsInvalidatedByTheClone(GameTestHelper helper) {
+    public static void previouslyIssuedStateIsNotSharedWithTheClone(GameTestHelper helper) {
         ServerPlayer oldPlayer = newPlayer(helper, "stale_old");
         ServerPlayer newPlayer = newPlayer(helper, "stale_new");
 
-        LazyOptional<SkillCapability> issuedEarly = oldPlayer.getCapability(RegistryCapabilities.SKILL);
-        if (!issuedEarly.isPresent()) {
-            throw new GameTestAssertException("the outgoing player's capability was absent before the clone");
-        }
+        SkillCapability issuedEarly = capabilityOf(helper, oldPlayer, "the outgoing player");
+        CapabilityFixtures.populate(issuedEarly);
 
         fireClone(oldPlayer, newPlayer, true);
 
-        if (issuedEarly.isPresent()) {
+        SkillCapability live = capabilityOf(helper, newPlayer, "the respawned player");
+        if (live == issuedEarly) {
             throw new GameTestAssertException(
-                    "an optional issued before the clone still resolves; holders would keep reading "
-                    + "and writing the discarded entity's progression (RS-007)");
+                    "the respawned player shares the discarded entity's state object; holders would keep "
+                    + "writing the live player's progression (RS-007)");
         }
+        assertSameCapability(issuedEarly, live, "death clone");
         helper.succeed();
     }
 
     /**
-     * The other half of the same invariant, and the one 1.9.0 had to fix: invalidating the shared
-     * optional must not kill the capability outright. {@code LazyOptional#invalidate} is
-     * irreversible, so the provider has to install a fresh optional; if it does not, the capability
-     * is unreachable after {@code reviveCaps()} and the clone copies nothing.
+     * The other half of the same invariant, attachment form: the state must survive the player's own
+     * save and load, which is what a relog, a dimension change through disk and a server restart all
+     * reduce to. The Forge line asserted the same thing through {@code invalidateCaps()} and
+     * {@code reviveCaps()}, which no longer exist.
      */
     @GameTest(template = EMPTY)
-    public static void capabilityResolvesAgainAfterInvalidateAndRevive(GameTestHelper helper) {
+    public static void attachmentSurvivesTheOwnersSaveAndLoad(GameTestHelper helper) {
         ServerPlayer player = newPlayer(helper, "revive_probe");
 
         SkillCapability live = capabilityOf(helper, player, "a freshly created player");
         CapabilityFixtures.populate(live);
-        CompoundTag expected = live.serializeNBT();
+        CompoundTag saved = player.saveWithoutId(new CompoundTag());
 
-        player.invalidateCaps();
-        player.reviveCaps();
-
-        SkillCapability revived = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
-                () -> new GameTestAssertException(
-                        "the capability did not resolve after invalidateCaps() + reviveCaps(); "
-                        + "PlayerEvent.Clone would silently copy nothing and blank the player "
-                        + "(RS-007). Has LazySkillCapability.invalidate() stopped installing a "
-                        + "fresh LazyOptional?"));
-
-        if (!expected.equals(revived.serializeNBT())) {
-            throw new GameTestAssertException(
-                    "reviving the capability produced different contents; the underlying "
-                    + "SkillCapability instance must be reused, not recreated");
-        }
+        ServerPlayer reloaded = newPlayer(helper, "revive_probe_reloaded");
+        reloaded.load(saved);
+        assertSameCapability(live, capabilityOf(helper, reloaded, "the reloaded player"), "save and load");
         helper.succeed();
     }
 
-    // -- Persistence ---------------------------------------------------------------------------
-
-    /**
-     * Logout/login. Also covers the retained-orphan store: a key no registry claims must survive
-     * the round trip, or uninstalling an addon for one session permanently destroys its data
-     * (RS-006).
-     */
     @GameTest(template = EMPTY)
     public static void nbtRoundTripIsExactAndRetainsUnknownKeys(GameTestHelper helper) {
         CompoundTag saved = CapabilityFixtures.populatedNbtWithOrphan();
@@ -267,7 +245,7 @@ public class PlayerLifecycleGameTest {
     @GameTest(template = EMPTY)
     public static void fakePlayersGetNoCapability(GameTestHelper helper) {
         FakePlayer fake = FakePlayerFactory.getMinecraft(helper.getLevel());
-        if (fake.getCapability(RegistryCapabilities.SKILL).isPresent()) {
+        if (com.otectus.runicskills.common.capability.SkillCapability.get(fake) != null) {
             throw new GameTestAssertException(
                     "a FakePlayer was given a Runic Skills capability; automation would carry "
                     + "progression and enter per-player reconciliation paths");

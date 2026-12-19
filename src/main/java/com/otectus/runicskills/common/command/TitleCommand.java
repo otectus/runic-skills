@@ -32,7 +32,7 @@ public class TitleCommand {
 
 
     public static int setTitle(CommandContext<CommandSourceStack> source, ServerPlayer player, ResourceLocation titleKey, boolean set) {
-        Title title = RegistryTitles.TITLES_REGISTRY.get().getValue(titleKey);
+        Title title = RegistryTitles.TITLES_REGISTRY.get(titleKey);
         if (player != null && title != null) {
             if (set) {
                 title.setRequirement(player, true);

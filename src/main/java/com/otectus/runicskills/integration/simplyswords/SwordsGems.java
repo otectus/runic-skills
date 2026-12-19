@@ -11,10 +11,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import java.lang.reflect.Method;
 import java.util.Set;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** A dispatch is not a proc: native effect application must report success. */
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid=com.otectus.runicskills.RunicSkills.MOD_ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid=com.otectus.runicskills.RunicSkills.MOD_ID)
 public final class SwordsGems {
     private static final ThreadLocal<Proc> CURRENT = new ThreadLocal<>();
     private static Method gemsActive;
@@ -55,7 +56,7 @@ public final class SwordsGems {
         Proc previous=CURRENT.get(); CURRENT.remove(); Proc current=null;
         RunicActionContext.Scope action=null;
         if(previous==null && actor instanceof ServerPlayer player && WeaponCombat.owner(stack,"simplyswords")
-                && origin && !(player instanceof net.minecraftforge.common.util.FakePlayer) && player.isAlive()
+                && origin && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer) && player.isAlive()
                 && SkillCapability.get(player)!=null && SkillCapability.get(player).canUseItemSilent(player,stack)
                 && (player.getMainHandItem()==stack || player.getOffhandItem()==stack)) {
             try { if(gemsActive!=null && (boolean)gemsActive.invoke(null,stack)) {
@@ -92,7 +93,7 @@ public final class SwordsGems {
         }
         return false;
     }
-    @net.minecraftforge.eventbus.api.SubscribeEvent public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+    @net.neoforged.bus.api.SubscribeEvent public static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
         var proc=CURRENT.get();if(proc!=null && !e.loadedFromDisk() && !e.isCanceled() && !e.getLevel().isClientSide && proc.created.size()<32
                 && e.getEntity().getClass().getName().startsWith("net.sweenus.simplyswords.entity.") && owned(e.getEntity(),proc.player))proc.created.add(e.getEntity());
     }
@@ -121,13 +122,13 @@ public final class SwordsGems {
     private static void failed() {
         IntegrationRuntime.capability(IntegrationModule.SIMPLY_SWORDS,Capability.GEM_SUCCESS,"Native active gem reader failed; unavailable until restart.");
     }
-    @net.minecraftforge.eventbus.api.SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
-        if(e.phase==net.minecraftforge.event.TickEvent.Phase.END && e.player instanceof ServerPlayer p
+    @net.neoforged.bus.api.SubscribeEvent public static void tick(PlayerTickEvent.Post e) {
+        if(e.getEntity() instanceof ServerPlayer p
                 && (!p.isAlive() || !active(p,RegistryPowers.SS_RESONANT_BREATH.get()))) clear(p);
     }
     private static void clear(net.minecraft.world.entity.player.Player player) {
         var cap=SkillCapability.get(player); if(cap!=null)cap.setPowerWindow("ss_resonant_breath",0);
     }
-    @net.minecraftforge.eventbus.api.SubscribeEvent public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) { clear(e.getEntity()); }
-    @net.minecraftforge.eventbus.api.SubscribeEvent public static void dimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) { clear(e.getEntity()); }
+    @net.neoforged.bus.api.SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) { clear(e.getEntity()); }
+    @net.neoforged.bus.api.SubscribeEvent public static void dimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) { clear(e.getEntity()); }
 }

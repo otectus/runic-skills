@@ -18,12 +18,12 @@ import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * The crafting bonus perks are server-authoritative and roll independently (RS-205-03, spec 7/9).
@@ -155,7 +155,26 @@ public class CraftingAuthorityGameTest {
      */
     @GameTest(template = EMPTY)
     public static void nonServerPlayerGetsNothing(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
+        // Construct a non-ServerPlayer subclass with isLocalPlayer()=false: MC 1.21.1's
+        // helper.makeMockPlayer() overrides isLocalPlayer()=true, which causes ParCool to read
+        // unloaded client config on a dedicated test server.
+        Player player = new Player(helper.getLevel(), net.minecraft.core.BlockPos.ZERO, 0.0F,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-mock-player")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+
+            @Override
+            public boolean isLocalPlayer() {
+                return false;
+            }
+        };
         player.getInventory().clearContent();
 
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
@@ -242,9 +261,9 @@ public class CraftingAuthorityGameTest {
      * one's requirement over the first one's level silently switched Mass Production back off, and
      * the {@code isEnabled} check below only ever looks at the perk just granted.
      */
-    private static void enablePerk(ServerPlayer player, RegistryObject<Perk> registered) {
+    private static void enablePerk(ServerPlayer player, DeferredHolder<Perk, Perk> registered) {
         Perk perk = registered.get();
-        SkillCapability capability = player.getCapability(RegistryCapabilities.SKILL).orElseThrow(
+        SkillCapability capability = java.util.Optional.ofNullable(com.otectus.runicskills.common.capability.SkillCapability.get(player)).orElseThrow(
                 () -> new GameTestAssertException("player has no Runic Skills capability"));
         capability.setSkillLevel(perk.getSkill(), Math.max(
                 capability.getSkillLevel(perk.getSkill()), Math.max(1, perk.requiredLevel)));

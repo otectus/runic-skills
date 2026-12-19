@@ -9,8 +9,8 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,15 +83,15 @@ public record CraftOperationContext(UUID actor, boolean fakePlayer, CraftOperati
         }
 
         Level level = player.level();
-        Optional<CraftingRecipe> recipe =
-                level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level);
+        Optional<net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe>> recipe =
+                level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level);
         if (recipe.isEmpty()) {
             return new CraftOperationContext(actor, fake, CraftOperationKind.UNKNOWN, null,
                     inputs, remainders, result);
         }
 
         CraftOperationKind kind = classifyGrid(inputs, recipe.get(), result, level);
-        return new CraftOperationContext(actor, fake, kind, recipe.get().getId(),
+        return new CraftOperationContext(actor, fake, kind, recipe.get().id(),
                 inputs, remainders, result);
     }
 
@@ -119,10 +119,11 @@ public record CraftOperationContext(UUID actor, boolean fakePlayer, CraftOperati
     }
 
     /** Includes reversible recipes from the server's current datapacks. */
-    public static CraftOperationKind classifyGrid(List<ItemStack> inputs, CraftingRecipe recipe,
+    public static CraftOperationKind classifyGrid(List<ItemStack> inputs,
+                                                  net.minecraft.world.item.crafting.RecipeHolder<? extends CraftingRecipe> recipe,
                                                   ItemStack result, Level level) {
-        CraftOperationKind basic = classifyGrid(inputs, recipe, result);
-        return basic == CraftOperationKind.MANUFACTURE && CraftingConversionIndex.isReversible(level, recipe)
+        CraftOperationKind basic = classifyGrid(inputs, recipe.value(), result);
+        return basic == CraftOperationKind.MANUFACTURE && CraftingConversionIndex.isReversible(level, recipe.id())
                 ? CraftOperationKind.CONVERSION : basic;
     }
 

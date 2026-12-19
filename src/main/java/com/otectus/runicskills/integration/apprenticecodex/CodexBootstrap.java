@@ -7,7 +7,7 @@ import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import jp.aquafactory.apprenticecodex.item.ManaBypassSpellItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,7 +42,7 @@ public final class CodexBootstrap {
     private static final Logger LOGGER = LoggerFactory.getLogger("runicskills/apprentice-codex");
 
     /** The Iron's version Codex itself requires, and the one this release read. */
-    public static final String REQUIRED_IRONS = "1.20.1-3.16.3";
+    public static final String REQUIRED_IRONS = "1.21.1-3.16.3";
 
     private static volatile String status = "not loaded";
 

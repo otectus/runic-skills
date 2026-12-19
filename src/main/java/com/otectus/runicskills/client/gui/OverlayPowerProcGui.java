@@ -8,16 +8,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * The proc HUD: up to three small cards above the hotbar naming what just fired.
  *
@@ -34,7 +34,7 @@ import java.util.List;
  * rather than growing the stack.
  */
 @OnlyIn(Dist.CLIENT)
-public class OverlayPowerProcGui implements IGuiOverlay {
+public class OverlayPowerProcGui implements LayeredDraw.Layer {
 
     public static final OverlayPowerProcGui INSTANCE = new OverlayPowerProcGui();
 
@@ -103,18 +103,19 @@ public class OverlayPowerProcGui implements IGuiOverlay {
     }
 
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent event) {
+    public void onClientTick(ClientTickEvent.Post event) {
         // END only. ClientTickEvent fires twice per tick, and two of this mod's other overlays
         // spent their whole existence counting down at double speed for want of this line.
-        if (event.phase != TickEvent.Phase.END) return;
         synchronized (OverlayPowerProcGui.class) {
             CARDS.removeIf(card -> --card.ticksLeft <= 0);
         }
     }
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics matrixStack, float partialTick,
-                       int screenWidth, int screenHeight) {
+    public void render(GuiGraphics matrixStack, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        int screenWidth = matrixStack.guiWidth();
+        int screenHeight = matrixStack.guiHeight();
         if (this.client.level == null || this.client.player == null) return;
         List<Card> snapshot;
         synchronized (OverlayPowerProcGui.class) {

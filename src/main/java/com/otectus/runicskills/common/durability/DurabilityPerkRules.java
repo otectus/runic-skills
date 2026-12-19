@@ -8,7 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.TieredItem;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Which items a durability perk is allowed to act on.
@@ -34,11 +34,11 @@ public final class DurabilityPerkRules {
 
     /** Items a pack has declared to be tools for Lucky Break, beyond the class rule. */
     public static final TagKey<Item> LUCKY_BREAK_ELIGIBLE = TagKey.create(
-            Registries.ITEM, new ResourceLocation(RunicSkills.MOD_ID, "lucky_break_eligible"));
+            Registries.ITEM, ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "lucky_break_eligible"));
 
     /** Items a pack has excluded from Lucky Break, whatever their class says. */
     public static final TagKey<Item> LUCKY_BREAK_INELIGIBLE = TagKey.create(
-            Registries.ITEM, new ResourceLocation(RunicSkills.MOD_ID, "lucky_break_ineligible"));
+            Registries.ITEM, ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "lucky_break_ineligible"));
 
     /**
      * Whether this stack is a tool, for every durability perk that says "tool".
@@ -111,7 +111,7 @@ public final class DurabilityPerkRules {
      * packs whose content mod ships runic gear.
      */
     public static boolean isRunicItem(ItemStack stack) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && (id.getPath().contains("runic") || id.getPath().contains("rune"));
     }
 }

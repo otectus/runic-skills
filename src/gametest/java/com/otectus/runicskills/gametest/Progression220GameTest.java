@@ -7,9 +7,9 @@ import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.network.packet.common.SkillLevelUpSP;
 import com.otectus.runicskills.registry.RegistrySkills;
 import net.minecraft.gametest.framework.*;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.gametest.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.gametest.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @GameTestHolder("runicskills")
@@ -29,9 +29,9 @@ public class Progression220GameTest {
             var outcome = ProgressionService.addSkillLevels(player, skill, 1, ProgressionService.Cause.COMMAND);
             h.assertTrue(outcome.denial() == ProgressionService.Denial.REENTRANT, "nested service mutation not denied");
         }};
-        MinecraftForge.EVENT_BUS.register(subscriber);
+        NeoForge.EVENT_BUS.register(subscriber);
         try { SkillLevelUpSP.applyPurchase(player, skill); }
-        finally { MinecraftForge.EVENT_BUS.unregister(subscriber); }
+        finally { NeoForge.EVENT_BUS.unregister(subscriber); }
         h.assertTrue(events.get() == 1 && cap.getSkillLevel(skill) == 2, "duplicate event or purchase");
         int after = com.otectus.runicskills.common.util.ExperienceMath.spendableXp(player.experienceLevel, player.experienceProgress);
         h.assertTrue(before - after == com.otectus.runicskills.common.util.ExperienceMath.requiredPoints(1,
@@ -67,18 +67,18 @@ public class Progression220GameTest {
         try {
             var draft = holder.beginEdit(); draft.draft().globalLevelCapMode="sum_of_skill_caps";
             h.assertTrue(holder.commit(draft,draft.draft()).success(),"fixture config save failed");
-            h.assertTrue(server.getCommands().performPrefixedCommand(source,"updateskilllevel 64")==1,"valid cap command failed");
+            h.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(server, source,"updateskilllevel 64")==1,"valid cap command failed");
             h.assertTrue(LevelCaps.global()==64*RegistrySkills.getCachedValues().size() && holder.beginEdit().draft().skillMaxLevel==64,"cap command did not persist/apply");
-            h.assertTrue(server.getCommands().performPrefixedCommand(source,"globallimit 512")==1 && LevelCaps.global()==512
+            h.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(server, source,"globallimit 512")==1 && LevelCaps.global()==512
                     && holder.instance().globalLevelCapMode.equals("custom"),"global command did not select custom budget");
             byte[] saved = java.nio.file.Files.readAllBytes(path);
-            h.assertTrue(server.getCommands().performPrefixedCommand(source,"updateskilllevel 1")==0
-                    && server.getCommands().performPrefixedCommand(source,"globallimit 100000")==0,"commands accepted values outside schema");
+            h.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(server, source,"updateskilllevel 1")==0
+                    && com.otectus.runicskills.gametest.GameTestHolders.command(server, source,"globallimit 100000")==0,"commands accepted values outside schema");
             h.assertTrue(java.util.Arrays.equals(saved,java.nio.file.Files.readAllBytes(path)),"invalid command wrote config");
             var tmp=path.resolveSibling(path.getFileName()+".runicskills.tmp");
             java.nio.file.Files.createDirectory(tmp); java.nio.file.Files.writeString(tmp.resolve("fixture"),"refuse writes");
             try {
-                h.assertTrue(server.getCommands().performPrefixedCommand(source,"updateskilllevel 100")==0
+                h.assertTrue(com.otectus.runicskills.gametest.GameTestHolders.command(server, source,"updateskilllevel 100")==0
                         && holder.instance().skillMaxLevel==64 && java.util.Arrays.equals(saved,java.nio.file.Files.readAllBytes(path)),"failed command published unsaved cap");
             } finally { java.nio.file.Files.delete(tmp.resolve("fixture")); java.nio.file.Files.delete(tmp); }
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }

@@ -178,7 +178,7 @@ The `respec` cause is reserved in the enum (nothing constructs it yet), so scrip
 
 ## Reloading scripts
 
-Apply script changes with `/kubejs reload server_scripts` in-game. Expect the output to report 0 errors; if there are errors, check `logs/kubejs/server.log` for the syntax error or runtime failure.
+Apply script changes with `/kubejs reload server-scripts` in-game (KubeJS 2101 for 1.21.1; KubeJS 6 spelled it `server_scripts`). Expect the output to report 0 errors; if there are errors, check `logs/kubejs/server.log` for the syntax error or runtime failure.
 
 ## ProbeJS
 

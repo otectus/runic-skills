@@ -58,10 +58,23 @@ public final class PerkTooltip {
         }
         list.add(Component.translatable(statusKey).withStyle(statusColour));
 
+        // ParCool tree prerequisite. Names the nearest missing ancestor, which is the perk the player
+        // has to switch on next. The Shift view states the prerequisite in its requirement section,
+        // so it is not repeated here.
+        Perk missingPrerequisite =
+                com.otectus.runicskills.integration.ParCoolActionCatalog.missingPrerequisiteInCapability(localCap, perk);
+        if (!unavailable && missingPrerequisite != null && !Screen.hasShiftDown()) {
+            list.add(Component.translatable("tooltip.perk.parcool.prerequisite_required",
+                    Component.translatable(missingPrerequisite.getKey())).withStyle(ChatFormatting.RED));
+        }
+
         // Active-perk cap feedback. Only shown when a cap is actually in effect (flat maxActivePerks
         // and/or the scaled perksPerGlobalLevel, scaled by EARNED global level). effectivePerkCap
-        // returns 0 when unlimited.
-        if (localCap != null) {
+        // returns 0 when unlimited. Skipped for a ParCool action perk while those are exempt from
+        // the budget: the server lets it activate at or over the cap, so a red count would lie.
+        boolean budgetExempt = !com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget
+                && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(perk.getName());
+        if (localCap != null && !budgetExempt) {
             int effectiveCap = RegistryPerks.effectivePerkCap(localCap);
             if (effectiveCap > 0) {
                 int active = RegistryPerks.countEnabledPerks(localCap);
@@ -109,6 +122,17 @@ public final class PerkTooltip {
                                  : "tooltip.perk.description.requirement_unmet",
                         String.valueOf(playerLevel)))
                         .withStyle(levelMet ? ChatFormatting.GREEN : ChatFormatting.RED));
+                String parentPerkId = com.otectus.runicskills.integration.ParCoolActionCatalog.parentPerkId(perk.getName());
+                if (parentPerkId != null && com.otectus.runicskills.integration.ParCoolActionCatalog.prerequisitesEnforced()) {
+                    Perk shown = missingPrerequisite != null ? missingPrerequisite : RegistryPerks.getPerk(parentPerkId);
+                    if (shown != null) {
+                        boolean prereqMet = missingPrerequisite == null;
+                        list.add(Component.literal(" ").append(Component.translatable(
+                                prereqMet ? "tooltip.perk.parcool.prerequisite_met" : "tooltip.perk.parcool.prerequisite_required",
+                                Component.translatable(shown.getKey())))
+                                .withStyle(prereqMet ? ChatFormatting.GREEN : ChatFormatting.RED));
+                    }
+                }
             } else {
                 list.add(Component.translatable("tooltip.perk.description.off").withStyle(ChatFormatting.RED));
             }

@@ -9,9 +9,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Capacity belongs to an explicit inventory owner and destination, never to an Item singleton.
@@ -36,13 +36,30 @@ public final class PlayerStackPolicy {
         // reach a Runic-granted capacity through a path that skipped this question.
         if (!StackRepresentationProvider.selected().grantsPackMuleCapacity()) return 0;
         if (owner == null || owner instanceof FakePlayer || !HandlerCommonConfig.HANDLER.instance().enablePackMule
-                || !RegistryPerks.PACK_MULE.isPresent() || !RegistryPerks.PACK_MULE.get().isEnabled(owner)) return 0;
+                || !RegistryPerks.PACK_MULE.isBound() || !RegistryPerks.PACK_MULE.get().isEnabled(owner)) return 0;
         var perk = RegistryPerks.PACK_MULE.get();
         int rank = Math.min(3, perk.getPlayerRank(owner));
         var capability = com.otectus.runicskills.common.capability.SkillCapability.get(owner);
         while (rank > 0 && capability.getSkillLevel(perk.getSkill()) < perk.getLevelForRank(rank)) rank--;
         return rank;
     }
+    /**
+     * Vanilla components that hold per-instance contents or state: the 1.21 forms of 1.20.1's
+     * {@code BlockEntityTag}, {@code Items}, bundle contents, bees, loaded projectiles and stored
+     * entities. Most of these items do not stack at all; listing them keeps the rule independent of
+     * whatever another mod sets their maximum to.
+     */
+    private static final java.util.List<net.minecraft.core.component.DataComponentType<?>> STATEFUL_COMPONENTS = java.util.List.of(
+            net.minecraft.core.component.DataComponents.CONTAINER,
+            net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
+            net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
+            net.minecraft.core.component.DataComponents.CONTAINER_LOOT,
+            net.minecraft.core.component.DataComponents.BEES,
+            net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
+            net.minecraft.core.component.DataComponents.ENTITY_DATA,
+            net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA,
+            net.minecraft.core.component.DataComponents.LOCK);
+
     public static boolean eligible(ItemStack stack) {
         if (!StackRepresentationProvider.selected().grantsPackMuleCapacity()) return false;
         // An effective maximum that is not the vanilla 64 was decided by somebody else — a foreign
@@ -51,13 +68,23 @@ public final class PlayerStackPolicy {
         // an externally stackable container, spellbook or capability carrier is still not ordinary
         // cargo just because its current maximum happens to read 64.
         if (stack.isEmpty() || stack.getMaxStackSize() != 64 || stack.isDamageableItem()) return false;
-        if (stack.getTag() != null && (stack.getTag().contains("BlockEntityTag") || stack.getTag().contains("Items"))) return false;
-        if (stack.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent()
-                || stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent()
-                || stack.getCapability(ForgeCapabilities.ENERGY).isPresent()) return false;
-        // Capabilities can carry identity/contents without exposing one of the common handlers.
-        if (stack.serializeNBT().contains("ForgeCaps")) return false;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        // Component-era exclusions (NeoForge 1.21.1). Contents and block-entity state are per-instance
+        // inventory, the same thing BlockEntityTag and Items marked on 1.20.1, so a stack carrying them
+        // never grows past its natural limit.
+        if (STATEFUL_COMPONENTS.stream().anyMatch(stack::has)) return false;
+        var custom = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (custom != null && (custom.contains("BlockEntityTag") || custom.contains("Items"))) return false;
+        // A component another mod added to this stack is state this policy cannot read. The vanilla
+        // metadata components (a name, lore, a colour, enchantments) are ordinary and immutable; a
+        // stack in its item's default state has an empty patch and is always ordinary.
+        for (var entry : stack.getComponentsPatch().entrySet()) {
+            var key = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey());
+            if (key == null || !"minecraft".equals(key.getNamespace())) return false;
+        }
+        if ((stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM) != null)
+                || (stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null)
+                || (stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM) != null)) return false;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         for (String exclusion : HandlerCommonConfig.HANDLER.instance().packMuleExclusions) {
             if (exclusion == null) continue;
             if (exclusion.startsWith("#")) {

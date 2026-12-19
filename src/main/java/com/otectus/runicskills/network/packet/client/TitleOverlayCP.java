@@ -1,19 +1,32 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.RunicSkills;
-import com.otectus.runicskills.client.gui.OverlayTitleGui;
 import com.otectus.runicskills.network.ServerNetworking;
 import com.otectus.runicskills.registry.RegistryTitles;
 import com.otectus.runicskills.registry.title.Title;
 
-import java.util.function.Supplier;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkEvent;
+public class TitleOverlayCP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<TitleOverlayCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "title_overlay_cp"));
+    public static final StreamCodec<FriendlyByteBuf, TitleOverlayCP> STREAM_CODEC =
+            StreamCodec.ofMember(TitleOverlayCP::toBytes, TitleOverlayCP::new);
 
-public class TitleOverlayCP {
+    @Override
+    public CustomPacketPayload.Type<TitleOverlayCP> type() {
+        return TYPE;
+    }
+
+    public String title() {
+        return this.title;
+    }
+
+
     private final String title;
 
     public TitleOverlayCP(Title title) {
@@ -28,27 +41,6 @@ public class TitleOverlayCP {
         buffer.writeUtf(this.title);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
-            Title title = RegistryTitles.getTitle(this.title);
-            // A title id this client does not know resolves to null. Enqueuing that null wedged
-            // the overlay permanently: OverlayTitleGui#render dereferenced it and threw before
-            // reaching the dequeue, so the same NPE recurred every frame and every legitimately
-            // earned title afterwards queued up behind it. Titles are registered from each side's
-            // own titles.json5, which is not part of the login handshake, so an unknown id is
-            // ordinary server customisation rather than anything malicious (RS-022).
-            if (title == null) {
-                RunicSkills.getLOGGER().debug(
-                        "Ignoring title overlay for unknown title '{}' — this client has no such title registered.",
-                        this.title);
-                return;
-            }
-            OverlayTitleGui.list.enqueue(title);
-            OverlayTitleGui.showWarning();
-        });
-        context.setPacketHandled(true);
-    }
 
     public static void send(Player player, Title title) {
         ServerNetworking.sendToPlayer(new TitleOverlayCP(title), (ServerPlayer) player);

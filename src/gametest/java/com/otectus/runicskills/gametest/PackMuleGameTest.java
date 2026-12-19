@@ -12,16 +12,15 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.wrapper.PlayerInvWrapper;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.wrapper.PlayerInvWrapper;
 
 @GameTestHolder(RunicSkills.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -49,24 +48,49 @@ public class PackMuleGameTest {
         h.succeed();
         return true;
     }
+    /**
+     * Counts survive both of the 1.21.1 representations with their components and the bytes after
+     * them: the owner's own inventory record on disk ({@code MixInventory}: vanilla fields at most 99
+     * plus the granted count), and vanilla's VarInt item stream codec on the wire. The creative-slot
+     * packet, which re-validates through {@code ItemStack.CODEC}, round-trips a Pack Mule count too.
+     */
     @GameTest(template = "empty")
     public static void countsRoundTripWithMetadataAndFollowingFields(GameTestHelper h) {
-        for (int count : new int[]{0, 1, 16, 63, 64, 65, 127, 128, 129, 191, 192, 193, 255, 256}) {
+        ServerPlayer owner = player(h, "pack_round_trip", 3);
+        var registries = h.getLevel().registryAccess();
+        for (int count : new int[]{0, 1, 16, 63, 64, 65, 99, 100, 127, 128, 129, 191, 192, 193, 255, 256}) {
             ItemStack item = new ItemStack(Items.STONE, count);
-            if (count > 0) item.getOrCreateTag().putString("identity", "named cargo");
+            if (count > 0) com.otectus.runicskills.common.util.StackData.editCustom(item, tag -> tag.putString("identity", "named cargo"));
             for (int repeat = 0; repeat < 3; repeat++) {
-                item = ItemStack.of(item.save(new CompoundTag()));
-                h.assertTrue(item.getCount() == count, "save count " + count);
-                FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
+                owner.getInventory().clearContent();
+                owner.getInventory().setItem(0, item.copy());
+                var saved = owner.getInventory().save(new net.minecraft.nbt.ListTag());
+                owner.getInventory().clearContent();
+                owner.getInventory().load(saved);
+                ItemStack loaded = owner.getInventory().getItem(0);
+                h.assertTrue(loaded.getCount() == count && (count == 0 || ItemStack.isSameItemSameComponents(item, loaded)),
+                        "save count " + count + " -> " + loaded.getCount());
+                item = loaded.copy();
+                var wire = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
                 try {
-                    wire.writeItemStack(item, repeat % 2 == 0); wire.writeUtf("following field");
-                    ItemStack received = wire.readItem();
+                    ItemStack.OPTIONAL_STREAM_CODEC.encode(wire, item); wire.writeUtf("following field");
+                    ItemStack received = ItemStack.OPTIONAL_STREAM_CODEC.decode(wire);
                     h.assertTrue(received.getCount() == count, "wire count " + count);
-                    h.assertTrue(ItemStack.isSameItemSameTags(item, received), "wire identity " + count);
+                    h.assertTrue(count == 0 || ItemStack.isSameItemSameComponents(item, received), "wire identity " + count);
                     h.assertTrue(wire.readUtf().equals("following field") && wire.readableBytes() == 0, "packet framing");
                 } finally { wire.release(); }
+                if (count > 0 && StackRepresentationProvider.selected().ownsNetworkCount()) {
+                    var creative = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+                    try {
+                        var packet = new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(36, item);
+                        net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket.STREAM_CODEC.encode(creative, packet);
+                        var decoded = net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket.STREAM_CODEC.decode(creative);
+                        h.assertTrue(decoded.itemStack().getCount() == count, "creative slot codec count " + count);
+                    } finally { creative.release(); }
+                }
             }
         }
+        owner.getInventory().clearContent();
         h.succeed();
     }
     @GameTest(template = "empty")
@@ -136,12 +160,12 @@ public class PackMuleGameTest {
         h.assertTrue(drops.size() == 4 && drops.stream().allMatch(e -> e.getItem().getCount() == 64), "native death split");
         h.assertTrue(p.getInventory().isEmpty(), "death source not consumed");
         Object cancel = new Object() {
-            @net.minecraftforge.eventbus.api.SubscribeEvent
-            public void toss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+            @net.neoforged.bus.api.SubscribeEvent
+            public void toss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
                 if (event.getPlayer() == p) event.setCanceled(true);
             }
         };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(cancel);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(cancel);
         try {
             p.drop(new ItemStack(Items.STONE, 256), true);
             InventoryReconciliation.restore(p);
@@ -150,7 +174,7 @@ public class PackMuleGameTest {
             p.inventoryMenu.clicked(36, 0, ClickType.THROW, p);
             h.assertTrue(p.getInventory().getItem(0).getCount() == 255, "single toss did not remove exactly one before recovery");
         }
-        finally { net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(cancel); }
+        finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(cancel); }
         InventoryReconciliation.restore(p);
         h.assertTrue(p.getInventory().getItem(0).getCount() == 256, "canceled drop lost cargo");
         h.succeed();
@@ -159,29 +183,29 @@ public class PackMuleGameTest {
     public static void refusedDeathSpawnsRecoverAndGravesKeepOwnership(GameTestHelper h) {
         ServerPlayer p = player(h, "pack_refused_death", 3);
         p.getInventory().setItem(0, new ItemStack(Items.STONE, 256));
-        var cargo = p.getInventory().getItem(0); cargo.getOrCreateTag().putBoolean("pack_death_fixture", true);
+        var cargo = p.getInventory().getItem(0); com.otectus.runicskills.common.util.StackData.editCustom(cargo, tag -> tag.putBoolean("pack_death_fixture", true));
         Object refuse = new Object() {
-            @net.minecraftforge.eventbus.api.SubscribeEvent public void refuseDeathEntity(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+            @net.neoforged.bus.api.SubscribeEvent public void refuseDeathEntity(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
                 if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
-                        && item.getItem().hasTag() && item.getItem().getTag().getBoolean("pack_death_fixture")) event.setCanceled(true);
+                        && com.otectus.runicskills.common.util.StackData.custom(item.getItem()).getBoolean("pack_death_fixture")) event.setCanceled(true);
             }
         };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(refuse);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(refuse);
         try { p.die(p.damageSources().generic()); }
-        finally { net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(refuse); }
+        finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(refuse); }
         InventoryReconciliation.restore(p);
         h.assertTrue(p.getInventory().items.stream().mapToInt(ItemStack::getCount).sum() == 256, "refused death spawn lost cargo");
         ServerPlayer graveOwner = player(h, "pack_grave", 3);
         graveOwner.getInventory().setItem(0, new ItemStack(Items.STONE, 256));
         java.util.List<ItemStack> grave = new java.util.ArrayList<>();
         Object capture = new Object() {
-            @net.minecraftforge.eventbus.api.SubscribeEvent public void graveOwnsDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+            @net.neoforged.bus.api.SubscribeEvent public void graveOwnsDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
                 if (event.getEntity() == graveOwner) { event.getDrops().forEach(e -> grave.add(e.getItem().copy())); event.setCanceled(true); }
             }
         };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(capture);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(capture);
         try { graveOwner.die(graveOwner.damageSources().generic()); }
-        finally { net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(capture); }
+        finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(capture); }
         InventoryReconciliation.restore(graveOwner);
         h.assertTrue(grave.stream().mapToInt(ItemStack::getCount).sum() == 256 && graveOwner.getInventory().isEmpty(), "grave ownership duplicated");
         h.succeed();
@@ -201,13 +225,13 @@ public class PackMuleGameTest {
         h.assertTrue(menu.getCarried().isEmpty() && p.getInventory().getItem(0).getCount() == 256, "close lost cursor");
         var drops = new java.util.ArrayList<ItemStack>();
         Object observer = new Object() {
-            @net.minecraftforge.eventbus.api.SubscribeEvent public void nativeMenuToss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+            @net.neoforged.bus.api.SubscribeEvent public void nativeMenuToss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
                 if (event.getPlayer() == p) drops.add(event.getEntity().getItem().copy());
             }
         };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(observer);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(observer);
         try { menu.clicked(54, 1, ClickType.THROW, p); }
-        finally { net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(observer); }
+        finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(observer); }
         h.assertTrue(drops.stream().mapToInt(ItemStack::getCount).sum() == 256
                 && drops.stream().allMatch(e -> e.getCount() <= 64) && p.getInventory().isEmpty(), "native throw failed conservation");
         ServerPlayer low = player(h, "pack_low_clone", 0); low.getAbilities().instabuild = true;
@@ -281,19 +305,34 @@ public class PackMuleGameTest {
     @GameTest(template = "empty")
     public static void malformedCountsAndCreativeForgeryCannotGrantItems(GameTestHelper h) {
         if (capacityDeferred(h)) return;
-        var unsupported = new ItemStack(Items.STONE).save(new CompoundTag());
-        unsupported.putInt("Count", Integer.MAX_VALUE); unsupported.getCompound("tag").putString("identity", "foreign count");
+        // A saved record whose count no codec accepts is preserved losslessly, never turned into items.
+        var unsupported = (CompoundTag) new ItemStack(Items.STONE).save(h.getLevel().registryAccess(), new CompoundTag());
+        unsupported.putInt("count", Integer.MAX_VALUE);
+        unsupported.putString("identity", "foreign count");
         var recovery = com.otectus.runicskills.common.inventory.StackDataRecovery.preserveInvalid(unsupported);
-        try { h.assertTrue(net.minecraft.nbt.NbtIo.readCompressed(recovery.toFile()).equals(unsupported), "invalid saved data was not preserved losslessly"); }
+        try { h.assertTrue(net.minecraft.nbt.NbtIo.readCompressed(recovery, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).equals(unsupported), "invalid saved data was not preserved losslessly"); }
         catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
-        for (int count : new int[]{0, -1, 127, Integer.MAX_VALUE}) {
-            var buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        // On the wire a non-positive count is the empty stack, never items; on the creative-slot codec
+        // a count beyond the representation bound is refused at decode.
+        for (int count : new int[]{0, -1, Integer.MIN_VALUE}) {
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
             try {
-                buf.writeBoolean(true); buf.writeVarInt(net.minecraft.world.item.Item.getId(Items.STONE)); buf.writeByte(-128); buf.writeVarInt(count); buf.writeNbt(null);
-                boolean rejected = false;
-                try { buf.readItem(); } catch (io.netty.handler.codec.DecoderException expected) { rejected = true; }
-                h.assertTrue(rejected, "malformed extended count accepted: " + count);
+                buf.writeVarInt(count);
+                h.assertTrue(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf).isEmpty(), "non-positive wire count produced items: " + count);
             } finally { buf.release(); }
+        }
+        if (StackRepresentationProvider.selected().ownsNetworkCount()) {
+            for (int count : new int[]{StackCapacityMath.MAX_SERIALIZED_COUNT + 1, Integer.MAX_VALUE}) {
+                var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
+                try {
+                    buf.writeShort(36);
+                    ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, new ItemStack(Items.STONE, count));
+                    boolean rejected = false;
+                    try { net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket.STREAM_CODEC.decode(buf); }
+                    catch (io.netty.handler.codec.DecoderException expected) { rejected = true; }
+                    h.assertTrue(rejected, "creative slot codec accepted an unbounded count: " + count);
+                } finally { buf.release(); }
+            }
         }
         ServerPlayer p = player(h, "pack_forgery", 3);
         p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -314,7 +353,7 @@ public class PackMuleGameTest {
         h.getLevel().setBlock(pos, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
         var menu = new net.minecraft.world.inventory.CraftingMenu(83, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(h.getLevel(),pos));
         p.containerMenu = menu;
-        var recipe = h.getLevel().getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("minecraft:bread")).orElseThrow();
+        var recipe = h.getLevel().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse("minecraft:bread")).orElseThrow();
         p.awardRecipes(java.util.List.of(recipe)); menu.handlePlacement(true, recipe, p);
         int grid = 0;
         for (int i=1;i<=9;i++) { var stack=menu.getSlot(i).getItem(); grid+=stack.getCount(); h.assertTrue(stack.getCount()<=64,"recipe book enlarged ingredient slot"); }
@@ -350,7 +389,8 @@ public class PackMuleGameTest {
     public static void stackRepresentationOwnershipMatchesTheInstalledMods(GameTestHelper h) {
         var provider = StackRepresentationProvider.selected();
         h.assertTrue(!StackRepresentationProvider.selectionDetail().isBlank(), "no selection diagnostic");
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("biggerstacks")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("biggerstacks")
+                && !net.neoforged.fml.ModList.get().isLoaded("megastacks")) {
             h.assertTrue(provider == StackRepresentationProvider.RUNIC, "unexpected owner " + provider);
             h.assertTrue(provider.ownsNbtCount() && provider.ownsNetworkCount(), "Runic count hooks inactive");
             h.assertTrue(provider.maxRepresentableCount() == StackCapacityMath.MAX_SERIALIZED_COUNT, "Runic bound changed");
@@ -377,14 +417,14 @@ public class PackMuleGameTest {
             ServerPlayer tossed = player(h, "pack_repr_toss", 3);
             tossed.getInventory().setItem(0, new ItemStack(Items.STONE, 256));
             Object cancel = new Object() {
-                @net.minecraftforge.eventbus.api.SubscribeEvent
-                public void toss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+                @net.neoforged.bus.api.SubscribeEvent
+                public void toss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
                     if (event.getPlayer() == tossed) event.setCanceled(true);
                 }
             };
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(cancel);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(cancel);
             try { tossed.drop(tossed.getInventory().removeItemNoUpdate(0), true); }
-            finally { net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(cancel); }
+            finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(cancel); }
             InventoryReconciliation.restore(tossed);
             h.assertTrue(tossed.getInventory().items.stream().mapToInt(ItemStack::getCount).sum() == 256,
                     "a cancelled toss lost cargo under a foreign representation");

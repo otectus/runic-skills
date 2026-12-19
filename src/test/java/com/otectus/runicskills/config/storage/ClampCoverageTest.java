@@ -31,8 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ClampCoverageTest {
 
-    private static final Path CONFIG_SOURCE = Path.of(
-            "src/main/java/com/otectus/runicskills/handler/HandlerCommonConfig.java");
+    private static final Path CONFIG_SOURCE = com.otectus.runicskills.support.ProjectRoot.path("src/main/java/com/otectus/runicskills/handler/HandlerCommonConfig.java");
 
     /** Matches a YACL range annotation carrying at least one bound. */
     private static final Pattern RANGE = Pattern.compile(

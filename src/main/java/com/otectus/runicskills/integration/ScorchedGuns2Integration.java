@@ -5,9 +5,9 @@ import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.integration.lock.LockAction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import top.ribs.scguns.event.GunFireEvent;
 
 /**

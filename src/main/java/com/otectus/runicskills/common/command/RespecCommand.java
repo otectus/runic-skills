@@ -94,7 +94,7 @@ public class RespecCommand {
             // The reset is committed. Subscribers that own grants outside this mod's ledger (a class
             // layer's starting levels and starting perks) restore them here, before the attribute
             // pass and the sync below, so the client sees one finished state (2.4.0).
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                     new com.otectus.runicskills.event.RespecEvent(player));
 
             RegistryAttributes.modifierAttributes(player);

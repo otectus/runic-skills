@@ -1,6 +1,129 @@
 # Changelog
 
-## [Unreleased]
+## [2.4.8] - 2026-12-14 — NeoForge 1.21.1 parity with Forge 2.4.8
+
+Brings the NeoForge 1.21.1 edition to full feature, UI, rule, and asset parity with Forge 1.20.1 `2.4.8` (incorporating Forge `2.4.7` and `2.4.8`). Network protocol **21** and saved data are unchanged from `2.4.6`. Deliberately omitted families (`OmittedIntegrations`) remain unchanged.
+
+### Added & Changed
+- **Added Legendary Spellbooks Annihilation school affinity (Forge 2.4.8):** Registered `legendary_spellbooks:annihilation` (`intelligence`) in `SchoolDescriptors`, enabling `+1%/lvl` Intelligence secondary spell-damage scaling alongside existing custom Iron's Spellbooks addon schools (`IntegrationContractsTest`).
+- **Enforced casting-implement item locks on keybind/imbued casts (Forge 2.4.8):** `IronsSpellbooksIntegration#onSpellPreCast` (`allowsCastingImplement`) now validates the equipped Curios spellbook (`LockAction.EQUIP`), active hand scroll (`LockAction.USE`), or mainhand/offhand/worn/curio imbued casting implement (`CastSource.SWORD` mapped via `IronsSpellbooksLockProvider#castImplementActionForSlot`) against `enableItemLocks`, preventing Iron's Cast / Quick-Cast keybinds and offhand imbued casts from bypassing item gates.
+- **Expanded default Trophy Hunter boss namespaces (Forge 2.4.8):** Added `"godforged"` to `HandlerCommonConfig#trophyHunterBossNamespaces` (while keeping omitted `saintsdragons` excluded).
+- **Texture-backed Runic Powers overview button (Forge 2.4.7):** Redesigned `PowersIconButton` around `assets/runicskills/textures/gui/powers_button.png` (`128×32`), centering the untouched `16×16` `powers.png` rune on a raised vanilla-gray `20×20` button with crisp hover/focus highlights, a subdued disabled state, preserved tooltip/narration/click sound, and tightened overview-only visibility/active guards in `RunicSkillsScreen`.
+- **Vanilla-styled Runic Powers menu (`PowersScreen`, Forge 2.4.7):** Replaced full-width dark/amber bands and custom `fill` chrome with a centered opaque light-gray container (`powers_menu.png`, `256×256`), nine-sliced via `PowersGuiSprites` at integral coordinates and laid out from `PowersScreenLayout`:
+  - Three side-by-side recessed list wells (`Runic Mark`, `Runic Seal`, `Runic Crown`) with live `used/max` counters, clickable/draggable scrollbars, `18×18` recessed emblem slots, dark-socketed school color inlays, non-color row markers (`✓` equipped, padlock unavailable, `⊘` disabled, `!` content status), and a textured `ProcPulse` activation overlay.
+  - Automatic responsive switch on narrow viewports to three vanilla-style top tabs above one wider list while preserving each tier's independent scroll offset and showing live counts.
+  - Mutually exclusive tooltip routing, power-preserving keyboard focus across server sync (`PowerEquipSP` / `SyncSkillCapabilityCP`), resize, and arrow-key scrolling, localized `Equip %s` / `Unequip %s` narration across all 17 locale files, `PowersGuiAssetsTest` / `PowersScreenLayoutTest` coverage, and resource-pack sprite documentation in [`docs/POWERS_UI_SPRITES.md`](docs/POWERS_UI_SPRITES.md).
+
+### Fixed
+- **Typed block-gate warning overlay & `BlockItem` tooltip display (Forge 2.4.7):** Added `HandlerSkill.displayKey`, `HandlerSkill.resolveDisplayRequirements`, `HandlerSkill.resolveBlockDisplayRequirements`, and `Snapshot#displayRule` / `displayRuleForBlock`, wired `SkillCapability#typedVerdict`, `OverlaySkillGui#showWarning`, and `RegistryClientEvents#onTooltipDisplay` so typed `BLOCK` rules render accurately in both the warning overlay and `BlockItem` tooltips without polluting untyped enforcement rules (`TypedBlockDisplayResolutionTest`).
+
+## [2.4.6] — NeoForge 1.21.1 parity with Forge 2.4.6
+
+Brings the NeoForge 1.21.1 edition to feature, rule, and asset parity with Forge 1.20.1 `2.4.6` (incorporating Forge `2.4.1`–`2.4.6`; Forge `2.4.2`'s ForgeGradle `jarJar` reobfuscation fix is N/A on Mojang-named NeoForge 1.21.1). Network protocol bumped from **20** to **21**. Deliberately omitted families (`OmittedIntegrations`) remain unchanged.
+
+### Added & Changed
+- **ParCool! 4.x Skill Tree integration (Forge 2.4.3 + 2.4.4, pinned `parcool` `4.0.2.0`):**
+  - Transfers ParCool's 22 learnable Skill Tree actions across `crawl`, `hang`, and `runs` to 22 Runic Skills perks (`parcool_crawl` … `parcool_castaway`) with tree prerequisite enforcement, cascading disable, budget exemption by default (`parcoolPerksCountTowardBudget`), live `/skillsreload` support, and ParCool SkillTree UI/XP-unlock replacement (`MixParCoolParkourability`, `MixParCoolActionCapabilities`, `MixParCoolGuiHelper`, `MixParCoolSettingScreen`).
+  - Adds 3 conditional attribute passives (`parcool_max_stamina`, `parcool_stamina_recovery`, `parcool_fast_run_speed`); stamina passives auto-disable and hide when ParCool's server config uses a non-ParCool stamina mode (`ParCoolActionBridge.usesParCoolStamina()`).
+  - Adds `ParCoolLockProvider` (`parcool:traceur_gloves`, `parcool:traceur_boots`, `parcool:grappling_hook`) and `parcool` ownership claim in `LockProviderRegistry`, plus `ParCoolCompatibilityStatus` reporting in `/skills integrations status`.
+- **Epic Knights modded-material evidence (Forge 2.4.1 parity):**
+  - Added `MaterialEquivalence` (1.21.1 `incorrectBlocksTag` + tool stats and armor dominance) and `NativeMaterialLocks.Evidence` so Epic Knights' vanilla-equivalent tiers, cloth armor, plank/cobble/iron shields, and longbows lock at their true vanilla material tiers instead of the level-12 fallback.
+- **Deeper & Darker tiered locks & Ice and Fire family tiers (Forge 2.4.4):**
+  - Replaced flat level-12 `deeperdarker` locks with `DeeperDarkerLockProvider` (`DeeperDarkerLockRules`): Resonarium (`16`), Warden (`26`), `sonorous_staff` (`20` Magic / `14` Intelligence), `soul_elytra` (`30` Dexterity), and non-gear exclusions.
+  - Updated `IceAndFireIntegration` to share `DeeperDarkerLockRules.iceFireFamilyBase` (`dragonsteel` 28, `dragonbone`/elemental dragon 22, `myrmex` venom 16 / base 14).
+- **Iron's Spellbooks addon discovery, schools & spell foci (Forge 2.4.4 + 2.4.5):**
+  - Expanded `SchoolDescriptors` with `irons_spellbooks:eldritch` (`intelligence`), `ironsbotany:botany` (`constitution`), `gtbcs_geomancy_plus:geo` (`constitution`), `wind_spellbooks:wind` (`dexterity`), and `familiarslib:sound` (`wisdom`).
+  - Updated `IronsBookMetadata` & `IronsSpellbooksLockProvider` to discover external `SpellBook` subclasses and `StaffItem` foci (skipping dedicated module/omitted namespaces), updated `IronsSpellbooksIntegration#onSpellbookEquipDenied`, and populated singular `data/runicskills/tags/item/auto_gate/spell_focus.json`.
+- **Artwork, namespaces & diagnostics (Forge 2.4.4):**
+  - Refreshed all 40 `locked_{0,8,16,24}.png` rank icons, added all 25 `parcool_*` / `passive_parcool_*` textures, updated `tools/icongen/catalogue.json` and `en_us.json` (+53 keys).
+  - Expanded `trophyHunterBossNamespaces` (`block_factorys_bosses`, `legendary_monsters`, `callfromthedepth_`, `deeperdarker`, keeping `saintsdragons` omitted) and `CulinaryNamespaces.FARMERS_DELIGHT_FAMILY` (+12 verified addons = 26 defaults).
+  - Updated `tools/audit_instance.py` for non-strict TOML parsing on both `META-INF/neoforge.mods.toml` and `META-INF/mods.toml`.
+
+### Fixed
+- **Unbounded ore scanning in `OreDetectorRenderer` (Forge 2.4.4):** Now checks `isEnabled(player)` on tick and render passes and throttles properly even when ores were found on a prior scan.
+- **`StackDataRecovery` & `RunicStackCodec` hardening (Forge 2.4.3):** Null-safe, worker-thread-safe atomic recovery writes that never throw into structure/chunk loading, ignore non-positive counts, and deduplicate recovery exports per hash.
+- **Mega Stacks overlap safeguard (Forge 2.4.6 parity):** `StackRepresentationProvider.evaluate` detects `megastacks` from `LoadingModList` before class transformation and reports `UNSUPPORTED_OVERLAP` (no verified NeoForge 1.21.1 build), suppressing conflicting creative-slot/Pack Mule hooks while preserving independent behavior and accurate `/skills locks representation` reporting (`MixCreativeSlotCodec` + Pack Mule hooks).
+- **`CraftingAuthorityGameTest` non-server player fixture:** Replaced `helper.makeMockPlayer` (`isLocalPlayer() == true` in 1.21.1) with a non-local `Player` subclass so ParCool never probes unloaded client config on a dedicated GameTest server.
+
+## [2.4.1] — NeoForge 1.21.1 edition
+
+The first NeoForge 1.21.1 build: a native port of the Forge 1.20.1 line at 2.4.0 and its unreleased
+work (listed at the end of this entry). The same ten skills, 527 perks, 38 passives, 115 Powers and
+titles. Network protocol **20**. Forge 1.20.1 saves are imported on first load. The item-by-item record
+is [`docs/NEOFORGE_1_21_1_PARITY.md`](docs/NEOFORGE_1_21_1_PARITY.md), the exact third-party artifacts
+are [`compat/neoforge-1.21.1.json`](compat/neoforge-1.21.1.json), moving a world is
+[`docs/MIGRATING_TO_NEOFORGE_1_21_1.md`](docs/MIGRATING_TO_NEOFORGE_1_21_1.md) and what was run is
+[`docs/VALIDATION_NEOFORGE_1_21_1.md`](docs/VALIDATION_NEOFORGE_1_21_1.md).
+
+### Platform
+- NeoForge 21.1.265, Minecraft 1.21.1, Java 21, ModDevGradle. Production runs Mojang-named, so no
+  refmap is produced; MixinExtras comes from NeoForge, so nothing is bundled and there is one jar.
+- Player progression is the `runicskills:skills` attachment, serialized by the unchanged
+  `SkillCapability` reader and writer. A death clone is copied by the lifecycle handler only;
+  NeoForge copies the End return.
+- `LegacyForgeImport` imports `ForgeCaps["runicskills:skills"]` and Runic-owned `ForgeData` keys from
+  a Forge 1.20.1 player record once, never over a NeoForge record, and marks what it imported.
+- Typed payloads replace the SimpleChannel. Configuration and equipment rules travel together in
+  chunks that are measured against the clientbound budget and laid out again smaller if one is over.
+  A revision that cannot fit is refused whole, so the client keeps its last complete one.
+- Attribute modifiers are identified by `runicskills:` ids. Attribute migration v3 removes the
+  `minecraft:<uuid>` modifiers Minecraft's fixer made of the Forge UUIDs.
+- Damage stages: NeoForge's damage container, plus `RunicHurtEvent` / `RunicDamageEvent` from
+  `actuallyHurt` for the two stages NeoForge has no event for, with Guard in its Forge order.
+- Pack Mule keeps 128/192/256. The wire count is vanilla's lossless VarInt; the creative-slot codec is
+  relaxed only to the Pack Mule bound. Disk counts above 99 travel beside vanilla's record
+  (`runicskills:count`). Bigger Stacks unofficial 1.0.2 is recognised by version and SHA-256 and owns
+  the representation when present.
+
+### Fixed while porting
+- Arcane Barrier granted nothing on 1.21.1: since 1.20.2 absorption is capped by
+  `generic.max_absorption`. The barrier now carries its own transient capacity, an Absorption effect
+  keeps its share on top, and losing the perk withdraws both.
+- Tinker's Touch bonus durability was discarded under Overgeared, whose `getMaxDamage` callback
+  returns early with its own value. The bonus hook now applies first (`MixItemStackMaxDamage`,
+  priority 500), so Overgeared's quality multiplies it.
+- Trophy Hunter's default boss namespaces name Bosses of Mass Destruction by its real namespace,
+  `bosses_of_mass_destruction`. The Forge default's `bossesofmass` never matched.
+- Recovery quarantine reads the 1.21 `count` and `runicskills:count` fields, so an over-bound inventory
+  or recovery record is saved to `debug/runicskills-stack-recovery/` before it is discarded.
+- A malformed fish id in a Tide journal request is refused at decoding, like every other bound.
+- `/skills locks audit` failed when the claims included typed gate keys (`spell:`, `block:`, …), as it
+  did on the Forge line. Each key is now parsed as a gate target, and only item keys are checked
+  against the item registry.
+
+### Integrations
+- Verified builds: Iron's Spells `1.21.1-3.16.3`, Ars Nouveau `5.13.5`, Apprentice's Codex `1.0.1`,
+  Apotheosis `8.9.0` with Apothic Attributes `2.11.0` (now `apothic_attributes`) and Apothic Enchanting
+  `1.6.4`, Better Combat `2.4.0`, Simply Swords `1.70.2`, Simply More `1.2.3`, Spartan Weaponry
+  (unofficial port), Tide `2.1.1`, Starcatcher `3.3.10`, Overgeared `1.6.20`, KubeJS `2101.7.2`,
+  FTB Quests `2101.1.38`, MineColonies `1.1.1403`, MCA Reputation `0.6.1`, TaCZ `1.2.0`, Point Blank
+  `2.2.0`, MrCrayfish's Gun Mod (unofficial port) `1.4.21`, Scorched Guns `1.5`, Curios, JEI, YACL,
+  L2Tabs 3, Legendary Tabs, CustomNPCs Unofficial and the namespace and culinary profiles. Each
+  optional-mod mixin applies only to its verified build.
+- Tide 2.1.1: species ids come from `FishData.fish()`; the 1.20.1 `fishKey()` is gone.
+- Simply Swords 1.70.2: the thrown-weapon reader uses the entity's `stack` field (`getWeaponStack()` is
+  gone), and the shield-disable hook matches 1.21.1's `Player.disableShield()`.
+- Omitted, because no NeoForge 1.21.1 release of the original project exists: Tinkers' Construct and
+  its add-ons, the Immersive series, T.O. Magic 'n Extras (deprecated alpha only), Jewelcraft,
+  MoreVanillaArmor, Saints Dragons, Stalwart Dungeons, Jet and Elia's Armors, the Epic Knights Japanese
+  Armory and Ice and Fire add-ons, and the Spartan add-ons. Their ids and saved data stay dormant.
+
+### Verification
+- `checkMixinTargets` resolves every mixin target, selector, call site, shadow and handler signature
+  against the pinned jars, including `@Local(argsOnly)` captures and `@WrapMethod` shapes.
+- At every server start the mixin plugin's decision for each mixin, and Mixin's own record of what
+  merged, are audited (`MixinAudit`). They are written with every integration's state to
+  `debug/runicskills-integration-status.json`; `/skills integrations report` refreshes it.
+  `IntegrationStatusGameTest` fails a run whose requested profile did not load or merge.
+- `compat/neoforge-1.21.1.json` is generated from the pins and the jars themselves and checked on every
+  build (`checkCompatManifest`). Each runtime profile's required libraries are checked to be present.
+- `checkSidedImports` (now confining every optional API), `checkLockProviders`,
+  `checkVersionConsistency`, `checkLangParity`, `checkMixinInventory` and `checkYaclAutogen` are
+  carried over; `checkShippedMixins` inspects the built jar.
+- `runGameTestServer` fails unless the server reports its verdict, and `-P<profile>Profile=true` runs
+  the GameTests with an integration and its required libraries.
+
+### Carried from the Forge line's unreleased work
 
 - Fix Scorched Guns 2 and MrCrayfish's Gun Mod firing for Survival players on dedicated servers. Both
   mods post `GunFireEvent.Pre` twice, on the client before the cooldown and the shoot packet and on

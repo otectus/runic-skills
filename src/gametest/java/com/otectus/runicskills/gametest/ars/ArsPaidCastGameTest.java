@@ -17,8 +17,8 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Real transformed Ars debit and Forge resolve events, with both optional mana systems loaded. */
 @PrefixGameTestTemplate(false)
@@ -40,14 +40,14 @@ public final class ArsPaidCastGameTest {
             skills.setPerkRank(perk, 1);
             if (!perk.isEnabled(player)) throw new GameTestAssertException("Unified Arcana fixture is not enabled");
 
-            var ars = CapabilityRegistry.getMana(player).orElseThrow(
+            var ars = java.util.Optional.ofNullable(CapabilityRegistry.getMana(player)).orElseThrow(
                     () -> new GameTestAssertException("Missing native Ars mana capability"));
             var irons = MagicData.getPlayerMagicData(player);
             var spell = new Spell(MethodSelf.INSTANCE);
             var context = SpellContext.fromEntity(spell, player, ItemStack.EMPTY);
-            // Override only the quote; expendMana is the actual transformed upstream method.
+            // Override only the quote (Ars 5.13.5 pays getExpendedCost(); 4.12 paid getResolveCost()); expendMana is the actual transformed upstream method.
             var paid = new SpellResolver(context) {
-                @Override public int getResolveCost() { return 20; }
+                @Override public int getExpendedCost() { return 20; }
             };
             ars.setMaxMana(100);
             ars.setMana(100);
@@ -58,13 +58,13 @@ public final class ArsPaidCastGameTest {
             near(2, irons.getMana(), "one discounted payment refund");
 
             for (int i = 0; i < 8; i++) {
-                MinecraftForge.EVENT_BUS.post(new SpellResolveEvent.Post(helper.getLevel(), player,
+                NeoForge.EVENT_BUS.post(new SpellResolveEvent.Post(helper.getLevel(), player,
                         new EntityHitResult(player), spell, context, paid));
             }
             near(2, irons.getMana(), "repeat resolve events must not generate mana");
 
             new SpellResolver(context) {
-                @Override public int getResolveCost() { return 0; }
+                @Override public int getExpendedCost() { return 0; }
             }.expendMana();
             near(2, irons.getMana(), "a free payment must not generate mana");
 
@@ -77,10 +77,10 @@ public final class ArsPaidCastGameTest {
             ars.setMana(100);
             irons.setMana(0);
             var nested = new SpellResolver(context) {
-                @Override public int getResolveCost() { return 5; }
+                @Override public int getExpendedCost() { return 5; }
             };
             new SpellResolver(context) {
-                @Override public int getResolveCost() {
+                @Override public int getExpendedCost() {
                     nested.expendMana();
                     return 20;
                 }

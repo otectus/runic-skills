@@ -22,7 +22,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
@@ -33,17 +32,17 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
+import com.otectus.runicskills.common.combat.RunicDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Single Forge game-bus subscriber that routes events to Power-specific effect logic.
  * Registered from {@link com.otectus.runicskills.RunicSkills} regardless of whether ISS is
@@ -87,7 +86,7 @@ public class IronsSpellbooksPowerEventDispatcher {
         ResourceLocation schoolId = IronsSpellbooksPowerCompat.schoolOf(event);
         if (schoolId != null) {
             PowerRuntime.SpellHistory.push(player.getUUID(),
-                    new ResourceLocation(IronsSpellbooksPowerCompat.spellIdOf(event)),
+                    ResourceLocation.parse(IronsSpellbooksPowerCompat.spellIdOf(event)),
                     schoolId, player.level().getGameTime());
         }
 
@@ -279,7 +278,7 @@ public class IronsSpellbooksPowerEventDispatcher {
         // Sanctified Strike (Holy Mark) — +25% dmg vs UNDEAD on holy spells.
         if (PowerSchool.HOLY.equals(schoolId)
                 && isEquipped(player, RegistryPowers.SANCTIFIED_STRIKE)
-                && target.getMobType() == MobType.UNDEAD) {
+                && com.otectus.runicskills.common.util.MobKinds.isUndead(target)) {
             Power p = RegistryPowers.SANCTIFIED_STRIKE.get();
             double mult = 1.0 + PowerOverridesManager.valueOr(p, "damage_multiplier_bonus", 0.25);
             event.setAmount(DamageMath.safeAmount(event.getAmount(), (float) (event.getAmount() * mult)));
@@ -470,11 +469,11 @@ public class IronsSpellbooksPowerEventDispatcher {
         }
     }
 
-    // ── Vanilla LivingDamageEvent router (vanilla hits + vanilla projectiles) ───────
+    // ── Vanilla RunicDamageEvent router (vanilla hits + vanilla projectiles) ───────
 
     /** SpellDamageEvent precedes armor and absorption; lifesteal needs surviving health damage. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onCrimsonTitheDamage(LivingDamageEvent event) {
+    public void onCrimsonTitheDamage(RunicDamageEvent event) {
         if (!DamageContext.allowsStandardOutgoingModifiers() || event.getAmount() <= 0
                 || !(event.getSource().getEntity() instanceof ServerPlayer player)
                 || !PowerSchool.BLOOD.equals(schoolOfDamage(event.getSource()))
@@ -489,7 +488,7 @@ public class IronsSpellbooksPowerEventDispatcher {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onLivingDamage(LivingDamageEvent event) {
+    public void onLivingDamage(RunicDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         // Crackle Arc's chain below re-enters this handler, as does every other hit the mod emits.
         if (!DamageContext.allowsStandardOutgoingModifiers()) return;
@@ -545,7 +544,7 @@ public class IronsSpellbooksPowerEventDispatcher {
             Power p = RegistryPowers.THE_GROVE_REMEMBERS.get();
             int threshold = Math.max(1, PowerOverridesManager.intValueOr(p, "debuff_count_threshold", 3));
             long negCount = target.getActiveEffects().stream().filter(inst ->
-                    inst.getEffect().getCategory() == MobEffectCategory.HARMFUL).count();
+                    inst.getEffect().value().getCategory() == MobEffectCategory.HARMFUL).count();
             if (negCount >= threshold) {
                 double mult = 1.0 + PowerOverridesManager.valueOr(p, "damage_multiplier_bonus", 0.30);
                 event.setAmount(DamageMath.safeAmount(event.getAmount(), (float) (event.getAmount() * mult)));
@@ -667,13 +666,13 @@ public class IronsSpellbooksPowerEventDispatcher {
             var attribute = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             var id = com.otectus.runicskills.registry.RunicAttributeModifiers.HARVEST_THE_WEAK;
             var existing = attribute == null ? null : attribute.getModifier(id);
-            double current = existing == null ? 0 : existing.getAmount();
+            double current = existing == null ? 0 : existing.amount();
             // Preserve the existing override name: amplifier 9 corresponds to ten stacks.
             double maximum = Math.max(1, PowerOverridesManager.intValueOr(p, "max_stacks_amplifier", 9) + 1);
             int dur = PowerOverridesManager.intValueOr(p, "duration_ticks", 1200);
             PowerRuntime.TimedModifiers.apply(player, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,
                     id, "runicskills.harvest_the_weak", Math.min(maximum, current + 1),
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE,
                     player.level().getGameTime() + dur);
             fireProc(player, p);
         }
@@ -689,7 +688,7 @@ public class IronsSpellbooksPowerEventDispatcher {
                     // The cooldown map is keyed by spell-id; clearing all is too aggressive,
                     // so target the Ascension spell only. Spell id is stable across versions.
                     magic.getPlayerCooldowns().removeCooldown(
-                            new ResourceLocation("irons_spellbooks", "ascension").toString());
+                            ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "ascension").toString());
                 }
             } catch (Throwable ignored) { /* ISS API drift; best-effort */ }
         }
@@ -746,12 +745,14 @@ public class IronsSpellbooksPowerEventDispatcher {
      * spec calls for "ignore 25% spell resist"; ISS doesn't expose per-cast resist
      * mutation, so we ship it as a flat damage bonus — same magnitude, simpler hook.
      */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onCriticalHit(CriticalHitEvent event) {
         Player player = event.getEntity();
         if (player == null) return;
-        if (event.getResult() != net.minecraftforge.eventbus.api.Event.Result.ALLOW
-                && !event.isVanillaCritical()) return;
+        // NeoForge 1.21.1 states the decision directly: isCriticalHit() is whether this hit will
+        // crit after every listener (Forge expressed it as an ALLOW result or a vanilla crit).
+        // LOWEST, so the window opens on the final answer rather than one a later listener revokes.
+        if (!event.isCriticalHit()) return;
         if (!isEquipped(player, RegistryPowers.WARMAGES_COVENANT)) return;
         Power p = RegistryPowers.WARMAGES_COVENANT.get();
         int dur = PowerOverridesManager.intValueOr(p, "window_ticks", 10);
@@ -771,7 +772,7 @@ public class IronsSpellbooksPowerEventDispatcher {
      * system exists. 30s ICD per equipped player.
      */
     @SubscribeEvent
-    public void onHeraldHurt(LivingHurtEvent event) {
+    public void onHeraldHurt(RunicHurtEvent event) {
         // Incoming, so it still runs for a secondary hit — but the smite it emits is a secondary
         // of its own, and a pulse triggered by a pulse is exactly the loop DamageContext exists
         // to stop.
@@ -829,7 +830,7 @@ public class IronsSpellbooksPowerEventDispatcher {
     }
 
     @SubscribeEvent
-    public void onSummonHurt(LivingHurtEvent event) {
+    public void onSummonHurt(RunicHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof IMagicSummon summon)) return;
         if (!(summon.getSummoner() instanceof Player owner)) return;
         if (!isEquipped(owner, RegistryPowers.VEX_TAUNT)) return;
@@ -909,9 +910,8 @@ public class IronsSpellbooksPowerEventDispatcher {
     }
 
     @SubscribeEvent
-    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         SkillCapability cap = SkillCapability.get(player);
         if (cap == null) return;
 
@@ -1034,7 +1034,7 @@ public class IronsSpellbooksPowerEventDispatcher {
         PowerRuntime.TimedModifiers.apply(player, net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE,
                 com.otectus.runicskills.registry.RunicAttributeModifiers.ROOTED, "runicskills.rooted",
                 PowerOverridesManager.valueOr(p, "knockback_resistance", 0.30),
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION, now + dur);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE, now + dur);
         fireProc(player, p);
     }
 
@@ -1140,8 +1140,8 @@ public class IronsSpellbooksPowerEventDispatcher {
      * taking a slot.
      */
     public static boolean isEquipped(Player player,
-                                     net.minecraftforge.registries.RegistryObject<Power> ro) {
-        if (ro == null || !ro.isPresent()) return false;
+                                     net.neoforged.neoforge.registries.DeferredHolder<Power, Power> ro) {
+        if (ro == null || !ro.isBound()) return false;
         Power p = ro.get();
         SkillCapability cap = SkillCapability.get(player);
         if (cap == null || !cap.isPowerEquipped(p)) return false;

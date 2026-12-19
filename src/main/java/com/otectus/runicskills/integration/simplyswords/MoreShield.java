@@ -11,13 +11,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.util.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Observes an actual native shield cooldown transition; never disables shields itself. */
-@Mod.EventBusSubscriber(modid=RunicSkills.MOD_ID)
+@EventBusSubscriber(modid=RunicSkills.MOD_ID)
 public final class MoreShield {
     private static final ThreadLocal<ServerPlayer> BLOCK=new ThreadLocal<>();
     private record Pending(long expires,long revision,long action) {}
@@ -27,7 +29,7 @@ public final class MoreShield {
     public static boolean owns(String id) {return id!=null && Set.of("sm_breach_reader","sm_broken_guard","sm_hold_the_breach").contains(id);}
     public static Result availability(boolean power) {return IntegrationRuntime.check(IntegrationModule.SIMPLY_MORE,power?Feature.POWERS:Feature.PERKS,Capability.SHIELD_DISABLE,Capability.PRIMARY_HIT);}
     private static boolean grandsword(ServerPlayer p,ItemStack stack) {
-        var cap=SkillCapability.get(p);var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var cap=SkillCapability.get(p);var id=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         // More 1.1.4 omits Mimicry variants from its weapon-type tags; this is the pinned native form identity.
         boolean form=id!=null && id.toString().equals("simplymore:mimicry_grandsword");
         return WeaponCombat.owner(stack,"simplymore") && (form || WeaponCombat.tagged(stack,"simplymore:weapon_types/grandswords")) && cap!=null && cap.canUseItemSilent(p,stack);
@@ -45,7 +47,7 @@ public final class MoreShield {
     private static boolean active(ServerPlayer p,Power power) {return p.isAlive() && power.isEquippedBy(p) && PowerEligibility.evaluateActive(p,power).eligible();}
     private static boolean proc(ServerPlayer p,Power power) {
         if(!active(p,power) || !PowerCooldownDebt.checkAndStart(p,power,p.level().getGameTime(),Math.max(1,Math.min(72000,PowerOverridesManager.icdTicksOr(power,power.defaultIcdTicks)))))return false;
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.otectus.runicskills.event.PowerProcEvent(p,power,null,null,0,128,false,true));return true;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.otectus.runicskills.event.PowerProcEvent(p,power,null,null,0,128,false,true));return true;
     }
     public static void disabled(ServerPlayer p,Player victim) {
         if(p==null || !WeaponCombat.eligible(p,victim))return;
@@ -55,7 +57,7 @@ public final class MoreShield {
         if(proc(p,RegistryPowers.SM_HOLD_THE_BREACH.get())) {
             RunicGuard.grant(p,2,80);
             if(p.getTeam()!=null)p.serverLevel().players().stream().filter(ally->ally!=p && ally.isAlive() && !ally.isSpectator()
-                    && !(ally instanceof net.minecraftforge.common.util.FakePlayer) && p.isAlliedTo(ally) && p.distanceToSqr(ally)<=16)
+                    && !(ally instanceof net.neoforged.neoforge.common.util.FakePlayer) && p.isAlliedTo(ally) && p.distanceToSqr(ally)<=16)
                     .sorted(Comparator.comparingDouble(p::distanceToSqr)).limit(2).forEach(ally->RunicGuard.grant(ally,2,80));
         }
     }
@@ -65,10 +67,10 @@ public final class MoreShield {
         var cap=SkillCapability.get(p);var perk=RegistryPerks.SM_BREACH_READER.get();
         if(cap!=null && perk.isEnabled(p) && cap.getCooldown(perk)<=0) {cap.setCooldown(perk,240);RunicGuard.grant(p,2,60);}
     }
-    @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
-        if(e.phase==net.minecraftforge.event.TickEvent.Phase.END && e.player instanceof ServerPlayer p && (!p.isAlive() || !RegistryPerks.SM_BREACH_READER.get().isEnabled(p)))BREACH.remove(p);
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post e) {
+        if(e.getEntity() instanceof ServerPlayer p && (!p.isAlive() || !RegistryPerks.SM_BREACH_READER.get().isEnabled(p)))BREACH.remove(p);
     }
-    @SubscribeEvent public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {BREACH.remove(e.getEntity());}
-    @SubscribeEvent public static void dimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {BREACH.remove(e.getEntity());}
-    @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e) {BREACH.clear();BLOCK.remove();}
+    @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {BREACH.remove(e.getEntity());}
+    @SubscribeEvent public static void dimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {BREACH.remove(e.getEntity());}
+    @SubscribeEvent public static void stop(net.neoforged.neoforge.event.server.ServerStoppedEvent e) {BREACH.clear();BLOCK.remove();}
 }

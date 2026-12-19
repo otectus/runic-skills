@@ -1,0 +1,873 @@
+{
+  "profile": "npcs",
+  "complete": true,
+  "passed": true,
+  "expectedCaptures": 16,
+  "captures": [
+    {
+      "step": "inventory",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "00-inventory.png",
+      "problems": []
+    },
+    {
+      "step": "skills-click",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": false
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "01-skills-click.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-return-click",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "02-inventory-return-click.png",
+      "problems": []
+    },
+    {
+      "step": "factions-click",
+      "screen": "noppes.npcs.client.gui.player.GuiFaction",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 125,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 181,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 209,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 153,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "screenshot": "03-factions-click.png",
+      "problems": []
+    },
+    {
+      "step": "quests-click",
+      "screen": "noppes.npcs.client.gui.player.GuiQuestLog",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 125,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 181,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 209,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 153,
+          "y": 22,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "screenshot": "04-quests-click.png",
+      "problems": []
+    },
+    {
+      "step": "skills-from-quests-click",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": false
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "05-skills-from-quests-click.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-from-skills-click",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "06-inventory-from-skills-click.png",
+      "problems": []
+    },
+    {
+      "step": "vanilla-inventory-for-recipe",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "07-vanilla-inventory-for-recipe.png",
+      "problems": []
+    },
+    {
+      "step": "recipe-open",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 210,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 266,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 294,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 238,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 202,
+      "panelTop": 50,
+      "recipeBookOpen": true,
+      "screenshot": "08-recipe-open.png",
+      "problems": []
+    },
+    {
+      "step": "recipe-closed",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "09-recipe-closed.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-scale-3",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "10-inventory-scale-3.png",
+      "problems": []
+    },
+    {
+      "step": "skills-scale-3-click",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": false
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "11-skills-scale-3-click.png",
+      "problems": []
+    },
+    {
+      "step": "skills-scale-4",
+      "screen": "com.otectus.runicskills.client.screen.RunicSkillsScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": false
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 9,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 36,
+      "screenshot": "12-skills-scale-4.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-scale-4-click",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "13-inventory-scale-4-click.png",
+      "problems": []
+    },
+    {
+      "step": "vanilla-inventory-for-reinitialize",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "14-vanilla-inventory-for-reinitialize.png",
+      "problems": []
+    },
+    {
+      "step": "inventory-reinitialize",
+      "screen": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+      "guiWidth": 427,
+      "guiHeight": 267,
+      "guiScale": 3.0,
+      "tabs": [
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabVanilla",
+          "x": 133,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabFactions",
+          "x": 189,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "",
+          "class": "noppes.npcs.client.gui.player.tabs.InventoryTabQuests",
+          "x": 217,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        },
+        {
+          "provider": "customnpcs",
+          "id": "Skills",
+          "class": "com.otectus.runicskills.client.integration.CustomNpcsTabsClientIntegration$RunicSkillsCustomNpcsTab",
+          "x": 161,
+          "y": 23,
+          "width": 28,
+          "height": 32,
+          "active": true
+        }
+      ],
+      "panelLeft": 125,
+      "panelTop": 50,
+      "recipeBookOpen": false,
+      "screenshot": "15-inventory-reinitialize.png",
+      "problems": []
+    }
+  ],
+  "failures": [],
+  "mods": [
+    {
+      "version": "1.21.1.20241226",
+      "id": "customnpcs"
+    },
+    {
+      "version": "2.4.1",
+      "id": "runicskills"
+    }
+  ]
+}

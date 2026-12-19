@@ -1,5 +1,9 @@
 package com.otectus.runicskills.network.packet.common;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.common.util.CapabilityBounds;
 import com.otectus.runicskills.common.util.PacketBounds;
@@ -15,11 +19,7 @@ import com.otectus.runicskills.registry.passive.Passive;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
-
+import net.neoforged.neoforge.common.NeoForge;
 /**
  * Client to server: change one passive by a signed number of levels, in a single request.
  *
@@ -40,7 +40,17 @@ import java.util.function.Supplier;
  * whole adjustment, so a batch is atomic; subscribers that compare {@code oldLevel} against
  * {@code newLevel}, which is how the down path already used this event, are unaffected.
  */
-public class AdjustPassiveSP {
+public class AdjustPassiveSP implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<AdjustPassiveSP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "adjust_passive_sp"));
+    public static final StreamCodec<FriendlyByteBuf, AdjustPassiveSP> STREAM_CODEC =
+            StreamCodec.ofMember(AdjustPassiveSP::toBytes, AdjustPassiveSP::new);
+
+    @Override
+    public CustomPacketPayload.Type<AdjustPassiveSP> type() {
+        return TYPE;
+    }
+
 
     /**
      * Widest adjustment the wire accepts. The screen's "Alt = all remaining" never exceeds a
@@ -77,19 +87,16 @@ public class AdjustPassiveSP {
         buffer.writeVarInt(this.amount + MAX_ADJUSTMENT);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        // Admission control on the network thread, before enqueueWork, so a flooding client does
-        // not make the server allocate a lambda and schedule a main-thread task per packet
-        // (RS-150). One request now carries a whole bulk click, so the limiter no longer has to
-        // choose between throttling floods and dropping legitimate work.
-        ServerPlayer sender = context.getSender();
+    public void handle(IPayloadContext context) {
+        // Admission control first, so a flooding client buys no work (RS-150). NeoForge runs payload
+        // handlers on the main thread, so the adjustment below runs here, once. One request carries a
+        // whole bulk click, so the limiter never has to choose between throttling floods and dropping
+        // legitimate work (RS10-007).
+        ServerPlayer sender = ServerNetworking.sender(context);
         if (sender == null || !PacketRateLimiter.allow(sender, "adjust_passive", 2)) {
-            context.setPacketHandled(true);
             return;
         }
-        context.enqueueWork(() -> apply(context.getSender()));
-        context.setPacketHandled(true);
+        apply(ServerNetworking.sender(context));
     }
 
     private void apply(ServerPlayer player) {
@@ -111,7 +118,7 @@ public class AdjustPassiveSP {
 
         // One cancellable event for the whole adjustment: a batch that applied some levels and
         // then stopped would leave the player somewhere neither they nor the subscriber asked for.
-        if (MinecraftForge.EVENT_BUS.post(new PassiveLevelUpEvent(player, passive, currentLevel, targetLevel))) {
+        if (NeoForge.EVENT_BUS.post(new PassiveLevelUpEvent(player, passive, currentLevel, targetLevel)).isCanceled()) {
             // Tell the client what actually happened; it optimistically drew the new level.
             SyncSkillCapabilityCP.send(player);
             return;

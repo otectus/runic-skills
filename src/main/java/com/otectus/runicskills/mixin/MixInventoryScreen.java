@@ -84,7 +84,7 @@ public abstract class MixInventoryScreen extends EffectRenderingInventoryScreen<
                     }
                 }
                 RenderSystem.enableBlend();
-                matrixStack.blit(new ResourceLocation(RunicSkills.MOD_ID, "textures/skill/ender_chest_button.png"), buttonX, buttonY, 0.0F, checkButton, 20, 18, 20, 36);
+                matrixStack.blit(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "textures/skill/ender_chest_button.png"), buttonX, buttonY, 0.0F, checkButton, 20, 18, 20, 36);
             } finally {
                 Utils.resetRenderState();
                 matrixStack.pose().popPose();

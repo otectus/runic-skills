@@ -166,6 +166,12 @@ public final class LockProviderRegistry {
             registerOwnership(modId, id -> com.otectus.runicskills.integration.ImmersivePresence.isLoaded(modId)
                     && id != null && id.startsWith(modId + ":"));
         }
+
+        // ParCool! owns its namespace whenever installed so AutoGateEngine never guesses requirements
+        // for parcool_guide or zipline items when ParCoolLockProvider is active or switched off.
+        registerOwnership(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID,
+                id -> com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()
+                        && id != null && id.startsWith(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID + ":"));
     }
 
     /**
@@ -181,11 +187,11 @@ public final class LockProviderRegistry {
         if (!com.otectus.runicskills.integration.TConstructPresence.isModLoaded()) return false;
         net.minecraft.resources.ResourceLocation parsed = net.minecraft.resources.ResourceLocation.tryParse(id);
         if (parsed == null) return false;
-        var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(parsed);
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(parsed);
         if (item == null) return false;
         try {
             return new ItemStack(item).is(net.minecraft.tags.ItemTags.create(
-                    new net.minecraft.resources.ResourceLocation("tconstruct", "modifiable")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tconstruct", "modifiable")));
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
@@ -279,15 +285,17 @@ public final class LockProviderRegistry {
         // Epic Knights family. Namespaces verified against the Runecraft jars' assets/ folders:
         // base = magistuarmory, plus the Japanese Armory (double underscore), Ice & Fire, and
         // Antique Legacy (assets namespace is "antiquelegacy", NOT "epic_knights_antique_legacy").
+        // The Japanese Armory (Fabric-only on 1.21.1) and Ice and Fire addons are omitted from this
+        // edition (OmittedIntegrations.EPIC_KNIGHTS_ADDONS).
         register(new GenericNamespaceLockProvider("epic_knights", 12,
-                "magistuarmory", "magistuarmoryaddon", "darkagesarmory",
-                "epic_knights__japanese_armory", "epic_knights_ice_and_fire", "antiquelegacy"));
+                new NativeMaterialLocks.Evidence(true, java.util.Set.of("magistuarmory")),
+                "magistuarmory", "magistuarmoryaddon", "darkagesarmory", "antiquelegacy"));
         register(new GenericNamespaceLockProvider("aquaculture", 10, "aquaculture"));
         // Call of the Yucatan — flint/jade/hematite-tier spears, shields, helmets, axes.
         register(new GenericNamespaceLockProvider("call_of_yucutan", 8, "call_of_yucutan"));
         register(new GenericNamespaceLockProvider("galosphere", 8, "galosphere"));
         register(new GenericNamespaceLockProvider("undergarden", 10, "undergarden"));
-        register(new GenericNamespaceLockProvider("deeperdarker", 12, "deeperdarker"));
+        register(new DeeperDarkerLockProvider());
         register(new GenericNamespaceLockProvider("dragonsteel", 16, "dragonsteel"));
         register(new GenericNamespaceLockProvider("cataclysm", 20, "cataclysm"));
         register(new GenericNamespaceLockProvider("mowziesmobs", 14, "mowziesmobs"));
@@ -297,10 +305,9 @@ public final class LockProviderRegistry {
         register(new GenericNamespaceLockProvider("fantasy_armor", 8, "fantasy_armor"));
         register(new GenericNamespaceLockProvider("naturesaura", 8, "naturesaura"));
         register(new GenericNamespaceLockProvider("bosses_of_mass_destruction", 18, "bosses_of_mass_destruction"));
-        register(new GenericNamespaceLockProvider("jet_and_elias", 10, "jet_and_elias_armors"));
         register(new GenericNamespaceLockProvider("nichirin_dynasty", 12, "nichirin_dynasty"));
-        register(new GenericNamespaceLockProvider("saintsdragons", 14, "saintsdragons"));
-        register(new GenericNamespaceLockProvider("stalwart_dungeons", 12, "stalwart_dungeons"));
+        // Jet and Elia's Armors, Saints Dragons and Stalwart Dungeons have no NeoForge 1.21.1 release
+        // of the original project; this edition omits their namespace profiles (OmittedIntegrations).
 
         // -- Culinary layer (since 1.6.0): Farmer's Delight addons + Let's Do series --
         // Only gear-like items match LockGen keywords (knives, tools, the odd armor piece); food,
@@ -327,10 +334,9 @@ public final class LockProviderRegistry {
             register(new RecentEquipmentLockProvider(module));
         }
 
-        // The Immersive series (2.3.0): reviewed INTERACT_BLOCK rules on the stations and id rules on
-        // the hand tools. Both name only ids, so they load everywhere; the stack-aware jewelry rule
-        // names Immersive Jewelry's records and is registered by JewelryBootstrap when that mod is present.
-        registerTypedProvider(new ImmersiveStationGateProvider());
-        register(new ImmersiveToolLockProvider());
+        // The Forge line registers the Immersive series' station and hand-tool providers here. This
+        // edition omits that integration (OmittedIntegrations.IMMERSIVE): the Immersive mods have no
+        // NeoForge 1.21.1 release, so there is nothing for those rules to match.
+        register(new ParCoolLockProvider());
     }
 }

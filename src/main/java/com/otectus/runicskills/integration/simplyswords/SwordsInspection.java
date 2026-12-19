@@ -5,12 +5,20 @@ import com.otectus.runicskills.integration.common.IntegrationModule;
 import com.otectus.runicskills.integration.common.IntegrationRuntime;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.lang.reflect.Method;
 import java.util.Optional;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
-/** Only native getters inspected in the pinned Forge jar; no initialization or component setters. */
+/**
+ * Only native getters inspected in the pinned jar; no initialization or component setters.
+ *
+ * <p>Simply Swords 1.70.2 for NeoForge 1.21.1 keeps gem sockets in a real data component,
+ * {@code ComponentTypeRegistry.GEM_POWER} (an Architectury supplier of a
+ * {@code DataComponentType<GemPowerComponent>}); the 1.20.1 build emulated components in NBT behind a
+ * {@code StackComponentKey}. The component is therefore read with {@code ItemStack#get}, and every
+ * other reader is the same native getter the Forge line used.
+ */
 public final class SwordsInspection {
     public record Snapshot(boolean progression, int level, int unlockLevel, boolean abilityUnlocked,
                            boolean gemsActive, boolean socketData, boolean runicSlot, boolean netherSlot,
@@ -18,7 +26,7 @@ public final class SwordsInspection {
                            ResourceLocation implicit, ResourceLocation weaponType, Integer implicitValue,
                            boolean runicRecognized, boolean netherRecognized) {}
     private record Readers(ResourceLocation emptyPower, Method progression, Method level, Method unlockLevel, Method ability, Method active,
-                           Object gemKey, Method contains, Method component, Method runicSlot, Method netherSlot,
+                           net.minecraft.core.component.DataComponentType<?> gemKey, Method runicSlot, Method netherSlot,
                            Method runicFilled, Method netherFilled, Method runicPower, Method netherPower,
                            Method implicit, Method implicitId, Method weaponType, Method implicitValue) {}
     private static volatile Readers readers;
@@ -35,7 +43,6 @@ public final class SwordsInspection {
             ClassLoader loader = SwordsInspection.class.getClassLoader();
             Class<?> awakening = Class.forName("net.sweenus.simplyswords.api.AwakeningApi", false, loader);
             Class<?> keys = Class.forName("net.sweenus.simplyswords.registry.ComponentTypeRegistry", false, loader);
-            Class<?> key = Class.forName("net.sweenus.simplyswords.item.component.StackComponentKey", false, loader);
             Class<?> gems = Class.forName("net.sweenus.simplyswords.power.GemPowerComponent", false, loader);
             Class<?> implicits = Class.forName("net.sweenus.simplyswords.api.WeaponImplicitRegistry", false, loader);
             Class<?> implicit = Class.forName("net.sweenus.simplyswords.item.component.WeaponImplicitComponent", false, loader);
@@ -46,8 +53,7 @@ public final class SwordsInspection {
                     method(awakening, "getAbilityUnlockLevel", int.class, ItemStack.class),
                     method(awakening, "isAbilityUnlocked", boolean.class, ItemStack.class),
                     method(awakening, "areGemPowersActive", boolean.class, ItemStack.class),
-                    keys.getField("GEM_POWER").get(null), method(key, "contains", boolean.class, ItemStack.class),
-                    method(key, "get", Object.class, ItemStack.class),
+                    gemComponent(keys.getField("GEM_POWER").get(null)),
                     method(gems, "hasRunicPower", boolean.class), method(gems, "hasNetherPower", boolean.class),
                     method(gems, "hasRunicSlotFilled", boolean.class), method(gems, "hasNetherSlotFilled", boolean.class),
                     method(gems, "runicPower", ResourceLocation.class), method(gems, "netherPower", ResourceLocation.class),
@@ -57,6 +63,13 @@ public final class SwordsInspection {
             IntegrationRuntime.capability(module, Capability.READ_ONLY_TOOLTIP, "");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) { fail(failure); }
     }
+    /** The gem component type behind Simply Swords' Architectury registry supplier. */
+    private static net.minecraft.core.component.DataComponentType<?> gemComponent(Object supplier) throws NoSuchFieldException {
+        if (supplier instanceof java.util.function.Supplier<?> holder
+                && holder.get() instanceof net.minecraft.core.component.DataComponentType<?> type) return type;
+        throw new NoSuchFieldException("ComponentTypeRegistry.GEM_POWER is not a component type supplier");
+    }
+
     private static Method method(Class<?> type, String name, Class<?> result, Class<?>... parameters) throws NoSuchMethodException {
         Method method = type.getMethod(name, parameters);
         if (method.getReturnType() != result) throw new NoSuchMethodException(type.getName() + "." + name + " return type");
@@ -66,13 +79,12 @@ public final class SwordsInspection {
         Readers r = readers;
         if (r == null || !available() || stack == null || stack.isEmpty()
                 || !(stack.getItem() instanceof net.minecraft.world.item.SwordItem)) return Optional.empty();
-        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         // More owns its inherited weapons; this perk must not run through their SS superclass.
         if (id == null || !IntegrationModule.SIMPLY_SWORDS.modId.equals(id.getNamespace())) return Optional.empty();
         try {
-            boolean sockets = (boolean) r.contains.invoke(r.gemKey, stack);
-            Object gems = sockets ? r.component.invoke(r.gemKey, stack) : null;
-            sockets = gems != null; // Malformed or absent data is unknown, not an initialized empty socket.
+            Object gems = stack.get(r.gemKey);
+            boolean sockets = gems != null; // Absent data is unknown, not an initialized empty socket.
             Object implicit = ((Optional<?>) r.implicit.invoke(null, stack)).orElse(null);
             return Optional.of(new Snapshot((boolean) r.progression.invoke(null, stack), (int) r.level.invoke(null, stack),
                     (int) r.unlockLevel.invoke(null, stack), (boolean) r.ability.invoke(null, stack),

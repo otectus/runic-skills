@@ -13,17 +13,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.otectus.runicskills.common.combat.RunicHurtEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * The Utility/Buff cross-cutting Powers (RUNIC_SKILLS_POWERS.md §5.6), bound to vanilla actions as
  * well as to spells.
@@ -67,7 +67,7 @@ public class UtilityPowerHandler {
     }
 
     @SubscribeEvent
-    public void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+    public void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         BANKED_DEBUFF_TICKS.clear();
         SHIELD_DISABLED.clear();
         ABSORPTION.clear();
@@ -88,13 +88,13 @@ public class UtilityPowerHandler {
         if (player.level().isClientSide()) return;
 
         MobEffectInstance added = event.getEffectInstance();
-        if (added == null || added.getEffect().getCategory() != MobEffectCategory.BENEFICIAL) return;
+        if (added == null || added.getEffect().value().getCategory() != MobEffectCategory.BENEFICIAL) return;
         if (!PowerDispatch.isEquipped(player, RegistryPowers.SHARED_FLAME)) return;
 
         Power power = RegistryPowers.SHARED_FLAME.get();
         double radius = PowerOverridesManager.valueOr(power, "radius_blocks", 4.0);
         double share = PowerOverridesManager.valueOr(power, "duration_share", 0.5);
-        if (added.isInfiniteDuration() || added.getEffect().isInstantenous()) return;
+        if (added.isInfiniteDuration() || added.getEffect().value().isInstantenous()) return;
         int duration = (int) Math.min(Integer.MAX_VALUE, Math.floor(added.getDuration() * share));
         if (duration <= 0) return;
 
@@ -125,7 +125,7 @@ public class UtilityPowerHandler {
         if (player.level().isClientSide()) return;
 
         MobEffectInstance expired = event.getEffectInstance();
-        if (expired == null || expired.getEffect().getCategory() != MobEffectCategory.BENEFICIAL) return;
+        if (expired == null || expired.getEffect().value().getCategory() != MobEffectCategory.BENEFICIAL) return;
         if (!PowerDispatch.isEquipped(player, RegistryPowers.LINGERING_GRACE)) return;
 
         Power power = RegistryPowers.LINGERING_GRACE.get();
@@ -151,7 +151,7 @@ public class UtilityPowerHandler {
         if (player.level().isClientSide()) return;
 
         MobEffectInstance removed = event.getEffectInstance();
-        if (removed == null || removed.getEffect().getCategory() != MobEffectCategory.HARMFUL) return;
+        if (removed == null || removed.getEffect().value().getCategory() != MobEffectCategory.HARMFUL) return;
         if (!PowerDispatch.isEquipped(player, RegistryPowers.EMPOWERED_DISPEL)) return;
 
         Power power = RegistryPowers.EMPOWERED_DISPEL.get();
@@ -169,7 +169,7 @@ public class UtilityPowerHandler {
 
     /** Spends what Empowered Dispel banked, and Shield Break Counter's mitigation window. */
     @SubscribeEvent(priority = EventPriority.LOW)
-    public void onDamage(LivingHurtEvent event) {
+    public void onDamage(RunicHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim == null || victim.level().isClientSide()) return;
         long now = victim.level().getGameTime();
@@ -212,9 +212,8 @@ public class UtilityPowerHandler {
      * <p>Also covers absorption running out, the spec's other "barrier destroyed" case.
      */
     @SubscribeEvent
-    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide()) return;
         if (!PowerDispatch.isEquipped(player, RegistryPowers.SHIELD_BREAK_COUNTER)) {
             SHIELD_DISABLED.remove(player.getUUID());

@@ -2,8 +2,8 @@ package com.otectus.runicskills.registry;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.registry.events.*;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Registers all COMMON event handlers into the Forge event bus.
@@ -18,7 +18,6 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>{@link TickEventHandler} - per-tick perk effects, cooldowns, title sync</li>
  * </ul>
  */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public class RegistryCommonEvents {
 
     private final PlayerLifecycleHandler lifecycleHandler = new PlayerLifecycleHandler();
@@ -26,7 +25,6 @@ public class RegistryCommonEvents {
     private final CombatEventHandler combatHandler = new CombatEventHandler();
     private final CraftingEventHandler craftingHandler = new CraftingEventHandler();
     private final CraftRewardDispatcher craftRewardDispatcher = new CraftRewardDispatcher();
-    private final TickEventHandler tickHandler = new TickEventHandler();
     private final PerkEffectsHandler perkEffectsHandler = new PerkEffectsHandler();
     private final StealthPerkHandler stealthHandler = new StealthPerkHandler();
     private final StationPerkHandler stationHandler = new StationPerkHandler();
@@ -39,30 +37,27 @@ public class RegistryCommonEvents {
     private final MobilityPerkHandler mobilityHandler = new MobilityPerkHandler();
     private final FortunePerkHandler fortuneHandler = new FortunePerkHandler();
 
-    // NOTE on registration: each handler below ALSO carries @Mod.EventBusSubscriber, which Forge
-    // applies to the CLASS — that only registers the handler's STATIC @SubscribeEvent methods.
-    // Registering the INSTANCE here picks up only the NON-STATIC @SubscribeEvent methods. The two
-    // sets are disjoint, so every handler method fires exactly once. Do NOT "deduplicate" by
-    // removing either side: dropping @Mod.EventBusSubscriber unregisters the static handlers
-    // (command/capability/reload registration, mining/crit/server-tick); dropping these manual
-    // registers unregisters the instance handlers (most combat/interaction/lifecycle logic).
+    // Registration: NeoForge's bus refuses a class whose listeners mix static and instance methods,
+    // and an @EventBusSubscriber class with no static listener. So each handler is uniform. The ones
+    // below have instance listeners only and are registered here, once each; TickEventHandler has
+    // static listeners only (GameTests call it directly) and registers itself through
+    // @EventBusSubscriber.
     public RegistryCommonEvents() {
-        MinecraftForge.EVENT_BUS.register(lifecycleHandler);
-        MinecraftForge.EVENT_BUS.register(interactionHandler);
-        MinecraftForge.EVENT_BUS.register(combatHandler);
-        MinecraftForge.EVENT_BUS.register(craftingHandler);
-        MinecraftForge.EVENT_BUS.register(craftRewardDispatcher);
-        MinecraftForge.EVENT_BUS.register(tickHandler);
-        MinecraftForge.EVENT_BUS.register(perkEffectsHandler);
-        MinecraftForge.EVENT_BUS.register(stealthHandler);
-        MinecraftForge.EVENT_BUS.register(stationHandler);
-        MinecraftForge.EVENT_BUS.register(anvilHandler);
-        MinecraftForge.EVENT_BUS.register(enchantingLoreHandler);
-        MinecraftForge.EVENT_BUS.register(explosionHandler);
-        MinecraftForge.EVENT_BUS.register(workshopHandler);
-        MinecraftForge.EVENT_BUS.register(arcaneHandler);
-        MinecraftForge.EVENT_BUS.register(scholarHandler);
-        MinecraftForge.EVENT_BUS.register(mobilityHandler);
-        MinecraftForge.EVENT_BUS.register(fortuneHandler);
+        NeoForge.EVENT_BUS.register(lifecycleHandler);
+        NeoForge.EVENT_BUS.register(interactionHandler);
+        NeoForge.EVENT_BUS.register(combatHandler);
+        NeoForge.EVENT_BUS.register(craftingHandler);
+        NeoForge.EVENT_BUS.register(craftRewardDispatcher);
+        NeoForge.EVENT_BUS.register(perkEffectsHandler);
+        NeoForge.EVENT_BUS.register(stealthHandler);
+        NeoForge.EVENT_BUS.register(stationHandler);
+        NeoForge.EVENT_BUS.register(anvilHandler);
+        NeoForge.EVENT_BUS.register(enchantingLoreHandler);
+        NeoForge.EVENT_BUS.register(explosionHandler);
+        NeoForge.EVENT_BUS.register(workshopHandler);
+        NeoForge.EVENT_BUS.register(arcaneHandler);
+        NeoForge.EVENT_BUS.register(scholarHandler);
+        NeoForge.EVENT_BUS.register(mobilityHandler);
+        NeoForge.EVENT_BUS.register(fortuneHandler);
     }
 }

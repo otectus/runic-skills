@@ -72,7 +72,7 @@ public class Perk {
         if (skill == null) {
             throw new IllegalArgumentException("Skill name doesn't exist: " + skillName);
         }
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, perkName);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, perkName);
         return new Perk(key, () -> skill, levelRequirement, HandlerResources.parseTexture(texture), perkValues);
     }
 
@@ -82,7 +82,7 @@ public class Perk {
         if (skill == null) {
             throw new IllegalArgumentException("Skill name doesn't exist: " + skillName);
         }
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, perkName);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, perkName);
         return new Perk(key, () -> skill, rankLevelReqs, HandlerResources.parseTexture(texture), rankedValues);
     }
 

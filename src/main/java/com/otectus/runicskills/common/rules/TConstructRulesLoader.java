@@ -13,8 +13,8 @@ import com.otectus.runicskills.registry.RegistrySkills;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -321,7 +321,7 @@ public class TConstructRulesLoader extends AtomicJsonReloadListener {
         Set<ResourceLocation> materials = ids(object.get("materials"), "materials");
         Set<ResourceLocation> items = new LinkedHashSet<>();
         for (ResourceLocation itemId : ids(object.get("items"), "items")) {
-            if (!ForgeRegistries.ITEMS.containsKey(itemId)) {
+            if (!BuiltInRegistries.ITEM.containsKey(itemId)) {
                 // §13.3 step 2, both halves: an id whose mod is not here is a rule for a pack this
                 // server does not run, and an id whose mod IS here is a typo that invalidates it.
                 if (!ModList.get().isLoaded(itemId.getNamespace())

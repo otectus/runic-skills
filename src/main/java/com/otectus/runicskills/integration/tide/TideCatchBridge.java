@@ -11,17 +11,17 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Observes native casts and delivery; never grants fish, XP, journal entries or refunds. */
@@ -57,18 +57,28 @@ public final class TideCatchBridge {
             TideEmberAndStar.cast(server, hook);
             TideJournal.cast(server, hook);
             TideManyWaters.clearCharge(server);
-            if (!boundedTag(rod)) return;
+            if (!boundedTag(rod, server.registryAccess())) return;
             long now = server.serverLevel().getGameTime();
             var cast = new TideCatchLedger.Cast(player.getUUID(), hook.getUUID(), GENERATION.incrementAndGet(),
-                    server.level().dimension().location().toString(), ForgeRegistries.ITEMS.getKey(rod.getItem()).toString(),
+                    server.level().dimension().location().toString(), BuiltInRegistries.ITEM.getKey(rod.getItem()).toString(),
                     offHand, "pending", "native_retrieval", IntegrationRuntime.configurationRevision(), now, now + 24000);
             if (LEDGER.begin(cast)) LIVE.put(player.getUUID(), new Live(cast, rod, rod.copy()));
         } catch (RuntimeException e) { unavailable(e); }
     }
-    private static boolean boundedTag(ItemStack rod) {
-        if (rod.getTag() == null) return true;
+    /**
+     * Whether the rod's own data is small enough to snapshot: at most 4096 bytes, as on 1.20.1. A 1.21
+     * stack's own data is its component patch, measured in its saved (codec) form, which is what the
+     * 1.20.1 tag was; a patch that cannot be encoded is refused rather than guessed at.
+     */
+    private static boolean boundedTag(ItemStack rod, net.minecraft.core.HolderLookup.Provider registries) {
+        var patch = rod.getComponentsPatch();
+        if (patch.isEmpty()) return true;
+        var encoded = net.minecraft.core.component.DataComponentPatch.CODEC
+                .encodeStart(net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries), patch)
+                .result().orElse(null);
+        if (encoded == null) return false;
         try {
-            NbtIo.write(rod.getTag(), new DataOutputStream(new OutputStream() {
+            NbtIo.writeAnyTag(encoded, new DataOutputStream(new OutputStream() {
                 int bytes;
                 @Override public void write(int value) throws IOException { if (++bytes > 4096) throw new IOException("Rod snapshot too large"); }
             }));
@@ -204,8 +214,8 @@ public final class TideCatchBridge {
         Live live = LIVE.get(player.getUUID());
         if (live != null && live.cast.hook().equals(projectile.getUUID())) clear(player.getUUID());
     }
-    @SubscribeEvent public void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0 || LIVE.isEmpty()) return;
+    @SubscribeEvent public void tick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % 20 != 0 || LIVE.isEmpty()) return;
         long now = event.getServer().overworld().getGameTime();
         for (Live live : List.copyOf(LIVE.values())) if (now < live.cast.started() || now >= live.cast.expires()) clear(live.cast.actor());
     }

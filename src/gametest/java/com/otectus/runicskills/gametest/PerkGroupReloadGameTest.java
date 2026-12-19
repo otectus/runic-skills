@@ -9,8 +9,8 @@ import com.otectus.runicskills.registry.perks.PerkGroupsReloadListener;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,7 +27,7 @@ public class PerkGroupReloadGameTest {
         Map<ResourceLocation, PerkGroup> previous = new LinkedHashMap<>();
         PerkGroupManager.all().forEach(group -> previous.put(group.id(), group));
         Loader loader = new Loader();
-        ResourceLocation id = new ResourceLocation("runicskills", "test_exclusion");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("runicskills", "test_exclusion");
         JsonElement good = JsonParser.parseString("{\"max_active\":1,\"perks\":[\"berserker\",\"juggernaut\"]}");
         try {
             loader.reload(Map.of(id, good));
@@ -38,7 +38,7 @@ public class PerkGroupReloadGameTest {
                 helper.assertTrue(PerkGroupManager.all() == installed, "Invalid cap replaced active restrictions: " + maximum);
             }
             Map<ResourceLocation, JsonElement> huge = new LinkedHashMap<>();
-            for (int i = 0; i <= PerkGroup.MAX_GROUPS; i++) huge.put(new ResourceLocation("test", "group_" + i), good);
+            for (int i = 0; i <= PerkGroup.MAX_GROUPS; i++) huge.put(ResourceLocation.fromNamespaceAndPath("test", "group_" + i), good);
             loader.reload(huge);
             helper.assertTrue(PerkGroupManager.all() == installed, "Oversized reload installed partial restrictions");
             loader.reload(Map.of());

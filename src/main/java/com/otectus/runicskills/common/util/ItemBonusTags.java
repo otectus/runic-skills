@@ -111,9 +111,10 @@ public final class ItemBonusTags {
         if (stack == null || stack.isEmpty()) return 0;
         NativeStamps provider = nativeStamps;
         if (provider != null && claims(provider, stack)) return provider.read(stack, key);
-        CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(key, Tag.TAG_INT)) return 0;
-        return tag.getInt(key);
+        // Runic's stamps live in minecraft:custom_data. A stack converted from a Forge 1.20.1 save had
+        // them as root tag ints, and Minecraft's item componentization fix moves unknown root keys into
+        // custom_data, so a stamp written on the Forge line reads back here unchanged.
+        return StackData.customInt(stack, key, 0);
     }
 
     /**
@@ -131,6 +132,6 @@ public final class ItemBonusTags {
         }
         int stamped = DurabilityMath.stampValue(read(stack, key), percent);
         if (stamped <= 0) return;
-        stack.getOrCreateTag().putInt(key, stamped);
+        StackData.editCustom(stack, tag -> tag.putInt(key, stamped));
     }
 }

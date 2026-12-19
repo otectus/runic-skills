@@ -8,8 +8,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +17,7 @@ import java.util.List;
 public final class ResonantReading {
     private ResonantReading() {}
     public static boolean eligible(Player player, ItemStack stack) {
-        var id = stack == null || stack.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = stack == null || stack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && "simplyswords".equals(id.getNamespace()) && player != null && !(player instanceof FakePlayer)
                 && stack.getItem() instanceof net.minecraft.world.item.SwordItem
                 && player.isAlive() && RegistryPerks.SS_RESONANT_READING.get().isEnabled(player);
@@ -45,7 +45,7 @@ public final class ResonantReading {
         // Existing base tooltips already show numeric item requirements. Add only unmet facts here
         // when that tooltip is not present (e.g. an integration's standalone inspection screen).
         var cap = SkillCapability.get(player);
-        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (includeRequirements && cap != null && id != null && HandlerCommonConfig.HANDLER.instance().enableItemLocks) {
             var requirements = HandlerSkill.getValue(id.toString());
             if (requirements != null) for (var requirement : requirements) {

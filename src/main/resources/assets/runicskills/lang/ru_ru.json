@@ -566,5 +566,7 @@
   "yacl3.config.runicskills:config.autoGateMode": "Режим автоограничений (LIVE / FROZEN)",
   "yacl3.config.runicskills:config.category.common.group.apprentice_codex": "Apprentice's Codex",
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Интеграция с Apprentice's Codex",
-  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Политика автоматизации раздатчика заклинаний (DEVICE / ONLINE_OWNER)"
+  "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Политика автоматизации раздатчика заклинаний (DEVICE / ONLINE_OWNER)",
+  "screen.runicskills.powers.narration.equip": "Надеть %s",
+  "screen.runicskills.powers.narration.unequip": "Снять %s"
 }

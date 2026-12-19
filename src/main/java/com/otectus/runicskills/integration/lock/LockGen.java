@@ -2,7 +2,7 @@ package com.otectus.runicskills.integration.lock;
 
 import com.otectus.runicskills.config.models.LockItem;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,13 +58,13 @@ public final class LockGen {
 
     /** True iff an item with this exact id is registered. */
     public static boolean itemExists(String itemId) {
-        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemId));
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemId));
     }
 
     /** All registered item ids whose namespace equals {@code namespace}. */
     public static List<ResourceLocation> itemsInNamespace(String namespace) {
         List<ResourceLocation> out = new ArrayList<>();
-        for (ResourceLocation id : ForgeRegistries.ITEMS.getKeys()) {
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
             if (namespace.equals(id.getNamespace())) out.add(id);
         }
         return out;
@@ -73,7 +73,7 @@ public final class LockGen {
     /** All registered block ids whose namespace equals {@code namespace}. */
     public static List<ResourceLocation> blocksInNamespace(String namespace) {
         List<ResourceLocation> out = new ArrayList<>();
-        for (ResourceLocation id : ForgeRegistries.BLOCKS.getKeys()) {
+        for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
             if (namespace.equals(id.getNamespace())) out.add(id);
         }
         return out;
@@ -184,7 +184,7 @@ public final class LockGen {
      */
     public static LockItem gearLock(String itemId, int base, float mult) {
         if (!itemExists(itemId)) return null;
-        ResourceLocation rl = new ResourceLocation(itemId);
+        ResourceLocation rl = ResourceLocation.parse(itemId);
         List<LockItem.Skill> skills = classifyGear(rl.getPath(), base, mult);
         if (skills.isEmpty()) return null;
         return new LockItem(itemId, skills.toArray(new LockItem.Skill[0]));

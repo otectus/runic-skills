@@ -25,8 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * were written permanently by code that only existed while an optional mod was installed, and the
  * cleanup sweep matched them by display name, which never matched the names the integrations
  * actually used. Both halves of that are now structural — every player modifier is transient, and
- * every modifier UUID is declared once in {@link RunicAttributeModifiers} so the purge and the
+ * every modifier id is declared once in {@link RunicAttributeModifiers} so the purge and the
  * appliers read the same list — and this test is what keeps them that way.
+ *
+ * <p>On NeoForge 1.21.1 a modifier is identified by a {@code ResourceLocation}. Each owned id is
+ * declared through {@code owned("path", "<Forge-era UUID>")}, which also records the UUID the same
+ * modifier had on the Forge line, so the purge can find the copy Minecraft's data fixer converted to
+ * {@code minecraft:<uuid>}. Both halves must be unique.
  *
  * <p>Source-scanning rather than class-loading, like {@code PerkEffectCoverageTest} and
  * {@code LockProviderRegistryTest}: the unit-test classpath is deliberately Forge-free, and
@@ -38,22 +43,27 @@ class RunicAttributeOwnershipTest {
     private static final Pattern UUID_LITERAL =
             Pattern.compile("UUID\\.fromString\\(\"([0-9a-fA-F-]{36})\"\\)");
 
-    /** A {@code public static final UUID NAME = ...;} declaration in the owner table. */
+    /** A {@code public static final ResourceLocation NAME = owned(...)} declaration in the owner table. */
     private static final Pattern OWNER_CONSTANT =
-            Pattern.compile("public static final UUID\\s+([A-Z0-9_]+)\\s*=");
+            Pattern.compile("public static final ResourceLocation\\s+([A-Z0-9_]+)\\s*=\\s*owned\\(");
+
+    /** One {@code owned("path", "legacy-uuid")} entry: the id path and the Forge-era UUID. */
+    private static final Pattern OWNED_ENTRY =
+            Pattern.compile("owned\\(\\s*\"([a-z0-9_./-]+)\"\\s*,\\s*\"([0-9a-fA-F-]{36})\"\\s*\\)");
+
+    /** A modifier built around an inline id instead of an owner-table constant. */
+    private static final Pattern INLINE_MODIFIER_ID =
+            Pattern.compile("new\\s+AttributeModifier\\s*\\(\\s*ResourceLocation\\.");
 
     /**
      * Files allowed to contain a hardcoded modifier UUID literal.
      *
-     * <ul>
-     *   <li>{@code RunicAttributeModifiers} is the owner table itself.</li>
-     *   <li>{@code MixTargetFinder} reads a UUID belonging to <em>another</em> mod's reach
-     *       modifier. It is not ours, we never write it, and the purge must not touch it.</li>
-     * </ul>
+     * <p>Only {@code RunicAttributeModifiers}, the owner table itself. (The Forge line also exempted
+     * {@code MixTargetFinder}, which read Better Combat's reach-modifier UUID; Better Combat 2.x on
+     * 1.21.1 reads the entity-interaction-range attribute itself and that mixin is gone.)
      */
     private static final Set<String> UUID_LITERAL_EXEMPT = Set.of(
-            "registry/RunicAttributeModifiers.java",
-            "mixin/MixTargetFinder.java"
+            "registry/RunicAttributeModifiers.java"
     );
 
     /**
@@ -69,7 +79,7 @@ class RunicAttributeOwnershipTest {
     );
 
     private static File mainRoot() {
-        return new File(System.getProperty("user.dir"), "src/main/java/com/otectus/runicskills");
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(), "src/main/java/com/otectus/runicskills");
     }
 
     private static File ownerTableFile() {
@@ -140,42 +150,43 @@ class RunicAttributeOwnershipTest {
         Set<String> offenders = new TreeSet<>();
         for (Map.Entry<String, String> file : mainSources().entrySet()) {
             if (UUID_LITERAL_EXEMPT.contains(file.getKey())) continue;
-            if (UUID_LITERAL.matcher(file.getValue()).find()) {
+            String code = com.otectus.runicskills.support.SourceStripper.strip(file.getValue());
+            if (UUID_LITERAL.matcher(code).find() || INLINE_MODIFIER_ID.matcher(code).find()) {
                 offenders.add(file.getKey());
             }
         }
         assertTrue(offenders.isEmpty(),
                 "Attribute modifier UUIDs must be declared in RunicAttributeModifiers and aliased "
                 + "from the code that applies them, so the migration purge and the appliers read "
-                + "one list (RS10-002). Files with a hardcoded UUID literal: " + offenders);
+                + "one list (RS10-002). Files with a hardcoded UUID literal or an inline modifier id: " + offenders);
     }
 
-    /** Two features sharing a UUID would silently overwrite each other on the same attribute. */
+    /**
+     * Two features sharing an id would silently overwrite each other on the same attribute, and two
+     * sharing a legacy UUID would make the purge strip one feature's converted modifier for the other.
+     */
     @Test
-    void ownedUuidsAreUnique() throws IOException {
+    void ownedIdsAndLegacyUuidsAreUnique() throws IOException {
         String source = read(ownerTableFile());
-        Map<String, String> firstSeenBy = new HashMap<>();
+        Map<String, String> pathOwners = new HashMap<>();
+        Map<String, String> uuidOwners = new HashMap<>();
         Set<String> duplicates = new TreeSet<>();
 
-        Matcher constants = OWNER_CONSTANT.matcher(source);
-        List<String> constantNames = new ArrayList<>();
-        while (constants.find()) constantNames.add(constants.group(1));
-
-        Matcher literals = UUID_LITERAL.matcher(source);
-        int index = 0;
-        while (literals.find()) {
-            String id = literals.group(1).toLowerCase();
-            String owner = index < constantNames.size() ? constantNames.get(index) : "<unnamed #" + index + ">";
-            String previous = firstSeenBy.putIfAbsent(id, owner);
-            if (previous != null) duplicates.add(id + " (" + previous + " and " + owner + ")");
-            index++;
+        Matcher entries = OWNED_ENTRY.matcher(source);
+        while (entries.find()) {
+            String path = entries.group(1);
+            String uuid = entries.group(2).toLowerCase(java.util.Locale.ROOT);
+            String previousPath = pathOwners.putIfAbsent(path, path);
+            if (previousPath != null) duplicates.add("id runicskills:" + path);
+            String previousUuid = uuidOwners.putIfAbsent(uuid, path);
+            if (previousUuid != null) duplicates.add("legacy UUID " + uuid + " (" + previousUuid + " and " + path + ")");
         }
 
-        assertTrue(!firstSeenBy.isEmpty(), "No UUIDs found in RunicAttributeModifiers — has the "
-                + "owner table moved? This test would otherwise pass vacuously.");
+        assertTrue(pathOwners.size() > 20, "Only " + pathOwners.size() + " owned(...) entries found in "
+                + "RunicAttributeModifiers — has the owner table moved? This test would otherwise pass vacuously.");
         assertTrue(duplicates.isEmpty(),
-                "Every owned modifier UUID must be unique; a shared id makes two features fight "
-                + "over the same modifier slot. Duplicates: " + duplicates);
+                "Every owned modifier id and every legacy UUID must be unique; a shared one makes two "
+                + "features fight over the same modifier slot. Duplicates: " + duplicates);
     }
 
     /**
@@ -192,14 +203,18 @@ class RunicAttributeOwnershipTest {
 
         Set<String> missing = new LinkedHashSet<>();
         Matcher constants = OWNER_CONSTANT.matcher(source);
+        int declared = 0;
         while (constants.find()) {
+            declared++;
             String name = constants.group(1);
             if (!Pattern.compile("\\b" + Pattern.quote(name) + "\\b").matcher(table).find()) {
                 missing.add(name);
             }
         }
+        assertTrue(declared > 20, "Only " + declared + " owned constants found; the declaration shape changed "
+                + "and this test would otherwise pass vacuously.");
         assertTrue(missing.isEmpty(),
-                "Every UUID constant in RunicAttributeModifiers must have a row in TABLE, or the "
+                "Every owned id constant in RunicAttributeModifiers must have a row in TABLE, or the "
                 + "migration purge cannot see it (RS10-002). Missing rows: " + missing);
     }
 }

@@ -19,17 +19,18 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.*;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Vanilla primary damage boundary. Native ability, gem, sweep and delegated hits cannot enter it. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class WeaponCombat {
     private record Hit(ServerPlayer player, LivingEntity target, ItemStack stack, DamageSource source, long action, float charge,boolean outer) {}
     private static final ThreadLocal<Hit> PRIMARY = new ThreadLocal<>();
@@ -61,21 +62,21 @@ public final class WeaponCombat {
                 && player.getServer().isPvpAllowed() && player.canHarmPlayer(other)));
     }
     public static boolean tagged(ItemStack stack, String id) {
-        return stack.is(TagKey.create(Registries.ITEM, new ResourceLocation(id)));
+        return stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(id)));
     }
     public static boolean owner(ItemStack stack, String namespace) {
-        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && namespace.equals(id.getNamespace());
     }
     public static Result availability(String id, boolean power) {
-        if (com.otectus.runicskills.integration.tom.TomNativeRewards.owns(id))return com.otectus.runicskills.integration.tom.TomNativeRewards.availability(id,power);
+        // T.O. Magic 'n Extras content is omitted on this edition (OmittedIntegrations.TOM).
+        if (com.otectus.runicskills.integration.OmittedIntegrations.TOM.owns(id))
+            return IntegrationAvailability.excluded(com.otectus.runicskills.integration.OmittedIntegrations.TOM.reason());
         if (com.otectus.runicskills.integration.simplyswords.MoreMimicry.owns(id))return com.otectus.runicskills.integration.simplyswords.MoreMimicry.availability(power);
         if (com.otectus.runicskills.integration.simplyswords.MoreShield.owns(id))return com.otectus.runicskills.integration.simplyswords.MoreShield.availability(power);
         if (com.otectus.runicskills.integration.simplyswords.MoreReach.owns(id))return com.otectus.runicskills.integration.simplyswords.MoreReach.availability(power);
         if (com.otectus.runicskills.integration.simplyswords.SwordsReturns.owns(id))
             return com.otectus.runicskills.integration.simplyswords.SwordsReturns.availability(power);
-        if (com.otectus.runicskills.integration.tom.TomCombatRewards.owns(id))
-            return com.otectus.runicskills.integration.tom.TomCombatRewards.availability(id, power);
         if (com.otectus.runicskills.integration.simplyswords.SwordsGems.owns(id))
             return com.otectus.runicskills.integration.simplyswords.SwordsGems.availability(id, power);
         if (com.otectus.runicskills.integration.simplyswords.SwordsActivations.owns(id))
@@ -90,12 +91,11 @@ public final class WeaponCombat {
                 && (Set.of("ss_mark_of_the_draw", "sm_reversal", "sm_first_pass").contains(power.getName())
                 || com.otectus.runicskills.integration.simplyswords.SwordsActivations.owns(power.getName())
                 || com.otectus.runicskills.integration.simplyswords.SwordsGems.owns(power.getName())
-                || com.otectus.runicskills.integration.tom.TomCombatRewards.owns(power.getName())
+                || com.otectus.runicskills.integration.OmittedIntegrations.TOM.owns(power.getName())
                 || com.otectus.runicskills.integration.simplyswords.SwordsReturns.owns(power.getName())
                 || com.otectus.runicskills.integration.simplyswords.MoreReach.owns(power.getName())
                 || com.otectus.runicskills.integration.simplyswords.MoreMimicry.owns(power.getName())
-                || com.otectus.runicskills.integration.simplyswords.MoreShield.owns(power.getName())
-                || com.otectus.runicskills.integration.tom.TomNativeRewards.owns(power.getName()));
+                || com.otectus.runicskills.integration.simplyswords.MoreShield.owns(power.getName()));
     }
     private static Hit hit(LivingEntity victim, DamageSource source) {
         Hit hit = PRIMARY.get();
@@ -153,7 +153,6 @@ public final class WeaponCombat {
         com.otectus.runicskills.integration.simplyswords.MoreShield.landed(player);
         com.otectus.runicskills.integration.simplyswords.MoreReach.landed(player,hit.stack,hit.action,hit.outer);
         com.otectus.runicskills.integration.simplyswords.SwordsReturns.melee(player,victim);
-        com.otectus.runicskills.integration.tom.TomCombatRewards.melee(player,victim,hit.stack);
         com.otectus.runicskills.integration.simplyswords.MountedLance.landed(player, victim);
         com.otectus.runicskills.integration.simplyswords.SwordsActivations.landed(player, hit.stack, hit.charge);
         if (owner(hit.stack, "simplyswords") && hit.charge >= .9f && quiet)
@@ -178,7 +177,7 @@ public final class WeaponCombat {
                 player.level().getGameTime(), Math.max(1, Math.min(72000, PowerOverridesManager.icdTicksOr(power,
                 power == RegistryPowers.SM_REVERSAL.get() ? 500 : 240))))) return;
         RunicGuard.grant(player, guard, ticks);
-        MinecraftForge.EVENT_BUS.post(new PowerProcEvent(player, power, target, null, 0, 128, false, true));
+        NeoForge.EVENT_BUS.post(new PowerProcEvent(player, power, target, null, 0, 128, false, true));
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) { MEMORY.remove(e.getEntity()); }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) { MEMORY.remove(e.getEntity()); }

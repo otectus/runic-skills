@@ -2,9 +2,7 @@ package com.otectus.runicskills.event;
 
 import com.otectus.runicskills.registry.passive.Passive;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
-
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /**
  * Fired on the Forge bus when a player's passive level changes via
  * {@link com.otectus.runicskills.network.packet.common.AdjustPassiveSP}, after the level-cap and
@@ -24,8 +22,7 @@ import net.minecraftforge.eventbus.api.Cancelable;
  *
  * <p>Public API since 1.2.0.
  */
-@Cancelable
-public class PassiveLevelUpEvent extends PlayerEvent {
+public class PassiveLevelUpEvent extends PlayerEvent implements net.neoforged.bus.api.ICancellableEvent {
     private final Passive passive;
     private final int oldLevel;
     private final int newLevel;

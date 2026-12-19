@@ -1,6 +1,6 @@
 package com.otectus.runicskills.registry.loot;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
@@ -12,9 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraftforge.common.loot.LootModifier;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.loot.LootModifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.function.Supplier;
 
@@ -29,7 +29,7 @@ import java.util.function.Supplier;
  * <p>A global loot modifier is the place where that decision is still open, and — contrary to a
  * note this project carried for some time — the loot context does identify the player: vanilla puts
  * whoever opened a container into {@code LootContextParams.THIS_ENTITY}, and a kill puts the killer
- * into {@code KILLER_ENTITY}. So these perks can be attributed properly rather than by proximity.
+ * into {@code ATTACKING_ENTITY}. So these perks can be attributed properly rather than by proximity.
  *
  * <p>One modifier handles all five rather than one per perk: they share a context lookup and a
  * table-id test, and Forge applies modifiers in a datapack-defined order that is easier to reason
@@ -37,8 +37,8 @@ import java.util.function.Supplier;
  */
 public class RunicLootModifier extends LootModifier {
 
-    public static final Supplier<Codec<RunicLootModifier>> CODEC =
-            Suppliers.memoize(() -> RecordCodecBuilder.create(instance ->
+    public static final Supplier<MapCodec<RunicLootModifier>> CODEC =
+            Suppliers.memoize(() -> RecordCodecBuilder.mapCodec(instance ->
                     codecStart(instance).apply(instance, RunicLootModifier::new)));
 
     /** Kept out of a static initialiser cycle with the registry below. */
@@ -125,7 +125,7 @@ public class RunicLootModifier extends LootModifier {
     }
 
     @Override
-    public Codec<? extends net.minecraftforge.common.loot.IGlobalLootModifier> codec() {
+    public MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier> codec() {
         return CODEC.get();
     }
 
@@ -135,17 +135,18 @@ public class RunicLootModifier extends LootModifier {
      * The player this loot is for.
      *
      * <p>{@code THIS_ENTITY} is what a container puts there when a player opens it;
-     * {@code KILLER_ENTITY} is what a kill puts there. Checking both covers chests and mobs without
+     * {@code ATTACKING_ENTITY} (1.20.1's {@code KILLER_ENTITY}) is what a kill puts there. Checking
+     * both covers chests and mobs without
      * ever guessing from proximity.
      */
     private static Player playerOf(LootContext context) {
         Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
         if (entity instanceof Player player) return player;
-        entity = context.getParamOrNull(LootContextParams.KILLER_ENTITY);
+        entity = context.getParamOrNull(LootContextParams.ATTACKING_ENTITY);
         return entity instanceof Player player ? player : null;
     }
 
-    private static boolean enabled(RegistryObject<com.otectus.runicskills.registry.perks.Perk> perk,
+    private static boolean enabled(DeferredHolder<com.otectus.runicskills.registry.perks.Perk, com.otectus.runicskills.registry.perks.Perk> perk,
                                    Player player) {
         return perk != null && perk.get() != null && perk.get().isEnabled(player);
     }
@@ -187,7 +188,7 @@ public class RunicLootModifier extends LootModifier {
     private static boolean isBossDrop(LootContext context) {
         Entity victim = context.getParamOrNull(LootContextParams.THIS_ENTITY);
         if (victim == null) return false;
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(victim.getType());
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
         if (id == null) return false;
         String path = id.getPath();
         return path.equals("ender_dragon") || path.equals("wither") || path.equals("warden")

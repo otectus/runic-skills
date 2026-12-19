@@ -10,16 +10,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import java.lang.reflect.Method;
 import java.util.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import static com.otectus.runicskills.integration.common.IntegrationAvailability.*;
 
 /** Rewards only a successful native API activation inside an admitted manual input. */
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class SwordsActivations {
     private static final ThreadLocal<Activation> CURRENT = new ThreadLocal<>();
     private static final Map<Player, Memory> MEMORY = new WeakHashMap<>();
@@ -45,7 +47,7 @@ public final class SwordsActivations {
         unlocked = awakening.getMethod("isAbilityUnlocked", ItemStack.class);
         channeling=Class.forName("net.sweenus.simplyswords.world.PlayerWeaponAbilityChannelManager").getMethod("isChanneling",ServerPlayer.class,net.minecraft.world.InteractionHand.class,net.minecraft.world.item.Item.class);
         magicData = null; mana = null;
-        if (net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks")) {
+        if (net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")) {
             Class<?> data = Class.forName("io.redspace.ironsspellbooks.api.magic.MagicData");
             magicData = data.getMethod("getPlayerMagicData", LivingEntity.class); mana = data.getMethod("getMana");
         }
@@ -103,7 +105,7 @@ public final class SwordsActivations {
                 || pending.revision!=IntegrationRuntime.configurationRevision())return ()->{};
         var scope=input(player,stack);var current=CURRENT.get();if(current!=null)current.release=true;return scope;
     }
-    @SubscribeEvent public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+    @SubscribeEvent public static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
         var action=CURRENT.get();
         if(action!=null && !e.loadedFromDisk() && !e.isCanceled() && !e.getLevel().isClientSide
                 && e.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
@@ -192,10 +194,10 @@ public final class SwordsActivations {
         } else if (m.family != stack || now >= m.opening) { m.family = stack; m.awakened = false; m.opening = now + 240; }
     }
     public static void clear(SkillCapability cap) {
-        if(net.minecraftforge.fml.util.thread.EffectiveSide.get().isServer())MEMORY.keySet().removeIf(p -> SkillCapability.get(p) == cap);
+        if(net.neoforged.fml.util.thread.EffectiveSide.get().isServer())MEMORY.keySet().removeIf(p -> SkillCapability.get(p) == cap);
     }
-    @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
-        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
         var pending=PENDING.get(p);
         if(pending!=null && (!p.isAlive() || pending.until<p.level().getGameTime() || pending.revision!=IntegrationRuntime.configurationRevision()
                 || (p.getMainHandItem()!=pending.stack && p.getOffhandItem()!=pending.stack) || !using(p,pending.stack)))PENDING.remove(p);
@@ -207,5 +209,5 @@ public final class SwordsActivations {
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) { MEMORY.remove(e.getEntity()); PENDING.remove(e.getEntity()); }
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) { MEMORY.remove(e.getEntity()); PENDING.remove(e.getEntity()); }
-    @SubscribeEvent public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent e) { MEMORY.clear(); PENDING.clear(); CURRENT.remove(); }
+    @SubscribeEvent public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent e) { MEMORY.clear(); PENDING.clear(); CURRENT.remove(); }
 }

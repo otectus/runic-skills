@@ -2,7 +2,7 @@ package com.otectus.runicskills.event;
 
 import com.otectus.runicskills.registry.title.Title;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Fired on the Forge bus when a title's unlock flag flips false→true on a player's

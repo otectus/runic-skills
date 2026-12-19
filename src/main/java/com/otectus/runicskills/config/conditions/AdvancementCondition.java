@@ -3,6 +3,7 @@ package com.otectus.runicskills.config.conditions;
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.TitleModel;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -24,12 +25,12 @@ public class AdvancementCondition extends ConditionImpl<Boolean> {
             setProcessedValue(false);
             return;
         }
-        Advancement advancement = Objects.requireNonNull(serverPlayer.getServer()).getAdvancements().getAdvancement(advancementId);
+        AdvancementHolder advancement = Objects.requireNonNull(serverPlayer.getServer()).getAdvancements().get(advancementId);
         // Old title files encoded '/' as '-'. Prefer the exact modern ID so valid
         // hyphens in a namespace/path survive; fall back only for a missing legacy ID.
         if (advancement == null && value.contains("-") && !value.contains("/")) {
             ResourceLocation legacyId = ResourceLocation.tryParse(value.replace("-", "/"));
-            if (legacyId != null) advancement = serverPlayer.getServer().getAdvancements().getAdvancement(legacyId);
+            if (legacyId != null) advancement = serverPlayer.getServer().getAdvancements().get(legacyId);
         }
         if (advancement == null){
             RunicSkills.getLOGGER().error(">> Error! Advancement name {} not found!", value);

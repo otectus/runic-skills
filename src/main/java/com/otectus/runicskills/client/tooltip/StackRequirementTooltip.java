@@ -25,15 +25,19 @@ public final class StackRequirementTooltip {
         if (player != null && reply.request() == nonce && reply.menu() == menuId && reply.slot() == slotId
                 && player.containerMenu.containerId == menuId && slotId >= 0 && slotId < player.containerMenu.slots.size()
                 && player.containerMenu.getStateId() == reply.state()
-                && reply.stackHash() == StackRequirementsCP.fingerprint(requested)
+                && reply.stackHash() == StackRequirementsCP.fingerprint(requested, player.level().registryAccess())
                 && ItemStack.matches(player.containerMenu.getSlot(slotId).getItem(), requested)) response = reply;
     }
     public static boolean append(ItemStack stack, List<Component> lines) {
         int revision = com.otectus.runicskills.config.snapshot.GameplayConfigSnapshot.version();
         if (revision != configVersion) { clear(); configVersion = revision; }
         var player = Minecraft.getInstance().player;
-        if (player == null || stack.isEmpty() || !stack.is(net.minecraft.tags.ItemTags.create(
-                new net.minecraft.resources.ResourceLocation("tconstruct:modifiable")))) return false;
+        // Stack-aware requirements are inspected only for Tinkers' modifiable tools, whose gates depend
+        // on their materials. This edition omits the Tinkers' integration, so the presence check is
+        // constant false and no inspection request is ever sent (see OmittedIntegrations.TINKERS).
+        if (player == null || stack.isEmpty() || !com.otectus.runicskills.integration.TConstructPresence.isModLoaded()
+                || !stack.is(net.minecraft.tags.ItemTags.create(
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tconstruct", "modifiable")))) return false;
         var menu = player.containerMenu;
         int slot = -1;
         for (int i = 0; i < menu.slots.size(); i++) if (ItemStack.matches(menu.getSlot(i).getItem(), stack)) { slot = i; break; }

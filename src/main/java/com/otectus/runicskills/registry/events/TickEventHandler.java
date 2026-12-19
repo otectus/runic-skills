@@ -10,26 +10,26 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = RunicSkills.MOD_ID)
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+@EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public class TickEventHandler {
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
         // This handler had no logical-side guard at all, so every branch below also ran on the
         // client: it dropped and zeroed item stacks client-side, producing ghost items and a
         // desync that lasted until the next inventory packet (RS-060).
-        if (event.side != LogicalSide.SERVER) return;
-        if (!(event.player instanceof ServerPlayer serverPlayer)) return;
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getEntity() instanceof ServerPlayer serverPlayer)) return;
         Player player = serverPlayer;
 
         if (!player.isCreative() && HandlerCommonConfig.HANDLER.instance().dropLockedItems) {
-            player.getCapability(RegistryCapabilities.SKILL).ifPresent(provider -> {
+            { com.otectus.runicskills.common.capability.SkillCapability provider = com.otectus.runicskills.common.capability.SkillCapability.get(player); if (provider != null) {
                 ItemStack hand = player.getMainHandItem();
                 ItemStack offHand = player.getOffhandItem();
                 if (!provider.canUseItem(player, hand, com.otectus.runicskills.integration.lock.LockAction.TAKE)) {
@@ -40,10 +40,10 @@ public class TickEventHandler {
                     player.drop(offHand.copy(), false);
                     offHand.setCount(0);
                 }
-            });
+            } }
         }
 
-        serverPlayer.getCapability(RegistryCapabilities.SKILL).ifPresent(provider -> {
+        { com.otectus.runicskills.common.capability.SkillCapability provider = com.otectus.runicskills.common.capability.SkillCapability.get(serverPlayer); if (provider != null) {
             provider.tickCooldowns();
             if (RegistryPerks.COUNTER_ATTACK == null
                     || !RegistryPerks.COUNTER_ATTACK.get().isEnabled(serverPlayer)) {
@@ -58,7 +58,7 @@ public class TickEventHandler {
                             0.0F, RegistryAttributes.COUNTER_ATTACK_UUID).amplifyAttribute(false)) {
                 SyncSkillCapabilityCP.send(serverPlayer);
             }
-        });
+        } }
 
         // These two rebuild an attribute modifier every tick. They are cheap now only because
         // amplifyAttribute returns early when the value is unchanged — before that, each call
@@ -88,10 +88,9 @@ public class TickEventHandler {
     }
 
     @SubscribeEvent
-    public void onPlayerTickLow(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (event.side == LogicalSide.SERVER) {
-            Player player = event.player;
+    public static void onPlayerTickLow(PlayerTickEvent.Post event) {
+        if (!event.getEntity().level().isClientSide()) {
+            Player player = event.getEntity();
             if (player instanceof ServerPlayer serverPlayer && serverPlayer.tickCount % 200 == 0) {
                 RegistryTitles.syncTitles(serverPlayer);
             }

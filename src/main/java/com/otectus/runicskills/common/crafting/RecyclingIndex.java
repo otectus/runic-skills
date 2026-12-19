@@ -100,7 +100,7 @@ public final class RecyclingIndex {
         if (stack == null || stack.isEmpty()) return null;
         RecyclingRule rule = rule(stack.getItem());
         if (rule == null) return null;
-        if (rule.requiresEmptyNbt() && stack.hasTag()) return null;
+        if (rule.requiresEmptyNbt() && com.otectus.runicskills.common.util.StackData.hasData(stack)) return null;
         if (stack.getCount() < rule.consumed()) return null;
         return rule;
     }

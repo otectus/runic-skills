@@ -37,12 +37,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PowerEffectCoverageTest {
 
     private static final Pattern POWER_DECL =
-            Pattern.compile("public static final RegistryObject<Power>\\s+([A-Z0-9_]+)");
+            Pattern.compile("public static final DeferredHolder<Power, Power>\\s+([A-Z0-9_]+)");
     private static final Pattern POWER_REF =
             Pattern.compile("RegistryPowers\\.([A-Z0-9_]+)");
 
     private static File mainRoot() {
-        return new File(System.getProperty("user.dir"), "src/main/java/com/otectus/runicskills");
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(), "src/main/java/com/otectus/runicskills");
     }
 
     private static File registryPowersFile() {
@@ -50,7 +50,7 @@ class PowerEffectCoverageTest {
     }
 
     private static File allowlistFile() {
-        return new File(System.getProperty("user.dir"), "src/test/resources/power_no_effect_allowlist.txt");
+        return new File(com.otectus.runicskills.support.ProjectRoot.dir(), "src/test/resources/power_no_effect_allowlist.txt");
     }
 
     private static String read(File file) throws IOException {
@@ -97,6 +97,17 @@ class PowerEffectCoverageTest {
         return names;
     }
 
+    /**
+     * Content owned by an integration this NeoForge 1.21.1 edition omits. Its ids stay registered so
+     * saves and loadouts keep resolving, but its effect sites were in the omitted adapters, and
+     * {@code OmittedIntegrations} makes it unselectable at runtime ({@code PowerAvailability},
+     * {@code RegistryPerks}), so it can neither be bought nor equipped. It is therefore neither
+     * an implemented definition nor an inert one waiting in the backlog.
+     */
+    private static boolean omitted(String constant) {
+        return com.otectus.runicskills.integration.OmittedIntegrations.isOmitted(constant.toLowerCase(java.util.Locale.ROOT));
+    }
+
     /** A new Power cannot quietly join the inert pile. */
     @Test
     void everyRegisteredPowerHasAnEffectSiteOrIsAllowlisted() throws IOException {
@@ -109,7 +120,7 @@ class PowerEffectCoverageTest {
 
         Set<String> silent = new TreeSet<>();
         for (String name : declared) {
-            if (!withEffect.contains(name) && !allowed.contains(name)) silent.add(name);
+            if (!omitted(name) && !withEffect.contains(name) && !allowed.contains(name)) silent.add(name);
         }
         assertTrue(silent.isEmpty(),
                 "Registered Power(s) with no runtime effect and no allowlist entry — they would be "

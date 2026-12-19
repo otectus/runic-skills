@@ -9,9 +9,9 @@ public class RegistryEffects {
     public static class AddEffect {
         public final ServerPlayer player;
         public final boolean toggle;
-        public final MobEffect effect;
+        public final net.minecraft.core.Holder<MobEffect> effect;
 
-        public AddEffect(ServerPlayer player, boolean toggle, MobEffect mobEffect) {
+        public AddEffect(ServerPlayer player, boolean toggle, net.minecraft.core.Holder<MobEffect> mobEffect) {
             this.player = player;
             this.toggle = toggle;
             this.effect = mobEffect;

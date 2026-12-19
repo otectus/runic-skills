@@ -68,33 +68,25 @@ public abstract class MixEnchantmentMenu {
      * the clue enchantments and the final enchantment list all follow from it, so a single argument
      * change moves every downstream number consistently.
      *
-     * <p>The synthetic lambda is the only place power feeds offer generation, hence the target. Both
-     * of its names are spelled out because the annotation processor cannot help here: synthetic
-     * methods are invisible to {@code javax.lang.model}, so no refmap entry is generated for the
-     * selector and a single name would resolve in exactly one of the two environments. The
-     * development name came from {@code javap -p} on the mapped {@code EnchantmentMenu}; the
-     * production name is its SRG counterpart, {@code m_39483_}, read from
-     * {@code srg_to_official_1.20.1.tsrg} against the same descriptor. {@code remap = false} keeps
-     * the processor from rewriting the selector; the {@code @At} target is remapped as usual.
+     * <p>The synthetic lambda is the only place power feeds offer generation, hence the target. Its
+     * name and descriptor were read with {@code javap -p} from NeoForge 21.1.265's patched
+     * {@code EnchantmentMenu} ({@code lambda$slotsChanged$0}, unchanged from 1.20.1). NeoForge 1.21.1
+     * runs Mojang names in production as in development, so there is no SRG twin to list and no
+     * refmap to keep in step; {@code checkMixinTargets} resolves the selector against that jar.
      *
      * <p>Vanilla clamps power to 15 immediately afterwards, so the passive only matters below a
      * full shelf ring. Clamping here as well, to the attribute's own 0..1024 range, keeps a hostile
      * config from overflowing the addition.
      */
-    @ModifyArg(method = {
-                    "lambda$slotsChanged$0(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V",
-                    "m_39483_(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"
-            },
+    @ModifyArg(method = "lambda$slotsChanged$0(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentCost(Lnet/minecraft/util/RandomSource;IILnet/minecraft/world/item/ItemStack;)I",
-                    remap = true),
+                    target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentCost(Lnet/minecraft/util/RandomSource;IILnet/minecraft/world/item/ItemStack;)I"),
             index = 2,
-            remap = false,
             require = 1)
     private int runicskills$addEnchantingPower(int power) {
         Player player = this.runicskills$user;
         if (player == null) return power;
-        double bonus = player.getAttributeValue(RegistryAttributes.ENCHANTING_POWER.get());
+        double bonus = player.getAttributeValue(RegistryAttributes.ENCHANTING_POWER);
         if (!(bonus > 0)) return power;
         return power + (int) Math.min(1024.0, Math.floor(bonus));
     }

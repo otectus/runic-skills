@@ -3,7 +3,7 @@ package com.otectus.runicskills.kubejs.events;
 import com.otectus.runicskills.common.progression.ProgressionService;
 import com.otectus.runicskills.common.util.AdvancementAccess;
 import com.otectus.runicskills.registry.skill.Skill;
-import dev.latvian.mods.kubejs.event.EventJS;
+import dev.latvian.mods.kubejs.event.KubeEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -17,8 +17,9 @@ import javax.annotation.Nullable;
  * {@code event.completedAdvancementCount} without parentheses; the helpers that take an advancement
  * id are ordinary method calls.
  *
- * <p><b>Three cancellation spellings, deliberately.</b> {@code event.cancel()} is KubeJS's own (it
- * throws {@code EventExit}, which the post catches — this class does not override it);
+ * <p><b>Three cancellation spellings, deliberately.</b> {@code event.cancel()} is KubeJS's own (KubeJS
+ * 2101's {@code KubeEvent#cancel} throws {@code EventExit}, which the post turns into an
+ * {@code interruptFalse} result — this class does not override it);
  * {@code event.setCancelled(true)} is what the pre-2.0.5 surface used and pack scripts already
  * contain; {@code event.deny('message')} is the same veto with a reason to show the player. Both
  * British and American spellings are present because scripts are written by hand and a silent
@@ -28,7 +29,7 @@ import javax.annotation.Nullable;
  * client post — where that registry is a partial copy — they return their safe defaults rather than
  * an answer that disagrees with the server's. Gate on the server; the client post is a convenience.
  */
-public class LevelUpEvent extends EventJS {
+public class LevelUpEvent implements KubeEvent {
     private final Player player;
     private final Skill skill;
     private final int oldLevel;

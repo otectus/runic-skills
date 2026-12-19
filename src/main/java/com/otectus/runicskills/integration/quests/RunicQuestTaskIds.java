@@ -17,10 +17,10 @@ public final class RunicQuestTaskIds {
 
     private RunicQuestTaskIds() {}
 
-    public static final ResourceLocation SKILL_LEVEL     = new ResourceLocation(RunicSkills.MOD_ID, "skill_level");
-    public static final ResourceLocation GLOBAL_LEVEL    = new ResourceLocation(RunicSkills.MOD_ID, "global_level");
-    public static final ResourceLocation PERK_RANK       = new ResourceLocation(RunicSkills.MOD_ID, "perk_rank");
-    public static final ResourceLocation PASSIVE_LEVEL   = new ResourceLocation(RunicSkills.MOD_ID, "passive_level");
-    public static final ResourceLocation TITLE_UNLOCKED  = new ResourceLocation(RunicSkills.MOD_ID, "title_unlocked");
-    public static final ResourceLocation TITLE_SELECTED  = new ResourceLocation(RunicSkills.MOD_ID, "title_selected");
+    public static final ResourceLocation SKILL_LEVEL     = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "skill_level");
+    public static final ResourceLocation GLOBAL_LEVEL    = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "global_level");
+    public static final ResourceLocation PERK_RANK       = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "perk_rank");
+    public static final ResourceLocation PASSIVE_LEVEL   = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "passive_level");
+    public static final ResourceLocation TITLE_UNLOCKED  = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "title_unlocked");
+    public static final ResourceLocation TITLE_SELECTED  = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "title_selected");
 }

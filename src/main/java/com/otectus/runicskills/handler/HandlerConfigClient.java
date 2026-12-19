@@ -2,44 +2,44 @@ package com.otectus.runicskills.handler;
 
 import com.otectus.runicskills.client.core.SortPassives;
 import com.otectus.runicskills.client.core.SortPerks;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class HandlerConfigClient {
-    public static final ForgeConfigSpec.Builder CONFIG = new ForgeConfigSpec.Builder();
+    public static final ModConfigSpec.Builder CONFIG = new ModConfigSpec.Builder();
 
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
-    public static final ForgeConfigSpec.BooleanValue showCriticalRollPerkOverlay;
-    public static final ForgeConfigSpec.BooleanValue showLuckyDropPerkOverlay;
-    public static final ForgeConfigSpec.BooleanValue showPerkModName;
-    public static final ForgeConfigSpec.BooleanValue showTitleModName;
-    public static final ForgeConfigSpec.EnumValue<SortPassives> sortPassive;
-    public static final ForgeConfigSpec.EnumValue<SortPerks> sortPerk;
-    public static final ForgeConfigSpec.IntValue legendaryTabsPriority;
+    public static final ModConfigSpec.BooleanValue showCriticalRollPerkOverlay;
+    public static final ModConfigSpec.BooleanValue showLuckyDropPerkOverlay;
+    public static final ModConfigSpec.BooleanValue showPerkModName;
+    public static final ModConfigSpec.BooleanValue showTitleModName;
+    public static final ModConfigSpec.EnumValue<SortPassives> sortPassive;
+    public static final ModConfigSpec.EnumValue<SortPerks> sortPerk;
+    public static final ModConfigSpec.IntValue legendaryTabsPriority;
 
     // Power proc feedback. Client-side by definition: how loud and how busy a proc is on YOUR
     // screen is not something a server should decide, and the accessibility half of it least of
     // all. The server sends one small presentation packet; everything below decides what, if
     // anything, is made of it.
-    public static final ForgeConfigSpec.ConfigValue<String> powerVfxQuality;
-    public static final ForgeConfigSpec.BooleanValue powerHudFeedback;
-    public static final ForgeConfigSpec.BooleanValue powerProcSounds;
-    public static final ForgeConfigSpec.BooleanValue powerScreenShake;
-    public static final ForgeConfigSpec.BooleanValue powerFlashes;
-    public static final ForgeConfigSpec.BooleanValue highContrastRunes;
-    public static final ForgeConfigSpec.DoubleValue powerParticleMultiplier;
+    public static final ModConfigSpec.ConfigValue<String> powerVfxQuality;
+    public static final ModConfigSpec.BooleanValue powerHudFeedback;
+    public static final ModConfigSpec.BooleanValue powerProcSounds;
+    public static final ModConfigSpec.BooleanValue powerScreenShake;
+    public static final ModConfigSpec.BooleanValue powerFlashes;
+    public static final ModConfigSpec.BooleanValue highContrastRunes;
+    public static final ModConfigSpec.DoubleValue powerParticleMultiplier;
 
     // Inventory tab strip placement. Purely a presentation choice, so it belongs in the client
     // TOML: where the strip sits depends on the player's screen size, GUI scale and which other
     // inventory-decorating mods are installed, none of which a server can know.
-    public static final ForgeConfigSpec.BooleanValue inventoryTabsEnabled;
-    public static final ForgeConfigSpec.ConfigValue<String> inventoryTabsAnchor;
-    public static final ForgeConfigSpec.IntValue inventoryTabsOffsetX;
-    public static final ForgeConfigSpec.IntValue inventoryTabsOffsetY;
-    public static final ForgeConfigSpec.BooleanValue inventoryTabsAvoidRecipeBook;
-    public static final ForgeConfigSpec.BooleanValue inventoryTabsAvoidEffects;
-    public static final ForgeConfigSpec.BooleanValue inventoryTabsDragToMove;
-    public static final ForgeConfigSpec.BooleanValue customNpcsNativeTabs;
+    public static final ModConfigSpec.BooleanValue inventoryTabsEnabled;
+    public static final ModConfigSpec.ConfigValue<String> inventoryTabsAnchor;
+    public static final ModConfigSpec.IntValue inventoryTabsOffsetX;
+    public static final ModConfigSpec.IntValue inventoryTabsOffsetY;
+    public static final ModConfigSpec.BooleanValue inventoryTabsAvoidRecipeBook;
+    public static final ModConfigSpec.BooleanValue inventoryTabsAvoidEffects;
+    public static final ModConfigSpec.BooleanValue inventoryTabsDragToMove;
+    public static final ModConfigSpec.BooleanValue customNpcsNativeTabs;
 
     public static boolean defaultShowCriticalRollPerkOverlay = true;
     public static boolean defaultShowLuckDropPerkOverlay = true;

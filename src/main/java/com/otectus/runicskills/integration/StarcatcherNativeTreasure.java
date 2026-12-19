@@ -4,7 +4,7 @@ import com.otectus.runicskills.RunicSkills;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -20,9 +20,12 @@ public final class StarcatcherNativeTreasure {
     private static boolean probed;
     private StarcatcherNativeTreasure() {}
 
+    /** The Starcatcher build whose treasure API the reflective probe below was checked against. */
+    static final String VERIFIED_VERSION = "3.3.10-NEOFORGE-1.21.1";
+
     public static boolean isCurrentProfile() {
         return ModList.get().getModContainerById("starcatcher").map(container ->
-                "3.1.4.1-FORGE-1.20.1".equals(container.getModInfo().getVersion().toString())).orElse(false);
+                VERIFIED_VERSION.equals(container.getModInfo().getVersion().toString())).orElse(false);
     }
 
     private static synchronized Api api() {

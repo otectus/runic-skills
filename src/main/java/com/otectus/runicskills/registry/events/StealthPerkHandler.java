@@ -6,10 +6,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 /**
  * Stealth perks from the Dexterity tree, previously registered with no effect at all (RS10-004).
@@ -29,7 +29,7 @@ public class StealthPerkHandler {
      */
     @SubscribeEvent
     public void onMobPicksTarget(LivingChangeTargetEvent event) {
-        if (!(event.getNewTarget() instanceof Player player)) return;
+        if (!(event.getNewAboutToBeSetTarget() instanceof Player player)) return;
         if (!(event.getEntity() instanceof Mob mob)) return;
         if (player.level().isClientSide() || !player.isCrouching()) return;
         if (RegistryPerks.SILENT_STEP == null || !RegistryPerks.SILENT_STEP.get().isEnabled(player)) return;

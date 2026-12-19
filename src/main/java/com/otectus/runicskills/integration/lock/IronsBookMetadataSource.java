@@ -31,4 +31,20 @@ public interface IronsBookMetadataSource {
      * @param itemId the registry id in {@code namespace:path} form
      */
     Optional<IronsBookProfile> profile(String itemId);
+
+    /**
+     * True when the item behind {@code itemId} subclasses Iron's {@code SpellBook} (used to
+     * discover addon spellbooks outside the {@code irons_spellbooks} namespace).
+     */
+    default boolean isSpellBook(String itemId) {
+        return false;
+    }
+
+    /**
+     * True when the item behind {@code itemId} subclasses Iron's {@code StaffItem} (used to gate
+     * addon staves as Magic + Intelligence instead of melee weapons).
+     */
+    default boolean isMagicStaff(String itemId) {
+        return false;
+    }
 }

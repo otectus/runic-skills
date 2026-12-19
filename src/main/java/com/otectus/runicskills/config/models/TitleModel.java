@@ -8,8 +8,8 @@ import com.otectus.runicskills.handler.HandlerConditions;
 import com.otectus.runicskills.registry.title.Title;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -190,13 +190,13 @@ public class TitleModel {
         return passedConditions == parsedConditions().size();
     }
 
-    public RegistryObject<Title> registry(DeferredRegister<Title> TITLES) {
+    public DeferredHolder<Title, Title> registry(DeferredRegister<Title> TITLES) {
         _title = register(TitleId, Default);
         return TITLES.register(TitleId, () -> _title);
     }
 
     private Title register(String name, boolean requirement) {
-        ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, name);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name);
         return new Title(key, requirement, Boolean.TRUE.equals(this.HideRequirements));
     }
 

@@ -40,8 +40,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
@@ -207,10 +207,12 @@ public class RunicSkillsScreen extends Screen {
     }
 
     private void updatePowersButton() {
+        if (this.openPowers == null) return;
         // Detail and title pages already use this header corner for their own controls.
-        this.openPowers.visible = this.selectedPage == PAGE_OVERVIEW;
-        this.openPowers.active = this.minecraft.player != null && SkillCapability.getLocal() != null;
-        if (!this.openPowers.visible) this.openPowers.setFocused(false);
+        boolean onOverview = this.selectedPage == PAGE_OVERVIEW;
+        this.openPowers.visible = onOverview;
+        this.openPowers.active = onOverview && this.minecraft.player != null && SkillCapability.getLocal() != null;
+        if (!onOverview) this.openPowers.setFocused(false);
     }
 
     /**
@@ -244,7 +246,7 @@ public class RunicSkillsScreen extends Screen {
     }
 
     private void drawScreen(GuiGraphics guiGraphics, int x, int y, int mouseX, int mouseY, float delta) {
-        renderBackground(guiGraphics);
+        ScreenBackdrop.draw(this, guiGraphics);
 
         guiGraphics.pose().pushPose();
         switch (this.selectedPage) {
@@ -612,7 +614,7 @@ public class RunicSkillsScreen extends Screen {
         guiGraphics.blit(perk.getTexture(), iconLayout.textureX(), iconLayout.textureY(), 0.0F, 0.0F, 16, 16, 16, 16);
         guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, toggleState, 24, 24, 72, 72);
 
-        if (!perk.getToggle()) {
+        if (!perk.getToggle() || com.otectus.runicskills.integration.ParCoolActionCatalog.isBlockedByPrerequisite(capability, perk)) {
             guiGraphics.pose().pushPose();
             RenderSystem.enableBlend();
             guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, 48.0F, 24, 24, 72, 72);
@@ -784,7 +786,7 @@ public class RunicSkillsScreen extends Screen {
     }
 
     private List<Title> getFilteredTitles() {
-        List<Title> titles = new ArrayList<>(RegistryTitles.TITLES_REGISTRY.get().getValues().stream().toList());
+        List<Title> titles = new ArrayList<>(RegistryTitles.TITLES_REGISTRY.stream().toList().stream().toList());
         List<Title> unlocked = new ArrayList<>();
         List<Title> locked = new ArrayList<>();
 
@@ -890,7 +892,12 @@ public class RunicSkillsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        // Drawn first by render() through ScreenBackdrop; Screen#render's own call would paint over the panels.
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double amount) {
         if (this.selectedPage == PAGE_DETAIL && this.perkSizePage > 0) {
             if (amount > 0 && this.perkActualPage > 0) {
                 this.perkActualPage--;
@@ -910,7 +917,7 @@ public class RunicSkillsScreen extends Screen {
             return true;
         }
 
-        return super.mouseScrolled(mouseX, mouseY, amount);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, amount);
     }
 
     @Override

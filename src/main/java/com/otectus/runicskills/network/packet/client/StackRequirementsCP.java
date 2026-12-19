@@ -1,15 +1,25 @@
 package com.otectus.runicskills.network.packet.client;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.otectus.runicskills.integration.lock.LockAction;
 import com.otectus.runicskills.config.models.ESkill;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 import io.netty.handler.codec.DecoderException;
 import java.util.*;
-import java.util.function.Supplier;
-
 /** Server-computed action requirements, bound to a requested menu state. No native API on clients. */
-public record StackRequirementsCP(int menu, int slot, long request, int state, int stackHash, Map<LockAction, View> views) {
+public record StackRequirementsCP(int menu, int slot, long request, int state, int stackHash, Map<LockAction, View> views) implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<StackRequirementsCP> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(com.otectus.runicskills.RunicSkills.MOD_ID, "stack_requirements_cp"));
+    public static final StreamCodec<FriendlyByteBuf, StackRequirementsCP> STREAM_CODEC =
+            StreamCodec.ofMember(StackRequirementsCP::toBytes, StackRequirementsCP::new);
+
+    @Override
+    public CustomPacketPayload.Type<StackRequirementsCP> type() {
+        return TYPE;
+    }
+
     public record View(boolean allowed, Map<String, Integer> requirements, List<String> rules, List<String> uncertainty) {
         public View { requirements = Map.copyOf(requirements); rules = List.copyOf(rules); uncertainty = List.copyOf(uncertainty); }
     }
@@ -54,8 +64,14 @@ public record StackRequirementsCP(int menu, int slot, long request, int state, i
         buffer.writeVarInt(Math.min(32, values.size()));
         values.stream().limit(32).forEach(value -> buffer.writeUtf(value.substring(0, Math.min(512, value.length())), 512));
     }
-    public static int fingerprint(net.minecraft.world.item.ItemStack stack) {
-        return Objects.hash(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem()), stack.getTag(), stack.getCount());
+    /**
+     * Identifies the stack an answer is about, the same on the server (the real slot) and the client
+     * (the hovered stack). The component patch is hashed through its codec with each side's registry
+     * access, which hashes equal stacks equally on both; its own hashCode would not.
+     */
+    public static int fingerprint(net.minecraft.world.item.ItemStack stack, net.minecraft.core.HolderLookup.Provider registries) {
+        return Objects.hash(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                com.otectus.runicskills.common.util.StackData.componentsHash(stack, registries), stack.getCount());
     }
     public void toBytes(FriendlyByteBuf buffer) {
         buffer.writeVarInt(menu); buffer.writeVarInt(slot); buffer.writeVarLong(request); buffer.writeVarInt(state); buffer.writeInt(stackHash);
@@ -65,13 +81,5 @@ public record StackRequirementsCP(int menu, int slot, long request, int state, i
             view.requirements().forEach((skill, level) -> { buffer.writeUtf(skill, 32); buffer.writeVarInt(level); });
             writeStrings(buffer, view.rules()); writeStrings(buffer, view.uncertainty());
         });
-    }
-    public void handle(Supplier<NetworkEvent.Context> supplier) {
-        var context = supplier.get();
-        context.enqueueWork(() -> Client.apply(this)); context.setPacketHandled(true);
-    }
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
-    private static class Client {
-        static void apply(StackRequirementsCP response) { com.otectus.runicskills.client.tooltip.StackRequirementTooltip.accept(response); }
     }
 }

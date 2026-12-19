@@ -21,9 +21,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -67,7 +67,7 @@ public final class CodexDispenserGameTest {
 
             owner = MockPlayers.onlineServerPlayer(helper, "codexowner");
             SkillCapability.get(owner).setSkillLevel(RegistrySkills.MAGIC.get(), 1);
-            MinecraftForge.EVENT_BUS.post(new OnDatapackSyncEvent(
+            NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(
                     helper.getLevel().getServer().getPlayerList(), owner));
 
             MagicData magic = MagicData.getPlayerMagicData(owner);
