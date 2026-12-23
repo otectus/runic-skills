@@ -580,6 +580,7 @@ tasks.register('checkSidedImports') {
                 'dev.latvian.mods.rhino'             : ['kubejs/'],
                 'dev.ftb.mods'                       : ['integration/quests/'],
                 'com.minecolonies'                   : ['integration/MineColoniesIntegration.java', 'mixin/MixPathingStuckHandler.java'],
+                'dev.otectus.mcareputation'          : ['integration/McaReputationIntegration.java'],
                 'com.tacz'                           : ['integration/TacZIntegration.java'],
                 'com.vicmatskiv.pointblank'          : ['mixin/MixGunItem.java'],
                 'com.mrcrayfish'                     : ['integration/CrayfishGunModIntegration.java'],

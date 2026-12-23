@@ -52,51 +52,80 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return shouldApplyMixin(targetClassName, mixinClassName, StackRepresentationProvider::selected);
+        return shouldApplyMixinDecision(targetClassName, mixinClassName, StackRepresentationProvider::decision);
     }
 
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName,
             java.util.function.Supplier<StackRepresentationProvider> stackProvider) {
-        // Match on the simple name so the package path stays internal.
         int dot = mixinClassName.lastIndexOf('.');
         String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
         HookProfiles.recordTarget(mixinClassName, targetClassName);
-        StackRepresentationProvider provider = stackProvider.get();
-        boolean apply = decide(simple, provider);
+        StackRepresentationProvider resolvedStack = isStackGatedMixin(simple) ? stackProvider.get() : null;
+        boolean apply = switch (simple) {
+            case "MixCreativeSlotCodec"      -> resolvedStack.ownsNetworkCount() && resolvedStack.grantsPackMuleCapacity();
+            case "MixPackMulePacketListener", "MixPackMuleMenu",
+                 "MixInvWrapper"             -> resolvedStack.grantsPackMuleCapacity();
+            default                          -> decideNonStack(simple);
+        };
+        recordDecision(simple, apply, resolvedStack != null ? "stack representation " + resolvedStack : null);
+        return apply;
+    }
+
+    public boolean shouldApplyMixinDecision(String targetClassName, String mixinClassName,
+            java.util.function.Supplier<StackRepresentationProvider.Decision> stackDecision) {
+        // Match on the simple name so the package path stays internal. Never resolve stack
+        // ownership for unrelated mixins — resolve lazily at the first affected stack target.
+        int dot = mixinClassName.lastIndexOf('.');
+        String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
+        HookProfiles.recordTarget(mixinClassName, targetClassName);
+        StackRepresentationProvider.Decision decision = isStackGatedMixin(simple) ? stackDecision.get() : null;
+        boolean apply = switch (simple) {
+            // Couple the expanded creative decoder to the server destination placement check so a
+            // widened creative decode path can never be active without server authorization.
+            case "MixCreativeSlotCodec"      -> decision.ownsCreativeDecode() && decision.ownsCreativePlacement();
+            case "MixPackMulePacketListener" -> decision.ownsCreativePlacement();
+            case "MixPackMuleMenu"           -> decision.appliesMenuCapacityHooks();
+            case "MixInvWrapper"             -> decision.appliesWrapperCapacityHooks();
+            default                          -> decideNonStack(simple);
+        };
+        String stackDetail = decision == null ? null
+                : "stack representation " + decision.provider() + " (" + decision.primaryOwnerModId() + ")";
+        recordDecision(simple, apply, stackDetail);
+        return apply;
+    }
+
+    private static boolean isStackGatedMixin(String simple) {
+        return switch (simple) {
+            case "MixCreativeSlotCodec", "MixPackMulePacketListener",
+                 "MixPackMuleMenu", "MixInvWrapper" -> true;
+            default -> false;
+        };
+    }
+
+    /** Reports selected vs verified-merged status for a stack-gated mixin. */
+    public static String stackMixinStatus(String simpleName) {
+        var decision = HookProfiles.decision(simpleName);
+        if (decision.isEmpty()) return "not queried";
+        if (decision.get() != HookProfiles.Decision.APPLIED) return "skipped (" + decision.get() + ")";
+        String full = "com.otectus.runicskills.mixin." + simpleName;
+        return !HookProfiles.merged(full).isEmpty()
+                ? "selected & verified merged"
+                : "selected (target not yet loaded)";
+    }
+
+    private static void recordDecision(String simple, boolean apply, String stackDetail) {
         // Profiled mixins have already recorded the specific reason; everything else gets one here,
         // so the audit sees a decision for every mixin Mixin asked about. A profile can match and a
         // further condition still refuse (Codex's restart-required switch); the refusal wins.
         if (!apply && HookProfiles.decision(simple).orElse(null) == HookProfiles.Decision.APPLIED) {
-            HookProfiles.record(simple, skippedBecause(simple), detail(simple, false, provider));
+            HookProfiles.record(simple, skippedBecause(simple), detail(simple, false, stackDetail));
         }
         HookProfiles.recordIfAbsent(simple, apply ? HookProfiles.Decision.APPLIED : skippedBecause(simple),
-                detail(simple, apply, provider));
-        return apply;
+                detail(simple, apply, stackDetail));
     }
 
-    private static boolean decide(String simple, StackRepresentationProvider stackProvider) {
+    private static boolean decideNonStack(String simple) {
         return switch (simple) {
-            // Stack-count representation. Exactly one mod may encode a count into item NBT and item
-            // packets; two @Redirects on one instruction is a hard application failure and two
-            // @ModifyVariables on one store is a silently wrong count. The owner is decided once
-            // from the same pre-construct mod list used above, before either target transforms.
-            // NeoForge 1.21.1: item packets already carry counts as a lossless VarInt, so the only
-            // count hook left on the wire is the creative-slot codec's 1..99 validation.
-            case "MixCreativeSlotCodec"      -> stackProvider.ownsNetworkCount();
-            // Pack Mule's capacity seams. Every hook in these three classes exists only to raise a
-            // player slot's limit, so when the perk is deferred they have nothing left to do — and
-            // leaving them applied is not neutral. MixPackMulePacketListener's @ModifyConstant on the
-            // 64 in handleSetCreativeModeSlot claims the same constant as Bigger Stacks'
-            // ServerGamePacketListenerImplMixin or Mega Stacks' ServerPlayNetworkHandlerMixin: Mixin
-            // skips the second modifier with a conflict WARN, its injector then fails its own (0/1)
-            // injection check, and class transformation aborts during Items.<clinit>. The other two
-            // substitute their own arithmetic for vanilla's, bypassing the Container.getMaxStackSize
-            // and IItemHandler.getSlotLimit rewrites a foreign provider may have installed. Mixins
-            // that also carry non-capacity duties — MixSlot's item locks, MixInventory's death-drop
-            // ownership recovery, MixPackMuleDrops' canceled-toss recovery — stay applied and
-            // neutralise their capacity branch internally instead.
-            case "MixPackMulePacketListener", "MixPackMuleMenu",
-                 "MixInvWrapper"             -> stackProvider.grantsPackMuleCapacity();
             // Titan's Grip's off-hand reveal lives with Better Combat, the mod that hides the slot.
             // Apprentice's Codex's spell dispenser has a second condition: the operator has to want
             // the integration. enableApprenticeCodexIntegration is therefore a restart-required flag
@@ -142,10 +171,10 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
         };
     }
 
-    private static String detail(String simple, boolean apply, StackRepresentationProvider stackProvider) {
+    private static String detail(String simple, boolean apply, String stackDetail) {
         return switch (simple) {
             case "MixCreativeSlotCodec", "MixPackMulePacketListener", "MixPackMuleMenu", "MixInvWrapper" ->
-                    "stack representation " + stackProvider;
+                    stackDetail != null ? stackDetail : "stack representation";
             case "MixSpellDispenserCastHelper" -> "enableApprenticeCodexIntegration=" + codexEnabled();
             case "MixParCoolParkourability", "MixParCoolActionCapabilities",
                  "MixParCoolGuiHelper", "MixParCoolSettingScreen" ->

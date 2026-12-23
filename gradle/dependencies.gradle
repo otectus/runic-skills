@@ -126,7 +126,7 @@ rootProject.ext.integrationPins = [
         // fzzy_config (Simply Swords, Simply More) declares Kotlin for Forge [5.3.0,) as required.
         [key: 'kotlin-for-forge', coord: 'maven.modrinth:kotlin-for-forge:uhJhCT7X', version: '5.12.0', channel: 'release', file: 'kotlinforforge-5.12.0-all.jar'],
         // MCA Reputation declares MCA Reborn [7.7,8) as required; runtime profile only.
-        [key: 'mca-reborn', coord: 'maven.modrinth:minecraft-comes-alive-reborn:S2Ln2tIn', version: '7.7.36+1.21.1', channel: 'release', file: 'mca-neoforge-7.7.36-beta.3+1.21.1.jar'],
+        [key: 'mca-reborn', coord: 'maven.modrinth:minecraft-comes-alive-reborn:juCbNfLq', version: '7.8.5+1.21.1', channel: 'release', file: 'mca-neoforge-7.8.5+1.21.1.jar'],
 ].collectEntries { [(it.key): it] }
 
 // Resolution only: the target jars themselves, never on a compile or runtime classpath through this
@@ -172,7 +172,7 @@ def runtimeProfiles = [
         tabs        : ['l2library', 'legendary-tabs'],
         npcs        : ['customnpcs-unofficial'],
         colonies    : ['minecolonies', 'structurize', 'blockui', 'domum-ornamentum'],
-        reputation  : ['mca-reputation', 'mca-reborn', 'architectury-api'],
+        reputation  : ['mca-reputation', 'mca-reborn'],
         cgm         : ['cgm-unofficial', 'framework'],
         scguns      : ['scorched-guns-neoforged', 'framework', 'geckolib', 'curios'],
         tacz        : ['timeless-and-classics-zero'],
@@ -266,22 +266,92 @@ def compileAgainst = ['curios', 'yacl', 'kubejs', 'rhino', 'jei', 'customnpcs-un
                       'spartan-weaponry-unofficial', 'tide', 'timeless-and-classics-zero', 'vics-point-blank',
                       'scorched-guns-neoforged', 'cgm-unofficial', 'framework', 'ftb-quests', 'ftb-library',
                       'ftb-teams', 'architectury-api', 'minecolonies', 'structurize', 'blockui',
-                      'domum-ornamentum', 'mca-reputation', 'legendary-tabs', 'parcool']
+                      'domum-ornamentum', 'legendary-tabs', 'parcool']
 rootProject.ext.compileAgainst = compileAgainst
+
+// MCA: Reputation API jar — vendored under libs/api/ and hash-pinned in gradle/sibling-apis.properties
+// so NeoForge compilation targets the exact API v2 surface (0.7.3) independently of CurseForge lag.
+def siblingApis = new Properties()
+file('gradle/sibling-apis.properties').withInputStream { siblingApis.load(it) }
+def mcaReputationOverrideProp = ['mcaReputationApiPath', 'mcaReputationClasses'].find { project.findProperty(it) }
+def mcaReputationApiFile
+def mcaReputationApiPinned = false
+if (mcaReputationOverrideProp) {
+    mcaReputationApiFile = file(project.property(mcaReputationOverrideProp))
+    if (!mcaReputationApiFile.exists()) {
+        throw new GradleException("-P${mcaReputationOverrideProp}=${project.property(mcaReputationOverrideProp)} does not exist")
+    }
+    logger.lifecycle("sibling API override in effect: mcareputation <- ${mcaReputationApiFile} (SHA-256 check skipped)")
+} else {
+    def relativeApi = siblingApis.getProperty('mcareputation.jar')
+    if (!relativeApi) throw new GradleException("gradle/sibling-apis.properties has no 'mcareputation.jar' key")
+    mcaReputationApiFile = file(relativeApi)
+    if (!mcaReputationApiFile.exists()) {
+        throw new GradleException("mcareputation API jar missing at ${mcaReputationApiFile}")
+    }
+    mcaReputationApiPinned = true
+}
+rootProject.ext.mcaReputationApi = [
+        file   : mcaReputationApiFile,
+        pinned : mcaReputationApiPinned,
+        sha256 : siblingApis.getProperty('mcareputation.sha256'),
+        version: siblingApis.getProperty('mcareputation.version'),
+]
+
+tasks.register('verifySiblingApis') {
+    group = 'verification'
+    description = 'Fails if a vendored sibling API jar does not match its pinned SHA-256.'
+    doLast {
+        def api = rootProject.ext.mcaReputationApi
+        if (!api.pinned) {
+            logger.lifecycle('verifySiblingApis: mcareputation API jar is overridden; hash not checked.')
+            return
+        }
+        if (!api.sha256) throw new GradleException("gradle/sibling-apis.properties has no 'mcareputation.sha256' key")
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        api.file.withInputStream { stream ->
+            byte[] buffer = new byte[8192]
+            int read
+            while ((read = stream.read(buffer)) != -1) {
+                digest.update(buffer, 0, read)
+            }
+        }
+        def actual = digest.digest().encodeHex().toString()
+        if (!api.sha256.equalsIgnoreCase(actual)) {
+            throw new GradleException("verifySiblingApis failed: ${api.file} does not match mcareputation.sha256 " +
+                    "(expected ${api.sha256}, actual ${actual})")
+        }
+        logger.lifecycle('verifySiblingApis: every pinned sibling API jar matches its SHA-256.')
+    }
+}
+tasks.named('compileJava').configure { dependsOn 'verifySiblingApis' }
+tasks.named('check').configure { dependsOn 'verifySiblingApis' }
 
 dependencies {
     compileAgainst.each { key -> compileOnly(integrationPins[key].coord) { transitive = false } }
+    compileOnly files(mcaReputationApiFile)
     compileOnly files(nestedApiDir.map { it.asFileTree.matching { include '*.jar' } }) { builtBy extractNestedApis }
 
     // YACL's screen builder backs the in-game config editor in every run configuration.
     gametestRuntimeOnly integrationPins['yacl'].coord
 
+    def mcaReputationRuntimeJar = providers.gradleProperty('mcaReputationRuntimeJar').orNull
     activeProfiles.collectMany { runtimeProfiles[it] }.unique().each { key ->
+        if (key == 'mca-reputation' && mcaReputationRuntimeJar != null) {
+            def overrideJar = file(mcaReputationRuntimeJar)
+            if (!overrideJar.exists()) {
+                throw new GradleException("-PmcaReputationRuntimeJar=${mcaReputationRuntimeJar} does not exist")
+            }
+            logger.lifecycle("Runic Skills runtime override: mca-reputation <- ${overrideJar}")
+            gametestRuntimeOnly files(overrideJar)
+            return
+        }
         def pin = integrationPins[key]
         if (pin == null) throw new GradleException("Runtime profile names an unpinned jar: ${key}")
         gametestRuntimeOnly(pin.coord) { transitive = false }
     }
 
+    testImplementation files(mcaReputationApiFile)
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

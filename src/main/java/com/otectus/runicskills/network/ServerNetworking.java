@@ -59,8 +59,29 @@ public final class ServerNetworking {
         return PROTOCOL_VERSION;
     }
 
+    /** Early configuration handshake payload ensuring client and server agree on stack provider before PLAY packets. */
+    public record StackWireSyncPayload(String signature) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<StackWireSyncPayload> TYPE =
+                new CustomPacketPayload.Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "stack_wire"));
+        public static final StreamCodec<net.minecraft.network.FriendlyByteBuf, StackWireSyncPayload> STREAM_CODEC =
+                StreamCodec.of((buf, payload) -> buf.writeUtf(payload.signature(), 128),
+                        buf -> new StackWireSyncPayload(buf.readUtf(128)));
+
+        @Override
+        public CustomPacketPayload.Type<StackWireSyncPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+
+        // Early configuration-phase negotiation of the active stack-representation provider:
+        // NeoForge enforces matching required payload versions before PLAY-state item streams begin.
+        PayloadRegistrar stackWireRegistrar = event.registrar(
+                com.otectus.runicskills.common.inventory.StackRepresentationProvider.wireProtocolSignature());
+        stackWireRegistrar.configurationBidirectional(StackWireSyncPayload.TYPE, StackWireSyncPayload.STREAM_CODEC,
+                (payload, ctx) -> {});
 
         // Clientbound.
         toClient(registrar, ConfigSyncCP.TYPE, ConfigSyncCP.STREAM_CODEC);

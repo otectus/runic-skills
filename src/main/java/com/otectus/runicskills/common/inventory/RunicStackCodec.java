@@ -7,21 +7,24 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Optional;
+import java.util.function.Function;
+
 /**
- * Lossless persistence for stacks Runic Skills itself stores: Pack Mule recovery records and the
- * operator export files.
+ * Lossless persistence for stacks Runic Skills stores (Pack Mule recovery records, operator export
+ * files, and NeoForge 1.21.1 player-inventory slot sidecar migration).
  *
- * <p>1.21's {@code ItemStack} codec limits {@code count} to 1..99, so a recovered 256-stack cannot be
- * written with {@code ItemStack#save}, and a record written by any other means cannot be read back with
- * {@code ItemStack#parse}. This writes the stack's identity (item and components) through the vanilla
- * codec at count 1, so every registry-aware component encodes exactly as vanilla would, and the real
- * count beside it under {@link #COUNT}. Reading reverses that and validates the count against Runic's
- * representation bound before allocating anything: a negative, zero or oversized count is refused, never
- * turned into items.
- *
- * <p>A record from the Forge 1.20.1 line ({@code {id, Count, tag}}, with an int {@code Count} above
- * 127) is recognised by its shape and goes through {@link LegacyItemData} first, so recovery entries a
- * Forge save carried survive the conversion with their counts.
+ * <p><b>Inventory slot migration:</b> Runic Skills writes oversized NeoForge player slots as native
+ * {@code count = 99} with the true integer beside it under {@link #COUNT} ({@code runicskills:count}).
+ * When a world transitions to a foreign stack provider (Bigger Stacks, All Stacks Infinite, Bigstacks,
+ * Stackcraft, Stack Size Tweaks), {@link #loadInventorySlot} STILL recognizes genuine legacy
+ * {@code runicskills:count} sidecars independently of current write ownership, validates numeric types
+ * and bounds as {@code long} before narrowing, restores the total exactly once (never additively),
+ * and lets the next save write cleanly in the active foreign provider's native format. When no
+ * {@code runicskills:count} sidecar is present under a foreign provider, native records are delegated
+ * straight to the active codec without enforcing Runic's {@code 1_048_576} ceiling. Ambiguous or
+ * conflicting records are preserved verbatim via {@link StackDataRecovery#preserveAmbiguous} with an
+ * explicit log explanation.
  */
 public final class RunicStackCodec {
     /** The real count of a Runic-written record. */
@@ -41,8 +44,22 @@ public final class RunicStackCodec {
     public static ItemStack load(CompoundTag tag, HolderLookup.Provider registries) {
         if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
         if (isLegacy(tag)) return loadLegacy(tag, registries);
-        int count = tag.contains(COUNT, Tag.TAG_INT) ? tag.getInt(COUNT) : tag.getInt("count");
-        if (count < 1 || count > StackCapacityMath.MAX_SERIALIZED_COUNT) {
+
+        long count;
+        if (tag.contains(COUNT)) {
+            if (!tag.contains(COUNT, Tag.TAG_ANY_NUMERIC)) {
+                RunicSkills.getLOGGER().error("Refusing a Runic stack record with non-numeric {}: {}", COUNT, tag);
+                StackDataRecovery.preserveAmbiguous(tag, "non-numeric " + COUNT + " in recovery record");
+                return ItemStack.EMPTY;
+            }
+            count = tag.getLong(COUNT);
+        } else if (tag.contains("count", Tag.TAG_ANY_NUMERIC)) {
+            count = tag.getLong("count");
+        } else {
+            return ItemStack.EMPTY;
+        }
+
+        if (count < 1L || count > StackCapacityMath.MAX_SERIALIZED_COUNT) {
             RunicSkills.getLOGGER().error("Refusing a Runic stack record with count {}: {}", count, tag);
             if (count > StackCapacityMath.MAX_SERIALIZED_COUNT) StackDataRecovery.preserveInvalid(tag);
             return ItemStack.EMPTY;
@@ -52,48 +69,118 @@ public final class RunicStackCodec {
         identity.putInt("count", 1);
         ItemStack stack = ItemStack.parseOptional(registries, identity);
         if (stack.isEmpty()) return ItemStack.EMPTY;
-        stack.setCount(count);
+        stack.setCount((int) count);
         return stack;
     }
 
+    /** Convenience overload consuming the active startup representation decision. */
+    public static Optional<ItemStack> loadInventorySlot(CompoundTag slot, HolderLookup.Provider registries,
+            Function<Tag, Optional<ItemStack>> nativeParse) {
+        return loadInventorySlot(slot, registries, nativeParse, StackRepresentationProvider.decision());
+    }
+
     /**
-     * One slot of a player's saved inventory, as {@code MixInventory} wrote it: vanilla's fields with
-     * the count at most {@link StackCapacityMath#NATIVE_CODEC_MAX_COUNT}, and the true count under
-     * {@link #COUNT} when it was larger.
-     *
-     * <p>Also accepts a slot a Forge 1.20.1 save carried. Runic Skills' Forge representation stored the
-     * Pack Mule count as an integer {@code Count}, which Minecraft's item data fixer turns into
-     * {@code count}; above 99 vanilla's parse refuses it and the item would be dropped from the
-     * inventory, so it is parsed at 99 and restored. Any count outside 1..{@link
-     * StackCapacityMath#MAX_SERIALIZED_COUNT} is refused and the native value kept: nothing is created
-     * from a malformed record.
-     *
-     * @param nativeParse vanilla's {@code ItemStack#parse} for a slot compound
+     * Loads one player-inventory slot compound while respecting provider transitions in both
+     * directions (Runic -> foreign provider and foreign provider / Forge -> Runic).
      */
-    public static java.util.Optional<ItemStack> loadInventorySlot(CompoundTag slot, HolderLookup.Provider registries,
-            java.util.function.Function<Tag, java.util.Optional<ItemStack>> nativeParse) {
-        if (slot == null) return java.util.Optional.empty();
-        int requested = slot.contains(COUNT, Tag.TAG_INT) ? slot.getInt(COUNT)
-                : slot.contains("count", Tag.TAG_ANY_NUMERIC) ? slot.getInt("count") : -1;
-        boolean oversized = requested > StackCapacityMath.NATIVE_CODEC_MAX_COUNT;
-        if (!oversized) return nativeParse.apply(slot);
-        if (requested > StackCapacityMath.MAX_SERIALIZED_COUNT) {
-            RunicSkills.getLOGGER().error("Refusing an inventory count of {} (above the representation bound {}); keeping the native record: {}",
-                    requested, StackCapacityMath.MAX_SERIALIZED_COUNT, slot);
-            // The claimed count is lost on the next save, so the original record goes to disk first.
+    public static Optional<ItemStack> loadInventorySlot(CompoundTag slot, HolderLookup.Provider registries,
+            Function<Tag, Optional<ItemStack>> nativeParse,
+            StackRepresentationProvider.Decision decision) {
+        if (slot == null) return Optional.empty();
+        StackRepresentationProvider.Decision activeDecision = decision != null
+                ? decision : StackRepresentationProvider.decision();
+
+        boolean hasSidecarKey = slot.contains(COUNT);
+        boolean hasNumericNative = slot.contains("count", Tag.TAG_ANY_NUMERIC);
+        long nativeLong = hasNumericNative ? slot.getLong("count") : 1L;
+
+        // ── Path A: Explicit runicskills:count sidecar present ──────────────────────────────────
+        // Recognized independently of current write ownership so switching from Runic to a foreign
+        // provider never silently truncates a 256-stack down to native 99.
+        if (hasSidecarKey && activeDecision.readsLegacyRunicSaves()) {
+            if (!slot.contains(COUNT, Tag.TAG_ANY_NUMERIC)) {
+                return handleAmbiguousSidecar(slot, nativeLong, activeDecision, nativeParse,
+                        "non-numeric " + COUNT + " sidecar");
+            }
+            long sidecarLong = slot.getLong(COUNT);
+            if (sidecarLong < 1L || sidecarLong > StackCapacityMath.MAX_SERIALIZED_COUNT) {
+                return handleAmbiguousSidecar(slot, nativeLong, activeDecision, nativeParse,
+                        "out-of-bounds " + COUNT + " value " + sidecarLong
+                                + " (expected 1.." + StackCapacityMath.MAX_SERIALIZED_COUNT + ")");
+            }
+            // Detect conflicting records rather than guessing or computing an additive sum:
+            //   1) A foreign provider wrote native count > 99 that disagrees with a stale sidecar.
+            //   2) Native count was modified below 99 (or omitted as 1) while sidecar still claims > 99.
+            if (hasNumericNative && nativeLong > StackCapacityMath.NATIVE_CODEC_MAX_COUNT && nativeLong != sidecarLong) {
+                return handleAmbiguousSidecar(slot, nativeLong, activeDecision, nativeParse,
+                        "conflicting counts: native count=" + nativeLong + " disagrees with " + COUNT + "=" + sidecarLong);
+            }
+            if (sidecarLong > StackCapacityMath.NATIVE_CODEC_MAX_COUNT
+                    && (!hasNumericNative || nativeLong < StackCapacityMath.NATIVE_CODEC_MAX_COUNT)) {
+                return handleAmbiguousSidecar(slot, nativeLong, activeDecision, nativeParse,
+                        "ambiguous sidecar: native count=" + (hasNumericNative ? String.valueOf(nativeLong) : "<omitted/1>")
+                                + " is below 99 while " + COUNT + "=" + sidecarLong);
+            }
+
+            // Genuine Runic sidecar (or agreeing counts): restore the exact total ONCE, preserving
+            // all registry-aware item components through the active parser.
+            int safeParseCount = (int) Math.min(sidecarLong, (long) StackCapacityMath.NATIVE_CODEC_MAX_COUNT);
+            CompoundTag identity = slot.copy();
+            identity.remove(COUNT);
+            identity.putInt("count", safeParseCount);
+            int exactTotal = (int) sidecarLong;
+            return nativeParse.apply(identity).map(stack -> {
+                stack.setCount(exactTotal);
+                return stack;
+            });
+        }
+
+        // ── Path B: No Runic sidecar — foreign provider owns save format ────────────────────────
+        // Delegate untouched so foreign providers (Bigger Stacks, Bigstacks, Stackcraft up to
+        // 1,073,741,823, Stack Size Tweaks up to 1,000,000,000, All Stacks Infinite) parse their
+        // own records without Runic imposing its 1,048,576 ceiling.
+        if (!activeDecision.ownsSaveCountWrites()) {
+            return nativeParse.apply(slot);
+        }
+
+        // ── Path C: No sidecar and Runic owns save format ───────────────────────────────────────
+        // Handles vanilla slots (<= 99), Forge 1.20.1 migrated slots (> 99), and reverse
+        // transitions from a foreign provider back to Runic.
+        if (!hasNumericNative || nativeLong <= StackCapacityMath.NATIVE_CODEC_MAX_COUNT) {
+            return nativeParse.apply(slot);
+        }
+        if (nativeLong > StackCapacityMath.MAX_SERIALIZED_COUNT) {
+            RunicSkills.getLOGGER().error("Refusing an inventory count of {} (above the Runic representation bound {}); preserving original NBT and keeping native cap: {}",
+                    nativeLong, StackCapacityMath.MAX_SERIALIZED_COUNT, slot);
             StackDataRecovery.preserveInvalid(slot);
             CompoundTag clamped = slot.copy();
             clamped.remove(COUNT);
-            if (clamped.getInt("count") > StackCapacityMath.NATIVE_CODEC_MAX_COUNT) clamped.putInt("count", StackCapacityMath.NATIVE_CODEC_MAX_COUNT);
+            clamped.putInt("count", StackCapacityMath.NATIVE_CODEC_MAX_COUNT);
             return nativeParse.apply(clamped);
         }
         CompoundTag identity = slot.copy();
         identity.remove(COUNT);
         identity.putInt("count", StackCapacityMath.NATIVE_CODEC_MAX_COUNT);
+        int exactTotal = (int) nativeLong;
         return nativeParse.apply(identity).map(stack -> {
-            stack.setCount(requested);
+            stack.setCount(exactTotal);
             return stack;
         });
+    }
+
+    private static Optional<ItemStack> handleAmbiguousSidecar(CompoundTag slot, long nativeLong,
+            StackRepresentationProvider.Decision decision,
+            Function<Tag, Optional<ItemStack>> nativeParse,
+            String reason) {
+        RunicSkills.getLOGGER().error("Ambiguous inventory slot record ({}); preserving raw NBT and stripping conflicting {} sidecar",
+                reason, COUNT);
+        StackDataRecovery.preserveAmbiguous(slot, reason);
+        CompoundTag fallback = slot.copy();
+        fallback.remove(COUNT);
+        if (decision.ownsSaveCountWrites() && nativeLong > StackCapacityMath.NATIVE_CODEC_MAX_COUNT) {
+            fallback.putInt("count", StackCapacityMath.NATIVE_CODEC_MAX_COUNT);
+        }
+        return nativeParse.apply(fallback);
     }
 
     /** A Forge 1.20.1 record: {@code Count} (capital C), possibly an int above a byte's range. */
@@ -102,8 +189,13 @@ public final class RunicStackCodec {
     }
 
     private static ItemStack loadLegacy(CompoundTag legacy, HolderLookup.Provider registries) {
-        int count = legacy.getInt("Count");
-        if (count < 1 || count > StackCapacityMath.MAX_SERIALIZED_COUNT) {
+        if (!legacy.contains("Count", Tag.TAG_ANY_NUMERIC)) {
+            RunicSkills.getLOGGER().error("Refusing a Forge-era stack record with non-numeric Count: {}", legacy);
+            StackDataRecovery.preserveAmbiguous(legacy, "non-numeric legacy Count");
+            return ItemStack.EMPTY;
+        }
+        long count = legacy.getLong("Count");
+        if (count < 1L || count > StackCapacityMath.MAX_SERIALIZED_COUNT) {
             RunicSkills.getLOGGER().error("Refusing a Forge-era stack record with count {}: {}", count, legacy);
             if (count > StackCapacityMath.MAX_SERIALIZED_COUNT) StackDataRecovery.preserveInvalid(legacy);
             return ItemStack.EMPTY;
@@ -111,8 +203,9 @@ public final class RunicStackCodec {
         // The fixer only understands vanilla's byte-sized Count; give it 1 and restore the real count.
         CompoundTag single = legacy.copy();
         single.putByte("Count", (byte) 1);
+        int exactCount = (int) count;
         return LegacyItemData.fromLegacyStack(single, registries).map(stack -> {
-            stack.setCount(count);
+            stack.setCount(exactCount);
             return stack;
         }).orElse(ItemStack.EMPTY);
     }

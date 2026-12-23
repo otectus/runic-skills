@@ -4,38 +4,89 @@ import com.otectus.runicskills.RunicSkills;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
-
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-/** Bounded inventory work once per second. A full inventory retains all owned excess in place. */
+
+import java.util.UUID;
+
+/** Bounded inventory reconciliation and lossless recovery storage. */
 @EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class InventoryReconciliation {
-    private static final String RECOVERY = "runicskills_pack_mule_recovery";
-    /** Recovery records that did not decode, kept verbatim for an operator; never dropped. */
+    public static final String RECOVERY = "runicskills_pack_mule_recovery";
+    /** Recovery records that did not decode, kept verbatim with owner and reason; never dropped. */
     public static final String RECOVERY_UNRESOLVED = "runicskills:pack_mule_unresolved";
+
+    public static final int LIVE_BATCH_LIMIT = 128;
+    public static final int UNRESOLVED_NBT_LIMIT = 4096;
+    /** Maximum split ItemEntities spawned from a single oversized toss/death drop before persisting remainder. */
+    public static final int MAX_SPLIT_DROPS_PER_CALL = 32;
+
+    public record RetryResult(int resolved, int queuedForSpace, int remainingUnresolved) {}
+
     private InventoryReconciliation() {}
+
+    /** Exact count of items matching {@code sample} currently held in the player's inventory and cursor. */
+    public static long countMatchingOwned(Player player, ItemStack sample) {
+        if (player == null || sample == null || sample.isEmpty()) return 0L;
+        long total = 0L;
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack held = inventory.getItem(slot);
+            if (!held.isEmpty() && ItemStack.isSameItemSameComponents(held, sample)) {
+                total += held.getCount();
+            }
+        }
+        if (player.containerMenu != null) {
+            ItemStack cursor = player.containerMenu.getCarried();
+            if (!cursor.isEmpty() && ItemStack.isSameItemSameComponents(cursor, sample)) {
+                total += cursor.getCount();
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Persists an exact {@code long} item balance into bounded recovery records without spawning
+     * floor drops or unbounded entities.
+     */
+    public static void recoverExact(Player player, ItemStack template, long remainingCount) {
+        if (player == null || player.level().isClientSide() || template == null || template.isEmpty() || remainingCount <= 0L) {
+            return;
+        }
+        int maxChunk = Math.max(1, StackCapacityMath.MAX_SERIALIZED_COUNT);
+        long left = remainingCount;
+        while (left > 0L) {
+            int chunk = (int) Math.min(left, (long) maxChunk);
+            recover(player, template.copyWithCount(chunk));
+            left -= chunk;
+        }
+    }
 
     public static int normalize(Player player, boolean nativeLimits) {
         Inventory inventory = player.getInventory();
         int remaining = 0;
         for (int sourceIndex = 0; sourceIndex <= inventory.getContainerSize(); sourceIndex++) {
             boolean cursor = sourceIndex == inventory.getContainerSize();
-            ItemStack source = cursor ? player.containerMenu.getCarried() : inventory.getItem(sourceIndex);
+            ItemStack source = cursor
+                    ? (player.containerMenu != null ? player.containerMenu.getCarried() : ItemStack.EMPTY)
+                    : inventory.getItem(sourceIndex);
             if (source.isEmpty()) continue;
-            int limit = nativeLimits ? source.getMaxStackSize() : cursor ? PlayerStackPolicy.capacity(player, source)
+            int limit = nativeLimits ? source.getMaxStackSize()
+                    : cursor ? PlayerStackPolicy.capacity(player, source)
                     : PlayerStackPolicy.capacity(inventory, sourceIndex, source);
             for (int destinationIndex = 0; source.getCount() > limit && destinationIndex < 36; destinationIndex++) {
                 if (destinationIndex == sourceIndex) continue;
                 ItemStack destination = inventory.getItem(destinationIndex);
                 if (!destination.isEmpty() && !ItemStack.isSameItemSameComponents(source, destination)) continue;
-                int destinationLimit = nativeLimits ? source.getMaxStackSize() : PlayerStackPolicy.capacity(inventory, destinationIndex, source);
+                int destinationLimit = nativeLimits ? source.getMaxStackSize()
+                        : PlayerStackPolicy.capacity(inventory, destinationIndex, source);
                 int amount = StackCapacityMath.insertable(source.getCount() - limit, destination.getCount(), destinationLimit);
                 if (amount == 0) continue;
                 if (destination.isEmpty()) inventory.setItem(destinationIndex, source.split(amount));
@@ -47,84 +98,219 @@ public final class InventoryReconciliation {
         return remaining;
     }
 
-    /** Only exceptional canceled transfers enter here. Replay uses normal capacity checks. */
+    /** Only exceptional canceled transfers and bounded huge-stack remainders enter here. */
     public static void recover(Player player, ItemStack stack) {
-        if (player.level().isClientSide() || stack.isEmpty()) return;
+        if (player == null || player.level().isClientSide() || stack == null || stack.isEmpty()) return;
         CompoundTag data = player.getPersistentData();
         ListTag pending = data.getList(RECOVERY, Tag.TAG_COMPOUND);
-        // Bound the live recovery record. Exceptional overflow remains recoverable on disk,
-        // with an explicit player notice instead of an unbounded invisible inventory.
-        if (pending.size() >= 128) {
-            try { StackDataRecovery.exportCanceled(player, stack); return; }
-            catch (IllegalStateException failure) {
-                // Storage failure cannot erase an amount already removed by a native caller.
-                // Retain emergency ownership in NBT; replay still processes at most 128 records.
-                RunicSkills.getLOGGER().error("Recovery export failed; retaining emergency item ownership on the player", failure);
+        if (pending.size() >= LIVE_BATCH_LIMIT) {
+            try {
+                StackDataRecovery.exportCanceled(player, stack);
+                return;
+            } catch (IllegalStateException failure) {
+                if (StackDataRecovery.shouldEmitRateLimitedWarning()) {
+                    RunicSkills.getLOGGER().error("Recovery export failed; retaining emergency item ownership on player {}",
+                            player.getUUID(), failure);
+                }
             }
         }
         pending.add(RunicStackCodec.save(stack, player.registryAccess()));
         data.put(RECOVERY, pending);
-        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.runicskills.pack_mule.recovered"));
+        player.sendSystemMessage(Component.translatable("message.runicskills.pack_mule.recovered"));
     }
 
     public static void restore(Player player) {
         restore(player, false);
     }
+
     public static void restore(Player player, boolean nativeLimits) {
+        if (player == null) return;
         CompoundTag data = player.getPersistentData();
         if (!data.contains(RECOVERY, Tag.TAG_LIST)) return;
-        ListTag pending = data.getList(RECOVERY, Tag.TAG_COMPOUND), remainder = new ListTag();
-        for (int i = 0; i < pending.size(); i++) {
-            if (i >= 128) { remainder.add(pending.getCompound(i)); continue; }
-            CompoundTag record = pending.getCompound(i);
-            ItemStack stack = RunicStackCodec.load(record, player.registryAccess());
+        ListTag pending = data.getList(RECOVERY, Tag.TAG_COMPOUND);
+        if (pending.isEmpty()) {
+            data.remove(RECOVERY);
+            return;
+        }
+
+        // Round-robin rotation across the 128-entry processing budget to avoid starving tail entries.
+        int processCount = Math.min(LIVE_BATCH_LIMIT, pending.size());
+        ListTag deferredHead = new ListTag();
+        for (int i = 0; i < processCount; i++) {
+            CompoundTag raw = pending.getCompound(i).copy();
+            String declaredId = raw.getString("id");
+            ItemStack stack = RunicStackCodec.load(raw, player.registryAccess());
             if (stack.isEmpty()) {
-                // A record that no longer decodes (its item's mod was removed, or the data is damaged)
-                // is kept verbatim on a separate list rather than dropped, and never retried here.
-                ListTag unresolved = data.getList(RECOVERY_UNRESOLVED, Tag.TAG_COMPOUND);
-                if (unresolved.size() < 4096) unresolved.add(record.copy());
-                data.put(RECOVERY_UNRESOLVED, unresolved);
-                RunicSkills.getLOGGER().error("Pack Mule recovery record for {} could not be decoded and was kept "
-                        + "under {}: {}", player.getGameProfile().getName(), RECOVERY_UNRESOLVED, record);
-                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                        "message.runicskills.pack_mule.unresolved"));
+                if (!declaredId.isBlank() && !"minecraft:air".equals(declaredId)) {
+                    storeUnresolved(player, data, raw, "undecodable item record (" + declaredId + ")");
+                }
                 continue;
             }
-            // Explicit slots avoid vanilla Creative's discard-on-full behavior.
-            for (int slot = 0; !stack.isEmpty() && slot < 36; slot++) {
-                ItemStack target = player.getInventory().getItem(slot);
-                if (!target.isEmpty() && !ItemStack.isSameItemSameComponents(target, stack)) continue;
-                int amount = StackCapacityMath.insertable(stack.getCount(), target.getCount(), nativeLimits
-                        ? stack.getMaxStackSize() : PlayerStackPolicy.capacity(player, stack));
-                if (amount == 0) continue;
-                if (target.isEmpty()) player.getInventory().setItem(slot, stack.split(amount));
-                else { target.grow(amount); stack.shrink(amount); }
-            }
-            if (!stack.isEmpty()) remainder.add(RunicStackCodec.save(stack, player.registryAccess()));
+            placeIntoPlayerInventory(player, stack, nativeLimits);
+            if (!stack.isEmpty()) deferredHead.add(RunicStackCodec.save(stack, player.registryAccess()));
         }
-        if (remainder.isEmpty()) data.remove(RECOVERY); else data.put(RECOVERY, remainder);
+
+        ListTag nextPending = new ListTag();
+        for (int i = processCount; i < pending.size(); i++) {
+            nextPending.add(pending.getCompound(i));
+        }
+        for (int i = 0; i < deferredHead.size(); i++) {
+            nextPending.add(deferredHead.getCompound(i));
+        }
+        if (nextPending.isEmpty()) data.remove(RECOVERY);
+        else data.put(RECOVERY, nextPending);
     }
-    public static int nativeExcess(Player player) {
+
+    /**
+     * Explicit, idempotent retry for unresolved recovery records (never runs on tick).
+     * Each decoded record is placed into inventory or queued for space and removed from
+     * {@link #RECOVERY_UNRESOLVED} so repeating the command grants zero extras.
+     */
+    public static RetryResult retryUnresolved(Player player, boolean nativeLimits) {
+        if (player == null) return new RetryResult(0, 0, 0);
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(RECOVERY_UNRESOLVED, Tag.TAG_LIST)) return new RetryResult(0, 0, 0);
+        ListTag existing = data.getList(RECOVERY_UNRESOLVED, Tag.TAG_COMPOUND);
+        if (existing.isEmpty()) {
+            data.remove(RECOVERY_UNRESOLVED);
+            return new RetryResult(0, 0, 0);
+        }
+
+        ListTag stillUnresolved = new ListTag();
+        ListTag pending = data.getList(RECOVERY, Tag.TAG_COMPOUND);
+        int resolved = 0;
+        int queuedForSpace = 0;
+        boolean touchedPending = false;
+
+        for (int i = 0; i < existing.size(); i++) {
+            CompoundTag entry = existing.getCompound(i);
+            CompoundTag raw = extractRawUnresolved(entry);
+            ItemStack stack = RunicStackCodec.load(raw.copy(), player.registryAccess());
+            if (stack.isEmpty()) {
+                stillUnresolved.add(entry.copy());
+                continue;
+            }
+            placeIntoPlayerInventory(player, stack, nativeLimits);
+            if (!stack.isEmpty()) {
+                pending.add(RunicStackCodec.save(stack, player.registryAccess()));
+                touchedPending = true;
+                queuedForSpace++;
+            }
+            resolved++;
+        }
+
+        if (touchedPending) data.put(RECOVERY, pending);
+        if (stillUnresolved.isEmpty()) data.remove(RECOVERY_UNRESOLVED);
+        else data.put(RECOVERY_UNRESOLVED, stillUnresolved);
+        if (resolved > 0) player.getInventory().setChanged();
+        return new RetryResult(resolved, queuedForSpace, stillUnresolved.size());
+    }
+
+    private static void placeIntoPlayerInventory(Player player, ItemStack stack, boolean nativeLimits) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; !stack.isEmpty() && slot < 36; slot++) {
+            ItemStack target = inventory.getItem(slot);
+            if (!target.isEmpty() && !ItemStack.isSameItemSameComponents(target, stack)) continue;
+            int amount = StackCapacityMath.insertable(stack.getCount(), target.getCount(),
+                    nativeLimits ? stack.getMaxStackSize() : PlayerStackPolicy.capacity(player, stack));
+            if (amount == 0) continue;
+            if (target.isEmpty()) inventory.setItem(slot, stack.split(amount));
+            else { target.grow(amount); stack.shrink(amount); }
+            inventory.setChanged();
+        }
+    }
+
+    private static void storeUnresolved(Player player, CompoundTag data, CompoundTag rawRecord, String reason) {
+        CompoundTag wrapped = wrapUnresolved(player.getUUID(), rawRecord, reason);
+        ListTag unresolved = data.getList(RECOVERY_UNRESOLVED, Tag.TAG_COMPOUND);
+        if (unresolved.size() >= UNRESOLVED_NBT_LIMIT) {
+            try {
+                StackDataRecovery.exportUnresolved(player, wrapped);
+                player.sendSystemMessage(Component.translatable("message.runicskills.pack_mule.unresolved"));
+                return;
+            } catch (IllegalStateException failure) {
+                // Durable export failed: retain ownership in NBT rather than dropping the record.
+                if (StackDataRecovery.shouldEmitRateLimitedWarning()) {
+                    RunicSkills.getLOGGER().error("Unresolved Pack Mule export failed for {}; retaining record in player NBT",
+                            player.getUUID(), failure);
+                }
+            }
+        }
+        unresolved.add(wrapped);
+        data.put(RECOVERY_UNRESOLVED, unresolved);
+        if (StackDataRecovery.shouldEmitRateLimitedWarning()) {
+            RunicSkills.getLOGGER().error("Pack Mule recovery record for {} ({}) could not be decoded ({}) and was preserved under {}",
+                    player.getGameProfile().getName(), player.getUUID(), reason, RECOVERY_UNRESOLVED);
+        }
+        player.sendSystemMessage(Component.translatable("message.runicskills.pack_mule.unresolved"));
+    }
+
+    public static CompoundTag wrapUnresolved(UUID owner, CompoundTag rawRecord, String reason) {
+        CompoundTag wrapped = new CompoundTag();
+        wrapped.put("Record", rawRecord.copy());
+        if (owner != null) wrapped.putUUID("Owner", owner);
+        wrapped.putString("Reason", reason == null ? "undecodable item record" : reason);
+        wrapped.putLong("Timestamp", System.currentTimeMillis());
+        return wrapped;
+    }
+
+    /** Reads both new wrapped unresolved entries and legacy bare NeoForge unresolved compounds. */
+    public static CompoundTag extractRawUnresolved(CompoundTag entry) {
+        if (entry == null) return new CompoundTag();
+        if (entry.contains("Record", Tag.TAG_COMPOUND)) {
+            return entry.getCompound("Record");
+        }
+        return entry;
+    }
+
+    public static int pendingRecoveryCount(Player player) {
+        if (player == null) return 0;
+        return player.getPersistentData().getList(RECOVERY, Tag.TAG_COMPOUND).size();
+    }
+
+    public static int unresolvedCount(Player player) {
+        if (player == null) return 0;
+        return player.getPersistentData().getList(RECOVERY_UNRESOLVED, Tag.TAG_COMPOUND).size();
+    }
+
+    public static int overNativeSlotCount(Player player) {
+        if (player == null) return 0;
         int stacks = 0;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
-            if (stack.getCount() > stack.getMaxStackSize()) stacks++;
+            if (!stack.isEmpty() && stack.getCount() > stack.getMaxStackSize()) stacks++;
         }
-        ItemStack cursor = player.containerMenu.getCarried();
-        if (cursor.getCount() > cursor.getMaxStackSize()) stacks++;
-        return stacks + player.getPersistentData().getList(RECOVERY, Tag.TAG_COMPOUND).size();
+        if (player.containerMenu != null) {
+            ItemStack cursor = player.containerMenu.getCarried();
+            if (!cursor.isEmpty() && cursor.getCount() > cursor.getMaxStackSize()) stacks++;
+        }
+        return stacks;
     }
-    @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
+
+    /** Total over-limit slots plus active recovery records plus unresolved recovery records. */
+    public static int nativeExcess(Player player) {
+        return overNativeSlotCount(player) + pendingRecoveryCount(player) + unresolvedCount(player);
+    }
+
+    @SubscribeEvent
+    public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer)
                 || event.getEntity().tickCount % 20 != 0 || !event.getEntity().isAlive()) return;
         restore(event.getEntity());
-        // Reconcile only capacity this mod granted. When another provider owns the representation
-        // Pack Mule is deferred, every limit on screen is somebody else's decision, and splitting
-        // their stacks once a second would be this mod enforcing a rule it does not own.
-        if (StackRepresentationProvider.selected().grantsPackMuleCapacity()) normalize(event.getEntity(), false);
+        if (StackRepresentationProvider.decision().grantsPackMuleCapacity()) {
+            normalize(event.getEntity(), false);
+        }
     }
-    @SubscribeEvent public static void clone(PlayerEvent.Clone event) {
-        CompoundTag old = event.getOriginal().getPersistentData();
-        if (old.contains(RECOVERY)) event.getEntity().getPersistentData().put(RECOVERY, old.get(RECOVERY).copy());
+
+    @SubscribeEvent
+    public static void clone(PlayerEvent.Clone event) {
+        CompoundTag oldData = event.getOriginal().getPersistentData();
+        CompoundTag newData = event.getEntity().getPersistentData();
+        if (oldData.contains(RECOVERY)) {
+            newData.put(RECOVERY, oldData.get(RECOVERY).copy());
+        }
+        if (oldData.contains(RECOVERY_UNRESOLVED)) {
+            newData.put(RECOVERY_UNRESOLVED, oldData.get(RECOVERY_UNRESOLVED).copy());
+        }
     }
 }

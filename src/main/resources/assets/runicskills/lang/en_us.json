@@ -2766,5 +2766,11 @@
   "passive.runicskills.parcool_fast_run_speed.description": "Increases your ParCool Fast Run speed.",
   "tooltip.perk.parcool.prerequisite_met": "Prerequisite: %s (Met)",
   "tooltip.perk.parcool.prerequisite_required": "Prerequisite: %s (Required)",
-  "overlay.runicskills.parcool.requires_prerequisite": "Requires %s to be active first"
+  "overlay.runicskills.parcool.requires_prerequisite": "Requires %s to be active first",
+  "tooltip.perk.pack_mule.deferred": "Inactive: stack limits are managed by %s.",
+  "tooltip.perk.pack_mule.retained_rank": "Saved rank %s is retained (does not use active perk budget).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule is deferred to %s (learned rank %s retained; effective rank %s).",
+  "message.runicskills.pack_mule.status_recovery": "Breakdown: %s over-limit slot(s), %s pending recovery record(s), %s unresolved record(s).",
+  "message.runicskills.pack_mule.normalize_foreign": "Normalized against current active item limits (%s owns stack representation; limits may differ from vanilla 64).",
+  "message.runicskills.pack_mule.retry_result": "Unresolved Pack Mule retry: %s resolved (%s queued for inventory space), %s still unresolved."
 }

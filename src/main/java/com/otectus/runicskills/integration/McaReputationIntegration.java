@@ -6,10 +6,12 @@ import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistrySkills;
 import com.otectus.runicskills.registry.skill.Skill;
 import dev.otectus.mcareputation.api.McaReputationApi;
+import dev.otectus.mcareputation.api.ReputationSnapshot;
 import dev.otectus.mcareputation.api.event.ReputationTierChangedEvent;
 import dev.otectus.mcareputation.community.CommunityKey;
-import dev.otectus.mcareputation.community.CommunityResolver;
+import dev.otectus.mcareputation.reputation.ReputationTierSet;
 import dev.otectus.mcareputation.reputation.ReputationTiers;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -42,8 +44,11 @@ public class McaReputationIntegration implements ReputationFacade.Provider {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String MOD_ID = "mcareputation";
 
-    /** The Reputation API surface this build compiles against; anything else disables the bridge. */
-    private static final int SUPPORTED_API_VERSION = 1;
+    /** The Reputation API surface this build compiles against (NeoForge API v2); anything else disables the bridge. */
+    static final int SUPPORTED_API_VERSION = 2;
+
+    /** Matches MCA: Reputation's default village search radius for position-based community lookup. */
+    private static final int DEFAULT_VILLAGE_SEARCH_RADIUS = 128;
 
     private final boolean active;
 
@@ -139,7 +144,8 @@ public class McaReputationIntegration implements ReputationFacade.Provider {
         MinecraftServer server = player.getServer();
         if (server == null) return ReputationFacade.ABSENT_TIER_INDEX;
         try {
-            return CommunityResolver.resolveNearest(player.serverLevel(), player.blockPosition())
+            return McaReputationApi.resolveCommunity(
+                            player.serverLevel(), player.blockPosition(), DEFAULT_VILLAGE_SEARCH_RADIUS)
                     .map(community -> tierIndex(server, player.getUUID(), community))
                     .orElse(ReputationFacade.ABSENT_TIER_INDEX);
         } catch (Throwable t) {
@@ -149,12 +155,41 @@ public class McaReputationIntegration implements ReputationFacade.Provider {
     }
 
     /**
-     * Ladder position of the player's current tier with one community. Reputation's own API answers
-     * with a tier id; the index comes from the default ladder, and an id that ladder does not know
-     * (a datapack that renamed its tiers) reads as the bottom rather than as -1.
+     * Ladder position of the player's current tier with one community. Reads the community's
+     * snapshot first so custom or datapack-defined ladders resolve on their own rung order, falling
+     * back to {@link McaReputationApi#getTierId} on the active default ladder when the player has
+     * no stored record with that community yet.
      */
     private static int tierIndex(MinecraftServer server, UUID player, CommunityKey community) {
+        Optional<ReputationSnapshot> snapshot = McaReputationApi.getSnapshot(server, player, community);
+        if (snapshot.isPresent()) {
+            int resolved = tierIndexFromSnapshot(snapshot.get());
+            if (resolved >= 0) {
+                return resolved;
+            }
+        }
         String tierId = McaReputationApi.getTierId(server, player, community);
         return Math.max(ReputationFacade.ABSENT_TIER_INDEX, ReputationTiers.getDefault().indexOf(tierId));
+    }
+
+    static int tierIndexFromSnapshot(ReputationSnapshot snapshot) {
+        if (snapshot == null) return -1;
+        return tierIndexOnLadder(snapshot.ladder(), snapshot.tierId(), snapshot.score());
+    }
+
+    static int tierIndexOnLadder(ResourceLocation ladderId, String tierId, int score) {
+        ReputationTierSet ladder = ReputationTiers.getOrDefault(ladderId);
+        int direct = ladder.indexOf(tierId);
+        int byScore = ladder.isEmpty() ? -1 : ladder.indexOf(ladder.tierFor(score).id());
+        return selectTierIndex(direct, byScore);
+    }
+
+    static int selectTierIndex(int directIndex, int scoreFallbackIndex) {
+        if (directIndex >= 0) {
+            return Math.max(ReputationFacade.ABSENT_TIER_INDEX, directIndex);
+        }
+        return scoreFallbackIndex >= 0
+                ? Math.max(ReputationFacade.ABSENT_TIER_INDEX, scoreFallbackIndex)
+                : -1;
     }
 }

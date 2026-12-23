@@ -197,7 +197,38 @@ public final class IntegrationStatusReport {
         root.addProperty("schema_version", 1);
         root.addProperty("runic_version", ModList.get().getModContainerById(RunicSkills.MOD_ID)
                 .map(c -> c.getModInfo().getVersion().toString()).orElse("unknown"));
-        root.addProperty("stack_representation", com.otectus.runicskills.common.inventory.StackRepresentationProvider.selected().name());
+        var stackDecision = com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision();
+        root.addProperty("stack_representation", stackDecision.provider().name());
+        JsonObject stackDetail = new JsonObject();
+        stackDetail.addProperty("provider", stackDecision.provider().name());
+        stackDetail.addProperty("primary_owner", stackDecision.primaryOwnerModId());
+        stackDetail.addProperty("wire_signature", stackDecision.wireSignature());
+        stackDetail.addProperty("bound_known", stackDecision.boundKnown());
+        stackDetail.addProperty("max_representable_count",
+                stackDecision.boundKnown() ? String.valueOf(stackDecision.maxRepresentableCount()) : "unknown");
+        stackDetail.addProperty("pack_mule_capacity",
+                stackDecision.grantsPackMuleCapacity() ? "available" : "deferred");
+        stackDetail.addProperty("reason", stackDecision.reason());
+        stackDetail.addProperty("detail", stackDecision.detail());
+        JsonObject ownersObj = new JsonObject();
+        ownersObj.addProperty("save_counts", stackDecision.owners().saveCounts());
+        ownersObj.addProperty("ordinary_packet_counts", stackDecision.owners().ordinaryPacketCounts());
+        ownersObj.addProperty("creative_decode_and_placement", stackDecision.owners().creativeDecodeAndPlacement());
+        ownersObj.addProperty("player_capacity", stackDecision.owners().playerCapacity());
+        ownersObj.addProperty("menus", stackDecision.owners().menus());
+        ownersObj.addProperty("wrappers", stackDecision.owners().wrappers());
+        stackDetail.add("owners", ownersObj);
+        JsonArray participantsArr = new JsonArray();
+        for (var p : stackDecision.participants()) {
+            JsonObject po = new JsonObject();
+            po.addProperty("mod_id", p.modId());
+            po.addProperty("version", p.version());
+            po.addProperty("sha256", p.sha256());
+            po.addProperty("mixin_package", p.mixinPackage());
+            participantsArr.add(po);
+        }
+        stackDetail.add("participants", participantsArr);
+        root.add("stack_representation_detail", stackDetail);
         Map<State, Integer> counts = new EnumMap<>(State.class);
         JsonArray rows = new JsonArray();
         for (Entry entry : entries) {

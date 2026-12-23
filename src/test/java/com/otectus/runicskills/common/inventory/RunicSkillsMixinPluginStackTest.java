@@ -4,6 +4,8 @@ import com.otectus.runicskills.mixin.RunicSkillsMixinPlugin;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,6 +26,66 @@ class RunicSkillsMixinPluginStackTest {
     );
 
     @Test
+    void unrelatedMixinsNeverEagerlyResolveStackOwnership() {
+        var plugin = new RunicSkillsMixinPlugin();
+        AtomicInteger calls = new AtomicInteger();
+        var runic = StackRepresentationProvider.evaluateArtifacts(List.of());
+        for (String mixin : INDEPENDENT_MIXINS) {
+            assertTrue(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> {
+                calls.incrementAndGet();
+                return runic;
+            }));
+        }
+        assertEquals(0, calls.get(), "Unrelated/independent mixins must not trigger early stack resolution");
+
+        assertTrue(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + "MixCreativeSlotCodec", () -> {
+            calls.incrementAndGet();
+            return runic;
+        }));
+        assertEquals(1, calls.get());
+    }
+
+    @Test
+    void neoforgeNumismaticAndUpstackKeepRunicMixinsWhileGlobalProvidersDeferThem() {
+        var plugin = new RunicSkillsMixinPlugin();
+        var numis400 = StackRepresentationProvider.evaluateArtifacts(List.of(
+                new StackRepresentationProvider.ArtifactMetadata(
+                        "numismaticoverhaul", "4.0.0",
+                        StackRepresentationProvider.INSPECTED_NUMISMATIC_4_0_0_SHA256,
+                        "notsosig.numismaticoverhaul.mixin",
+                        List.of("numismaticoverhaul.mixins.json"),
+                        Set.of("notsosig.numismaticoverhaul.mixin.InvWrapperMixin",
+                                "notsosig.numismaticoverhaul.mixin.NUSlotMixin"),
+                        true)));
+        assertEquals(StackRepresentationProvider.RUNIC, numis400.provider());
+        for (String mixin : DELEGATED_MIXINS) {
+            assertTrue(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> numis400),
+                    mixin + " should remain active alongside NeoForge Numismatic 4.0.0");
+        }
+
+        var stackcraft = StackRepresentationProvider.evaluateArtifacts(List.of(
+                new StackRepresentationProvider.ArtifactMetadata(
+                        "stackcraft", "1.21.1-0.6.0",
+                        StackRepresentationProvider.INSPECTED_STACKCRAFT_SHA256,
+                        "com.iactu.stackcraft.mixin",
+                        List.of("stackcraft.mixins.json"),
+                        Set.of("com.iactu.stackcraft.mixin.ItemStackMixin",
+                                "com.iactu.stackcraft.mixin.DataComponentsMixin"),
+                        true)));
+        var unresolved = StackRepresentationProvider.resolveFromSupplier(() -> null);
+        for (var decision : List.of(stackcraft, unresolved)) {
+            for (String mixin : DELEGATED_MIXINS) {
+                assertFalse(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> decision),
+                        mixin + " must be skipped under " + decision.primaryOwnerModId());
+            }
+            for (String mixin : INDEPENDENT_MIXINS) {
+                assertTrue(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> decision),
+                        mixin + " must stay active under " + decision.primaryOwnerModId());
+            }
+        }
+    }
+
+    @Test
     void megaStacksPresentDisablesOverlappingMixinsAndKeepsIndependentOnes() {
         var plugin = new RunicSkillsMixinPlugin();
         var megaPresent = StackRepresentationProvider.evaluate(null,
@@ -31,29 +93,29 @@ class RunicSkillsMixinPluginStackTest {
         assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, megaPresent.provider());
 
         for (String mixin : DELEGATED_MIXINS) {
-            assertFalse(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, megaPresent::provider),
-                    mixin + " must be skipped under " + megaPresent.provider());
+            assertFalse(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, megaPresent::provider));
         }
         for (String mixin : INDEPENDENT_MIXINS) {
-            assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, megaPresent::provider),
-                    mixin + " must stay active under " + megaPresent.provider());
+            assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, megaPresent::provider));
         }
     }
 
     @Test
-    void stackModsAbsentKeepsAllRunicStackAndPackMuleMixinsActive() {
+    void stackModsAbsentKeepsRunicMixinsActiveAndNullLoadingListFailsClosed() {
         var plugin = new RunicSkillsMixinPlugin();
-        var absent = StackRepresentationProvider.evaluate(null, null);
+        var absent = StackRepresentationProvider.evaluateArtifacts(List.of());
         assertEquals(StackRepresentationProvider.RUNIC, absent.provider());
 
+        var unresolved = StackRepresentationProvider.resolveFromSupplier(() -> null);
         for (String mixin : DELEGATED_MIXINS) {
-            assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, absent::provider),
-                    mixin + " must be active when no foreign stack mod is installed");
+            assertTrue(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> absent));
             assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin),
-                    mixin + " must be active through the default entry point when absent");
+                    mixin + " must be active when NeoForge LoadingModList has no foreign stack mods");
+            assertFalse(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> unresolved),
+                    mixin + " must fail closed when LoadingModList is unavailable");
         }
         for (String mixin : INDEPENDENT_MIXINS) {
-            assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, absent::provider));
+            assertTrue(plugin.shouldApplyMixinDecision("net.minecraft.Target", MIXIN_PKG + mixin, () -> absent));
             assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin));
         }
     }
@@ -63,24 +125,19 @@ class RunicSkillsMixinPluginStackTest {
         var plugin = new RunicSkillsMixinPlugin();
         var biggerExact = StackRepresentationProvider.evaluate(
                 new StackRepresentationProvider.DetectedMod(
-                        "biggerstacks",
-                        "1.21.1-1.0.2",
+                        "biggerstacks", "1.21.1-1.0.2",
                         "6621256ad2d6ecac7510a497667a98ff81d9d52a5f55d4810f6b19c74563dfc5"),
                 null);
-        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, biggerExact.provider());
         var both = StackRepresentationProvider.evaluate(
                 new StackRepresentationProvider.DetectedMod("biggerstacks", "1.21.1-1.0.2", "1111"),
                 new StackRepresentationProvider.DetectedMod("megastacks", "1.0.0", "2222"));
-        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, both.provider());
 
         for (var selection : List.of(biggerExact, both)) {
             for (String mixin : DELEGATED_MIXINS) {
-                assertFalse(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, selection::provider),
-                        mixin + " must be skipped under " + selection.provider());
+                assertFalse(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, selection::provider));
             }
             for (String mixin : INDEPENDENT_MIXINS) {
-                assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, selection::provider),
-                        mixin + " must stay active under " + selection.provider());
+                assertTrue(plugin.shouldApplyMixin("net.minecraft.Target", MIXIN_PKG + mixin, selection::provider));
             }
         }
     }

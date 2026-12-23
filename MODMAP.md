@@ -8,14 +8,14 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
-| Minecraft | 1.20.1 |
-| Forge | 47.4.23 |
-| Java | 17 |
-| Gradle | 8.10 |
-| ForgeGradle | 6.0.24 |
-| Mappings | parchment 2023.09.03-1.20.1 |
-| Parchment plugin | yes |
-| Mixins | yes |
+| Loader | neoforge-1.21.1 |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.265 |
+| Java | 21 |
+| Gradle | 9.2.1 |
+| ModDevGradle | 2.0.148 |
+| Mappings | Mojmap + Parchment |
+| Mixins | no |
 | Datagen wired into resources | yes |
 
 ## Source layout
@@ -27,33 +27,34 @@ com.otectus.runicskills.client.capability            1 file
 com.otectus.runicskills.client.config                4 files
 com.otectus.runicskills.client.core                  8 files
 com.otectus.runicskills.client.event                 3 files
-com.otectus.runicskills.client.gui                   13 files
-com.otectus.runicskills.client.integration           6 files
+com.otectus.runicskills.client.gui                   15 files
+com.otectus.runicskills.client.integration           5 files
 com.otectus.runicskills.client.integration.jei       1 file
 com.otectus.runicskills.client.integration.simplyswords 1 file
-com.otectus.runicskills.client.integration.tconstruct 2 files
 com.otectus.runicskills.client.integration.tide      1 file
-com.otectus.runicskills.client.screen                2 files
+com.otectus.runicskills.client.network               1 file
+com.otectus.runicskills.client.screen                3 files
 com.otectus.runicskills.client.tooltip               4 files
 com.otectus.runicskills.client.vfx                   6 files
 com.otectus.runicskills.common.actions               5 files
 com.otectus.runicskills.common.advancements          2 files
-com.otectus.runicskills.common.capability            3 files
-com.otectus.runicskills.common.combat                6 files
+com.otectus.runicskills.common.capability            2 files
+com.otectus.runicskills.common.combat                9 files
 com.otectus.runicskills.common.command               13 files
 com.otectus.runicskills.common.command.arguments     2 files
 com.otectus.runicskills.common.crafting              14 files
 com.otectus.runicskills.common.durability            7 files
 com.otectus.runicskills.common.effects               2 files
 com.otectus.runicskills.common.equipment             6 files
-com.otectus.runicskills.common.inventory             5 files
+com.otectus.runicskills.common.inventory             7 files
+com.otectus.runicskills.common.migration             2 files
 com.otectus.runicskills.common.model                 1 file
 com.otectus.runicskills.common.perk                  1 file
 com.otectus.runicskills.common.powers                6 files
 com.otectus.runicskills.common.progression           4 files
 com.otectus.runicskills.common.rules                 3 files
 com.otectus.runicskills.common.scripting             1 file
-com.otectus.runicskills.common.util                  26 files
+com.otectus.runicskills.common.util                  33 files
 com.otectus.runicskills.common.workshop              2 files
 com.otectus.runicskills.config                       4 files
 com.otectus.runicskills.config.conditions            16 files
@@ -63,40 +64,32 @@ com.otectus.runicskills.config.snapshot              4 files
 com.otectus.runicskills.config.storage               4 files
 com.otectus.runicskills.event                        6 files
 com.otectus.runicskills.handler                      9 files
-com.otectus.runicskills.integration                  45 files
+com.otectus.runicskills.integration                  48 files
+com.otectus.runicskills.integration.apotheosis       1 file
 com.otectus.runicskills.integration.apprenticecodex  2 files
 com.otectus.runicskills.integration.bettercombat     1 file
-com.otectus.runicskills.integration.common           17 files
-com.otectus.runicskills.integration.immersive        5 files
-com.otectus.runicskills.integration.immersive.apotheosis 2 files
-com.otectus.runicskills.integration.immersive.enchanting 3 files
-com.otectus.runicskills.integration.immersive.jewelry 6 files
-com.otectus.runicskills.integration.immersive.smithing 5 files
-com.otectus.runicskills.integration.immersive.tanning 4 files
+com.otectus.runicskills.integration.common           20 files
+com.otectus.runicskills.integration.immersive        1 file
 com.otectus.runicskills.integration.irons            2 files
-com.otectus.runicskills.integration.lock             32 files
+com.otectus.runicskills.integration.l2tabs           1 file
+com.otectus.runicskills.integration.lock             34 files
 com.otectus.runicskills.integration.lock.auto        14 files
+com.otectus.runicskills.integration.parcool          3 files
 com.otectus.runicskills.integration.quests           3 files
 com.otectus.runicskills.integration.quests.tasks     7 files
 com.otectus.runicskills.integration.simplyswords     11 files
-com.otectus.runicskills.integration.spartanweaponry  1 file
-com.otectus.runicskills.integration.tconstruct       26 files
-com.otectus.runicskills.integration.tconstruct.addons 11 files
+com.otectus.runicskills.integration.tconstruct       1 file
 com.otectus.runicskills.integration.tide             19 files
-com.otectus.runicskills.integration.tom              14 files
 com.otectus.runicskills.kubejs                       2 files
 com.otectus.runicskills.kubejs.events                6 files
-com.otectus.runicskills.mixin                        49 files
+com.otectus.runicskills.mixin                        51 files
 com.otectus.runicskills.mixin.apprenticecodex        1 file
-com.otectus.runicskills.mixin.simplyswords           19 files
-com.otectus.runicskills.mixin.spartanweaponry        1 file
-com.otectus.runicskills.mixin.tconstruct             11 files
-com.otectus.runicskills.mixin.tconstruct.addons      5 files
+com.otectus.runicskills.mixin.parcool                4 files
+com.otectus.runicskills.mixin.simplyswords           20 files
 com.otectus.runicskills.mixin.tide                   8 files
-com.otectus.runicskills.mixin.tom                    5 files
-com.otectus.runicskills.network                      2 files
-com.otectus.runicskills.network.packet.client        19 files
-com.otectus.runicskills.network.packet.common        9 files
+com.otectus.runicskills.network                      3 files
+com.otectus.runicskills.network.packet.client        15 files
+com.otectus.runicskills.network.packet.common        8 files
 com.otectus.runicskills.registry                     16 files
 com.otectus.runicskills.registry.content             2 files
 com.otectus.runicskills.registry.events              25 files
@@ -108,32 +101,26 @@ com.otectus.runicskills.registry.skill               5 files
 com.otectus.runicskills.registry.title               1 file
 ```
 
-## Registered content (29 entries)
+## Registered content (32 entries)
 
 ### Items (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `leveling_book` | `LEVELING_BOOK` | `Item` | src/main/java/com/otectus/runicskills/registry/RegistryItems.java |
+| `leveling_book` | `LEVELING_BOOK` | `Item, Item` | src/main/java/com/otectus/runicskills/registry/RegistryItems.java |
 
 ### Sounds (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `gain_title` | `GAIN_TITLE` | `SoundEvent` | src/main/java/com/otectus/runicskills/registry/RegistrySounds.java |
-| `mortal_strike` | `LIMIT_BREAKER` | `SoundEvent` | src/main/java/com/otectus/runicskills/registry/RegistrySounds.java |
+| `gain_title` | `GAIN_TITLE` | `SoundEvent, SoundEvent` | src/main/java/com/otectus/runicskills/registry/RegistrySounds.java |
+| `mortal_strike` | `LIMIT_BREAKER` | `SoundEvent, SoundEvent` | src/main/java/com/otectus/runicskills/registry/RegistrySounds.java |
 
 ### Mob effects (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `integration_slow` | `SLOW` | `MobEffect` | src/main/java/com/otectus/runicskills/integration/common/IntegrationSlow.java |
-
-### Recipe serializers (1)
-
-| id | field | type | declared in |
-|---|---|---|---|
-| `keystone` | `KEYSTONE_RECIPE` | `RecipeSerializer<?>` | src/main/java/com/otectus/runicskills/integration/tconstruct/TConstructBootstrap.java |
+| `integration_slow` | `SLOW` | `MobEffect, MobEffect` | src/main/java/com/otectus/runicskills/integration/common/IntegrationSlow.java |
 
 ### Global loot modifiers (1)
 
@@ -141,48 +128,62 @@ com.otectus.runicskills.registry.title               1 file
 |---|---|---|---|
 | `runic_loot` | `—` | `—` | src/main/java/com/otectus/runicskills/registry/RegistryLootModifiers.java |
 
+### Data attachments (1)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `skills` | `—` | `—` | src/main/java/com/otectus/runicskills/registry/RegistryCapabilities.java |
+
 ### Attributes (9)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `beneficial_effect` | `BENEFICIAL_EFFECT` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `break_speed` | `BREAK_SPEED` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `crafting_luck` | `CRAFTING_LUCK` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `critical_damage` | `CRITICAL_DAMAGE` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `enchanting_power` | `ENCHANTING_POWER` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `magic_resist` | `MAGIC_RESIST` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `projectile_damage` | `PROJECTILE_DAMAGE` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `repair_efficiency` | `REPAIR_EFFICIENCY` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
-| `xp_bonus` | `XP_BONUS` | `Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `beneficial_effect` | `BENEFICIAL_EFFECT` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `break_speed` | `BREAK_SPEED` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `crafting_luck` | `CRAFTING_LUCK` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `critical_damage` | `CRITICAL_DAMAGE` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `enchanting_power` | `ENCHANTING_POWER` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `magic_resist` | `MAGIC_RESIST` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `projectile_damage` | `PROJECTILE_DAMAGE` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `repair_efficiency` | `REPAIR_EFFICIENCY` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+| `xp_bonus` | `XP_BONUS` | `Attribute, Attribute` | src/main/java/com/otectus/runicskills/registry/RegistryAttributes.java |
+
+### Trigger Type (3)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `great_work` | `GREAT_WORK` | `CriterionTrigger<?>, RunicItemTrigger` | src/main/java/com/otectus/runicskills/common/advancements/RunicCriteriaTriggers.java |
+| `tinker_assembly` | `TINKER_ASSEMBLY` | `CriterionTrigger<?>, RunicItemTrigger` | src/main/java/com/otectus/runicskills/common/advancements/RunicCriteriaTriggers.java |
+| `tinker_paid_repair` | `TINKER_PAID_REPAIR` | `CriterionTrigger<?>, RunicItemTrigger` | src/main/java/com/otectus/runicskills/common/advancements/RunicCriteriaTriggers.java |
 
 ### Command Argument Type (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `skill` | `SKILL_ARGUMENT` | `SingletonArgumentInfo<SkillArgument>` | src/main/java/com/otectus/runicskills/registry/RegistryArguments.java |
-| `title` | `TITLE_ARGUMENT` | `SingletonArgumentInfo<TitleArgument>` | src/main/java/com/otectus/runicskills/registry/RegistryArguments.java |
+| `skill` | `SKILL_ARGUMENT` | `ArgumentTypeInfo<?, ?>, SingletonArgument...` | src/main/java/com/otectus/runicskills/registry/RegistryArguments.java |
+| `title` | `TITLE_ARGUMENT` | `ArgumentTypeInfo<?, ?>, SingletonArgument...` | src/main/java/com/otectus/runicskills/registry/RegistryArguments.java |
 
 ### Skills Key (10)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `building` | `BUILDING` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `constitution` | `CONSTITUTION` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `dexterity` | `DEXTERITY` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `endurance` | `ENDURANCE` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `fortune` | `FORTUNE` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `intelligence` | `INTELLIGENCE` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `magic` | `MAGIC` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `strength` | `STRENGTH` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `tinkering` | `TINKERING` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
-| `wisdom` | `WISDOM` | `Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `building` | `BUILDING` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `constitution` | `CONSTITUTION` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `dexterity` | `DEXTERITY` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `endurance` | `ENDURANCE` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `fortune` | `FORTUNE` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `intelligence` | `INTELLIGENCE` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `magic` | `MAGIC` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `strength` | `STRENGTH` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `tinkering` | `TINKERING` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
+| `wisdom` | `WISDOM` | `Skill, Skill` | src/main/java/com/otectus/runicskills/registry/RegistrySkills.java |
 
 ### Titles Key (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `administrator` | `ADMIN` | `Title` | src/main/java/com/otectus/runicskills/registry/RegistryTitles.java |
-| `titleless` | `TITLELESS` | `Title` | src/main/java/com/otectus/runicskills/registry/RegistryTitles.java |
+| `administrator` | `ADMIN` | `Title, Title` | src/main/java/com/otectus/runicskills/registry/RegistryTitles.java |
+| `titleless` | `TITLELESS` | `Title, Title` | src/main/java/com/otectus/runicskills/registry/RegistryTitles.java |
 
 ## Data generation
 
@@ -197,10 +198,10 @@ _No datagen providers detected — assets and data JSON are hand-written._
 | item models | 1 |
 | block textures | 0 |
 | item textures | 1 |
-| recipes | 1 |
+| recipes | 0 |
 | block loot tables | 0 |
 | block tags | 3 |
-| item tags | 3 |
+| item tags | 2 |
 | biome modifiers | 0 |
 | lang files | ar_sa.json, de_de.json, en_us.json, es_ar.json, es_cl.json, es_ec.json, es_es.json, es_mx.json, es_uy.json, es_ve.json, fr_fr.json, hi_in.json, ja_jp.json, ko_kr.json, pt_br.json, ru_ru.json, zh_cn.json |
 
@@ -209,6 +210,9 @@ Also: `sounds.json` present.
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
+
+
 
 
 

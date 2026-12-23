@@ -122,6 +122,18 @@ public class PlayerLifecycleHandler {
     }
 
     @SubscribeEvent
+    public void onServerAboutToStart(final net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
+        var decision = com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision();
+        if (!decision.safeDecodePath()) {
+            String message = "[Runic Skills] Refusing to open world saves because no safe item-stack decode path exists ("
+                    + decision.provider() + "): " + decision.detail()
+                    + ". Remove conflicting stack-size mods or install a verified build before loading this world.";
+            RunicSkills.getLOGGER().error(message);
+            throw new IllegalStateException(message);
+        }
+    }
+
+    @SubscribeEvent
     public void onServerStarting(final ServerStartingEvent event) {
         RunicSkills.server = event.getServer();
         com.otectus.runicskills.config.storage.ConfigHolder.setLocalThreadPredicate(() ->

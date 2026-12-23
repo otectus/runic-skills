@@ -55,6 +55,21 @@ public final class EnchantingLoreOutcome {
         return levels;
     }
 
+    /** Elder Knowledge for Apothic Enchanting: refunds a share of the exact XP points charged. */
+    public static int elderKnowledgePoints(Player player, int xpPointsCharged) {
+        if (player == null || xpPointsCharged <= 0 || player.getAbilities().instabuild) return 0;
+        if (RegistryPerks.ELDER_KNOWLEDGE == null || !RegistryPerks.ELDER_KNOWLEDGE.get().isEnabled(player)) return 0;
+        int refunded = computeRefundedXpPoints(xpPointsCharged, HandlerCommonConfig.HANDLER.instance().elderKnowledgePercent);
+        if (refunded > 0) player.giveExperiencePoints(refunded);
+        return refunded;
+    }
+
+    public static int computeRefundedXpPoints(int xpPointsCharged, int elderKnowledgePercent) {
+        if (xpPointsCharged <= 0 || elderKnowledgePercent <= 0) return 0;
+        double share = Math.min(1.0, elderKnowledgePercent / 100.0);
+        return Math.min(xpPointsCharged, (int) Math.floor(xpPointsCharged * share));
+    }
+
     /**
      * Enchantment Insight and Tome of Knowledge on the item the table produced. {@code isEnchanted()}
      * is the proof the enchant happened; an empty or bare result means there is nothing to improve.

@@ -2,8 +2,8 @@
 
 **Turn your XP bar into a character build.** Runic Skills adds a full RPG progression layer to Minecraft: spend the experience you already earn on ten skills, then cash those skills in for abilities, permanent stat upgrades and titles that other players can see.
 
-> **Minecraft 1.20.1 · Forge 47.3.0+ · Java 17**
-> Free and open source (Apache-2.0). Forked from JustLevelingFork and heavily reworked.
+> **Minecraft 1.21.1 · NeoForge 21.1.265+ · Java 21**
+> Free and open source (Apache-2.0). Native NeoForge 1.21.1 edition at full `2.5.1` parity with the Forge 1.20.1 release.
 
 ---
 
@@ -34,19 +34,19 @@ Each skill unlocks its own branch of abilities and stat upgrades:
 
 Your total level is the sum of all ten, and a server can cap it. The progression editor offers presets and an automatic budget that lets every skill reach its maximum.
 
-**Pack Mule** is a three-rank Strength perk: carry ordinary items in stacks of 128, 192 or 256 in your inventory and offhand. Special items and storage containers keep their own limits.
+**Pack Mule** is a three-rank Strength perk: carry ordinary items in stacks of 128, 192 or 256 in your inventory and offhand. Special items, Numismatic Overhaul coins, Upstack-altered baseline items, and storage containers keep their own limits. On NeoForge 1.21.1, Pack Mule coexists under `RUNIC` with Numismatic Overhaul (`2.0.0`/`2.0.1`/`4.0.0`) and Upstack (`1.0.1`), and delegates transparently to Bigger Stacks (`1.21.1-1.0.2`), AllStacksInfinite (`14.1.0.11`), Bigstacks (`2.0.0`), Stackcraft (`0.6.0`), and Stack Size Tweaks (`0.3.4+1.21`) while preserving learned ranks off-budget and reading legacy `runicskills:count` sidecars safely across transitions.
 
 ---
 
 ## What you spend it on
 
-**Perks — 445 abilities you pick.**
-Perks unlock at skill breakpoints and you toggle them on and off freely from the Skills screen. *Vein Miner* cascades an ore vein in one break. *Wormhole Storage* opens your ender chest from anywhere. *Haggler* talks villagers down. *Cleave* splashes damage into the crowd around your target. You have a limited number of active slots, so a build is about what you leave off as much as what you take.
+**Perks — 549 abilities across core and optional integrations.**
+Perks unlock at skill breakpoints and you toggle them on and off freely from the Skills screen. *Vein Miner* cascades an ore vein in one break. *Wormhole Storage* opens your ender chest from anywhere. *Haggler* talks villagers down (including proportional coin discounts with Numismatic Overhaul). *Cleave* splashes damage into the crowd around your target. You have a limited number of active slots, so a build is about what you leave off as much as what you take.
 
-**Passives — 38 permanent stat upgrades.**
+**Passives — 41 permanent stat upgrades.**
 Pour levels into +Max Health, +Attack Damage, +Movement Speed, +Armour Toughness, +Projectile Damage and more. These use Minecraft's real attribute system, so they stack correctly with your gear and with other mods. Shift, Ctrl and Alt buy 5, 10, or as many as you can afford at once.
 
-**Powers — a second loadout, 75 of them live.**
+**Powers — a second loadout, 115 of them live.**
 A separate set of slots from perks, on their own point budget: **5 Marks, 3 Seals and 1 Crown**, escalating in strength, with each tier requiring one of the tier below already slotted in the same school. Thirty are cross-cutting — projectile, channel, summon, mobility, weapon-caster and utility — and work in **any** pack. The other forty-five belong to the nine magic schools and each needs Iron's Spells 'n Spellbooks. All seventy-five execute their intended effects. Equip them from the Powers panel, reachable from a button on the Skills screen.
 
 **Titles — 77 badges for real milestones.**
@@ -66,8 +66,8 @@ Powerful weapons, tools and armour require a matching skill level. Hand a new pl
 
 ## Getting started
 
-1. Install **Minecraft Forge 47.3.0+** for **1.20.1**.
-2. Drop the Runic Skills jar into your `mods` folder.
+1. Install **NeoForge 21.1.265+** for **Minecraft 1.21.1** (Java 21).
+2. Drop `runicskills-2.5.1-neoforge-1.21.1.jar` into your `mods` folder.
 3. Launch and press **`Y`**.
 
 That's the whole setup. No other mods are required.
@@ -79,7 +79,7 @@ That's the whole setup. No other mods are required.
 - **Skills tab** — sits next to your inventory tab. If you use L2Tabs or Legendary Tabs (2.0 or newer), it slots into their strip instead of drawing over it.
 - **Hover a perk and hold Shift** for its full description, rank and level requirement.
 
-**Want the in-game settings menu?** Add [YACL](https://www.curseforge.com/minecraft/mc-mods/yacl) 3.5.0+ — it's optional, client-side only, and just gives you a graphical config screen. Without it everything still works and the Configure button tells you what's missing; you would edit the config files by hand instead.
+**Want the in-game settings menu?** Add [YACL](https://www.curseforge.com/minecraft/mc-mods/yacl) 3.8.2+ for NeoForge 1.21.1 — it's optional, client-side only, and just gives you a graphical config screen. Without it everything still works and the Configure button tells you what's missing; you would edit the config files by hand instead.
 
 ---
 
@@ -101,7 +101,7 @@ Works in single-player, LAN and on dedicated servers, using the same jar everywh
 
 - **Iron's Spells 'n Spellbooks** (3.16.3+) — all nine magic schools, the entire Powers system, summon hooks, spellbooks gated by how much magic they can actually hold, and spells gated separately from the book carrying them
 - **Apprentice's Codex** — its books, spellguns, swingcast weapons and devices are gated on the same terms as everything else, and a refused spellgun shot costs no mana and no ammunition
-- **Bigger Stacks** — the two mods no longer fight over how a stack count is stored. Bigger Stacks keeps the counts, Runic Skills stands down, and Pack Mule waits rather than stacking a second multiplier on top
+- **Stack-size & currency coexistence** — unified `StackRepresentationProvider` negotiation and early `runicskills:stack_wire` configuration handshake coexist under `RUNIC` with **Numismatic Overhaul (`2.0.0`/`2.0.1`/`4.0.0`)** and **Upstack (`1.0.1`)** and cleanly delegate to **Bigger Stacks (`1.21.1-1.0.2`)**, **AllStacksInfinite (`14.1.0.11`)**, **Bigstacks (`2.0.0`)**, **Stackcraft (`1.21.1-0.6.0`)**, and **Stack Size Tweaks (`0.3.4+1.21`)** while retaining learned Pack Mule ranks off-budget and preserving legacy `runicskills:count` sidecars across provider transitions. Inspect live ownership with `/skills locks representation` and manage cargo or unresolved recovery entries with `/skills packmule status|normalize|retry`.
 - **Ars Nouveau** — spell damage, mana regeneration, glyph mastery
 - **Apotheosis / Apothic Attributes** — affix, gem and socket perks, an enchantment-cap boost, gem-rarity gating on socketing, and a much wider stat pool for passives
 - **FTB Quests** — six native task types, so quests can require skill levels, total level, perk ranks, passive levels or titles
@@ -160,9 +160,16 @@ Available to everyone:
 
 | Command | Does |
 |---|---|
+| `/skills locks representation` | Inspect active stack-count owner, hooks, bounds, and `runicskills:stack_wire` signature |
+| `/skills packmule status\|normalize\|retry` | View Pack Mule deferral/cargo status, split oversized stacks, or retry unresolved recovery entries |
+| `/skills integrations report` | Write `debug/runicskills-integration-status.json` including `stack_representation_detail` |
 | `/respec` | Reset **your own** progression |
 
 ---
+
+## What's new in 2.5.1
+
+**Full Forge `2.5.1` parity, unified stack coexistence, MCA: Reputation `0.7.3` API v2 & client leak fix.** Unified `StackRepresentationProvider` negotiation and early `runicskills:stack_wire` handshake (coexisting with Numismatic Overhaul `2.0.0`/`2.0.1`/`4.0.0` and Upstack `1.0.1`; delegating cleanly to Bigger Stacks `1.21.1-1.0.2`, AllStacksInfinite `14.1.0.11`, Bigstacks `2.0.0`, Stackcraft `0.6.0`, and Stack Size Tweaks `0.3.4+1.21`), independent `runicskills:count` sidecar migration across provider transitions, bounded recovery & `/skills packmule retry`, proportional Numismatic `Haggler` coin discounts & second-customer reputation fix, FTB Quests linear unlock & completion refresh, Ars Nouveau Tier `1/12/22` Magic floors, Apothic Enchanting Lore table perks, `ConvergencePerk#tryAward`, MCA: Reputation `0.7.3` API v2 with custom/datapack ladder support, and `OreDetectorRenderer` client teardown cleanup.
 
 ## What's new in 2.0.5
 

@@ -568,5 +568,11 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's Codex एकीकरण",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "स्पेल डिस्पेंसर स्वचालन नीति (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "%s सुसज्जित करें",
-  "screen.runicskills.powers.narration.unequip": "%s हटाएं"
+  "screen.runicskills.powers.narration.unequip": "%s हटाएं",
+  "tooltip.perk.pack_mule.deferred": "निष्क्रिय: स्टैक सीमाएँ %s द्वारा प्रबंधित हैं।",
+  "tooltip.perk.pack_mule.retained_rank": "सहेजी गई रैंक %s सुरक्षित है (सक्रिय पर्क बजट उपयोग नहीं करती)।",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule को %s को सौंपा गया है (सीखी गई रैंक %s सुरक्षित; प्रभावी रैंक %s)।",
+  "message.runicskills.pack_mule.status_recovery": "विवरण: %s सीमा-से-अधिक स्लॉट, %s लंबित रिकवरी रिकॉर्ड, %s अनसुलझे रिकॉर्ड।",
+  "message.runicskills.pack_mule.normalize_foreign": "वर्तमान सक्रिय आइटम सीमाओं के अनुसार सामान्यीकृत (%s स्टैक प्रतिनिधित्व नियंत्रित करता है; सीमाएँ वनीला 64 से भिन्न हो सकती हैं)।",
+  "message.runicskills.pack_mule.retry_result": "अनसुलझे Pack Mule पुनः प्रयास: %s हल हुए (%s स्थान के लिए कतारबद्ध), %s अभी भी अनसुलझे हैं।"
 }

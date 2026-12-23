@@ -2,7 +2,7 @@
 
 What the NeoForge 1.21.1 edition keeps, replaces and omits relative to the Forge 1.20.1 line, item by
 item. Originally branched from the Forge working tree at 2.4.0 (`2acc1a6`) and brought to parity with
-Forge 1.20.1 `2.4.8`. The edition's own version and toolchain pins live in `gradle.properties`; the exact
+Forge 1.20.1 `2.4.9`. The edition's own version and toolchain pins live in `gradle.properties`; the exact
 third-party artifacts are in [`compat/neoforge-1.21.1.json`](../compat/neoforge-1.21.1.json), which
 `checkCompatManifest` regenerates and compares on every `check`. Test results are in
 [`VALIDATION_NEOFORGE_1_21_1.md`](VALIDATION_NEOFORGE_1_21_1.md).
@@ -22,7 +22,7 @@ third-party artifacts are in [`compat/neoforge-1.21.1.json`](../compat/neoforge-
 ## 2. Content
 
 Compared by identifier, not by count, between `src/main/java/com/otectus/runicskills/registry` in both
-trees (aligned at Forge `2.4.8`):
+trees (aligned at Forge `2.4.9`):
 
 | Content | Forge | NeoForge | Difference |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ trees (aligned at Forge `2.4.8`):
 | Perk ids registered through `registerPerk` | 549 | 549 | none (527 + 22 conditional ParCool) |
 | Power constants | 115 | 115 | none (identical set) |
 | Passives | 41 | 41 | none (38 + 3 conditional ParCool) |
-| `en_us` language keys | 2,766 | 2,768 | added `message.runicskills.pack_mule.unresolved`, `power.runicskills.denied.omitted_integration` |
+| `en_us` language keys | 2,773 | 2,774 | NeoForge adds `power.runicskills.denied.omitted_integration`; both include `message.runicskills.pack_mule.unresolved` and the 6 `2.4.9` deferral/status/retry keys |
 
 Registration conditions are unchanged: a perk that the Forge line registered only while its mod was
 present is registered here under the same condition. Content owned by an omitted integration (§9)
@@ -82,6 +82,7 @@ equipped, and report `OMITTED_INTEGRATION`. Their saved ranks survive a load and
 
 | Forge packet | NeoForge payload | Note |
 | --- | --- | --- |
+| `runicskills:stack_wire` (`SimpleChannel`) | `StackWireSyncPayload` (`runicskills:stack_wire`) | early handshake verifying identical stack-count wire signature before play packets exchange |
 | `ConfigSyncCP` | `ConfigSyncCP` | chunked; one complete revision installs configuration and locks together |
 | `GameplayConfigCP` | merged into `ConfigSyncCP` | the configuration bytes travel in chunk 0, so locks and configuration cannot disagree |
 | `StackRequirementsCP`, `SyncSkillCapabilityCP`, `PlayerMessagesCP`, `SkillOverlayCP`, `NoticeOverlayCP`, `TitleOverlayCP`, `PerkGroupsSyncCP`, `PowerOverridesSyncCP`, `PowerProcCP`, `IntegrationStatusCP`, `GuardStateCP`, `TideJournalCP`, `SkillVisualsSyncCP`, `TitansGripSyncCP` | same names | clientbound |
@@ -97,16 +98,28 @@ underneath is new, because 1.21.1 serializes stacks differently:
 * **Wire.** Item packets carry the count as a VarInt (`ItemStack.OPTIONAL_STREAM_CODEC`), which is
   lossless, so the Forge `MixFriendlyByteBuf` has no job. The creative-slot packet's codec validates
   1..99; `MixCreativeSlotCodec` relaxes that to the Pack Mule bound (`StackCapacityMath.MAX_SERIALIZED_COUNT`)
-  and nothing further.
+  only when Runic owns both creative decoding and placement, with an additional runtime defensive guard.
+  An early configuration payload (`runicskills:stack_wire`) verifies matching client/server wire
+  signatures before play-phase packets exchange.
 * **Disk.** `ItemStack.CODEC` is not widened. The player inventory record keeps vanilla's fields with
-  the count at most 99 and the real count under `runicskills:count` (`MixInventory` save and load);
-  Runic's own recovery records use the same rule (`RunicStackCodec`). A record claiming a count no
-  representation can carry is preserved to `debug/runicskills-stack-recovery/` before anything is
-  dropped.
-* **Ownership.** `StackRepresentationProvider` decides once, before mods construct: `RUNIC` (no other
-  owner), `EXTERNAL_DELEGATED` (Bigger Stacks unofficial 1.21.1-1.0.2, recognised by version and
-  SHA-256; Pack Mule defers capacity and the count format to it) or `UNSUPPORTED_OVERLAP` (any other
-  owner of the representation: Pack Mule stands down).
+  the count at most 99 and the real count under the slot-entry `runicskills:count` sidecar
+  (`MixInventory` save and load); Runic's own recovery records use the same rule (`RunicStackCodec`).
+  Legacy `runicskills:count` sidecars remain readable even after switching to a foreign stack provider
+  (`readsLegacyRunicSaves()`), ambiguous records are preserved atomically via `StackDataRecovery`,
+  foreign native records are never clamped to Runic's internal ceiling, and unresolved recovery entries
+  persist across death clones (`runicskills:pack_mule_unresolved`) with bounded export and `/skills packmule retry`.
+* **Ownership.** `StackRepresentationProvider` decides lazily once from `LoadingModList` before stack
+  mixins apply (failing closed to `UNSUPPORTED_OVERLAP` if `LoadingModList` is unavailable):
+  - `RUNIC`: standalone, Numismatic Overhaul Reforged Again `2.0.0`/`2.0.1`, Numismatic Overhaul
+    Neoforged `4.0.0` (exact 4 currency IDs excluded; `MixInvWrapper` passes coins/purses/unboosted
+    slots natively), and Upstack `1.0.1` (baseline `Item#getDefaultMaxStackSize()` snapshot prevents
+    multiplying Upstack-raised natural-1/16 items).
+  - `EXTERNAL_DELEGATED`: Bigger Stacks unofficial `1.21.1-1.0.2`, AllStacksInfinite `14.1.0.11`,
+    Bigstacks `2.0.0` (internal `1.0.0`), Stackcraft `1.21.1-0.6.0` (max `1,073,741,823`), and
+    Stack Size Tweaks `0.3.4+1.21` (max `1,000,000,000`); Pack Mule defers capacity while preserving
+    learned rank and exempting it from perk budgets.
+  - `UNSUPPORTED_OVERLAP`: Mega Stacks (no verified 1.21.1 build), multiple simultaneous stack
+    providers, or unverified builds/mixin overlaps; Pack Mule stands down safely.
 
 ## 7. Mixins
 

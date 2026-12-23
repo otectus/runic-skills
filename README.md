@@ -2,8 +2,8 @@
 
 An RPG-style progression mod for Minecraft 1.21.1 on NeoForge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-**This branch is the NeoForge 1.21.1 edition (2.4.8)**: a native port brought to full parity with
-the Forge 1.20.1 `2.4.8` release (549 core + ParCool perks across optional integrations, 41 passives,
+**This branch is the NeoForge 1.21.1 edition (2.5.1)**: a native port brought to full parity with
+the Forge 1.20.1 `2.5.1` release (549 core + ParCool perks across optional integrations, 41 passives,
 115 Powers). Where it differs, and why, is recorded item by item:
 
 * [NeoForge 1.21.1 parity ledger](docs/NEOFORGE_1_21_1_PARITY.md) — content, platform mapping, every mixin, network, Pack Mule;
@@ -18,6 +18,8 @@ See the [complete content trace](docs/CONTENT_TRACE.md), the [Immersive series i
 [automatic gates](docs/AUTOMATIC_GATES.md), the [2.2.1 compatibility ledger](docs/COMPATIBILITY_LEDGER_2.2.1.md),
 [2.2.0 implementation and validation](docs/IMPLEMENTATION_2.2.0.md), and [upgrade notes](docs/MIGRATING_TO_2.2.0.md).
 2.2.2 is the last published build; it carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+
+**2.5.1:** unified `StackRepresentationProvider` negotiation and early `runicskills:stack_wire` handshake (delegating cleanly to Bigger Stacks `1.21.1-1.0.2`, AllStacksInfinite `14.1.0.11`, Bigstacks `2.0.0`, Stackcraft `1.21.1-0.6.0`, and Stack Size Tweaks `0.3.4+1.21`; coexisting with Numismatic Overhaul `2.0.0`/`2.0.1`/`4.0.0` and Upstack `1.0.1` under `RUNIC`), independent `runicskills:count` sidecar migration across provider transitions, bounded recovery & `/skills packmule retry`, proportional Numismatic `Haggler` coin discounts + second-customer reputation fix, FTB Quests linear unlock/refresh, Ars Nouveau Tier `1/12/22` Magic floors, Apothic Enchanting Lore table perks, `ConvergencePerk#tryAward`, MCA: Reputation `0.7.3` API v2 with custom/datapack ladder support, and client teardown `Level` retention fix in `OreDetectorRenderer`. Protocol **21** + `runicskills:stack_wire`.
 
 **2.4.0:** hooks for the RunicClasses class layer — per-player skill and global caps, perk and Power
 availability by class, the `class` level-up cause, a level-up discount hook and `RespecEvent`. Nothing
@@ -130,7 +132,7 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 
 ### Players
 1. Install **NeoForge 21.1.265 or newer** (within 21.1) for Minecraft **1.21.1**.
-2. Drop `runicskills-2.4.8-neoforge-1.21.1.jar` into your `mods/` folder. One jar serves both sides.
+2. Drop `runicskills-2.5.1-neoforge-1.21.1.jar` into your `mods/` folder. One jar serves both sides.
 3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** 3.8.2+ for
    1.21.1 NeoForge — it powers the in-game configuration screen. Without it the mod runs normally and
    the Configure button explains that the screen needs YACL; every setting remains editable in
@@ -144,8 +146,10 @@ Player progression is imported the first time each player loads.
 ### Server operators
 - Drop the same jar on the dedicated server. YACL is **not** required server-side.
 - Skill, perk, passive, Power and title state, the resolved configuration and equipment rules are
-  synchronised through typed NeoForge payloads, network protocol **20**. A client without Runic Skills,
-  or with another protocol, is refused while it connects.
+  synchronised through typed NeoForge payloads, network protocol **21**, alongside an early
+  `runicskills:stack_wire` configuration handshake that verifies matching stack-count representations
+  before gameplay packets exchange. A client without Runic Skills, with another protocol, or with a
+  mismatched stack provider is refused while it connects.
 - `/skills integrations report` (operator) writes `debug/runicskills-integration-status.json`: every
   integration's state on this install (supported, absent, disabled, unavailable, unsupported-version,
   failed-verification, omitted) and every mixin's decision and merge evidence. The same report is
@@ -307,6 +311,7 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Loader | Java | Network protocol |
 |---|---|---|---|---|
+| 2.5.1 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 21 |
 | 2.4.8 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 21 |
 | 2.4.6 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 21 |
 | 2.4.1 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 20 |
@@ -421,7 +426,7 @@ datapack-driven, and every number is configurable.
 
 ## Server / multiplayer notes
 
-- **Protocol version** — the payload channel is registered at version `21`, required; NeoForge refuses a client with another version, or without Runic Skills, during connection. Running a mixed-version modpack server is not supported.
+- **Protocol version** — the payload channel is registered at version `21`, required, paired with the early `runicskills:stack_wire` configuration handshake; NeoForge refuses a client with another protocol, a mismatched stack-count provider, or without Runic Skills during connection. Running a mixed-version modpack server is not supported.
 - **Config sync** — the server is authoritative for the common config. On join, the server pushes its values to each client; the local `runicskills.common.json5` on the client is read for display defaults only.
 - **Title display** — titles are composed as a name prefix in `PlayerEvent.NameFormat`. **Nothing writes to a player's vanilla custom name**, so a nickname, chat, team or tab-list mod keeps ownership of the name and its styling; a name written by a pre-2.0.0 version is cleared once on login. `titlesUseCustomName` is deprecated and ignored — the conflict it existed to work around can no longer occur. Turn the prefix off entirely with `displayTitlesAsPrefix=false`.
 

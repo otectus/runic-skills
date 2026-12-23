@@ -28,7 +28,8 @@ public class RegistryClientEvents {
             List<Component> tooltips = event.getToolTip();
             ItemStack itemStack = event.getItemStack();
 
-            if (itemStack.getCount() > itemStack.getMaxStackSize()) {
+            if (com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()
+                    && itemStack.getCount() > itemStack.getMaxStackSize()) {
                 int capacity = com.otectus.runicskills.common.inventory.PlayerStackPolicy.capacity(event.getEntity(), itemStack);
                 tooltips.add(Component.translatable(itemStack.getCount() > capacity ? "tooltip.pack_mule.over_limit" : "tooltip.pack_mule.cargo",
                         itemStack.getCount(), capacity).withStyle(ChatFormatting.GRAY));

@@ -568,5 +568,11 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's-Codex-Integration",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Automatisierungsregel für Zauberspender (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "%s ausrüsten",
-  "screen.runicskills.powers.narration.unequip": "%s ablegen"
+  "screen.runicskills.powers.narration.unequip": "%s ablegen",
+  "tooltip.perk.pack_mule.deferred": "Inaktiv: Stapelgrenzen werden von %s verwaltet.",
+  "tooltip.perk.pack_mule.retained_rank": "Gespeicherter Rang %s bleibt erhalten (verbraucht kein aktives Perk-Budget).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule wird an %s delegiert (gelernter Rang %s erhalten; wirksamer Rang %s).",
+  "message.runicskills.pack_mule.status_recovery": "Aufschlüsselung: %s überfüllte(r) Platz/Plätze, %s ausstehende Wiederherstellung(en), %s ungelöste(r) Eintrag/Einträge.",
+  "message.runicskills.pack_mule.normalize_foreign": "An aktuelle aktive Item-Grenzen angepasst (%s verwaltet Stapelgrößen; Grenzen können von Vanilla 64 abweichen).",
+  "message.runicskills.pack_mule.retry_result": "Wiederholung ungelöster Pack-Mule-Einträge: %s gelöst (%s für Inventarplatz eingereiht), %s weiterhin ungelöst."
 }

@@ -568,5 +568,11 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Integração com o Apprentice's Codex",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Política de automação do dispensador de magias (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "Equipar %s",
-  "screen.runicskills.powers.narration.unequip": "Desequipar %s"
+  "screen.runicskills.powers.narration.unequip": "Desequipar %s",
+  "tooltip.perk.pack_mule.deferred": "Inativo: os limites de pilha são gerenciados por %s.",
+  "tooltip.perk.pack_mule.retained_rank": "O ranque salvo %s é mantido (não consome o limite de vantagens ativas).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule foi delegado a %s (ranque aprendido %s mantido; ranque efetivo %s).",
+  "message.runicskills.pack_mule.status_recovery": "Detalhes: %s espaço(s) acima do limite, %s recuperação(ões) pendente(s), %s registro(s) não resolvido(s).",
+  "message.runicskills.pack_mule.normalize_foreign": "Normalizado pelos limites ativos atuais (%s controla a representação de pilhas; os limites podem diferir de 64).",
+  "message.runicskills.pack_mule.retry_result": "Nova tentativa de Pack Mule não resolvido: %s resolvido(s) (%s na fila por espaço), %s ainda não resolvido(s)."
 }

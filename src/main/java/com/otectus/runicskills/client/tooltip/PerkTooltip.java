@@ -24,12 +24,16 @@ public final class PerkTooltip {
         // for one they have unlocked but never switched on, and rendering a single red "Perk
         // Disabled" for both told a player at Tinkering 10 that a level-2 perk was unavailable —
         // the state that actually applied was "unspent", and nothing on the tooltip said so.
-        boolean perkActive = perk.canPerk();
         boolean unavailable = perk.requiredLevel < 1 || RegistryPerks.isDisabled(perk);
+        boolean perkActive = !unavailable && perk.canPerk();
         boolean levelMet = !unavailable && perk.getToggle();
         int playerLevel = localCap != null ? localCap.getSkillLevel(perk.getSkill()) : 0;
 
-        int currentRank = perkActive ? perk.getPlayerRank() : 0;
+        boolean packMuleDeferred = RegistryPerks.PACK_MULE.isBound()
+                && perk == RegistryPerks.PACK_MULE.get()
+                && com.otectus.runicskills.common.inventory.PlayerStackPolicy.isDeferred();
+        int learnedRank = localCap != null ? localCap.getPerkRank(perk) : 0;
+        int currentRank = perkActive ? perk.getPlayerRank() : (packMuleDeferred ? learnedRank : 0);
 
         // Rank 0 used to render as "I" here (Math.max(1, currentRank)) while the rank line below
         // rendered "-", so one tooltip gave two answers for the same perk. An unspent perk now
@@ -99,11 +103,21 @@ public final class PerkTooltip {
                 }
             }
         }
-        if (perk == RegistryPerks.PACK_MULE.get()) {
-            var player = net.minecraft.client.Minecraft.getInstance().player;
-            int activeRank = com.otectus.runicskills.common.inventory.PlayerStackPolicy.rank(player);
-            list.add(Component.translatable("tooltip.perk.pack_mule.capacity", 64 * (activeRank + 1),
-                    64 * (Math.min(3, activeRank + 1) + 1)).withStyle(ChatFormatting.GOLD));
+        if (RegistryPerks.PACK_MULE.isBound() && perk == RegistryPerks.PACK_MULE.get()) {
+            if (packMuleDeferred) {
+                list.add(Component.translatable("tooltip.perk.pack_mule.deferred",
+                        com.otectus.runicskills.common.inventory.PlayerStackPolicy.deferralProviderLabel())
+                        .withStyle(ChatFormatting.YELLOW));
+                if (learnedRank > 0) {
+                    list.add(Component.translatable("tooltip.perk.pack_mule.retained_rank",
+                            Utils.intToRoman(Math.min(3, learnedRank))).withStyle(ChatFormatting.GRAY));
+                }
+            } else if (!unavailable) {
+                var player = net.minecraft.client.Minecraft.getInstance().player;
+                int activeRank = com.otectus.runicskills.common.inventory.PlayerStackPolicy.rank(player);
+                list.add(Component.translatable("tooltip.perk.pack_mule.capacity", 64 * (activeRank + 1),
+                        64 * (Math.min(3, activeRank + 1) + 1)).withStyle(ChatFormatting.GOLD));
+            }
         }
         list.add(Component.empty());
         if (Screen.hasShiftDown()) {
@@ -142,7 +156,7 @@ public final class PerkTooltip {
                 String currentRoman = currentRank > 0 ? Utils.intToRoman(currentRank) : "-";
                 String maxRoman = Utils.intToRoman(perk.getMaxRank());
                 list.add(Component.translatable("tooltip.perk.rank", currentRoman, maxRoman).withStyle(ChatFormatting.LIGHT_PURPLE));
-                if (currentRank < perk.getMaxRank()) {
+                if (!unavailable && currentRank < perk.getMaxRank()) {
                     int nextLevel = perk.getLevelForRank(currentRank + 1);
                     list.add(Component.translatable("tooltip.perk.next_rank", nextLevel).withStyle(ChatFormatting.GRAY));
                 }

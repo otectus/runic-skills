@@ -3,7 +3,7 @@
     "edition": "neoforge-1.21.1",
     "mod": {
         "id": "runicskills",
-        "version": "2.4.8",
+        "version": "2.5.1",
         "minecraft": "1.21.1",
         "neoforge": "21.1.265",
         "protocol": "21"
@@ -121,8 +121,7 @@
         ],
         "reputation": [
             "mca-reputation",
-            "mca-reborn",
-            "architectury-api"
+            "mca-reborn"
         ],
         "cgm": [
             "cgm-unofficial",
@@ -772,8 +771,7 @@
                 "mca-reputation"
             ],
             "requiredLibraries": [
-                "mca-reborn",
-                "architectury-api"
+                "mca-reborn"
             ],
             "relatedArtifacts": [
                 
@@ -902,7 +900,7 @@
             ],
             "configToggle": null,
             "runtimeProfile": "biggerStacks",
-            "notes": "Recognised by version and SHA-256; Pack Mule defers capacity and the count representation to it (EXTERNAL_DELEGATED). Any other build of the id is UNSUPPORTED_OVERLAP."
+            "notes": "Recognised by version and SHA-256; Pack Mule defers capacity and count representation to it (EXTERNAL_DELEGATED) while retaining learned rank and reading legacy runicskills:count sidecars. StackRepresentationProvider also handles AllStacksInfinite 14.1.0.11, Bigstacks 2.0.0, Stackcraft 1.21.1-0.6.0, and Stack Size Tweaks 0.3.4+1.21 (EXTERNAL_DELEGATED), coexists under RUNIC with Numismatic Overhaul (2.0.0/2.0.1/4.0.0) and Upstack 1.0.1, and fails closed to UNSUPPORTED_OVERLAP for unverified builds or multi-provider conflicts."
         },
         {
             "id": "locks",
@@ -4955,16 +4953,16 @@
             "sha512": "c1f7410e5ad75ff215ca08dec7d623c028575bd93f469d25b2101c511382ed86792a2461cf60ada5c0b7f8376d452a409fdf9aca42faff5eb51ea97aa95ffc91"
         },
         "mca-reborn": {
-            "coordinate": "maven.modrinth:minecraft-comes-alive-reborn:S2Ln2tIn",
+            "coordinate": "maven.modrinth:minecraft-comes-alive-reborn:juCbNfLq",
             "channel": "release",
-            "upstreamFile": "mca-neoforge-7.7.36-beta.3+1.21.1.jar",
-            "pinnedVersion": "7.7.36+1.21.1",
-            "file": "minecraft-comes-alive-reborn-S2Ln2tIn.jar",
-            "size": 12141510,
+            "upstreamFile": "mca-neoforge-7.8.5+1.21.1.jar",
+            "pinnedVersion": "7.8.5+1.21.1",
+            "file": "minecraft-comes-alive-reborn-juCbNfLq.jar",
+            "size": 13093510,
             "mods": [
                 {
                     "modId": "mca",
-                    "version": "7.7.36-beta.3+1.21.1"
+                    "version": "7.8.5+1.21.1"
                 }
             ],
             "dependencies": [
@@ -4981,18 +4979,25 @@
                     "type": "required",
                     "range": "[1.21, 1.22)",
                     "side": "BOTH"
+                },
+                {
+                    "owner": "mca",
+                    "modId": "immersive_melodies",
+                    "type": "optional",
+                    "range": "[0.8.6,)",
+                    "side": "BOTH"
                 }
             ],
             "nested": [
                 {
-                    "file": "mixinextras-neoforge-0.5.4.jar",
+                    "file": "mixinextras-neoforge-0.5.5.jar",
                     "mods": [
                         
                     ]
                 }
             ],
-            "sha256": "de4763d34a41cb84ffa392b87cdb23191beddda2323b56552a1a2fcd7c436fc3",
-            "sha512": "d001d10a3c0481cfe25fb22b89b11608bf3cf1290139edd119f3f9bf8d544c369a5a0ea57293eeac3e1390b97f8ece6d2c85f84b753f54db33c4218545356a01"
+            "sha256": "78da449b8f8477b83c453906774ae5d4b9aa9761d601771ef112b9337da2b10e",
+            "sha512": "bb2116fc4975ae0afeab6f7235ddacedee205801db0cb00b9fa5b0b2162d30504c6fb1fd7b8ddac56ab57cb44d0148963d6b132b7734d36547381a8a7f756233"
         },
         "mca-reputation": {
             "coordinate": "curse.maven:mca-reputation-1656551:9023880",

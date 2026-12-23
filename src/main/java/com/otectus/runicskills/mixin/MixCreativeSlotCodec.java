@@ -36,7 +36,9 @@ public abstract class MixCreativeSlotCodec {
             require = 1, at = @At(value = "INVOKE",
             target = "Lcom/mojang/serialization/Codec;encodeStart(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;"))
     private DataResult runicskills$validateIdentity(Codec codec, DynamicOps ops, Object value, Operation<DataResult> original) {
-        if (value instanceof ItemStack stack && stack.getCount() > CODEC_MAX_COUNT
+        var decision = com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision();
+        if (decision.ownsCreativeDecode() && decision.ownsCreativePlacement()
+                && value instanceof ItemStack stack && stack.getCount() > CODEC_MAX_COUNT
                 && stack.getCount() <= StackCapacityMath.MAX_SERIALIZED_COUNT) {
             return original.call(codec, ops, stack.copyWithCount(CODEC_MAX_COUNT));
         }

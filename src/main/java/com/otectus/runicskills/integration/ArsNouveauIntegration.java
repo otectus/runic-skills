@@ -56,8 +56,17 @@ public class ArsNouveauIntegration {
             Skill magicSkill = RegistrySkills.MAGIC.get();
             int magicLevel = provider.getSkillLevel(magicSkill);
             int glyphCount = event.spell.size();
-            int requiredLevel = (int) (HandlerCommonConfig.HANDLER.instance().arsBaseSpellGatingLevel
-                    + (glyphCount - 1) * HandlerCommonConfig.HANDLER.instance().arsSpellComplexityScaleFactor);
+            int maxTier = 1;
+            for (AbstractSpellPart part : event.spell.unsafeList()) {
+                if (part != null && part.getConfigTier() != null) {
+                    maxTier = Math.max(maxTier, part.getConfigTier().value);
+                }
+            }
+            int requiredLevel = requiredMagicLevel(
+                    glyphCount,
+                    maxTier,
+                    HandlerCommonConfig.HANDLER.instance().arsBaseSpellGatingLevel,
+                    HandlerCommonConfig.HANDLER.instance().arsSpellComplexityScaleFactor);
 
             if (magicLevel < requiredLevel) {
                 // Over-GUI banner (was sendSystemMessage -> chat, hidden behind open screens).
@@ -66,6 +75,12 @@ public class ArsNouveauIntegration {
                 event.setCanceled(true);
             }
         }
+    }
+
+    static int requiredMagicLevel(int glyphCount, int maxGlyphTier, int baseLevel, double scaleFactor) {
+        int byComplexity = (int) (baseLevel + Math.max(0, glyphCount - 1) * scaleFactor);
+        int byTier = maxGlyphTier >= 3 ? 22 : (maxGlyphTier == 2 ? 12 : 1);
+        return Math.max(byComplexity, byTier);
     }
 
     // ── Spell Damage Scaling + Arcane Ward ──

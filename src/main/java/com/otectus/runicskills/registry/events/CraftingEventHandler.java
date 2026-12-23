@@ -87,25 +87,11 @@ public class CraftingEventHandler {
     /** The Convergence payout, inside the re-entry guard. */
     private static void awardCraftingPerks(PlayerEvent.ItemCraftedEvent event, ServerPlayer player) {
         if (RegistryPerks.CONVERGENCE != null && RegistryPerks.CONVERGENCE.get().isEnabled(player)) {
-            // Only a craft that made something new. ItemCraftedEvent fires for repairs, for
-            // compression and decompression, and for any modded menu that chooses to fire it, none
-            // of which is "you crafted a thing" in the sense the perk describes (RS207-01). The
-            // classification sits inside the enablement check so nobody without the perk pays for
-            // the recipe lookup.
             if (CraftOperationContext.fromVanillaCraftEvent(player, event).kind()
                     != CraftOperationKind.MANUFACTURE) {
                 return;
             }
-            // The roll now sits INSIDE the enablement check. It used to run for every craft by
-            // every player, so a configured probability of 0 threw out of this handler and broke
-            // crafting server-wide for people who had never taken the perk (RS-029).
-            double chance = RegistryPerks.CONVERGENCE.get().getActiveValue(player)[0];
-            if (chance >= 100 || ProcRoll.rolls(chance)) {
-                ItemStack convergenceItem = ConvergencePerk.drop(event.getCrafting());
-                if (convergenceItem != null) {
-                    player.drop(convergenceItem, false);
-                }
-            }
+            ConvergencePerk.tryAward(player, event.getCrafting());
         }
 
         // Neither Tinker's Touch nor Master Tinkerer is here. Both write to the crafted stack, and

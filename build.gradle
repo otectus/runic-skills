@@ -141,6 +141,9 @@ neoForge {
             // IntegrationStatusGameTest fails the run when a requested profile's mods did not load
             // or their hooks did not merge, so a profile cannot pass by quietly omitting its target.
             systemProperty 'runicskills.expectedProfiles', rootProject.ext.activeProfiles.join(',')
+            if (rootProject.ext.activeProfiles.contains('biggerStacks')) {
+                systemProperty 'runicskills.expectedProfileMod', 'biggerstacks'
+            }
         }
 
         data {

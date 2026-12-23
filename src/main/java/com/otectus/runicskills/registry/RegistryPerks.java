@@ -4629,6 +4629,8 @@ public class RegistryPerks {
             if (rank == null || rank < 1) continue;
             if (getPerk(entry.getKey()) == null) continue;
             if (!countParCool && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(entry.getKey())) continue;
+            if ("pack_mule".equals(entry.getKey())
+                    && !com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()) continue;
             count++;
         }
         return count;
@@ -4669,7 +4671,11 @@ public class RegistryPerks {
 
     public static boolean isDisabled(Perk perk) {
         if (perk == null) return false;
-        if ("pack_mule".equals(perk.getName()) && !HandlerCommonConfig.HANDLER.instance().enablePackMule) return true;
+        if ("pack_mule".equals(perk.getName())
+                && (!HandlerCommonConfig.HANDLER.instance().enablePackMule
+                        || !com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity())) {
+            return true;
+        }
         // Perks of an integration this edition omits are dormant, as on a Forge install without the mod.
         if (RunicSkills.MOD_ID.equals(perk.getMod())
                 && com.otectus.runicskills.integration.OmittedIntegrations.isOmitted(perk.getName())) return true;
@@ -4738,8 +4744,17 @@ public class RegistryPerks {
     }
 
     // UI visibility: a perk is hidden from player-facing lists only when it is disabled AND the
-    // hideDisabledPerks flag is on. Flag-first short-circuits the list scan when the feature is off.
+    // hideDisabledPerks flag is on. Pack Mule stays visible while deferred by a foreign stack
+    // provider (as long as config has not disabled it) so players see why it is inactive and can
+    // still inspect or clear a retained rank.
     public static boolean isHiddenFromUi(Perk perk) {
-        return HandlerCommonConfig.HANDLER.instance().hideDisabledPerks && isDisabled(perk);
+        if (!HandlerCommonConfig.HANDLER.instance().hideDisabledPerks) return false;
+        if (perk != null && "pack_mule".equals(perk.getName())
+                && HandlerCommonConfig.HANDLER.instance().enablePackMule
+                && !com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()
+                && !isDisabled(perk.getName()) && !isDisabled(perk.getMod() + ":" + perk.getName())) {
+            return false;
+        }
+        return isDisabled(perk);
     }
 }

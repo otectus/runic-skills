@@ -568,5 +568,11 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "تكامل Apprentice's Codex",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "سياسة أتمتة موزّع التعاويذ (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "تجهيز %s",
-  "screen.runicskills.powers.narration.unequip": "إلغاء تجهيز %s"
+  "screen.runicskills.powers.narration.unequip": "إلغاء تجهيز %s",
+  "tooltip.perk.pack_mule.deferred": "غير نشط: حدود التكديس مُدارة بواسطة %s.",
+  "tooltip.perk.pack_mule.retained_rank": "الرتبة المحفوظة %s محفوظة (لا تستهلك حد الميزات النشطة).",
+  "message.runicskills.pack_mule.status_deferred": "تم تفويض Pack Mule إلى %s (الرتبة المتعلمة %s محفوظة؛ الرتبة الفعلية %s).",
+  "message.runicskills.pack_mule.status_recovery": "التفصيل: %s خانة فوق الحد، %s سجل استعادة معلق، %s سجل غير محلول.",
+  "message.runicskills.pack_mule.normalize_foreign": "تمت التسوية وفق حدود العناصر النشطة الحالية (%s يدير تمثيل التكديس؛ قد تختلف الحدود عن 64).",
+  "message.runicskills.pack_mule.retry_result": "إعادة محاولة Pack Mule غير المحلولة: تم حل %s (%s في انتظار المساحة)، ولا يزال %s غير محلول."
 }

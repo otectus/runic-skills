@@ -84,7 +84,7 @@ rootProject.ext.compatIntegrations = [
         [id: 'minecolonies', name: 'MineColonies', status: S, kind: 'api+mixin', pins: ['minecolonies'],
          requires: ['structurize', 'blockui', 'domum-ornamentum'], profile: 'colonies'],
         [id: 'mcareputation', name: 'MCA Reputation', status: S, kind: 'api', pins: ['mca-reputation'],
-         requires: ['mca-reborn', 'architectury-api'], toggle: 'enableMcaReputationIntegration', profile: 'reputation'],
+         requires: ['mca-reborn'], toggle: 'enableMcaReputationIntegration', profile: 'reputation'],
 
         // ── Guns ──
         [id: 'tacz', name: 'Timeless and Classics Zero', status: S, kind: 'api', pins: ['timeless-and-classics-zero'], profile: 'tacz'],
@@ -99,7 +99,7 @@ rootProject.ext.compatIntegrations = [
         // ── Stack representation ──
         [id: 'biggerstacks', name: 'Bigger Stacks (unofficial 1.21.1)', status: S, kind: 'coexistence',
          pins: ['bigger-stacks-unofficial'], profile: 'biggerStacks',
-         notes: 'Recognised by version and SHA-256; Pack Mule defers capacity and the count representation to it (EXTERNAL_DELEGATED). Any other build of the id is UNSUPPORTED_OVERLAP.'],
+         notes: 'Recognised by version and SHA-256; Pack Mule defers capacity and count representation to it (EXTERNAL_DELEGATED) while retaining learned rank and reading legacy runicskills:count sidecars. StackRepresentationProvider also handles AllStacksInfinite 14.1.0.11, Bigstacks 2.0.0, Stackcraft 1.21.1-0.6.0, and Stack Size Tweaks 0.3.4+1.21 (EXTERNAL_DELEGATED), coexists under RUNIC with Numismatic Overhaul (2.0.0/2.0.1/4.0.0) and Upstack 1.0.1, and fails closed to UNSUPPORTED_OVERLAP for unverified builds or multi-provider conflicts.'],
 
         // ── Locks, namespaces, culinary ──
         [id: 'locks', name: 'Locks Reforged', status: S, kind: 'namespace', pins: ['locks-reforged'], profile: 'locks'],

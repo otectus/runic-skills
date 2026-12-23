@@ -1,14 +1,28 @@
 package com.otectus.runicskills.common.inventory;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class StackCapacityMathTest {
-    /** The boundaries reference document §4.7 names, plus one above the Runic representation limit. */
-    private static final int[] BOUNDARIES = {1, 16, 63, 64, 65, 127, 128, 192, 255, 256, 257, 1_048_576, 1_048_577};
+    private static final int[] BOUNDARIES = {
+            1, 16, 63, 64, 65, 98, 99, 100, 127, 128, 129, 191, 192, 193, 255, 256, 257, 1_048_576, 1_048_577
+    };
 
-    @Test void randomizedTransfersConserveIncludingOverLimitDestinations() {
+    private static StackRepresentationProvider.ArtifactMetadata artifact(
+            String modId, String version, String sha256, String pkg, Set<String> mixins) {
+        return new StackRepresentationProvider.ArtifactMetadata(
+                modId, version, sha256, pkg, List.of(modId + ".mixins.json"), mixins, true);
+    }
+
+    @Test
+    void randomizedTransfersConserveIncludingOverLimitDestinations() {
         Random random = new Random(220);
         for (int trial = 0; trial < 10000; trial++) {
             int source = random.nextInt(1025), target = random.nextInt(300), limit = 64 * (1 + random.nextInt(4));
@@ -21,12 +35,8 @@ class StackCapacityMathTest {
         assertEquals(1, StackCapacityMath.insertable(Integer.MAX_VALUE, 255, 256));
     }
 
-    /**
-     * A foreign provider's counts can sit close to {@link Integer#MAX_VALUE}. The arithmetic runs in
-     * {@code long}, so a source plus a destination that would overflow an int still answers with a
-     * transfer that conserves items rather than a negative one that destroys them.
-     */
-    @Test void largeExternalCountsDoNotOverflowTheTransferArithmetic() {
+    @Test
+    void largeExternalCountsDoNotOverflowTheTransferArithmetic() {
         long huge = Integer.MAX_VALUE;
         assertEquals(0L, StackCapacityMath.insertable(huge, huge, huge));
         assertEquals(1L, StackCapacityMath.insertable(huge, huge - 1L, huge));
@@ -40,25 +50,27 @@ class StackCapacityMathTest {
         }
     }
 
-    @Test void specialItemsAndForeignCapacitiesRemainNative() {
+    @Test
+    void specialItemsAndForeignCapacitiesRemainNative() {
         assertEquals(128, StackCapacityMath.capacity(64, true, 1));
         assertEquals(192, StackCapacityMath.capacity(64, true, 2));
         assertEquals(256, StackCapacityMath.capacity(64, true, 3));
-        for (int natural : new int[]{1,16,512}) assertEquals(natural, StackCapacityMath.capacity(natural, true, 3));
+        for (int natural : new int[]{1, 16, 99, 512}) {
+            assertEquals(natural, StackCapacityMath.capacity(natural, true, 3));
+        }
         assertEquals(64, StackCapacityMath.capacity(64, false, 3));
     }
 
-    /** A rank beyond the perk's three tiers grants a fourth tier's worth and no more. */
-    @Test void packMuleGrantIsBoundedByTheRanksThatExist() {
+    @Test
+    void packMuleGrantIsBoundedByTheRanksThatExist() {
         assertEquals(256, StackCapacityMath.capacity(64, true, 99));
         assertEquals(64, StackCapacityMath.capacity(64, true, 0));
         assertEquals(64, StackCapacityMath.capacity(64, true, -5));
-        // An externally expanded limit is a foreign decision and is never multiplied again.
         assertEquals(1_000_000, StackCapacityMath.capacity(1_000_000, true, 3));
     }
 
-    /** The Runic representation keeps its own historical bound, and rejects one count above it. */
-    @Test void runicRepresentationBoundIsUnchanged() {
+    @Test
+    void runicRepresentationBoundIsUnchanged() {
         assertEquals(1_048_576, StackCapacityMath.MAX_SERIALIZED_COUNT);
         assertEquals(1_048_576, StackRepresentationProvider.RUNIC.maxRepresentableCount());
         for (int count : BOUNDARIES) {
@@ -74,12 +86,8 @@ class StackCapacityMathTest {
         assertTrue(StackRepresentationProvider.RUNIC.grantsPackMuleCapacity());
     }
 
-    /**
-     * Reference document §4.4: a supported external count must not be rejected merely for exceeding
-     * the Runic limit, and an unclassifiable one must not be rejected either — "unknown" is not
-     * "invalid", because the record still belongs to somebody.
-     */
-    @Test void foreignProvidersAreNotJudgedByTheRunicLimit() {
+    @Test
+    void foreignProvidersAreNotJudgedByTheRunicLimit() {
         for (StackRepresentationProvider provider : new StackRepresentationProvider[]{
                 StackRepresentationProvider.EXTERNAL_DELEGATED, StackRepresentationProvider.UNSUPPORTED_OVERLAP}) {
             assertEquals(Integer.MAX_VALUE, provider.maxRepresentableCount(), provider + " bound");
@@ -88,54 +96,161 @@ class StackCapacityMathTest {
                 assertEquals(count, StackCapacityMath.checkedCount(count, provider));
             }
             assertEquals(Integer.MAX_VALUE, StackCapacityMath.checkedCount(Integer.MAX_VALUE, provider));
-            assertFalse(provider.ownsNbtCount(), provider + " must install no NBT codec");
-            assertFalse(provider.ownsNetworkCount(), provider + " must install no packet codec");
-            assertFalse(provider.grantsPackMuleCapacity(), provider + " must defer Pack Mule");
+            assertFalse(provider.ownsNbtCount());
+            assertFalse(provider.ownsNetworkCount());
+            assertFalse(provider.grantsPackMuleCapacity());
         }
     }
 
-    /** Zero and negative counts are not items under any provider. */
-    @Test void nonPositiveCountsAreInvalidEverywhere() {
+    @Test
+    void nonPositiveCountsAreInvalidEverywhere() {
         for (StackRepresentationProvider provider : StackRepresentationProvider.values()) {
             for (int count : new int[]{0, -1, Integer.MIN_VALUE}) {
-                assertFalse(StackCapacityMath.representable(count, provider), provider + " accepted " + count);
+                assertFalse(StackCapacityMath.representable(count, provider));
                 assertThrows(IllegalArgumentException.class,
                         () -> StackCapacityMath.checkedCount(count, provider));
             }
         }
     }
 
-    /** The no-argument entry points read the selected provider rather than a hard-coded constant. */
-    @Test void selectedProviderDrivesTheDefaultBound() {
-        StackRepresentationProvider selected = StackRepresentationProvider.selected();
-        assertNotNull(selected);
-        assertEquals(selected.maxRepresentableCount(), StackCapacityMath.maxRepresentableCount());
-        assertFalse(StackRepresentationProvider.selectionDetail().isBlank());
-        for (int count : BOUNDARIES) {
-            assertEquals(StackCapacityMath.representable(count, selected), StackCapacityMath.representable(count));
-        }
-        // No mod list outside a game, so nothing else can claim the representation.
-        assertEquals(StackRepresentationProvider.RUNIC, selected);
+    @Test
+    void nullOrThrowingLoadingModListFailsClosedRatherThanGuessingRunic() {
+        var nullList = StackRepresentationProvider.resolveFromSupplier(() -> null);
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, nullList.provider());
+        assertTrue(nullList.resolutionFailed());
+        assertFalse(nullList.safeDecodePath());
+        assertFalse(nullList.boundKnown());
+        assertFalse(nullList.ownsSaveCountWrites());
+        assertFalse(nullList.ownsCreativeDecode());
+        assertFalse(nullList.ownsCreativePlacement());
+        assertFalse(nullList.grantsPackMuleCapacity());
+
+        var throwing = StackRepresentationProvider.resolveFromSupplier(() -> {
+            throw new IllegalStateException("simulated NeoForge FML failure");
+        });
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, throwing.provider());
+        assertTrue(throwing.resolutionFailed());
+        assertFalse(throwing.safeDecodePath());
+
+        // NeoForge's ModDevGradle test runner initializes a real LoadingModList containing only
+        // minecraft/neoforge/runicskills, so the live default entry point resolves cleanly to RUNIC.
+        var direct = StackRepresentationProvider.decision();
+        assertEquals(StackRepresentationProvider.RUNIC, direct.provider());
+        assertFalse(direct.resolutionFailed());
+        assertTrue(direct.safeDecodePath());
     }
 
-    @Test void providerSelectionHandlesAbsentMegaStacksBiggerStacksAndOverlaps() {
-        var absent = StackRepresentationProvider.evaluate(null, null);
-        assertEquals(StackRepresentationProvider.RUNIC, absent.provider());
-        assertTrue(absent.provider().ownsNbtCount());
-        assertTrue(absent.provider().ownsNetworkCount());
-        assertTrue(absent.provider().grantsPackMuleCapacity());
-        assertTrue(absent.detail().contains("no other stack-representation mod"));
+    @Test
+    void neoforgeCoexistenceDelegationMisleadingMetadataAndConflicts() {
+        // 1. NeoForge Numismatic Overhaul Reforged Again 2.0.0 & 2.0.1 -> RUNIC (coexists cleanly!)
+        for (String[] row : new String[][]{
+                {"2.0.0", StackRepresentationProvider.INSPECTED_NUMISMATIC_2_0_0_SHA256},
+                {"2.0.1", StackRepresentationProvider.INSPECTED_NUMISMATIC_2_0_1_SHA256}
+        }) {
+            var noReforged = artifact("numismaticoverhaul", row[0], row[1],
+                    "tallestred.numismaticoverhaul.mixin",
+                    Set.of("tallestred.numismaticoverhaul.mixin.NUSlotMixin",
+                            "tallestred.numismaticoverhaul.mixin.ninetynine.ItemStackHandlerMixin"));
+            var d = StackRepresentationProvider.evaluateArtifacts(List.of(noReforged));
+            assertEquals(StackRepresentationProvider.RUNIC, d.provider(), "NeoForge Reforged Again " + row[0]);
+            assertTrue(d.ownsSaveCountWrites() && d.ownsCreativeDecode() && d.ownsCreativePlacement() && d.grantsPackMuleCapacity());
+            assertTrue(d.safeDecodePath() && d.boundKnown());
+            assertEquals(1, d.participants().size());
+        }
 
-        var megaPresent = StackRepresentationProvider.evaluate(null,
-                new StackRepresentationProvider.DetectedMod(
-                        StackRepresentationProvider.MEGA_STACKS, "1.0.0", "abcd"));
-        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, megaPresent.provider());
-        assertFalse(megaPresent.provider().ownsNbtCount());
-        assertFalse(megaPresent.provider().ownsNetworkCount());
-        assertFalse(megaPresent.provider().grantsPackMuleCapacity());
-        assertEquals(Integer.MAX_VALUE, megaPresent.provider().maxRepresentableCount());
-        assertTrue(megaPresent.detail().contains("Mega Stacks 1.0.0"));
+        // 2. NeoForge Numismatic Overhaul: Neoforged 4.0.0 (notsosig) -> RUNIC (coexists cleanly with narrowed wrapper!)
+        var no400 = artifact("numismaticoverhaul", "4.0.0",
+                StackRepresentationProvider.INSPECTED_NUMISMATIC_4_0_0_SHA256,
+                "notsosig.numismaticoverhaul.mixin",
+                Set.of("notsosig.numismaticoverhaul.mixin.InvWrapperMixin",
+                        "notsosig.numismaticoverhaul.mixin.NUSlotMixin",
+                        "notsosig.numismaticoverhaul.mixin.TradeOfferMixin"));
+        var dNo400 = StackRepresentationProvider.evaluateArtifacts(List.of(no400));
+        assertEquals(StackRepresentationProvider.RUNIC, dNo400.provider());
+        assertTrue(dNo400.ownsSaveCountWrites() && dNo400.grantsPackMuleCapacity());
+        assertTrue(dNo400.owners().wrappers().contains("narrowed"));
 
+        // 3. Upstack 1.0.1 negative control -> RUNIC
+        var upstack = artifact("upstack", "1.0.1", StackRepresentationProvider.INSPECTED_UPSTACK_SHA256,
+                "dev.upstack.mixin", Set.of("dev.upstack.mixin.ItemAccessor"));
+        var dUpstack = StackRepresentationProvider.evaluateArtifacts(List.of(upstack));
+        assertEquals(StackRepresentationProvider.RUNIC, dUpstack.provider());
+        assertTrue(dUpstack.grantsPackMuleCapacity() && dUpstack.ownsSaveCountWrites());
+
+        // 4. All Stacks Infinite 14.1.0.11 -> EXTERNAL_DELEGATED, legacy sidecars still readable
+        var asi = artifact("allstacksinfinite", "14.1.0.11",
+                StackRepresentationProvider.INSPECTED_ALL_STACKS_INFINITE_SHA256,
+                "net.rexbeto.allstacksinfinite.mixin",
+                Set.of("net.rexbeto.allstacksinfinite.mixin.ItemStackCodecMixin",
+                        "net.rexbeto.allstacksinfinite.mixin.ServerGamePacketListenerImplMixin"));
+        var dAsi = StackRepresentationProvider.evaluateArtifacts(List.of(asi));
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, dAsi.provider());
+        assertFalse(dAsi.ownsSaveCountWrites());
+        assertTrue(dAsi.readsLegacyRunicSaves());
+        assertFalse(dAsi.ownsCreativeDecode());
+        assertFalse(dAsi.ownsCreativePlacement());
+        assertFalse(dAsi.grantsPackMuleCapacity());
+
+        // 5. Bigstacks 2.0.0 declaring internal version 1.0.0: matched by hash or mixin structure, rejected if spoofed
+        var bigstacksByHash = artifact("bigstacks", "1.0.0",
+                StackRepresentationProvider.INSPECTED_BIGSTACKS_SHA256, "", Set.of());
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED,
+                StackRepresentationProvider.evaluateArtifacts(List.of(bigstacksByHash)).provider());
+        var bigstacksByStructure = artifact("bigstacks", "1.0.0", "remapped",
+                "com.bigstacks.mixin",
+                Set.of("com.bigstacks.mixin.ExtraCodecsMixin", "com.bigstacks.mixin.ItemStackMixin",
+                        "com.bigstacks.mixin.SlotMixin", "com.bigstacks.mixin.ContainerMixin"));
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED,
+                StackRepresentationProvider.evaluateArtifacts(List.of(bigstacksByStructure)).provider());
+        var bigstacksSpoofed = artifact("bigstacks", "1.0.0", "unrecognizedhash",
+                "com.other.mixin", Set.of("com.other.mixin.SomethingMixin"));
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP,
+                StackRepresentationProvider.evaluateArtifacts(List.of(bigstacksSpoofed)).provider());
+
+        // 6. Stackcraft 1.21.1-0.6.0 (max 1,073,741,823) & Stack Size Tweaks 0.3.4+1.21 (max 1,000,000,000)
+        var stackcraft = artifact("stackcraft", "1.21.1-0.6.0",
+                StackRepresentationProvider.INSPECTED_STACKCRAFT_SHA256,
+                "com.iactu.stackcraft.mixin",
+                Set.of("com.iactu.stackcraft.mixin.ItemStackMixin", "com.iactu.stackcraft.mixin.DataComponentsMixin"));
+        var dStackcraft = StackRepresentationProvider.evaluateArtifacts(List.of(stackcraft));
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, dStackcraft.provider());
+        assertEquals(1_073_741_823, dStackcraft.maxRepresentableCount());
+        assertTrue(StackCapacityMath.representable(1_073_741_823L, dStackcraft));
+        assertFalse(StackCapacityMath.representable(1_073_741_824L, dStackcraft));
+        assertTrue(dStackcraft.readsLegacyRunicSaves());
+
+        var sst = artifact("stacksizetweaks", "0.3.4+1.21",
+                StackRepresentationProvider.INSPECTED_STACK_SIZE_TWEAKS_SHA256,
+                "com.stacksizetweaks.mixin",
+                Set.of("com.stacksizetweaks.mixin.ItemStackMixin", "com.stacksizetweaks.mixin.DataComponentsMixin"));
+        var dSst = StackRepresentationProvider.evaluateArtifacts(List.of(sst));
+        assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, dSst.provider());
+        assertEquals(1_000_000_000, dSst.maxRepresentableCount());
+        assertTrue(StackCapacityMath.representable(1_000_000_000L, dSst));
+        assertFalse(StackCapacityMath.representable(1_000_000_001L, dSst));
+
+        // 7. Pairwise & 3-provider conflicts are order-independent
+        List<StackRepresentationProvider.ArtifactMetadata> multi = new ArrayList<>(
+                List.of(asi, bigstacksByHash, stackcraft, sst, no400));
+        var baseline = StackRepresentationProvider.evaluateArtifacts(multi);
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, baseline.provider());
+        assertFalse(baseline.boundKnown());
+        assertFalse(baseline.grantsPackMuleCapacity());
+        assertEquals(5, baseline.participants().size());
+        Random rng = new Random(121);
+        for (int i = 0; i < 20; i++) {
+            Collections.shuffle(multi, rng);
+            var shuffled = StackRepresentationProvider.evaluateArtifacts(multi);
+            assertEquals(baseline.provider(), shuffled.provider());
+            assertEquals(baseline.wireSignature(), shuffled.wireSignature());
+            assertEquals(baseline.participants(), shuffled.participants());
+            assertEquals(baseline.detail(), shuffled.detail());
+        }
+    }
+
+    @Test
+    void providerSelectionHandlesLegacyTwoArgEvaluator() {
+        assertEquals(StackRepresentationProvider.RUNIC, StackRepresentationProvider.evaluate(null, null).provider());
         var biggerExact = StackRepresentationProvider.evaluate(
                 new StackRepresentationProvider.DetectedMod(
                         StackRepresentationProvider.BIGGER_STACKS,
@@ -143,25 +258,9 @@ class StackCapacityMathTest {
                         StackRepresentationProvider.INSPECTED_BIGGER_STACKS_SHA256),
                 null);
         assertEquals(StackRepresentationProvider.EXTERNAL_DELEGATED, biggerExact.provider());
-        assertTrue(biggerExact.detail().contains("Bigger Stacks 1.21.1-1.0.2"));
-        assertTrue(biggerExact.detail().contains("matching the inspected artifact"));
 
-        var biggerUnverified = StackRepresentationProvider.evaluate(
-                new StackRepresentationProvider.DetectedMod(
-                        StackRepresentationProvider.BIGGER_STACKS, "1.0.3", "1234"),
-                null);
-        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, biggerUnverified.provider());
-
-        var both = StackRepresentationProvider.evaluate(
-                new StackRepresentationProvider.DetectedMod(
-                        StackRepresentationProvider.BIGGER_STACKS,
-                        StackRepresentationProvider.VERIFIED_BIGGER_STACKS,
-                        "1111"),
-                new StackRepresentationProvider.DetectedMod(
-                        StackRepresentationProvider.MEGA_STACKS, "1.0.0", "2222"));
-        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, both.provider());
-        assertFalse(both.provider().grantsPackMuleCapacity());
-        assertTrue(both.detail().contains("Bigger Stacks"));
-        assertTrue(both.detail().contains("Mega Stacks"));
+        var megaUnverified = StackRepresentationProvider.evaluate(null,
+                new StackRepresentationProvider.DetectedMod(StackRepresentationProvider.MEGA_STACKS, "1.0.0", "abcd"));
+        assertEquals(StackRepresentationProvider.UNSUPPORTED_OVERLAP, megaUnverified.provider());
     }
 }

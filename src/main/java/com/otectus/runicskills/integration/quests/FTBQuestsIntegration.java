@@ -14,7 +14,9 @@ import com.otectus.runicskills.registry.passive.Passive;
 import com.otectus.runicskills.registry.perks.Perk;
 import com.otectus.runicskills.registry.skill.Skill;
 import com.otectus.runicskills.registry.title.Title;
+import dev.architectury.event.EventResult;
 import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftbquests.events.ObjectCompletedEvent;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
 import dev.ftb.mods.ftbquests.quest.task.Task;
 import dev.ftb.mods.ftbquests.quest.task.TaskType;
@@ -49,9 +51,23 @@ public class FTBQuestsIntegration implements RunicQuestBridge.Listener {
     public static TaskType TITLE_UNLOCKED_TYPE;
     public static TaskType TITLE_SELECTED_TYPE;
 
+    private static final ThreadLocal<Boolean> REFRESHING_ON_COMPLETE = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     public FTBQuestsIntegration() {
         registerTaskTypes();
         RunicQuestBridge.install(this);
+        ObjectCompletedEvent.QUEST.register(event -> {
+            if (Boolean.TRUE.equals(REFRESHING_ON_COMPLETE.get())) return EventResult.pass();
+            REFRESHING_ON_COMPLETE.set(Boolean.TRUE);
+            try {
+                for (ServerPlayer sp : event.getOnlineMembers()) {
+                    refreshAll(sp);
+                }
+            } finally {
+                REFRESHING_ON_COMPLETE.remove();
+            }
+            return EventResult.pass();
+        });
         RunicSkills.getLOGGER().info("FTB Quests integration registered six task types and installed the quest bridge.");
     }
 

@@ -387,33 +387,58 @@ public class PackMuleGameTest {
      */
     @GameTest(template = "empty")
     public static void stackRepresentationOwnershipMatchesTheInstalledMods(GameTestHelper h) {
-        var provider = StackRepresentationProvider.selected();
-        h.assertTrue(!StackRepresentationProvider.selectionDetail().isBlank(), "no selection diagnostic");
-        if (!net.neoforged.fml.ModList.get().isLoaded("biggerstacks")
-                && !net.neoforged.fml.ModList.get().isLoaded("megastacks")) {
+        var decision = StackRepresentationProvider.decision();
+        var provider = decision.provider();
+        h.assertTrue(!decision.detail().isBlank(), "no selection diagnostic");
+        h.assertTrue(!decision.resolutionFailed() && decision.safeDecodePath(),
+                "stack representation failed to resolve in live GameTestServer: " + decision.detail());
+
+        String expectedProfileMod = System.getProperty("runicskills.expectedProfileMod", "").trim();
+        if (!expectedProfileMod.isEmpty()) {
+            h.assertTrue(net.neoforged.fml.ModList.get().isLoaded(expectedProfileMod),
+                    "requested profile mod '" + expectedProfileMod + "' did not load");
+        }
+
+        boolean foreignGlobalMod = net.neoforged.fml.ModList.get().isLoaded("biggerstacks")
+                || net.neoforged.fml.ModList.get().isLoaded("megastacks")
+                || net.neoforged.fml.ModList.get().isLoaded("allstacksinfinite")
+                || net.neoforged.fml.ModList.get().isLoaded("bigstacks")
+                || net.neoforged.fml.ModList.get().isLoaded("stackcraft")
+                || net.neoforged.fml.ModList.get().isLoaded("stacksizetweaks");
+        if (!foreignGlobalMod) {
             h.assertTrue(provider == StackRepresentationProvider.RUNIC, "unexpected owner " + provider);
-            h.assertTrue(provider.ownsNbtCount() && provider.ownsNetworkCount(), "Runic count hooks inactive");
-            h.assertTrue(provider.maxRepresentableCount() == StackCapacityMath.MAX_SERIALIZED_COUNT, "Runic bound changed");
-            h.assertTrue(PlayerStackPolicy.deferralReason().isEmpty(), "Pack Mule deferred with no foreign provider");
+            h.assertTrue(decision.ownsSaveCountWrites() && decision.ownsCreativeDecode()
+                    && decision.ownsCreativePlacement() && decision.grantsPackMuleCapacity(),
+                    "Runic count/capacity flags inactive");
+            h.assertTrue(decision.maxRepresentableCount() == StackCapacityMath.MAX_SERIALIZED_COUNT, "Runic bound changed");
+            h.assertTrue(PlayerStackPolicy.deferralReason().isEmpty(), "Pack Mule deferred with no foreign global provider");
             ServerPlayer off = player(h, "pack_repr_off", 0);
             ServerPlayer on = player(h, "pack_repr_on", 3);
             h.assertTrue(PlayerStackPolicy.capacity(off, new ItemStack(Items.STONE)) == 64, "rank 0 capacity");
             h.assertTrue(PlayerStackPolicy.capacity(on, new ItemStack(Items.STONE)) == 256, "rank 3 capacity");
-            h.assertTrue(StackRepresentationProvider.selected() == provider, "the perk changed the wire format");
+            h.assertTrue(StackRepresentationProvider.decision().equals(decision), "the perk changed the wire format");
         } else {
-            h.assertTrue(!provider.ownsNbtCount() && !provider.ownsNetworkCount(),
-                    "a second count codec was installed alongside Bigger Stacks");
-            h.assertTrue(!provider.grantsPackMuleCapacity() && !PlayerStackPolicy.deferralReason().isEmpty(),
-                    "Pack Mule was layered on a foreign provider without a reported reason");
+            h.assertTrue(!decision.ownsSaveCountWrites() && !decision.ownsCreativeDecode()
+                    && !decision.ownsCreativePlacement() && !decision.grantsPackMuleCapacity(),
+                    "conflicting Runic hooks active alongside foreign global provider: " + decision.detail());
+            h.assertTrue(decision.readsLegacyRunicSaves(), "legacy runicskills:count sidecar reads were disabled");
+            h.assertTrue(!PlayerStackPolicy.deferralReason().isEmpty(),
+                    "Pack Mule deferred without a reported reason");
+            for (String gated : new String[]{"MixCreativeSlotCodec", "MixPackMulePacketListener",
+                    "MixPackMuleMenu", "MixInvWrapper"}) {
+                String status = com.otectus.runicskills.mixin.RunicSkillsMixinPlugin.stackMixinStatus(gated);
+                h.assertTrue(status.startsWith("skipped") || status.equals("not queried"),
+                        "conflicting mixin " + gated + " was applied under foreign provider: " + status);
+            }
             ServerPlayer delegated = player(h, "pack_repr_delegated", 3);
             ItemStack stone = new ItemStack(Items.STONE);
+            h.assertTrue(PlayerStackPolicy.learnedRank(delegated) == 3, "learned rank not retained");
+            h.assertTrue(PlayerStackPolicy.rank(delegated) == 0, "effective rank not 0 when deferred");
+            h.assertTrue(RegistryPerks.isDisabled(RegistryPerks.PACK_MULE.get()), "PACK_MULE not reported disabled when deferred");
+            h.assertTrue(RegistryPerks.countEnabledPerks(SkillCapability.get(delegated)) == 0,
+                    "deferred PACK_MULE consumed active-perk budget");
             h.assertTrue(PlayerStackPolicy.capacity(delegated, stone) == stone.getMaxStackSize(),
                     "foreign native maximum was multiplied");
-            h.assertTrue(StackCapacityMath.representable(StackCapacityMath.MAX_SERIALIZED_COUNT + 1L),
-                    "a supported external count was judged by the Runic limit");
-            // Deferring the perk must not cost the invariants that have nothing to do with it.
-            // MixPackMuleDrops and MixInventory's death-drop hook stay applied for exactly this:
-            // a refused toss still comes back to its owner, whole.
             ServerPlayer tossed = player(h, "pack_repr_toss", 3);
             tossed.getInventory().setItem(0, new ItemStack(Items.STONE, 256));
             Object cancel = new Object() {
@@ -428,7 +453,6 @@ public class PackMuleGameTest {
             InventoryReconciliation.restore(tossed);
             h.assertTrue(tossed.getInventory().items.stream().mapToInt(ItemStack::getCount).sum() == 256,
                     "a cancelled toss lost cargo under a foreign representation");
-            // Ordinary container traffic still conserves, with the foreign limits in charge.
             ServerPlayer clicker = player(h, "pack_repr_clicks", 3);
             SimpleContainer chest = new SimpleContainer(27);
             ChestMenu menu = ChestMenu.threeRows(84, clicker.getInventory(), chest);
@@ -445,6 +469,338 @@ public class PackMuleGameTest {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void consecutiveStacksAndAllBoundaryCountsRoundTrip(GameTestHelper h) {
+        ServerPlayer owner = player(h, "pack_consec", 3);
+        var registries = h.getLevel().registryAccess();
+        int[] boundaries = {0, 1, 16, 63, 64, 65, 98, 99, 100, 127, 128, 129, 191, 192, 193, 255, 256, 257};
+        for (int i = 0; i < boundaries.length; i++) {
+            int c1 = boundaries[i];
+            int c2 = boundaries[(i + 5) % boundaries.length];
+            ItemStack s1 = new ItemStack(Items.STONE, c1);
+            ItemStack s2 = new ItemStack(Items.OAK_PLANKS, c2);
+            if (c1 > 0) s1.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    net.minecraft.network.chat.Component.literal("Cargo A " + c1));
+            if (c2 > 0) s2.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    net.minecraft.network.chat.Component.literal("Cargo B " + c2));
+            for (int cycle = 0; cycle < 3; cycle++) {
+                owner.getInventory().clearContent();
+                owner.getInventory().setItem(0, s1.copy());
+                owner.getInventory().setItem(1, s2.copy());
+                var saved = owner.getInventory().save(new net.minecraft.nbt.ListTag());
+                owner.getInventory().clearContent();
+                owner.getInventory().load(saved);
+                s1 = owner.getInventory().getItem(0).copy();
+                s2 = owner.getInventory().getItem(1).copy();
+                h.assertTrue(s1.getCount() == c1 && s2.getCount() == c2,
+                        "3-cycle inventory save mismatch " + c1 + "/" + c2);
+                var wire = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+                try {
+                    ItemStack.OPTIONAL_STREAM_CODEC.encode(wire, s1);
+                    ItemStack.OPTIONAL_STREAM_CODEC.encode(wire, s2);
+                    wire.writeUtf("tail_marker_" + i);
+                    ItemStack r1 = ItemStack.OPTIONAL_STREAM_CODEC.decode(wire);
+                    ItemStack r2 = ItemStack.OPTIONAL_STREAM_CODEC.decode(wire);
+                    String tail = wire.readUtf();
+                    h.assertTrue(r1.getCount() == c1 && r2.getCount() == c2,
+                            "consecutive wire counts mismatch " + c1 + "/" + c2);
+                    h.assertTrue(c1 == 0 || ItemStack.isSameItemSameComponents(s1, r1), "wire identity 1");
+                    h.assertTrue(c2 == 0 || ItemStack.isSameItemSameComponents(s2, r2), "wire identity 2");
+                    h.assertTrue(("tail_marker_" + i).equals(tail) && wire.readableBytes() == 0,
+                            "consecutive packet framing misaligned for " + c1 + "/" + c2);
+                } finally {
+                    wire.release();
+                }
+            }
+        }
+        owner.getInventory().clearContent();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sidecarMigrationAndAmbiguityPreserveAllItems(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var runicDecision = StackRepresentationProvider.evaluateArtifacts(java.util.List.of());
+        var foreignDecision = StackRepresentationProvider.evaluateArtifacts(java.util.List.of(
+                new StackRepresentationProvider.ArtifactMetadata(
+                        "stackcraft", "1.21.1-0.6.0",
+                        "31504faa11a2538dbcb6ea2dcd6f2ae3f8e74efdd98bfa3c514d93d448923527",
+                        "com.iactu.stackcraft.mixin",
+                        java.util.List.of("stackcraft.mixins.json"),
+                        java.util.Set.of("com.iactu.stackcraft.mixin.ItemStackMixin",
+                                "com.iactu.stackcraft.mixin.DataComponentsMixin"),
+                        true)));
+
+        // 1. Runic -> Foreign transition: genuine runicskills:count=256 beside native count=99 restores 256!
+        ItemStack named = new ItemStack(Items.STONE, 99);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                net.minecraft.network.chat.Component.literal("Migrated Cargo"));
+        CompoundTag runicSidecarSlot = (CompoundTag) named.save(registries, new CompoundTag());
+        runicSidecarSlot.putInt(com.otectus.runicskills.common.inventory.RunicStackCodec.COUNT, 256);
+
+        var migrated = com.otectus.runicskills.common.inventory.RunicStackCodec.loadInventorySlot(
+                runicSidecarSlot, registries, tag -> ItemStack.parse(registries, tag), foreignDecision);
+        h.assertTrue(migrated.isPresent() && migrated.get().getCount() == 256
+                && "Migrated Cargo".equals(migrated.get().getHoverName().getString()),
+                "Runic -> foreign migration lost count or name: " + migrated);
+
+        // 2. Foreign native count > 1,048,576 (no sidecar) must pass through untouched under foreignDecision!
+        CompoundTag hugeForeignSlot = (CompoundTag) new ItemStack(Items.STONE, 1).save(registries, new CompoundTag());
+        hugeForeignSlot.putInt("count", 5_000_000);
+        var loadedForeign = com.otectus.runicskills.common.inventory.RunicStackCodec.loadInventorySlot(
+                hugeForeignSlot, registries,
+                tag -> {
+                    CompoundTag c = (CompoundTag) tag;
+                    int cnt = c.getInt("count");
+                    ItemStack parsed = new ItemStack(Items.STONE, cnt);
+                    return java.util.Optional.of(parsed);
+                },
+                foreignDecision);
+        h.assertTrue(loadedForeign.isPresent() && loadedForeign.get().getCount() == 5_000_000,
+                "foreign native count > 1,048,576 was wrongly capped: " + loadedForeign);
+
+        // 3. Reverse transition (Foreign -> Runic): native count=256 without sidecar restores 256!
+        CompoundTag reverseSlot = (CompoundTag) new ItemStack(Items.STONE, 1).save(registries, new CompoundTag());
+        reverseSlot.putInt("count", 256);
+        var reversed = com.otectus.runicskills.common.inventory.RunicStackCodec.loadInventorySlot(
+                reverseSlot, registries, tag -> ItemStack.parse(registries, tag), runicDecision);
+        h.assertTrue(reversed.isPresent() && reversed.get().getCount() == 256,
+                "Foreign -> Runic reverse migration lost count: " + reversed);
+
+        // 4. Ambiguous records (native=40 + sidecar=256; native=300 + sidecar=256): never additive!
+        CompoundTag ambigLow = (CompoundTag) new ItemStack(Items.STONE, 40).save(registries, new CompoundTag());
+        ambigLow.putInt(com.otectus.runicskills.common.inventory.RunicStackCodec.COUNT, 256);
+        var resLow = com.otectus.runicskills.common.inventory.RunicStackCodec.loadInventorySlot(
+                ambigLow, registries, tag -> ItemStack.parse(registries, tag), foreignDecision);
+        h.assertTrue(resLow.isPresent() && resLow.get().getCount() == 40,
+                "ambiguous low native + sidecar invented items: " + resLow);
+
+        CompoundTag ambigHigh = (CompoundTag) new ItemStack(Items.STONE, 1).save(registries, new CompoundTag());
+        ambigHigh.putInt("count", 300);
+        ambigHigh.putInt(com.otectus.runicskills.common.inventory.RunicStackCodec.COUNT, 256);
+        var resHigh = com.otectus.runicskills.common.inventory.RunicStackCodec.loadInventorySlot(
+                ambigHigh, registries,
+                tag -> java.util.Optional.of(new ItemStack(Items.STONE, ((CompoundTag) tag).getInt("count"))),
+                foreignDecision);
+        h.assertTrue(resHigh.isPresent() && resHigh.get().getCount() == 300,
+                "ambiguous foreign count + stale sidecar altered foreign count: " + resHigh);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void twoPlayersStrictSlotsAndBaselineOverrideStayIsolated(GameTestHelper h) {
+        if (capacityDeferred(h)) return;
+        ServerPlayer r0 = player(h, "pack_pair_r0", 0);
+        ServerPlayer r3 = player(h, "pack_pair_r3", 3);
+        ServerPlayer r1 = player(h, "pack_pair_r1", 1);
+        ServerPlayer r2 = player(h, "pack_pair_r2", 2);
+        ItemStack stone = new ItemStack(Items.STONE);
+        h.assertTrue(PlayerStackPolicy.capacity(r0, stone) == 64 && PlayerStackPolicy.capacity(r3, stone) == 256,
+                "rank 0 and rank 3 leaked");
+        h.assertTrue(PlayerStackPolicy.capacity(r1, stone) == 128 && PlayerStackPolicy.capacity(r2, stone) == 192,
+                "rank 1 and rank 2 leaked");
+
+        net.minecraft.world.inventory.Slot strictSlot = new net.minecraft.world.inventory.Slot(r3.getInventory(), 0, 0, 0) {
+            @Override public int getMaxStackSize() { return 16; }
+        };
+        net.minecraft.world.inventory.Slot filteredSlot = new net.minecraft.world.inventory.Slot(r3.getInventory(), 1, 0, 0) {
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+        };
+        h.assertTrue(strictSlot.getMaxStackSize(stone) == 16, "stricter slot widened");
+        h.assertTrue(filteredSlot.getMaxStackSize(stone) == 64, "disallowed slot widened");
+
+        // Explicit DataComponents.MAX_STACK_SIZE patch raising a non-64 item to 64 must be respected (never multiplied).
+        ItemStack patched = new ItemStack(Items.ENDER_PEARL);
+        patched.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 64);
+        h.assertTrue(patched.getMaxStackSize() == 64, "patch did not raise ender pearl max stack size to 64");
+        h.assertTrue(!PlayerStackPolicy.eligible(patched) && PlayerStackPolicy.capacity(r3, patched) == 64,
+                "patched max_stack_size stack was multiplied");
+
+        // Simulated Upstack baseline override (formerly non-64 item raised to 64) must not be multiplied.
+        try {
+            PlayerStackPolicy.recordBaselineMaxStackSizeForTest(Items.STONE, 16);
+            h.assertTrue(!PlayerStackPolicy.eligible(stone) && PlayerStackPolicy.capacity(r3, stone) == 64,
+                    "baseline non-64 override was multiplied");
+        } finally {
+            PlayerStackPolicy.clearBaselineForTest();
+        }
+        h.assertTrue(PlayerStackPolicy.capacity(r3, stone) == 256, "baseline reset failed");
+
+        PlayerInvWrapper w0 = new PlayerInvWrapper(r0.getInventory());
+        ItemStack src = new ItemStack(Items.STONE, 64);
+        h.assertTrue(w0.insertItem(0, src, true).isEmpty() && r0.getInventory().getItem(0).isEmpty(),
+                "rank 0 wrapper simulation mutated");
+        h.assertTrue(w0.getSlotLimit(0) == r0.getInventory().getMaxStackSize(),
+                "rank 0 wrapper altered native slot limit: " + w0.getSlotLimit(0));
+        h.assertTrue(new PlayerInvWrapper(r3.getInventory()).getSlotLimit(0) == 256,
+                "rank 3 wrapper did not expose 256 limit");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void recoveryUnresolvedCloneAntiStarvationRetryAndBoundedDrops(GameTestHelper h) {
+        ServerPlayer p = player(h, "pack_recovery_full", 3);
+
+        CompoundTag ghost = new CompoundTag();
+        ghost.putString("id", "nonexistentmod:ghost_ore");
+        ghost.putInt("count", 1);
+        ghost.putInt(com.otectus.runicskills.common.inventory.RunicStackCodec.COUNT, 42);
+        net.minecraft.nbt.ListTag pending = new net.minecraft.nbt.ListTag();
+        pending.add(ghost);
+        p.getPersistentData().put(InventoryReconciliation.RECOVERY, pending);
+        InventoryReconciliation.restore(p);
+        h.assertTrue(InventoryReconciliation.pendingRecoveryCount(p) == 0, "ghost left in live queue");
+        h.assertTrue(InventoryReconciliation.unresolvedCount(p) == 1, "ghost record was dropped");
+        h.assertTrue(InventoryReconciliation.nativeExcess(p) >= 1, "nativeExcess omitted unresolved record");
+
+        InventoryReconciliation.recover(p, new ItemStack(Items.IRON_INGOT, 10));
+        ServerPlayer cloned = player(h, "pack_recovery_clone", 3);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone(cloned, p, true));
+        h.assertTrue(InventoryReconciliation.pendingRecoveryCount(cloned) == 1, "Clone dropped RECOVERY");
+        h.assertTrue(InventoryReconciliation.unresolvedCount(cloned) == 1, "Clone dropped RECOVERY_UNRESOLVED");
+
+        net.minecraft.nbt.ListTag validUnresolved = new net.minecraft.nbt.ListTag();
+        validUnresolved.add(InventoryReconciliation.wrapUnresolved(cloned.getUUID(),
+                com.otectus.runicskills.common.inventory.RunicStackCodec.save(
+                        new ItemStack(Items.DIAMOND, 12), h.getLevel().registryAccess()),
+                "test mod restored"));
+        cloned.getPersistentData().put(InventoryReconciliation.RECOVERY_UNRESOLVED, validUnresolved);
+        cloned.getInventory().clearContent();
+        var firstRetry = InventoryReconciliation.retryUnresolved(cloned, true);
+        int diamondsAfterFirst = cloned.getInventory().items.stream()
+                .filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+        var secondRetry = InventoryReconciliation.retryUnresolved(cloned, true);
+        int diamondsAfterSecond = cloned.getInventory().items.stream()
+                .filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+        h.assertTrue(firstRetry.resolved() == 1 && firstRetry.remainingUnresolved() == 0 && diamondsAfterFirst == 12,
+                "first retry failed: " + firstRetry + " diamonds=" + diamondsAfterFirst);
+        h.assertTrue(secondRetry.resolved() == 0 && diamondsAfterSecond == 12,
+                "second retry granted duplicate items: " + diamondsAfterSecond);
+
+        ServerPlayer rr = player(h, "pack_rr", 0);
+        for (int i = 0; i < 35; i++) rr.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        rr.getInventory().setItem(35, new ItemStack(Items.GOLD_INGOT, 1));
+        net.minecraft.nbt.ListTag bigQueue = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 128; i++) {
+            bigQueue.add(com.otectus.runicskills.common.inventory.RunicStackCodec.save(
+                    new ItemStack(Items.COBBLESTONE, 1), h.getLevel().registryAccess()));
+        }
+        bigQueue.add(com.otectus.runicskills.common.inventory.RunicStackCodec.save(
+                new ItemStack(Items.GOLD_INGOT, 5), h.getLevel().registryAccess()));
+        rr.getPersistentData().put(InventoryReconciliation.RECOVERY, bigQueue);
+        InventoryReconciliation.restore(rr, true);
+        InventoryReconciliation.restore(rr, true);
+        h.assertTrue(rr.getInventory().getItem(35).getCount() == 6,
+                "round-robin starved tail entry past 128 budget: slot35=" + rr.getInventory().getItem(35).getCount());
+
+        ServerPlayer retPlayer = player(h, "pack_toss_returned", 3);
+        retPlayer.getInventory().clearContent();
+        Object returningListener = new Object() {
+            @net.neoforged.bus.api.SubscribeEvent
+            public void toss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
+                if (event.getPlayer() == retPlayer) {
+                    retPlayer.getInventory().add(event.getEntity().getItem().copy());
+                    event.setCanceled(true);
+                }
+            }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(returningListener);
+        try {
+            retPlayer.drop(new ItemStack(Items.EMERALD, 16), false);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(returningListener);
+        }
+        InventoryReconciliation.restore(retPlayer, true);
+        int emeraldTotal = retPlayer.getInventory().items.stream()
+                .filter(s -> s.is(Items.EMERALD)).mapToInt(ItemStack::getCount).sum();
+        h.assertTrue(emeraldTotal == 16 && InventoryReconciliation.pendingRecoveryCount(retPlayer) == 0,
+                "listener-returned canceled toss duplicated items: total=" + emeraldTotal);
+
+        ServerPlayer hugeDropper = player(h, "pack_huge_drop", 0);
+        hugeDropper.getInventory().clearContent();
+        java.util.List<ItemStack> spawned = new java.util.ArrayList<>();
+        Object dropCounter = new Object() {
+            @net.neoforged.bus.api.SubscribeEvent
+            public void toss(net.neoforged.neoforge.event.entity.item.ItemTossEvent event) {
+                if (event.getPlayer() == hugeDropper) {
+                    spawned.add(event.getEntity().getItem().copy());
+                }
+            }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(dropCounter);
+        try {
+            hugeDropper.drop(new ItemStack(Items.STONE, 10_000), false);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(dropCounter);
+        }
+        long spawnedSum = spawned.stream().mapToLong(ItemStack::getCount).sum();
+        long recoveredSum = 0L;
+        net.minecraft.nbt.ListTag recList = hugeDropper.getPersistentData()
+                .getList(InventoryReconciliation.RECOVERY, net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < recList.size(); i++) {
+            recoveredSum += com.otectus.runicskills.common.inventory.RunicStackCodec.load(
+                    recList.getCompound(i), h.getLevel().registryAccess()).getCount();
+        }
+        h.assertTrue(spawned.size() <= InventoryReconciliation.MAX_SPLIT_DROPS_PER_CALL,
+                "unbounded split drop spawned " + spawned.size() + " entities");
+        h.assertTrue(spawnedSum + recoveredSum == 10_000L,
+                "bounded drop failed conservation: spawned=" + spawnedSum + " recovered=" + recoveredSum);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void villagerHagglerResetReopenAndSecondCustomerLifecycle(GameTestHelper h) {
+        ServerPlayer haggler = MockPlayers.connectedServerPlayer(h, "villager_haggler");
+        ServerPlayer plain = MockPlayers.connectedServerPlayer(h, "villager_plain");
+        var hCap = SkillCapability.get(haggler);
+        hCap.setSkillLevel(RegistryPerks.HAGGLER.get().getSkill(), 32);
+        hCap.setPerkRank(RegistryPerks.HAGGLER.get(), 1);
+
+        var villager = net.minecraft.world.entity.EntityType.VILLAGER.create(h.getLevel());
+        h.assertTrue(villager != null, "failed to create villager");
+        var pos = h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+        villager.moveTo(pos.getX(), pos.getY(), pos.getZ());
+        var offer = new net.minecraft.world.item.trading.MerchantOffer(
+                new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 20),
+                java.util.Optional.empty(), new ItemStack(Items.DIAMOND, 1), 10, 1, 0.05F);
+        villager.getOffers().clear();
+        villager.getOffers().add(offer);
+
+        villager.setTradingPlayer(haggler);
+        try {
+            var updateMethod = net.minecraft.world.entity.npc.Villager.class.getDeclaredMethod("updateSpecialPrices",
+                    net.minecraft.world.entity.player.Player.class);
+            updateMethod.setAccessible(true);
+            var resetMethod = net.minecraft.world.entity.npc.Villager.class.getDeclaredMethod("resetSpecialPrices");
+            resetMethod.setAccessible(true);
+
+            updateMethod.invoke(villager, haggler);
+            int firstCost = offer.getCostA().getCount();
+            h.assertTrue(firstCost < 20 && firstCost >= 1, "Haggler did not discount emerald trade: " + firstCost);
+
+            updateMethod.invoke(villager, haggler);
+            h.assertTrue(offer.getCostA().getCount() == firstCost,
+                    "reopening accumulated double discount: " + offer.getCostA().getCount() + " vs " + firstCost);
+
+            resetMethod.invoke(villager);
+            villager.setTradingPlayer(plain);
+            updateMethod.invoke(villager, plain);
+            h.assertTrue(offer.getCostA().getCount() == 20,
+                    "second customer inherited stale Haggler delta/overcharge: " + offer.getCostA().getCount());
+
+            resetMethod.invoke(villager);
+            villager.setTradingPlayer(haggler);
+            updateMethod.invoke(villager, haggler);
+            h.assertTrue(offer.getCostA().getCount() == firstCost,
+                    "Haggler second session differed from first: " + offer.getCostA().getCount() + " vs " + firstCost);
+        } catch (ReflectiveOperationException failure) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("reflection error: " + failure);
+        }
+        h.succeed();
+    }
+
     static int total(ChestMenu menu) {
         return menu.slots.stream().mapToInt(s -> s.getItem().getCount()).sum() + menu.getCarried().getCount();
     }

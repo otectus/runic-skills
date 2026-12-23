@@ -610,11 +610,12 @@ public class RunicSkillsScreen extends Screen {
     }
 
     private void drawPerkIcon(GuiGraphics guiGraphics, SkillCapability capability, Perk perk, IconLayout iconLayout, int mouseX, int mouseY) {
-        int toggleState = perk.canPerk() ? 24 : 0;
+        boolean disabled = RegistryPerks.isDisabled(perk);
+        int toggleState = (!disabled && perk.canPerk()) ? 24 : 0;
         guiGraphics.blit(perk.getTexture(), iconLayout.textureX(), iconLayout.textureY(), 0.0F, 0.0F, 16, 16, 16, 16);
         guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, toggleState, 24, 24, 72, 72);
 
-        if (!perk.getToggle() || com.otectus.runicskills.integration.ParCoolActionCatalog.isBlockedByPrerequisite(capability, perk)) {
+        if (disabled || !perk.getToggle() || com.otectus.runicskills.integration.ParCoolActionCatalog.isBlockedByPrerequisite(capability, perk)) {
             guiGraphics.pose().pushPose();
             RenderSystem.enableBlend();
             guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, 48.0F, 24, 24, 72, 72);
@@ -1086,9 +1087,25 @@ public class RunicSkillsScreen extends Screen {
                         AdjustPassiveSP.send(passive, bulkClickAmount(remaining));
                         return true;
                     }
-                } else if (item instanceof Perk perk && iconLayout.frameBounds().contains(mouseX, mouseY) && perk.getToggle()) {
-                    Utils.playSound();
+                } else if (item instanceof Perk perk && iconLayout.frameBounds().contains(mouseX, mouseY)) {
                     int currentRank = detailState.capability().getPerkRank(perk);
+                    if (RegistryPerks.isDisabled(perk)) {
+                        if (currentRank > 0) {
+                            Utils.playSound();
+                            TogglePerkSP.send(perk, 0);
+                            return true;
+                        }
+                        return false;
+                    }
+                    if (!perk.getToggle()) {
+                        if (currentRank > 0) {
+                            Utils.playSound();
+                            TogglePerkSP.send(perk, 0);
+                            return true;
+                        }
+                        return false;
+                    }
+                    Utils.playSound();
                     if (perk.getMaxRank() <= 1) {
                         TogglePerkSP.send(perk, currentRank == 0);
                     } else {

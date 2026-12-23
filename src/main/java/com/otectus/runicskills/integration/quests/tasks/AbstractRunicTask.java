@@ -57,11 +57,19 @@ public abstract class AbstractRunicTask extends Task {
         if (player == null) return;
         TeamData team = TeamData.get(player);
         if (team == null) return;
+        if (!team.canStartTasks(getQuest())) return;
 
         long current = team.getProgress(this);
-        if (sticky && current >= getMaxProgress()) return;
+        boolean completed = team.isCompleted(this);
+        if (sticky && completed && current >= getMaxProgress()) return;
 
         long next = computeProgress(player);
+        if (!completed && current >= getMaxProgress() && next >= getMaxProgress()) {
+            // Self-heal saves where pre-unlock evaluation wrote progress without completing the quest task.
+            team.setProgress(this, 0L);
+            team.setProgress(this, next);
+            return;
+        }
         if (next != current) {
             team.setProgress(this, next);
         }

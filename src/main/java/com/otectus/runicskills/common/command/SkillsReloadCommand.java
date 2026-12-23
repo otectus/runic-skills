@@ -73,7 +73,9 @@ public class SkillsReloadCommand {
                 // immediately without requiring a relog.
                 RegistryAttributes.modifierAttributes(sp);
                 com.otectus.runicskills.common.inventory.InventoryReconciliation.restore(sp);
-                com.otectus.runicskills.common.inventory.InventoryReconciliation.normalize(sp, false);
+                if (com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()) {
+                    com.otectus.runicskills.common.inventory.InventoryReconciliation.normalize(sp, false);
+                }
                 sp.containerMenu.broadcastFullState();
             }
         }

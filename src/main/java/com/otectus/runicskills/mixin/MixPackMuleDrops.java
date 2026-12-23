@@ -9,32 +9,55 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
- * A tossed stack reaches the ground, or comes back to its owner.
- *
- * <p>Applied under every stack representation despite the name. The split is driven by the item's
- * own current maximum, so a foreign provider that stacks an item to a thousand simply drops it whole
- * — and the recovery branch runs at any count, including a single item whose {@code ItemTossEvent}
- * another mod cancelled. Gating this on Pack Mule would turn a refused drop into a deleted one.
+ * A tossed stack reaches the ground, is returned by a listener, or comes back to its owner via
+ * bounded lossless recovery.
  */
 @Mixin(Player.class)
 public abstract class MixPackMuleDrops {
     @WrapMethod(method = "drop(Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/world/entity/item/ItemEntity;")
     private ItemEntity runicskills$splitToss(ItemStack source, boolean name, Operation<ItemEntity> original) {
+        if (source == null || source.isEmpty()) return original.call(source, name);
         int natural = Math.max(1, source.getMaxStackSize());
         Player player = (Player) (Object) this;
         if (source.getCount() <= natural) {
+            int expected = source.getCount();
             ItemStack owned = source.copy();
+            long before = player.level().isClientSide() ? 0L : InventoryReconciliation.countMatchingOwned(player, owned);
             ItemEntity entity = original.call(source, name);
-            if (!owned.isEmpty() && (entity == null || (!player.level().isClientSide() && !entity.isAddedToLevel()
-                    && player.captureDrops() == null))) InventoryReconciliation.recover(player, owned);
+            boolean refused = !player.level().isClientSide()
+                    && (entity == null || (!entity.isAddedToLevel() && player.captureDrops() == null && !entity.getItem().isEmpty()));
+            if (refused) {
+                long after = InventoryReconciliation.countMatchingOwned(player, owned);
+                long returned = Math.max(0L, after - before);
+                long missing = Math.max(0L, (long) expected - returned);
+                if (missing > 0L) InventoryReconciliation.recoverExact(player, owned, missing);
+            }
             return entity;
         }
         ItemEntity first = null;
-        for (int left = source.getCount(); left > 0; left -= Math.min(left, natural)) {
-            ItemStack part = source.copyWithCount(Math.min(left, natural));
+        int left = source.getCount();
+        int spawnedChunks = 0;
+        while (left > 0 && spawnedChunks < InventoryReconciliation.MAX_SPLIT_DROPS_PER_CALL) {
+            int partCount = Math.min(left, natural);
+            ItemStack part = source.copyWithCount(partCount);
+            ItemStack snapshot = part.copy();
+            long before = player.level().isClientSide() ? 0L : InventoryReconciliation.countMatchingOwned(player, snapshot);
             ItemEntity entity = original.call(part, name);
-            if (entity == null || (!player.level().isClientSide() && !entity.isAddedToLevel() && player.captureDrops() == null)) InventoryReconciliation.recover(player, part);
-            else if (first == null) first = entity;
+            boolean refused = !player.level().isClientSide()
+                    && (entity == null || (!entity.isAddedToLevel() && player.captureDrops() == null && !entity.getItem().isEmpty()));
+            if (refused) {
+                long after = InventoryReconciliation.countMatchingOwned(player, snapshot);
+                long returned = Math.max(0L, after - before);
+                long missing = Math.max(0L, (long) partCount - returned);
+                if (missing > 0L) InventoryReconciliation.recoverExact(player, snapshot, missing);
+            } else if (first == null) {
+                first = entity;
+            }
+            left -= partCount;
+            spawnedChunks++;
+        }
+        if (left > 0 && !player.level().isClientSide()) {
+            InventoryReconciliation.recoverExact(player, source, left);
         }
         return first;
     }
