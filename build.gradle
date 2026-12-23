@@ -268,7 +268,11 @@ minecraft {
                     "${project.findProperty('parcoolProfile') == 'true' ? 'parcool-' : ''}" +
                     "${project.findProperty('scgunsProfile') == 'true' ? 'scguns-' + (project.findProperty('scgunsFile') ?: '5630448') + '-' : ''}" +
                     "${project.findProperty('cgmProfile') == 'true' ? 'cgm-' + (project.findProperty('cgmFile') ?: '5212457') + '-' : ''}" +
+                    "${project.findProperty('biggerStacksProfile') == 'true' ? 'biggerstacks-' : ''}" +
                     "${project.findProperty('immersiveProfile') == 'true' ? 'immersive-' + ((project.findProperty('immersiveMods') ?: 'all').toString().replace(',', '_')) + '-' : ''}${addons}"
+            if (project.findProperty('biggerStacksProfile') == 'true') {
+                property 'runicskills.expectedProfileMod', 'biggerstacks'
+            }
             args '--world', "gametest-${profile.replaceAll('[^a-zA-Z0-9_-]', '_')}"
         }
 
@@ -608,8 +612,8 @@ dependencies {
         if (biggerStacksJar.exists()) {
             runtimeOnly fg.deobf("local.mods:biggerstacks:1.20.1-2026.06.17:all")
         } else {
-            logger.lifecycle("biggerStacksProfile requested but ${biggerStacksJar} is absent; " +
-                    "the profile is skipped. See docs/COMPATIBILITY_LEDGER_2.2.1.md for the exact artifact.")
+            throw new GradleException("biggerStacksProfile requested but ${biggerStacksJar} is absent. " +
+                    "Place biggerstacks-1.20.1-2026.06.17-all.jar in libs/ before running -PbiggerStacksProfile=true.")
         }
     }
 
@@ -712,21 +716,56 @@ dependencies {
     compileOnly fg.deobf("com.ldtteam:blockui:1.20.1-1.0.194")
     compileOnly fg.deobf("com.ldtteam:domum_ornamentum:1.20.1-1.0.288-snapshot:universal")
 
-    // MCA: Reputation — OPTIONAL integration, compile-only. The sibling mod is not published to a
-    // Maven, so we compile against its dev-mapped class output. Never bundled and never a runtime
-    // dependency: the real mod supplies these classes, and the only class naming them
-    // (McaReputationIntegration) is loaded reflectively through RunicSkills.tryLoadIntegration.
+    // MCA: Reputation — OPTIONAL integration, compile-only. Resolved from the vendored,
+    // hash-pinned API jar in libs/api/ (see gradle/sibling-apis.properties), so a fresh clone
+    // builds standalone without needing a prebuilt sibling checkout. Never bundled and never a
+    // runtime dependency: the real mod supplies these classes, and McaReputationIntegration is
+    // loaded reflectively through RunicSkills.tryLoadIntegration.
     //
-    // Build MCA: Reputation first (`../MCAReputation: ./gradlew classes`). When it is absent this
-    // warns rather than failing, so a fresh clone still builds — the integration class is what
-    // stops compiling, not the mod.
-    def mcaReputationClasses = file("${projectDir}/../MCAReputation/build/classes/java/main")
-    if (mcaReputationClasses.exists()) {
-        compileOnly files(mcaReputationClasses)
-    } else {
-        logger.warn("MCA: Reputation classes not found at ${mcaReputationClasses}; build it first " +
-                "(../MCAReputation: ./gradlew classes) or the optional Reputation integration will not compile.")
+    // Pass -PmcaReputationApiPath=<jar or class dir> (or -PmcaReputationClasses=<dir>) to compile
+    // against an unvendored local build, or -PskipReputationCompat=true to exclude the integration.
+    def mcaReputationSkip = project.findProperty('skipReputationCompat')?.toString() == 'true'
+    def mcaReputationSiblingProps = new Properties()
+    def mcaReputationPropsFile = file('gradle/sibling-apis.properties')
+    if (mcaReputationPropsFile.exists()) {
+        mcaReputationPropsFile.withInputStream { mcaReputationSiblingProps.load(it) }
     }
+    def mcaReputationOverrideProp = ['mcaReputationApiPath', 'mcaReputationClasses'].find { project.findProperty(it) }
+    def mcaReputationApiFile = null
+    def mcaReputationApiPinned = false
+    if (!mcaReputationSkip) {
+        if (mcaReputationOverrideProp) {
+            mcaReputationApiFile = file(project.property(mcaReputationOverrideProp))
+            if (!mcaReputationApiFile.exists()) {
+                throw new GradleException("-P${mcaReputationOverrideProp}=${project.property(mcaReputationOverrideProp)} does not exist")
+            }
+            logger.lifecycle("sibling API override in effect: mcareputation <- ${mcaReputationApiFile} (SHA-256 check skipped)")
+        } else {
+            def relativeApi = mcaReputationSiblingProps.getProperty('mcareputation.jar')
+            if (relativeApi) {
+                def candidate = file(relativeApi)
+                if (candidate.exists()) {
+                    mcaReputationApiFile = candidate
+                    mcaReputationApiPinned = true
+                }
+            }
+        }
+    }
+    if (mcaReputationApiFile != null) {
+        compileOnly files(mcaReputationApiFile)
+        testImplementation files(mcaReputationApiFile)
+    } else {
+        sourceSets.main.java.exclude 'com/otectus/runicskills/integration/McaReputationIntegration.java'
+        sourceSets.test.java.exclude 'com/otectus/runicskills/integration/McaReputationIntegrationTest.java'
+        logger.warn("MCA: Reputation API jar unavailable${mcaReputationSkip ? ' (skipReputationCompat=true)' : ''}; " +
+                "excluding McaReputationIntegration from compilation.")
+    }
+    rootProject.ext.mcaReputationApi = [
+            file  : mcaReputationApiFile,
+            pinned: mcaReputationApiPinned,
+            sha256: mcaReputationSiblingProps.getProperty('mcareputation.sha256'),
+            version: mcaReputationSiblingProps.getProperty('mcareputation.version'),
+    ]
 
     // Tinker's Construct runtime profile, selected by a Gradle property:
     //
@@ -1258,6 +1297,37 @@ tasks.register('checkSidedImports') {
         }
     }
 }
+tasks.register('verifySiblingApis') {
+    group = 'verification'
+    description = 'Fails if a vendored sibling API jar does not match its pinned SHA-256.'
+    doLast {
+        def api = rootProject.ext.mcaReputationApi
+        if (api == null || api.file == null || !api.pinned) {
+            logger.lifecycle('verifySiblingApis: mcareputation API jar is skipped or overridden; hash not checked.')
+            return
+        }
+        if (!api.sha256) {
+            throw new GradleException("gradle/sibling-apis.properties has no 'mcareputation.sha256' key")
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        api.file.withInputStream { stream ->
+            byte[] buffer = new byte[8192]
+            int read
+            while ((read = stream.read(buffer)) != -1) {
+                digest.update(buffer, 0, read)
+            }
+        }
+        def actual = digest.digest().encodeHex().toString()
+        if (!api.sha256.equalsIgnoreCase(actual)) {
+            throw new GradleException("verifySiblingApis failed: ${api.file} does not match mcareputation.sha256 " +
+                    "(expected ${api.sha256}, actual ${actual})")
+        }
+        logger.lifecycle('verifySiblingApis: every pinned sibling API jar matches its SHA-256.')
+    }
+}
+tasks.named('compileJava').configure { dependsOn 'verifySiblingApis' }
+tasks.named('check').configure { dependsOn 'verifySiblingApis' }
+
 tasks.named('check').configure { dependsOn 'checkSidedImports' }
 
 // Lock-provider enforcement: every integration class that exposes a `generateLockItems()` method

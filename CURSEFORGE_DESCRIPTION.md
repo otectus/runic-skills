@@ -34,19 +34,19 @@ Each skill unlocks its own branch of abilities and stat upgrades:
 
 Your total level is the sum of all ten, and a server can cap it. The progression editor offers presets and an automatic budget that lets every skill reach its maximum.
 
-**Pack Mule** is a three-rank Strength perk: carry ordinary items in stacks of 128, 192 or 256 in your inventory and offhand. Special items and storage containers keep their own limits.
+**Pack Mule** is a three-rank Strength perk: carry ordinary items in stacks of 128, 192 or 256 in your inventory and offhand. Special items, Numismatic Overhaul coins, and storage containers keep their own limits. When another stack-size or currency representation mod (Bigger Stacks, Mega Stacks, Numismatic Overhaul `1.20.1`, AllStacksInfinite) is installed, Runic Skills delegates stack limits transparently, preserves your learned Pack Mule rank, and exempts it from active perk budgets.
 
 ---
 
 ## What you spend it on
 
-**Perks — 445 abilities you pick.**
-Perks unlock at skill breakpoints and you toggle them on and off freely from the Skills screen. *Vein Miner* cascades an ore vein in one break. *Wormhole Storage* opens your ender chest from anywhere. *Haggler* talks villagers down. *Cleave* splashes damage into the crowd around your target. You have a limited number of active slots, so a build is about what you leave off as much as what you take.
+**Perks — 549 abilities across core and optional integrations.**
+Perks unlock at skill breakpoints and you toggle them on and off freely from the Skills screen. *Vein Miner* cascades an ore vein in one break. *Wormhole Storage* opens your ender chest from anywhere. *Haggler* talks villagers down (including proportional coin discounts with Numismatic Overhaul). *Cleave* splashes damage into the crowd around your target. You have a limited number of active slots, so a build is about what you leave off as much as what you take.
 
-**Passives — 38 permanent stat upgrades.**
+**Passives — 41 permanent stat upgrades.**
 Pour levels into +Max Health, +Attack Damage, +Movement Speed, +Armour Toughness, +Projectile Damage and more. These use Minecraft's real attribute system, so they stack correctly with your gear and with other mods. Shift, Ctrl and Alt buy 5, 10, or as many as you can afford at once.
 
-**Powers — a second loadout, 75 of them live.**
+**Powers — a second loadout, 115 of them live.**
 A separate set of slots from perks, on their own point budget: **5 Marks, 3 Seals and 1 Crown**, escalating in strength, with each tier requiring one of the tier below already slotted in the same school. Thirty are cross-cutting — projectile, channel, summon, mobility, weapon-caster and utility — and work in **any** pack. The other forty-five belong to the nine magic schools and each needs Iron's Spells 'n Spellbooks. All seventy-five execute their intended effects. Equip them from the Powers panel, reachable from a button on the Skills screen.
 
 **Titles — 77 badges for real milestones.**
@@ -101,7 +101,7 @@ Works in single-player, LAN and on dedicated servers, using the same jar everywh
 
 - **Iron's Spells 'n Spellbooks** (3.16.3+) — all nine magic schools, the entire Powers system, summon hooks, spellbooks gated by how much magic they can actually hold, and spells gated separately from the book carrying them
 - **Apprentice's Codex** — its books, spellguns, swingcast weapons and devices are gated on the same terms as everything else, and a refused spellgun shot costs no mana and no ammunition
-- **Bigger Stacks** — the two mods no longer fight over how a stack count is stored. Bigger Stacks keeps the counts, Runic Skills stands down, and Pack Mule waits rather than stacking a second multiplier on top
+- **Stack-size & currency coexistence** — unified `StackRepresentationProvider` negotiation and early `runicskills:stack_wire` handshake cleanly delegate stack counts to **Numismatic Overhaul `2.0.0`–`2.0.2`**, **Bigger Stacks `2026.06.17`**, **Mega Stacks `1.0.0`**, and **AllStacksInfinite `14.3.0.11`** without mixin crashes, while preserving learned Pack Mule ranks, reading legacy saves safely, and applying proportional `Haggler` coin discounts without leaking discounts to subsequent customers. Inspect live ownership with `/skills locks representation` and manage retained or unresolved cargo with `/skills packmule status|normalize|retry`.
 - **Ars Nouveau** — spell damage, mana regeneration, glyph mastery
 - **Apotheosis / Apothic Attributes** — affix, gem and socket perks, an enchantment-cap boost, gem-rarity gating on socketing, and a much wider stat pool for passives
 - **FTB Quests** — six native task types, so quests can require skill levels, total level, perk ranks, passive levels or titles
@@ -160,9 +160,15 @@ Available to everyone:
 
 | Command | Does |
 |---|---|
+| `/skills locks representation` | Inspect active stack-count owner, hooks, bounds, and `runicskills:stack_wire` signature |
+| `/skills packmule status\|normalize\|retry` | View Pack Mule deferral/cargo status, split oversized stacks, or retry unresolved recovery entries |
 | `/respec` | Reset **your own** progression |
 
 ---
+
+## What's new in 2.5.1
+
+**Native `16×16` pixel-art icon redesign, unified stack coexistence, MCA: Reputation `0.7.3` & client leak fixes.** Redraws skill, perk, passive, Power, and UI icons in crisp native `16×16` pixel art; resolves the Forge `1.20.1` startup mixin collision with Numismatic Overhaul (`2.0.0`–`2.0.2`), adds early `runicskills:stack_wire` handshake verification, delegates stack counts cleanly to verified providers (Numismatic Overhaul, Bigger Stacks, Mega Stacks `1.0.0`, AllStacksInfinite `14.3.0.11`), retains learned Pack Mule rank off-budget while deferred, hardens recovery/migration/anti-duplication with `/skills packmule retry`, fixes proportional Numismatic `Haggler` coin discounts & second-customer reputation leaks, fixes Tinkers' Station panel layout & JEI exclusion, updates MCA: Reputation integration to `0.7.3` with custom/datapack ladder resolution, fixes typed block-gate datapack precedence and per-player skill cap clamping, and fixes client teardown memory leaks in `OreDetectorRenderer` and `CustomNpcsTabsClientIntegration`.
 
 ## What's new in 2.0.5
 

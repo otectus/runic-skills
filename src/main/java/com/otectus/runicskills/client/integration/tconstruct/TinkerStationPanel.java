@@ -4,54 +4,50 @@ import com.otectus.runicskills.network.packet.client.WorkshopStatusCP;
 import com.otectus.runicskills.network.packet.common.WorkshopFocusSP;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
  * A small Runic strip beside a native Tinkers' screen: what the server would give you, and a way to
  * claim the workshop you are standing at.
  *
- * <p><b>It knows nothing about Tinker's Construct.</b> The screen is recognised by class name, the
- * quote arrives as text and one preview stack, and the position the Focus button names came from
- * the server in the last status packet. That is deliberate rather than lazy: this class is loaded
- * on every client, whatever mods are installed, so a hard reference to a {@code slimeknights} screen
- * would be a class-loading failure on the majority of installs that do not have it. It also means
- * an upstream screen refactor costs the panel, not the game.
+ * <p><b>No hard {@code slimeknights} dependency.</b> Native screens are recognised by simple class
+ * name and any Mantle {@code MultiModuleScreen#getModuleAreas()} side panels (adjacent chests,
+ * Tinker's Anvil tabs, info panels, add-on modules) are queried reflectively.
  *
- * <p><b>Placement.</b> §14.2 forbids overlapping the native modifier, repair and information tabs,
- * JEI's transfer controls and add-on screen extensions — so nothing is drawn inside the native
- * area. The panel sits immediately to the left of the container's own rectangle, which is the one
- * region the native layout and its add-ons do not use, and the button is a real
- * {@link Button} widget: keyboard-focusable, narratable, and reachable without a mouse. No
- * information here is hover-only.
+ * <p><b>Unified layout (Issue #9).</b> {@link TinkerStationPanelLayout} computes one immutable
+ * {@link TinkerStationPanelLayout.Layout} used simultaneously for the focus button's bounds, text
+ * drawing coordinates, and JEI's extra-area exclusion rectangle. Resizing, status updates, and
+ * quote updates recompute/refresh the active layout so visual bounds and hit-testing stay locked
+ * together at every GUI scale.
  */
 public final class TinkerStationPanel {
 
-    /**
-     * The native screens this panel attaches to, by simple name.
-     *
-     * <p>Simple names rather than fully-qualified ones because two of these live in different
-     * packages in different Tinkers' lines, and the panel's failure mode for a wrong guess is that
-     * it does not appear — never that something breaks.
-     */
     private static final Set<String> STATION_SCREENS = Set.of(
             "TinkerStationScreen", "CraftingStationScreen", "PartBuilderScreen",
-            "ModifierWorktableScreen", "MelterScreen", "HeatingStructureScreen", "AlloyerScreen");
-
-    /** Where the panel sits relative to the container rectangle, and how wide it is. */
-    private static final int PANEL_WIDTH = 104;
-    private static final int PANEL_GAP = 6;
+            "ModifierWorktableScreen", "MelterScreen", "HeatingStructureScreen",
+            "AlloyerScreen", "ToolTableScreen");
 
     private static boolean focused;
     private static BlockPos controller = BlockPos.ZERO;
@@ -69,27 +65,17 @@ public final class TinkerStationPanel {
     private static String quoteRecipe = "";
     private static ItemStack quotePreview = ItemStack.EMPTY;
 
-    /** The tick the last status arrived on, so the countdown is derived locally (§15.3). */
+    /** The tick the last status arrived on, so the countdown is derived locally. */
     private static long statusReceivedAt;
 
-    /**
-     * The button currently on screen, so its label can follow the focus rather than the screen.
-     *
-     * <p>A status arriving after the screen was built would otherwise leave a button reading
-     * "Focus" on a workshop the player has just claimed — the one thing the control must never do,
-     * since §14.2 requires it to say who holds the workshop and offer release.
-     */
+    private static WeakReference<AbstractContainerScreen<?>> activeScreen = new WeakReference<>(null);
     private static Button focusButton;
+    private static TinkerStationPanelLayout.Layout activeLayout;
+    private static int lastScreenWidth = -1;
+    private static int lastScreenHeight = -1;
 
-    private TinkerStationPanel() {
-    }
+    private TinkerStationPanel() {}
 
-    /**
-     * Starts listening for native screens.
-     *
-     * <p>Reached from {@code RunicSkillsClient.ClientProxy} as a method reference, guarded by the
-     * mod being loaded, exactly as the inventory-tab integrations are.
-     */
     public static void register() {
         MinecraftForge.EVENT_BUS.register(TinkerStationPanel.class);
     }
@@ -111,7 +97,7 @@ public final class TinkerStationPanel {
         menuKind = kind;
         Minecraft client = Minecraft.getInstance();
         statusReceivedAt = client.level == null ? 0L : client.level.getGameTime();
-        if (focusButton != null) focusButton.setMessage(buttonLabel());
+        refreshActiveControls();
     }
 
     /** Takes the server's latest quote for the station this player has open. */
@@ -121,8 +107,7 @@ public final class TinkerStationPanel {
         quoteKind = kind;
         quoteRecipe = recipeId;
         quotePreview = preview;
-        // The revision is not displayed; it is kept out of the panel deliberately, because a number
-        // on screen invites a player to treat it as something they can act on. It is a server fact.
+        refreshActiveControls();
     }
 
     /** Forgets everything. Called when the connection ends, like every other per-session cache. */
@@ -141,34 +126,161 @@ public final class TinkerStationPanel {
         quoteKind = "";
         quoteRecipe = "";
         quotePreview = ItemStack.EMPTY;
+        activeScreen = new WeakReference<>(null);
         focusButton = null;
+        activeLayout = null;
+        lastScreenWidth = -1;
+        lastScreenHeight = -1;
+    }
+
+    /**
+     * Returns the JEI exclusion rectangle currently reserved by this panel for {@code screen}, or
+     * an empty list if {@code screen} is not the active Tinkers' station screen.
+     */
+    public static List<Rect2i> activeExclusionAreas(AbstractContainerScreen<?> screen) {
+        if (screen == null || screen != activeScreen.get() || activeLayout == null) return List.of();
+        TinkerStationPanelLayout.Rect bounds = activeLayout.panelBounds();
+        if (bounds == null || bounds.isEmpty()) return List.of();
+        return List.of(new Rect2i(bounds.x(), bounds.y(), bounds.width(), bounds.height()));
     }
 
     /** Adds the Focus button once the native screen has finished building its own widgets. */
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
-        if (!isNativeScreen(screen)) return;
-        int left = screen.getGuiLeft() - PANEL_WIDTH - PANEL_GAP;
-        int top = screen.getGuiTop() + 4;
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) {
+            if (activeScreen.get() == event.getScreen()) {
+                activeScreen = new WeakReference<>(null);
+                focusButton = null;
+                activeLayout = null;
+            }
+            return;
+        }
+        if (!isNativeScreen(screen)) {
+            if (activeScreen.get() == screen) {
+                activeScreen = new WeakReference<>(null);
+                focusButton = null;
+                activeLayout = null;
+            }
+            return;
+        }
+        activeScreen = new WeakReference<>(screen);
         focusButton = Button.builder(buttonLabel(), button -> onFocusPressed(screen))
-                .bounds(left, top, PANEL_WIDTH, 20)
+                .bounds(0, 0, TinkerStationPanelLayout.DEFAULT_PANEL_WIDTH, TinkerStationPanelLayout.DEFAULT_BUTTON_HEIGHT)
                 .build();
+        recomputeLayout(screen);
         event.addListener(focusButton);
     }
 
-    /** Draws the quote and the focus lines beside the native screen. */
+    /** Draws the quote and focus lines using the exact same layout as the button and JEI exclusion. */
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
         if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
         if (!isNativeScreen(screen)) return;
-        GuiGraphics graphics = event.getGuiGraphics();
-        int left = screen.getGuiLeft() - PANEL_WIDTH - PANEL_GAP;
-        int top = screen.getGuiTop() + 28;
-        for (Component line : lines(screen)) {
-            graphics.drawString(Minecraft.getInstance().font, line, left, top, 0xFFFFFF);
-            top += 10;
+        if (activeScreen.get() != screen || focusButton == null || activeLayout == null) return;
+
+        if (screen.width != lastScreenWidth || screen.height != lastScreenHeight) {
+            recomputeLayout(screen);
         }
+
+        // Refresh tooltip countdown on compact fallback so hover/keyboard focus always sees live ticks.
+        if (activeLayout.compact()) {
+            focusButton.setTooltip(buildTooltip(screen));
+            return;
+        }
+
+        GuiGraphics graphics = event.getGuiGraphics();
+        Font font = Minecraft.getInstance().font;
+        int left = activeLayout.textX();
+        int top = activeLayout.textY();
+        int maxWidth = Math.max(24, activeLayout.textMaxWidth());
+        for (Component line : lines(screen)) {
+            String rendered = font.plainSubstrByWidth(line.getString(), maxWidth);
+            if (rendered.length() < line.getString().length() && maxWidth > font.width("...")) {
+                rendered = font.plainSubstrByWidth(line.getString(), maxWidth - font.width("...")) + "...";
+            }
+            Component toDraw = Component.literal(rendered).withStyle(line.getStyle());
+            graphics.drawString(font, toDraw, left, top, 0xFFFFFF);
+            top += TinkerStationPanelLayout.DEFAULT_LINE_HEIGHT;
+        }
+    }
+
+    private static void refreshActiveControls() {
+        AbstractContainerScreen<?> screen = activeScreen.get();
+        if (screen == null || focusButton == null) return;
+        recomputeLayout(screen);
+    }
+
+    private static void recomputeLayout(AbstractContainerScreen<?> screen) {
+        lastScreenWidth = screen.width;
+        lastScreenHeight = screen.height;
+
+        TinkerStationPanelLayout.Rect containerBounds = new TinkerStationPanelLayout.Rect(
+                screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), screen.getYSize());
+        List<TinkerStationPanelLayout.Rect> obstacles = new ArrayList<>();
+
+        // Include Mantle MultiModuleScreen side panels (adjacent chests, Tinker's Anvil tabs, info panels, add-ons).
+        for (Rect2i area : inspectModuleAreas(screen)) {
+            if (area == null || area.getWidth() <= 0 || area.getHeight() <= 0) continue;
+            TinkerStationPanelLayout.Rect modRect = new TinkerStationPanelLayout.Rect(
+                    area.getX(), area.getY(), area.getWidth(), area.getHeight());
+            containerBounds = containerBounds.union(modRect);
+            obstacles.add(modRect);
+        }
+
+        // Avoid overlapping any existing visible widget on the screen (except our own button).
+        for (GuiEventListener child : screen.children()) {
+            if (child == focusButton) continue;
+            if (child instanceof AbstractWidget widget && widget.visible) {
+                obstacles.add(new TinkerStationPanelLayout.Rect(
+                        widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
+            }
+        }
+
+        List<Component> textLines = lines(screen);
+        TinkerStationPanelLayout.Layout layout = TinkerStationPanelLayout.compute(
+                screen.width, screen.height, containerBounds, obstacles, textLines.size());
+        activeLayout = layout;
+
+        if (focusButton != null) {
+            TinkerStationPanelLayout.Rect btn = layout.buttonBounds();
+            focusButton.setX(btn.x());
+            focusButton.setY(btn.y());
+            focusButton.setWidth(btn.width());
+            focusButton.setHeight(btn.height());
+            focusButton.setMessage(buttonLabel());
+            focusButton.setTooltip(layout.compact() ? buildTooltip(screen) : null);
+        }
+    }
+
+    /** Reflectively queries Mantle's {@code MultiModuleScreen#getModuleAreas()} without hard references. */
+    @SuppressWarnings("unchecked")
+    private static List<Rect2i> inspectModuleAreas(Screen screen) {
+        try {
+            Method method = screen.getClass().getMethod("getModuleAreas");
+            Object result = method.invoke(screen);
+            if (result instanceof List<?> list) {
+                List<Rect2i> out = new ArrayList<>(list.size());
+                for (Object item : list) {
+                    if (item instanceof Rect2i rect) out.add(rect);
+                }
+                return out;
+            }
+        } catch (NoSuchMethodException ignored) {
+            // Not a MultiModuleScreen; standard AbstractContainerScreen bounds suffice.
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Safe degradation if an upstream signature changes.
+        }
+        return List.of();
+    }
+
+    private static Tooltip buildTooltip(AbstractContainerScreen<?> screen) {
+        List<Component> entries = lines(screen);
+        MutableComponent combined = Component.empty();
+        for (int i = 0; i < entries.size(); i++) {
+            if (i > 0) combined.append(Component.literal("\n"));
+            combined.append(entries.get(i));
+        }
+        return Tooltip.create(combined);
     }
 
     /** The panel's text: the quote first, then where the focus stands. */
@@ -177,7 +289,7 @@ public final class TinkerStationPanel {
                 ? Component.translatable("gui.runicskills.tconstruct.quote",
                         quotePreview.getHoverName(),
                         Component.translatable("gui.runicskills.tconstruct.kind."
-                                + quoteKind.toLowerCase(java.util.Locale.ROOT)))
+                                + quoteKind.toLowerCase(Locale.ROOT)))
                 : Component.translatable("gui.runicskills.tconstruct.quote.none");
         if (!focused) {
             return List.of(quote.copy().withStyle(ChatFormatting.GRAY),
@@ -198,12 +310,6 @@ public final class TinkerStationPanel {
                         .withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    /**
-     * The countdown, worked out here rather than streamed.
-     *
-     * <p>One packet every ten ticks plus local arithmetic, which is what §15.3 asks for instead of
-     * a packet per remaining tick.
-     */
     private static int secondsLeft() {
         Minecraft client = Minecraft.getInstance();
         long now = client.level == null ? statusReceivedAt : client.level.getGameTime();
@@ -217,13 +323,6 @@ public final class TinkerStationPanel {
                 : "gui.runicskills.tconstruct.focus");
     }
 
-    /**
-     * Asks the server to claim, associate or release.
-     *
-     * <p>The client decides nothing here: it names the block the server told it about and quotes
-     * the token the server issued. Every one of those is checked again server-side, and a refusal
-     * comes back as an ordinary notice.
-     */
     private static void onFocusPressed(AbstractContainerScreen<?> screen) {
         int containerId = screen.getMenu().containerId;
         if (focused && menuKind == WorkshopStatusCP.MENU_CASTING) {

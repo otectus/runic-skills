@@ -1,6 +1,6 @@
 # Runic Skills Documentation
 
-Welcome to the official documentation for **Runic Skills** (`1.20.1 Forge 2.4.9` and companion `1.21.1 NeoForge 2.4.8`).
+Welcome to the official documentation for **Runic Skills** (`1.20.1 Forge 2.4.9` and companion `1.21.1 NeoForge 2.4.9`).
 
 ## For players
 

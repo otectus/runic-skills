@@ -411,4 +411,18 @@ public final class CustomNpcsTabsClientIntegration {
                 event.getMouseX(),
                 event.getMouseY());
     }
+
+    @SubscribeEvent
+    public static void onScreenClosing(ScreenEvent.Closing event) {
+        if (event.getScreen() == activeScreen) {
+            activeTab = null;
+            activeScreen = null;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClientLoggingOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        activeTab = null;
+        activeScreen = null;
+    }
 }

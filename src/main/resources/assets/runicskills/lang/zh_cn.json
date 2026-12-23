@@ -568,5 +568,12 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "学徒法典联动",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "法术发射器自动化策略（DEVICE / ONLINE_OWNER）",
   "screen.runicskills.powers.narration.equip": "装备 %s",
-  "screen.runicskills.powers.narration.unequip": "卸下 %s"
+  "screen.runicskills.powers.narration.unequip": "卸下 %s",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "未激活：堆叠上限由 %s 管理。",
+  "tooltip.perk.pack_mule.retained_rank": "已保存的等级 %s 已保留（不占用已激活特长名额）。",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule 已移交至 %s（已保留学习等级 %s；当前生效等级 %s）。",
+  "message.runicskills.pack_mule.status_recovery": "明细：%s 个超限槽位，%s 条待恢复记录，%s 条未解析记录。",
+  "message.runicskills.pack_mule.normalize_foreign": "已按当前生效的物品上限规范化（%s 管理堆叠格式；上限可能不同于原版 64）。",
+  "message.runicskills.pack_mule.retry_result": "Pack Mule 未解析记录重试：已解决 %s 条（%s 条因背包空间不足排队），仍有 %s 条未解析。"
 }

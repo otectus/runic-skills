@@ -137,13 +137,26 @@ public class HandlerSkill {
             return switch (target.kind()) {
                 case BLOCK -> displayRuleForBlock(target.id(), includeLegacy);
                 case UNTYPED -> {
-                    Optional<GateRule> blockRule = displayRuleForBlock(target.id(), includeLegacy);
-                    if (blockRule.isPresent()) yield blockRule;
-                    Optional<GateRule> itemRule = displayRuleForTyped(GateTarget.item(target.id()), LockAction.USE, includeLegacy);
-                    if (itemRule.isPresent()) yield itemRule;
-                    Optional<GateRule> entityRule = displayRuleForTyped(GateTarget.entity(target.id()), LockAction.USE, includeLegacy);
-                    if (entityRule.isPresent()) yield entityRule;
-                    yield displayRuleForTyped(GateTarget.spell(target.id()), LockAction.CAST, includeLegacy);
+                    GateRule legacy = includeLegacy ? actionRules.getOrDefault(
+                            GateTarget.legacy(target.legacyKey()), List.of()).stream().findFirst().orElse(null) : null;
+                    if (legacy != null && legacy.source().explicit()) {
+                        yield legacy.allow() || legacy.requirements().isEmpty()
+                                ? Optional.empty() : Optional.of(legacy);
+                    }
+                    if (actionRules.containsKey(GateTarget.block(target.id()))) {
+                        yield displayRuleForBlock(target.id(), includeLegacy);
+                    }
+                    if (actionRules.containsKey(GateTarget.item(target.id()))) {
+                        yield displayRuleForTyped(GateTarget.item(target.id()), LockAction.USE, includeLegacy);
+                    }
+                    if (actionRules.containsKey(GateTarget.entity(target.id()))) {
+                        yield displayRuleForTyped(GateTarget.entity(target.id()), LockAction.USE, includeLegacy);
+                    }
+                    if (actionRules.containsKey(GateTarget.spell(target.id()))) {
+                        yield displayRuleForTyped(GateTarget.spell(target.id()), LockAction.CAST, includeLegacy);
+                    }
+                    yield legacy == null || legacy.allow() || legacy.requirements().isEmpty()
+                            ? Optional.empty() : Optional.of(legacy);
                 }
                 case ITEM, ENTITY -> displayRuleForTyped(target, LockAction.USE, includeLegacy);
                 case SPELL -> displayRuleForTyped(target, LockAction.CAST, includeLegacy);
@@ -316,7 +329,10 @@ public class HandlerSkill {
         if (current == null) return null;
         if (key.indexOf('#') < 0) {
             List<Skills> direct = current.rules().get(key);
-            if (direct != null && !direct.isEmpty()) return direct;
+            if (direct != null) {
+                if (!direct.isEmpty()) return direct;
+                if (GateSource.fromLegacySource(current.sources().get(key)).explicit()) return null;
+            }
         }
         return current.displayRule(key, itemLocksEnabled())
                 .map(HandlerSkill::displaySkills)
@@ -333,6 +349,13 @@ public class HandlerSkill {
                 .map(HandlerSkill::displaySkills)
                 .filter(list -> !list.isEmpty())
                 .orElse(null);
+    }
+
+    /** True when the current display snapshot carries at least one typed {@code BLOCK} gate rule for {@code blockId}. */
+    public static boolean hasTypedBlockRule(ResourceLocation blockId) {
+        if (blockId == null) return false;
+        Snapshot current = currentDisplaySnapshot();
+        return current != null && !current.typedRulesFor(GateTarget.block(blockId)).isEmpty();
     }
 
     private static Snapshot currentDisplaySnapshot() {
@@ -412,8 +435,22 @@ public class HandlerSkill {
             // workstation" rule written into it would also forbid breaking the block.
             boolean untyped = rule.target().kind() != GateTarget.Kind.BLOCK;
             List<Skills> values = rule.allow() ? List.of() : skillsOf(id, rule.requirements(), source);
-            boolean selected = untyped && !rules.containsKey(id) && (rule.allow() || !values.isEmpty());
-            if (selected) { rules.put(id, values); sources.put(id, source); }
+            boolean canClaimUntyped = !rules.containsKey(id)
+                    || !GateSource.fromLegacySource(sources.get(id)).explicit();
+            boolean selected = untyped && canClaimUntyped && (rule.allow() || !values.isEmpty());
+            if (selected) {
+                if (rules.containsKey(id)) {
+                    Integer prevAudit = manualAuditIndexes.get(id);
+                    if (prevAudit != null) {
+                        var previous = audit.get(prevAudit);
+                        audit.set(prevAudit, new LockResolution(previous.item(), previous.provider(), previous.source(),
+                                previous.outcome(), previous.referenceRequirements(), previous.requirements(),
+                                previous.scaling(), previous.multiplier(), false));
+                    }
+                }
+                rules.put(id, values);
+                sources.put(id, source);
+            }
             audit.add(new LockResolution(rule.target().toString(), "datapack", source,
                     rule.allow() ? "UNRESTRICTED" : "REQUIREMENTS",
                     LockResolution.vector(values), LockResolution.vector(values),

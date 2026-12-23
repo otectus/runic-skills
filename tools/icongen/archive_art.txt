@@ -1,0 +1,46 @@
+// Retired source artwork, outside the Forge resource tree.
+building/colony_builder house@1,5 clock@7,1
+building/construction_haste hammer@1,2 rush@6,8
+building/dimensional_builder portal@1,1 hut@7,7
+building/master_mason wall@1,8 hammer@6,1
+building/scaffold_master ladder@1,1 rush@6,5
+building/structural_engineer c_blueprint@1,6 tower@7,1
+constitution/aura_of_vitality life@1,2 sprout@7,7
+constitution/blood_mastery blood@2,1 heart@4,5
+constitution/blood_sacrifice_recovery knife@1,1 cross@8,7 blood@2,9
+constitution/blood_shield guard@2,4 blood@10,1
+constitution/enigmatic_vitality ring:efgh=EFGH@1,2 cross@8,7
+endurance/aura_shield buckler@1,1 herb@7,7
+endurance/blood_ward link@7,1 shield:ijkl=qrst@1,6
+endurance/enigmatic_protection chain@1,2 guard:ijkl=QRST@5,4
+fortune/artifact_hunter c_lantern@1,1 ring@7,7
+intelligence/blood_ritualist candle@1,1 blood@8,1 table@5,8
+intelligence/colony_advisor house@6,1 gear@1,4
+intelligence/enigmatic_wisdom ring:efgh=EFGH@1,1 eye@4,9
+intelligence/natures_wisdom tome@2,6 sprout@5,1
+magic/crimson_bond link:ijkl=qrst@2,2 blood@9,7
+magic/aura_manipulation hand@1,5 leaf@7,1
+magic/blood_attunement staff:EFGH=qrst@7,1 blood@1,7
+magic/blood_channel fountain:ABCD=qrst@1,5 blood@9,1
+magic/blood_empower blood@1,2 burst:MNOP=qrst@6,6
+magic/ender_attunement pearl@4,6 halo:efgh=EFGH@4,1
+magic/evocation_attunement fang@1,1 wand@5,5
+magic/fire_attunement fire@6,1 twig@1,7
+magic/holy_attunement wing@1,2 halo@7,8
+magic/ice_attunement shard@6,1 hand@1,6
+magic/lightning_attunement bolt@2,2 wand@5,5
+magic/nature_attunement oak@1,1 spark@9,9
+magic/ritual_efficiency table@1,1 coin@8,9
+magic/school_selection tome@2,6 flame@1,1 drop@10,1
+strength/ancient_strength pillar@1,1 blade:ijkl=efgh@3,3
+tinkering/backpack_engineer pack@6,1 cross@1,9
+tinkering/circuit_breaker rush:ijkl=qrst@6,1 bolt:efgh=qrst@1,5
+tinkering/clockwork_mastery gear@1,1 clock@7,7
+tinkering/gadget_upgrade pack@1,1 hammer@7,7
+wisdom/curse_ward skull@2,1 shield:ijkl=EFGH@7,6
+wisdom/aura_attunement orbital@1,1 leaf@7,7
+wisdom/blood_inscription scroll@1,1 blood@9,9
+wisdom/enigmatic_understanding book:qrst=QRST@1,1 link:ijkl=EFGH@7,7
+wisdom/nature_sage hour@1,1 herb@7,6
+wisdom/ritual_sage hat@3,1 blood@2,9
+wisdom/sacred_geometry orbital@3,1 ward:efgh=qrst@1,7

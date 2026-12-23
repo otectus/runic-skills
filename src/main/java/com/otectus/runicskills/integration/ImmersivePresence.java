@@ -25,6 +25,7 @@ public final class ImmersivePresence {
     public static final String JEWELRY = "immersive_jewelry";
     public static final String ENCHANTING = "immersive_enchanting";
     public static final String APOTHEOSIS = "immersive_apotheosis";
+    public static final String BREWING = "immersive_brewing";
 
     /** Every mod of the series, in the order the bootstraps load. */
     public static final List<String> ALL = List.of(SMITHING, TANNING, JEWELRY, ENCHANTING, APOTHEOSIS);

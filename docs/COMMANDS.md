@@ -95,16 +95,16 @@ Inspect and manage item, block, spell, and Universal Automatic Gates.
 | `/skills locks coverage` | `2` | Prints summary counts of active gate sources, domains, authored rules, and generated automatic-gate breakdowns by namespace and role |
 | `/skills locks preview` | `2` | Builds a staged preview catalog of automatic gates without publishing it, returning a short `<token>` |
 | `/skills locks apply-preview <token>` | `2` | Publishes the staged preview catalog matching `<token>` |
-| `/skills locks representation` | `0` | Shows active item-stack count provider (Runic / Bigger Stacks / Mega Stacks), `MixItemStackCount` / `MixFriendlyByteBuf` / Pack Mule capacity hooks, and current Pack Mule stack ceiling |
+| `/skills locks representation` | `0` | Shows active stack-representation mode (`RUNIC` / `EXTERNAL_DELEGATED` / `UNSUPPORTED_OVERLAP`), detected participants (version & SHA-256), per-operation owners (`save`/`packet`/`creative`/`capacity`/`menus`/`wrappers`), selected vs verified merged hooks, representable bounds, and `runicskills:stack_wire` signature |
 | `/skills locks audit` | `2` | Exports the resolved gate audit across loaded registries and recipes (no player data) to `debug/runicskills-locks.json` |
 
 ### `/skills packmule`
 
 | Subcommand | Perm | Effect |
 | :--- | :---: | :--- |
-| `/skills packmule status` | `0` | Reports your active Pack Mule tier cap (`64 / 128 / 192 / 256`) and any retained over-limit cargo |
-| `/skills packmule normalize` | `0` | Safely splits oversized stacks in your inventory back within your active rank limit |
-| `/skills packmule normalize <player>` *(if enabled by node)* | `2` | Operator normalization for `<player>` (`status` checks the running player only) |
+| `/skills packmule status [player]` | `0` (`2` for another player) | Reports learned vs effective Pack Mule rank, active tier cap (`64 / 128 / 192 / 256` or deferred provider notice), recovery vs unresolved item counts, and retained over-limit cargo |
+| `/skills packmule normalize [player]` | `0` (`2` for another player) | Safely splits oversized stacks in inventory back within the active rank limit (deferred notice when a foreign provider owns stack limits) |
+| `/skills packmule retry [player]` | `0` (`2` for another player) | Idempotently re-attempts delivery of unresolved recovery records (`runicskills:pack_mule_unresolved`) when inventory space or stack capacity allows |
 
 ---
 

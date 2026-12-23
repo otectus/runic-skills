@@ -1,8 +1,8 @@
 package com.otectus.runicskills.mixin;
 
+import com.otectus.runicskills.common.inventory.VillagerTradePricing;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
@@ -10,7 +10,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,34 +18,51 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.IdentityHashMap;
+import java.util.OptionalInt;
 
 /**
- * The villager-trading perks.
+ * The villager-trading perks (Haggler, Bookcraft, Linguist).
  *
- * <p>All three work through what vanilla already lets a mod change about a trade: how many offers a
- * villager generates, and the per-player price adjustment it recomputes whenever somebody opens the
- * trade screen. Nothing here rewrites an offer's result, because an offer belongs to the villager
- * and is shared by every player who trades with it — a permanent change made for one player would
- * be inherited by the next.
+ * <p>Per-player price adjustments are tracked and restored both when {@code updateSpecialPrices}
+ * re-runs and when {@code resetSpecialPrices} runs on trade close, so reopening a villager never
+ * double-discounts and a second customer never inherits a stale delta or overcharge.
+ *
+ * <p>When Numismatic Overhaul's {@code TradeOfferMixin} intercepts {@code MerchantOffer.getCostA()}
+ * via {@code numismatic$reputation}, this hook runs after {@code VillagerEntityMixin.captureReputation}
+ * (priority 1100) and applies a bounded proportional bronze discount through the fork's reputation
+ * API unless {@code runecraftcore} already owns coin-trade discounts.
  */
-@Mixin(Villager.class)
+@Mixin(value = Villager.class, priority = 1100)
 public abstract class MixVillager {
 
-    /** Tracks the per-offer discount delta we applied so we can undo it before recomputing. */
+    /** Tracks the per-offer vanilla specialPriceDiff delta we applied so we can undo it cleanly. */
     @Unique
     private final IdentityHashMap<MerchantOffer, Integer> runicskills$hagglerDeltas = new IdentityHashMap<>();
+
+    /** Tracks original pre-Haggler numismatic$reputation values so close/reopen restores them cleanly. */
+    @Unique
+    private final IdentityHashMap<MerchantOffer, Integer> runicskills$numismaticRepBackups = new IdentityHashMap<>();
+
+    @Inject(method = "resetSpecialPrices", at = @At("TAIL"))
+    private void runicskills$clearHagglerOnReset(CallbackInfo info) {
+        Villager self = (Villager) (Object) this;
+        // Vanilla resetSpecialPrices already zeroed specialPriceDiff on every offer; do NOT
+        // subtract old deltas on the next updateSpecialPrices or the next customer would be
+        // overcharged by +discount.
+        runicskills$hagglerDeltas.clear();
+        runicskills$restoreNumismaticReputations(self);
+    }
 
     @Inject(method = "updateSpecialPrices", at = @At("HEAD"))
     private void runicskills$resetHagglerDiscount(Player player, CallbackInfo info) {
         Villager self = (Villager) (Object) this;
-        // Only undo deltas on offers that still exist on this villager; a trade or tier-up
-        // may have removed an offer the map still references, and applying -delta to a
-        // dead offer would silently reanimate its price diff on the next reopen.
+        // Only undo deltas on offers that still exist on this villager.
         runicskills$hagglerDeltas.entrySet().removeIf(entry -> {
             if (!self.getOffers().contains(entry.getKey())) return true;
             entry.getKey().addToSpecialPriceDiff(-entry.getValue());
             return true;
         });
+        runicskills$restoreNumismaticReputations(self);
     }
 
     @Inject(method = "updateSpecialPrices", at = @At("TAIL"))
@@ -55,10 +71,6 @@ public abstract class MixVillager {
         Villager self = (Villager) (Object) this;
 
         boolean haggling = RegistryPerks.HAGGLER != null && RegistryPerks.HAGGLER.get().isEnabled(player);
-        // Bookcraft — "Enchanted books sell for more to villagers". An offer's payout belongs to the
-        // villager and cannot be raised for one player without raising it for everyone, but its
-        // price is already per-player: needing fewer books for the same emeralds is the same trade
-        // seen from the other side, and it is what the per-player price adjustment exists for.
         boolean bookbinding = RegistryPerks.BOOKCRAFT != null
                 && RegistryPerks.BOOKCRAFT.get().isEnabled(player);
         if (!haggling && !bookbinding) return;
@@ -67,32 +79,51 @@ public abstract class MixVillager {
                 ? RegistryPerks.HAGGLER.get().getActiveValue(player)[0] / 100.0D : 0.0D;
         double bookPct = bookbinding
                 ? HandlerCommonConfig.HANDLER.instance().bookcraftPercent / 100.0D : 0.0D;
+        boolean runecraftCoreLoaded = ModList.get().isLoaded("runecraftcore");
+        boolean hasNumismaticBridge = VillagerTradePricing.hasNumismaticTradeOfferBridge();
 
         for (MerchantOffer offer : self.getOffers()) {
             double pct = hagglerPct + (runicskills$isBookTrade(offer) ? bookPct : 0.0D);
             if (pct <= 0.0D) continue;
-            if (runicskills$isNumismaticCoin(offer.getBaseCostA())) {
-                if (ModList.get().isLoaded("runecraftcore")) continue;
-                int discount = (int) Math.floor(pct * offer.getBaseCostA().getCount());
+            ItemStack baseCost = offer.getBaseCostA();
+            if (VillagerTradePricing.isNumismaticCurrency(baseCost)) {
+                if (runecraftCoreLoaded) continue;
+                if (hasNumismaticBridge) {
+                    OptionalInt currentRep = VillagerTradePricing.getOfferReputation(offer);
+                    if (currentRep.isPresent()
+                            && currentRep.getAsInt() != VillagerTradePricing.NUMISMATIC_NO_ADJUST_SENTINEL) {
+                        long baseValue = VillagerTradePricing.readCurrencyStackValue(baseCost);
+                        OptionalInt discountedRep = VillagerTradePricing.computeDiscountedNumismaticReputation(
+                                baseValue, currentRep.getAsInt(), pct);
+                        if (discountedRep.isPresent()
+                                && VillagerTradePricing.setOfferReputation(offer, discountedRep.getAsInt())) {
+                            runicskills$numismaticRepBackups.put(offer, currentRep.getAsInt());
+                        }
+                        continue;
+                    }
+                }
+                int discount = VillagerTradePricing.computeStackCountCurrencyDiscount(baseCost.getCount(), pct);
                 if (discount <= 0) continue;
                 offer.addToSpecialPriceDiff(-discount);
                 runicskills$hagglerDeltas.put(offer, -discount);
                 continue;
             }
-            int discount = Math.max((int) Math.floor(pct * offer.getBaseCostA().getCount()), 1);
+            int baseCount = baseCost.getCount();
+            if (baseCount <= 1) continue;
+            int discount = Math.min(Math.max((int) Math.floor(pct * baseCount), 1), baseCount - 1);
+            if (discount <= 0) continue;
             offer.addToSpecialPriceDiff(-discount);
             runicskills$hagglerDeltas.put(offer, -discount);
         }
     }
 
     @Unique
-    private static boolean runicskills$isNumismaticCoin(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        if (id == null || !"numismaticoverhaul".equals(id.getNamespace())) return false;
-        String path = id.getPath();
-        return "bronze_coin".equals(path) || "silver_coin".equals(path)
-                || "gold_coin".equals(path) || "money_bag".equals(path);
+    private void runicskills$restoreNumismaticReputations(Villager self) {
+        runicskills$numismaticRepBackups.entrySet().removeIf(entry -> {
+            if (!self.getOffers().contains(entry.getKey())) return true;
+            VillagerTradePricing.setOfferReputation(entry.getKey(), entry.getValue());
+            return true;
+        });
     }
 
     /** True when the villager is paying for books — the trades Bookcraft makes more profitable. */
@@ -103,19 +134,6 @@ public abstract class MixVillager {
                 || cost.is(ItemTags.BOOKSHELF_BOOKS);
     }
 
-    /**
-     * Linguist — "Villager trade options increased".
-     *
-     * <p>Vanilla adds exactly two offers each time a villager reaches a new level, drawn at random
-     * from that level's pool. Raising that number is the whole perk: a villager the linguist has
-     * levelled has more to choose from, permanently, because they were there to learn the trade
-     * alongside it.
-     *
-     * <p>The trading player is the right attribution here and not a guess — {@code updateTrades} is
-     * reached from the career increase that a player's own trading triggered, so the villager still
-     * knows whose custom earned it. When there is none (a villager restoring from disk), the perk
-     * correctly adds nothing.
-     */
     @ModifyArg(method = "updateTrades",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/npc/Villager;addOffersFromItemListings("

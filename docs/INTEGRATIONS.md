@@ -78,7 +78,7 @@ Runic Skills natively integrates all five sibling mods (**Immersive Smithing**, 
 
 ## Movement, Combat & Boss Worlds
 
-### ParCool `4.x` (`4.0.2.0` on 1.20.1 Forge & 1.21.1 NeoForge `2.4.8`)
+### ParCool `4.x` (`4.0.2.0` on 1.20.1 Forge & 1.21.1 NeoForge `2.4.8+`)
 
 ![Endurance tree showcasing optional ParCool stamina efficiency and parkour integration perks](/screenshots/docs/runic-skills/parcool-stamina-perk-integration.webp "Dynamic compatibility nodes unlock ParCool stamina, Iron's Spells, and Create tinkerer perks.")
 
@@ -111,4 +111,4 @@ Each supports `IntegrationMode`: `"auto"` (default), `"observe"` (diagnostics on
 - **FTB Quests**: Registers `6` native quest task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) evaluated reactively via quest bridges (with linear unlock gating and `ObjectCompletedEvent.QUEST` progression refreshes in `2.4.9+`).
 - **MCA: Reputation**: Unlocks standing-tier title conditions and optionally awards `mcaReputationTierSkillLevels` into `mcaReputationTierSkillIds` the first time a player reaches higher town reputation.
 - **MineColonies**: Coordinates colony & player building checks without false blocks on colony citizens.
-- **JEI, Bigger Stacks, Mega Stacks `1.0.0`, Numismatic Overhaul, Inventory Tabs / L2Tabs**: Full tab-strip, stack-count (`runicskills:count` and `StackRepresentationProvider` delegation for **Mega Stacks `1.0.0`** via Sinytra Connector on 1.20.1 Forge since `2.4.6`; on 1.21.1 NeoForge, unverified stack overlaps fall back cleanly under `UNSUPPORTED_OVERLAP`), and **Numismatic Overhaul** Haggler parity (deferring coin discounts to `RunecraftCore` without forcing a `-1` coin floor since `2.4.9`); on `1.21.1 NeoForge`, Inventory Tabs updates to `l2tabs` 3 (`l2library`).
+- **JEI, Stack-Size Mods, Numismatic Overhaul, Inventory Tabs / L2Tabs**: Full tab-strip integration (plus JEI exclusion for the `TinkerStationPanel` on `1.20.1` Forge in `2.4.9`), unified `StackRepresentationProvider` coexistence + `runicskills:stack_wire` handshake (delegating cleanly to **Numismatic Overhaul `2.0.0`–`2.0.2`**, **Bigger Stacks `2026.06.17`**, **Mega Stacks `1.0.0`**, and **AllStacksInfinite `14.3.0.11`** on Forge `1.20.1`; delegating to **Bigger Stacks `1.21.1-1.0.2`**, **AllStacksInfinite `14.1.0.11`**, **Bigstacks `2.0.0`**, **Stackcraft `0.6.0`**, and **Stack Size Tweaks `0.3.4+1.21`** while coexisting under `RUNIC` with **Numismatic Overhaul `2.0.0`/`2.0.1`/`4.0.0`** and **Upstack `1.0.1`** on NeoForge `1.21.1`), and proportional **Numismatic Overhaul** `Haggler` coin discounts with second-customer reputation isolation (deferring to `RunecraftCore` when present); on `1.21.1 NeoForge`, Inventory Tabs updates to `l2tabs` 3 (`l2library`).

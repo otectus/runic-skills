@@ -88,9 +88,9 @@ public enum GateSource {
         int marker = value.indexOf(':');
         String head = marker < 0 ? value : value.substring(0, marker);
         return switch (head) {
-            case "manual", "built_in_default", "datapack", "config" -> EXPLICIT_RULE;
+            case "manual", "datapack", "config" -> EXPLICIT_RULE;
             case "tag", "family", "namespace" -> EXPLICIT_FAMILY;
-            case "curated", "profile" -> CURATED_PROFILE;
+            case "built_in_default", "curated", "profile" -> CURATED_PROFILE;
             case "tconstruct", "irons_spellbooks" -> NATIVE_ADAPTER;
             case "auto", "inferred", "inference" -> INFERENCE;
             default -> COMPATIBILITY_GENERATOR;

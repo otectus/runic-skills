@@ -116,12 +116,12 @@ If you need a new event surface that doesn't exist yet, open an issue at [github
 
 ## Network protocol and packets
 
-The mod syncs gameplay state to clients via a versioned custom network channel (`PROTOCOL_VERSION`). Clients on a mismatched protocol version are refused at join with a named error. The current protocol version is **`20`** on **1.20.1 Forge** (`2.4.3`–`2.4.9`) and **`21`** on **1.21.1 NeoForge** (`2.4.6`–`2.4.8`); the version matrix in [`../README.md`](../README.md#version-matrix) lists Forge release mappings.
+The mod syncs gameplay state to clients via a versioned custom network channel (`PROTOCOL_VERSION`). Clients on a mismatched protocol version are refused at join with a named error. The current protocol version is **`20`** on **1.20.1 Forge** (`2.4.3`–`2.4.9`) and **`21`** on **1.21.1 NeoForge** (`2.4.6`–`2.4.9`), paired in `2.4.9` with the early **`runicskills:stack_wire`** handshake channel on both loaders; the version matrix in [`../README.md`](../README.md#version-matrix) lists release mappings.
 
-### Protocol 20 / 21 (`2.4.3`–`2.4.9` Forge / `2.4.6`–`2.4.8` NeoForge)
+### Protocol 20 / 21 (`2.4.3`–`2.4.9` Forge / `2.4.6`–`2.4.9` NeoForge)
 
 - **Protocol `20` (`2.4.3`–`2.4.9` Forge):** Expands `GameplayConfigCP` with live-synced ParCool 4.x Skill Tree integration flags and passives (`enableParCoolIntegration`, `enableParCoolActionGating`, `parcoolEnforceSkillTreePrerequisites`, `parcoolPerksCountTowardBudget`, `enableParCoolLockItems`, stamina/speed passives). Protocol `20` remains unchanged across `2.4.3`–`2.4.9`.
-- **Protocol `21` (`2.4.6`–`2.4.8` NeoForge):** Updates NeoForge's typed `CustomPacketPayload` sync payloads to include ParCool 4.x Skill Tree integration configuration fields.
+- **Protocol `21` (`2.4.6`–`2.4.9` NeoForge):** Updates NeoForge's typed `CustomPacketPayload` sync payloads to include ParCool 4.x Skill Tree integration configuration fields; `2.4.9` adds the early `runicskills:stack_wire` configuration handshake on both loaders.
 
 ### Protocol 13 (2.1.0): Mining prediction
 
@@ -152,7 +152,7 @@ The two client-bound packets carry presentation data only — quotes and focus s
 
 | Version | Release | Added / Changed |
 |---|---|---|
-| `21` | `2.4.6`–`2.4.8` (NeoForge) | Typed NeoForge `CustomPacketPayload` config sync adds ParCool 4.x Skill Tree fields |
+| `21` | `2.4.6`–`2.4.9` (NeoForge) | Typed NeoForge `CustomPacketPayload` config sync adds ParCool 4.x Skill Tree fields (`2.4.9` adds `runicskills:stack_wire` handshake) |
 | `20` | `2.4.3`–`2.4.9` (Forge) | `GameplayConfigCP` gains live-synced ParCool 4.x Skill Tree integration settings |
 | `19` | `2.3.0`–`2.4.2` | Synced configuration gains Immersive Crafting Suite toggles and tunables |
 | `18` | `2.2.1`–`2.2.2` | `ConfigSyncCP` atomically carries action-scoped gate rules and independent legacy fallbacks |

@@ -11,8 +11,8 @@ Runic Skills adds a server-authoritative RPG progression layer to Minecraft with
 
 | Platform / Target | Mod Version | Minecraft | Loader Version | Java | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1.20.1 Forge** (Primary) | `2.4.9` | `1.20.1` | Forge `[47,)` (built on `47.4.23`) | Java 17 | Full feature set (549 perks, 41 passives, 115 Powers, redesigned Powers UI, `2.4.8`/`2.4.9` spell/enchant/convergence & quest fixes) |
-| **1.21.1 NeoForge** (Companion Port) | `2.4.8` | `1.21.1` | NeoForge `21.1.265`+ | Java 21 | Core + ported integrations (`549` perks, `41` passives, `115` Powers, ParCool `4.0.2.0`, redesigned Powers UI, full `2.4.1`–`2.4.8` parity; `2.4.9` refinements remain Forge-only; see [Compatibility & Ports](COMPATIBILITY.md)) |
+| **1.20.1 Forge** (Primary) | `2.4.9` | `1.20.1` | Forge `[47,)` (built on `47.4.23`) | Java 17 | Full feature set (549 perks, 41 passives, 115 Powers, redesigned Powers UI, unified stack coexistence & Numismatic/Bigger Stacks/Mega Stacks/ASI delegation, Tinker Station layout/JEI exclusion, `2.4.9` spell/enchant/convergence & quest fixes) |
+| **1.21.1 NeoForge** (Companion Port) | `2.4.9` | `1.21.1` | NeoForge `21.1.265`+ | Java 21 | Core + ported integrations (`549` perks, `41` passives, `115` Powers, ParCool `4.0.2.0`, redesigned Powers UI, full `2.4.9` parity including unified stack coexistence, Numismatic/Upstack/Bigger Stacks/Bigstacks/Stackcraft/ASI/SST support, FTB/Ars/Apotheosis/Convergence parity; see [Compatibility & Ports](COMPATIBILITY.md)) |
 
 ### Optional & Supporting Mods
 

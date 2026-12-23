@@ -1,0 +1,473 @@
+attack_damage blade
+attack_knockback rush@1,2 fist@6,4
+max_health heart cross@9,1
+knockback_resistance anchor wall@3,10
+swim_speed wave@2,8 fish@3,3
+movement_speed rush@1,1 boot@5,5
+projectile_damage target@5,2 arrow@1,5
+armor armor
+armor_toughness plate@2,2 bracer@7,6
+attack_speed wind@1,1 knife@6,6
+entity_reach spear@1,2 skull@8,7
+block_reach block@8,1 glove@1,7
+break_speed pick@1,1 burst@7,8
+enchanting_power tome@2,7 spark@5,1
+xp_bonus xp@2,3 xp@8,1 xp@6,9
+beneficial_effect vial@2,3 hour@8,5
+magic_resist wand@4,1 guard@1,4
+critical_damage burst@1,1 blade@3,3
+fortune clover@2,2 coin@9,9
+repair_efficiency anvil@1,8 orb@3,3 hammer@8,1
+crafting_luck hammer@1,3 clover@7,6
+spell_power wand@1,4 star@7,1
+max_mana bottle:qrst=ABCD@4,3
+cast_time_reduction hour@2,2 wand@5,5
+ars_spell_damage rune@1,1 bolt:efgh=EFGH@7,5
+ars_flat_mana tear@1,2 book:qrst=EFGH@7,5
+ars_warding shield:ijkl=EFGH@2,4 rune@8,2
+life_steal blood@1,2 knife@3,2 life@8,10
+healing_received wings@2,5 cross@5,4
+draw_speed bow@2,2 rush@7,5
+dodge_chance ~shaft@1,3 shoe@5,8
+experience_gained tome@2,7 xp@6,1
+mining_speed rush@1,1 pick@4,4
+cold_damage ice@1,1 knife:ijkl=UVWX@6,6
+crit_chance target@2,4 spark@10,1
+fire_damage sword@1,3 flame@9,1
+arrow_velocity wind@1,3 shaft@3,9
+armor_pierce armor@2,4 spear@3,1
+parcool_max_stamina pack@1,4 leaf@7,2
+parcool_stamina_recovery foot@1,4 orb@9,2 orb@10,9
+parcool_fast_run_speed rush@2,2 shoe@1,7 shoe@8,5
+armor_piercing helm@1,1 shaft@3,9
+berserker axe@1,2 ~axe@6,2 life@5,9
+blade_storm ~knife@1,3 knife@7,3 sweep@2,11
+blood_fury burst@1,2 blood@8,1 life@5,9
+bloodlust ~wind@1,1 skull@4,6 blood@10,9
+boss_hunter skull@3,6 crown@3,1
+brutal_swing sweep@2,10 maul@1,1
+cataclysms_wrath maul:ijkl=QRST@1,3 flame@9,1
+chain_lightning_strike link@1,2 link@8,8 bolt@5,3
+cleave slash@3,1 axe@2,6
+devastating_blow life@1,1 maul@4,4
+draconic_fury dragon@1,2 flame@9,9
+dragon_bone_mastery horn@1,2 blade:ijkl=mnop@3,3
+dragon_slayer dragon@1,4 spear@3,1
+execute skull@1,6 axe@6,1
+fighting_spirit flame@2,1 fist@6,5
+gladiator helmcrest@4,1 helm@2,6
+heavy_strikes shield@1,7 maul@4,1
+last_stand shield@4,1 life@1,9 knife@7,7
+mowzies_might mask:ijkl=efgh@2,1 axe:ijkl=abcd@6,6
+mythical_berserker wings@2,3 life@4,3 axe@6,7
+nichirin_blade star@1,1 katana:ijkl=MNOP@3,3
+one_handed sword@3,1 glove@1,8
+polearm_mastery pole
+power_attack burst@7,1 fist@1,4
+primal_fury claw@1,1 fang@4,9
+reapers_edge scythe@1,2 blood@9,8
+runic_might rune@1,1 blade:ijkl=IJKL@3,3
+sacred_fire halo@5,1 fire@3,6
+samurais_edge katana@1,1 sweep@3,11
+siege_breaker tower@1,2 hammer@7,7
+spartans_discipline spear@1,1 shield:ijkl=efgh@8,7
+spectral_ward plate@1,1 slash:ijkl=IJKL@4,5
+stalwart_striker gate@1,2 life@7,8
+titans_grip ~maul@1,1 guard@5,5
+trophy_hunter horn@1,1 ~horn@11,1 skull:mnop=efgh@4,6
+unstoppable_force star@7,1 maul@1,4
+vampiric_fangs fang@3,3 blood@5,8
+vengeance eye:ABCD=qrst,IJKL=qrst@3,1 ~knife@2,7
+warlords_presence banner@2,1 sword@4,4
+warmonger ~sword@2,1 armor@5,5
+weapon_master ~axe@5,1 blade@1,3
+tc_tempered_edge hammer@1,1 sword@2,3
+ss_measured_steel clock@1,1 blade@3,3
+sm_couched_discipline horse@1,2 shaft@3,11
+tom_relic_discipline anchor@1,1 knife:ijkl=efgh@7,7
+pack_mule sack@1,4 pack@8,1
+parcool_charge_jump boot@1,1 wind@4,9
+parcool_long_jump slash@1,1 shoe@8,4 block@1,9
+anglers_bounty bowl@2,8 fish@4,3
+armor_of_faith armor@2,3 cross:mnop=efgh@7,7
+athletics wave@1,8 drop@3,3 drop@10,1
+battle_recovery ~knife@1,3 cross@8,6
+colonial_nourishment house@2,1 bread@5,8
+culinary_expert bowl@1,7 herb@7,1
+draconic_constitution scale@1,2 blood@8,4 scale@6,9
+dragon_heart dragon@2,1 life@4,9
+enderium_resilience plate:ijkl=IJKL@2,7 eye@4,2
+explorers_vigor gate@6,2 helm@1,6
+fire_resistance fire@1,1 plate@5,8
+frost_walker_constitution ice@1,1 life@7,8
+ghostbound heart:qrst=UVWX@1,3 moon@8,6
+gourmet bread@1,2 meat@6,7
+heart_of_the_healer cross@5,1 life@1,7 life@8,8
+hearty_feast meat@1,2 hour@7,5
+iron_stomach pot@2,6 apple@6,1
+lion_heart mask:ijkl=abcd@4,4 crown@3,1
+master_chef pot@1,6 clock@7,1
+myrmex_carapace claw:ijkl=uvwx@1,1 plate:ijkl=abcd@4,7
+natural_recovery herb@1,3 life@6,7
+natures_blessing life@4,2 block:mnop=uvwx@4,8
+obsidian_heart burst@1,1 heart:qrst=QRST@4,5
+phoenix_rising eaglet:mnop=MNOP@1,1 flame@5,8
+poison_immunity skull:mnop=uvwx@1,1 cross@8,8
+potion_mastery clock@1,2 bottle:qrst=EFGH@7,5
+runic_fortification armor:ijkl=IJKL@3,1 life@1,8
+searing_resistance wave:ABCD=MNOP@1,7 boot:abcd=QRST@6,2
+second_wind wind@1,3 life@7,8
+soul_sustenance orb@1,1 orb@10,2 life@4,7
+survival_instinct boot@1,4 life@7,1
+swimmers_endurance wave@3,7 fist@1,1
+thick_skin hide@2,3 shield@8,6
+turtle_shield plate:ijkl=uvwx@2,3 wave@3,8
+undying_will skull@1,4 life@7,6
+vitality heart@2,3
+wither_resistance skull:mnop=QRST@6,1 shield@1,6
+comfort_food bowl@1,8 cross@7,2
+tc_plate_discipline armor@1,1 anchor@6,5
+tc_ember_guard anvil@3,8 flame@1,2
+tc_soulsteel_resolve ~sword:ijkl=IJKL@1,1 anchor@6,5
+tc_undying_lustre ring@6,6 life@1,1
+sm_saddleward horse@2,1 shield@7,7
+tom_bound_companion paw@1,1 guard@5,5
+ss_gemguard guard@1,2 gem@8,6
+parcool_fast_swim rush@1,1 wave@4,4 wave@1,9
+adaptation plate@1,2 plate@6,7
+ancient_guardian pillar@1,2 crown@6,3
+arcane_shield guard:ijkl=EFGH@2,3 spark@9,2
+blast_resistance burst@1,1 wall@5,9
+blood_warded blood@6,1 wings:mnop=qrst@2,7
+bulwark ~shaft@1,1 guard@5,5
+cataclysm_resistance helm:ijkl=QRST@1,4 crown@6,1
+colony_guardian house@1,4 spear@5,1
+counter_attack ~sweep@1,2 sword@3,4
+diamond_skin gem@1,1 hide@6,6
+dragon_breath_shield vapour@1,2 shield@7,6
+dragon_scale_armor scale@1,1 scale@8,1 scale@4,8
+dragonhide ice@1,1 flame@10,1 armor:ijkl=qrst@3,6
+dungeon_resilience trap@3,10 boot@1,1
+eldritch_warded tentacle@6,1 eye:ABCD=EFGH@1,8
+ender_warded moon:efgh=EFGH@2,2 gem@6,7
+evocation_warded fang@3,1 plate@4,7
+fantasy_fortitude wings@2,1 helm:ijkl=UVWX@3,6
+fire_proof hour@1,2 flame@8,7
+fire_warded flame@5,2 wall@3,8
+frost_endurance shard@1,2 bracer@7,6
+gem_threaded_armor armor@3,2 gem@4,7
+heavy_armor_mastery helm@1,1 plate@6,9
+holy_warded halo@4,1 cross:mnop=efgh@4,7
+ice_warded shard@1,4 shard@6,1 shard@10,6
+immovable_object guard@3,1 wall@3,10
+lightning_rod bolt@5,1 spire@2,3
+lightning_warded bolt@1,2 glove@7,7
+mana_bulwark tear:IJKL=ABCD@2,3 shield:ijkl=ABCD@7,6
+mythic_fortitude dragon:qrst=UVWX@1,5 bolt@8,1
+nature_warded herb@7,1 shell@1,7
+obsidian_skin block:mnop=QRST@1,1 plate:ijkl=QRST@6,8
+pain_suppression clock@1,1 blood@10,7
+poison_resistance vial@1,2 leaf@7,7
+prismarine_shield shaft@1,1 shell:uvwx=IJKL@5,6
+runic_ward helm@1,4 rune@9,2
+samurai_resolve ribbon@1,1 mask@4,5
+sentinel helm@6,2 life@1,8
+shield_wall spear@2,1 ~spear@4,1 guard@3,5
+siege_defense bastion@2,7 banner@2,1
+snow_walker boot@3,1 sweep:ijkl=UVWX@2,10
+spell_shield book:qrst=EFGH@1,2 shield@8,6
+steadfast anchor@6,1 shoe@1,8
+stoneflesh block@2,7 fist:abcd=ijkl@6,1
+thorns_mastery spines@1,1 armor@5,6
+toughened_hide hide@1,2 bracer:ijkl=abcd@7,7
+unbreakable chain@1,3 helm@6,3
+warding_rune ward@5,2 sweep:ijkl=efgh@2,10
+tc_precision_footing pick@4,1 shoe@1,8
+tc_slime_steward pick@1,1 slime@7,9
+tide_careful_landing hook@1,1 fish:UVWX=MNOP@5,6
+tide_many_waters fish@1,1 wave@5,8
+tom_measured_current drop@1,2 shoe:abcd=IJKL@6,7
+ss_awake_and_ready eye@1,1 sword@3,4
+parcool_hang_on ~ledge@11,2 hang@4,2
+parcool_slide_down ledge@1,2 slide@5,7
+parcool_hang_down beam@2,1 hang@5,4
+parcool_climb_up ledge@1,2 ~climber@5,3
+parcool_pole_climb polewood@9,1 climber@4,3
+acrobat feather@4,1 sweep@2,11
+agile_climber ladder@1,2 herb@7,4
+ambush hood@1,2 knife@7,7
+apothic_critical_mastery burst@7,2 eye@1,8
+archery_expansion bow:abcd=efgh@1,2 quiver@6,4
+arrow_mastery quiver@1,1 arrow@5,5
+arrow_recovery skull@1,1 arrow@5,5
+blade_dancer ribbon@1,1 sword@4,4
+cat_eyes moon@7,1 cat@2,7
+crossbow_expert rush@1,1 crossbow@5,5
+dodge_roll ~knife@1,1 roll@6,7
+dragon_rider dragon@1,1 rush@5,10
+eagle_eye wing@1,1 eye@4,7
+evasion ~feather@1,1 shoe@8,7
+evasive ~arrow@1,1 wind@4,8
+fleet_footed shoe@2,2 wave@4,8
+ice_arrows arrow@4,1 ice@1,5
+mounted_combat horse@1,3 knife@7,6
+multishot_mastery shaft@1,1 shaft@3,6 shaft@1,11
+ninja_training hood@3,3 ribbon@1,9
+parkour_master bread@1,1 runner@5,6
+phantom_strike smoke@1,1 sword:ijkl=UVWX@3,4
+poison_arrow shaft@2,2 vial@4,6
+precision_shot bow@1,2 aim@8,5
+quick_draw ~knife@1,6 knife@7,2
+quick_reposition shaft@1,3 shoe@2,9
+rapid_fire bow@1,2 bolt@8,3
+ricochet ~arrow@1,1 arrow@5,5
+sharpshooter skull@1,4 aim@8,2
+silent_kill feather@1,2 knife@7,6
+silent_step moon@1,2 foot@7,6
+smoke_bomb smoke@1,1 bomb@7,7
+sniper target@6,1 bow@1,5
+spartan_marksmanship rush@1,1 spear@3,4
+spell_dodge wand@4,1 roll@1,6
+sprint_master wing@1,3 boot@6,4
+stealth_mastery bow@8,1 hood@1,5
+tracking paw@1,6 spark@9,1
+trick_shot fire@2,1 shaft@3,9
+wind_runner shoe@5,3 path@2,9
+wind_walker boot@4,1 wind@1,9
+zipline_expert rush@1,1 cart@5,4 tracks@1,12
+anglers_insight xp@1,1 fish@5,7
+tc_counterweight rush@1,1 blade@3,3
+tc_measured_draw aim@1,1 crossbow@6,6
+tc_returning_hand ~sweep@1,1 hammer@1,6 glove@8,6
+tide_measured_cast rod@1,1 clock@7,6
+sm_countergrip ~horn@7,1 glove@2,6
+tide_sure_line rod@2,1 wave@2,9
+ss_returning_grip glove@1,7 ~knife@6,1
+sm_long_measure spear@1,1 rush@5,10
+ims_steady_hammer hour@1,1 hammer@7,6
+imt_sure_hand hide@1,1 glove:ijkl=mnop@7,7
+imj_careful_facets hammer@1,2 gem@7,7
+ima_practiced_hands hour@8,1 glove@1,6
+parcool_crawl beam@2,4 dive@1,9
+parcool_hide_in_block block@1,2 hood@5,5
+parcool_slide rush@1,3 slide@4,6
+parcool_fast_run rush@1,1 runner@4,5
+parcool_trick_jump roll@1,2 wing@9,7
+parcool_vault block@5,8 vault@2,2
+parcool_dive dive@1,2 wave@3,8
+parcool_wall_jump kick@1,3 ~ledge@11,2
+parcool_breakfall roll@4,2 path@2,10
+parcool_skydive wings@2,2 hang@4,5
+parcool_dodge dash@1,1 ~rush@6,10
+parcool_wall_run runner@1,3 ~ledge@11,2
+parcool_horizontal_wall_run ledge@1,2 dash@5,4
+parcool_castaway ledge@1,2 ~kick@5,4
+fire_mancer hand@1,6 fire@6,1
+ice_mancer staff:EFGH=UVWX@2,1 shard@8,4
+lightning_mancer smoke@1,1 bolt@7,6
+holy_mancer wings@2,2 chalice@3,6
+ender_mancer portal@1,2 wand:EFGH=IJKL@5,5
+blood_mancer quill:mnop=qrst@1,2 blood@9,9
+evocation_mancer hand@4,6 thread@2,1
+nature_mancer oak@1,2 spines@7,7
+eldritch_mancer tome@2,7 tentacle@5,1
+fire_catalyst flame@1,7 fire@6,3
+ice_catalyst shard@1,6 ice@4,1
+lightning_catalyst bolt@1,4 spark@9,1
+holy_catalyst halo@4,1 shield:ijkl=efgh@4,6
+ender_catalyst portal@4,1 eye:ABCD=EFGH@1,8
+blood_catalyst claw:ijkl=qrst@1,1 blood@4,9 blood@10,7
+evocation_catalyst ~knife@1,1 knife@6,6
+nature_catalyst hide@2,5 sprout@6,1
+eldritch_catalyst hood@1,2 vapour@8,6
+schoolbridge_fire link@5,5 flame@1,1 flame@10,9
+schoolbridge_water shard@2,1 wave@4,8
+schoolbridge_air wind@1,1 bolt@7,6
+schoolbridge_earth block@2,7 sprout@6,1
+schoolbridge_abjuration ward@1,1 cross@8,8
+schoolbridge_manipulation spiral@1,1 pearl@8,8
+ars_form_projectile shaft:ijkl=EFGH@1,2 drop@7,8
+ars_form_touch hand@2,5 spark@9,1
+ars_form_self halo:efgh=EFGH@3,1 drop@5,7
+ars_wild_manipulation spiral@7,1 drop@1,7
+ars_hedgewitch hat@1,1 wave@5,9
+ars_emberforged fire@4,1 anvil@3,9
+ars_stormcaller feather@1,1 wind@5,8
+ars_geomancer block@1,2 fist:abcd=mnop@7,4
+ars_conjurer wolf@1,2 drop@9,8
+ars_abjurer cross@1,1 guard:ijkl=UVWX@5,5
+ars_arcane_weaver thread@2,2 wand@5,5
+affix_focus helm@1,4 crystal@8,1
+arcane_barrier portal@4,1 wall@1,10
+arcane_efficiency gem@1,1 jar@7,5
+arcane_recovery skull@1,2 drop@9,7
+arcane_reforging anvil@3,8 star@7,1
+arcane_reprieve bottle:qrst=ABCD@1,5 burst:MNOP=ABCD@7,1
+astral_projection orbital@3,1 eye@2,8
+charge_mastery spark@1,1 staff@7,1 bolt@1,6
+dragon_magic dragon@1,1 crystal@8,7
+dual_casting vial@1,1 bottle@8,5
+eldritch_power eye:ABCD=EFGH,IJKL=EFGH@2,1 tendrils@3,7
+elemental_master shard@1,1 bolt@8,1 flame@5,8
+enchanted_missiles arrow:ijkl=EFGH@1,1 starfall@7,6
+life_eater fang@3,1 life@5,7
+life_leech_bound paw@1,2 tear:IJKL=ABCD@9,6
+long_channel hour@1,4 staff@8,1
+lord_of_the_dead skull@3,6 crown:efgh=EFGH@4,1
+mana_efficiency drop@1,3 coin@9,8
+mana_regeneration cross:mnop=ABCD@1,1 tear:IJKL=ABCD@8,7
+mana_shield guard@5,2 xp@1,6
+mana_surge life@1,1 fountain@5,6
+mystic_shield ~arrow:ijkl=EFGH@1,1 shield:ijkl=IJKL@8,7
+philosophers_stone crystal:EFGH=qrst@1,1 ingot@6,10
+potion_splash bottle@2,1 wave:ABCD=qrst@5,9
+quickcast rush:ijkl=EFGH@1,1 wand@4,5
+quickening bolt@6,1 hand@2,6
+reservoir cauldron:EFGH=ABCD@3,8 drop@6,1
+resonant_affixes armor@1,1 thread@5,8
+resonant_casting chalice@1,6 spark@8,2
+safe_port pearl@1,1 life@8,8
+soul_magic skull:mnop=IJKL@1,2 boot@6,6
+source_attunement jar@4,3
+source_well fountain:ABCD=EFGH@3,4
+spell_amplifier staff@6,1 star@1,7
+spell_quickening clock@1,6 spark@9,1
+spellsocket ring@1,5 crystal@7,1
+summoner wolf@1,1 sword@4,4
+telekinesis hand@1,6 block@8,1
+tempo bell@2,2 clock@7,7
+triple_threat spark@1,7 drop@6,1 gem:IJKL=EFGH@8,9
+unified_arcana drop@1,1 spiral:IJKL=EFGH@7,7
+void_magic pearl@1,2 blade@3,3
+wellspring tear:IJKL=ABCD@4,1 wave@3,8
+wormhole_storage portal@4,1 chest@2,7
+tc_source_tempering plate@1,1 wand:EFGH=IJKL@5,5
+tom_aqua_attunement staff:EFGH=ABCD@2,1 wave@5,9
+ss_spellsteel_discipline ~blade:ijkl=EFGH@1,2 rush@6,1
+ime_attuned_hands hand@1,6 table@6,1
+ime_steadfast_binding book@1,1 link@8,7
+ancient_inscriptions totem@3,3
+apotheosis_wisdom table@3,8 crown@3,2
+arcane_linguist scroll@1,5 spark@9,1
+arcane_ward rune@1,3 pillar@9,2
+ars_savant wolf@6,1 shield@1,7
+bookcraft pages@1,2 coin@9,9
+curse_breaker grind@6,1 skull@1,7
+dimensional_wisdom portal@1,1 sword@4,4
+disenchant_mastery grind@2,3 xp@10,2
+druidic_knowledge leaf@2,6 grain@9,1
+elder_knowledge table@2,7 orb@3,1 orb@10,2
+enchanters_insight table@1,8 eye@4,2
+enchantment_amplifier anvil@1,8 spark@3,1 spark@10,3
+enchantment_preservation chest@1,7 book@6,1
+enchantment_stacking pages@3,4 sparkle@11,1
+enlightenment skylight@4,1 xp@5,9
+experienced_enchanter book@1,3 xp@9,8
+focus candle@2,2 helm@6,6
+grand_sage hat@2,3 quill@5,5
+imbued_focus quill@1,2 crystal@8,6
+lapis_conservation gem:IJKL=ABCD@1,1 table@6,8
+lore_mastery book@1,1 grind@7,6
+mending_boost hammer@1,7 xp@8,2
+mystic_attunement knife:ijkl=EFGH@1,1 book@7,6
+mystic_sight eye@1,1 spark@9,8
+rune_mastery armor@1,4 rune@9,1
+runic_enchantment book:qrst=IJKL@1,2 knife@7,7
+scroll_scribe scroll@1,2 quill@5,5
+soul_binding chest@1,7 glove@8,1
+spell_inscription anvil@2,9 book@5,1
+temporal_wisdom ~knife@1,1 hour@8,6
+tome_of_knowledge book:qrst=ABCD@3,3 spark@9,1
+unbreaking_mastery chain@7,2 book@1,5
+ward_master ward@1,1 hour@8,6
+wisdom_of_ages anvil@4,9 coin@2,2
+green_thumb sprout@6,1 bone@1,9
+nourishing_meal bowl@1,7 grain@9,1
+tc_banquet_of_cinders meat@1,1 flame@8,8
+tc_thinking_last_thought skull@1,1 plate@6,8
+tc_thinking_studied_recall tendrils:EFGH=IJKL@2,7 xp@5,1
+tc_gem_attunement ring@1,1 knife@7,6
+ss_resonant_reading eye@1,1 blade@3,3
+tom_changing_tides wave@1,1 flame@8,7
+tide_read_the_water tome@2,7 wave@3,1
+tide_field_naturalist scroll@1,1 fish@5,8
+sm_breach_reader ~sword@1,1 shield@8,7
+sm_many_forms_one_hand ~axe@1,1 knife@7,4
+tom_pressure_reader ~wand@1,1 glove@8,6
+powers orbital@3,1 crystal@4,6
+integration_slow chain@1,1 boot@6,5
+leveling_book book:qrst=IJKL@2,3 quill@5,5
+strength_1 knife:ijkl=abcd
+strength_2 sword@3,2
+strength_3 blade@2,1 ribbon@1,10
+strength_4 longsword@2,1 spark@1,1
+constitution_1 life@4,5
+constitution_2 heart@2,4
+constitution_3 greatheart@2,3 aorta@4,1
+constitution_4 greatheart@2,4 crown@3,1
+dexterity_1 bow
+dexterity_2 longbow
+dexterity_3 longbow@3,1 shaft@2,5
+dexterity_4 warbow@2,1 shaft:ijkl=efgh@3,5
+endurance_1 shield:ijkl=abcd
+endurance_2 buckler:abcd=ijkl@3,4 sparkle@6,6
+endurance_3 guard@3,3 boss@5,6
+endurance_4 kite@2,1 ward@5,4
+intelligence_1 book:qrst=abcd
+intelligence_2 tome
+intelligence_3 codex@1,3 bookmark@7,6
+intelligence_4 codex@1,4 quill@5,1
+building_1 hut
+building_2 keep
+building_3 pennant@6,1 tower@4,5
+building_4 fort@4,1 bastion@2,8
+wisdom_1 eye
+wisdom_2 sight
+wisdom_3 sunrays@2,2 sight@2,6
+wisdom_4 halo@4,1 sight@2,6 iris@5,8
+magic_1 twig
+magic_2 wand
+magic_3 staff
+magic_4 sceptre spark@1,8
+fortune_1 leaf@4,4
+fortune_2 clover
+fortune_3 lucky@3,3 sparkle@1,2
+fortune_4 lucky@5,1 coin@1,8 coin@7,10
+tinkering_1 wheel:efgh=abcd
+tinkering_2 gear:efgh=ijkl
+tinkering_3 gear@2,2 boss@5,5
+tinkering_4 gear@1,3 key@5,2
+unknown question
+ender chest@2,3 iris@5,6
+ender_hover chest@2,3 iris:IJKL=efgh@5,6
+equip plus
+equip_disabled plus:pY=ji
+unequip minus
+unequip_disabled minus:pY=ji
+equipped tick
+warning warning
+locked tinylock
+disabled stop
+title_pen pen
+return back
+return_hover back:pon=hgf
+previous prev
+previous_hover prev:pon=hgf
+next ~prev
+next_hover ~prev:pon=hgf
+level level
+available smallplus:p=v
+active smallplus:p=x
+cap flared:x=h
+decrease_off smallminus:p=j
+increase_off smallplus:p=j
+decrease smallminus
+increase smallplus
+decrease_hover smallminus:p=h
+increase_hover smallplus:p=h
+mods markM
+passives markP
+sort markS
+mods_hover markM:p=h
+passives_hover markP:p=h
+sort_hover markS:p=h

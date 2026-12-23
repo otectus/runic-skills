@@ -67,7 +67,12 @@ public abstract class MixSlot {
     private void runicskills$overLimit(ItemStack incoming, int amount,
             CallbackInfoReturnable<ItemStack> cir) {
         Slot slot = (Slot) (Object) this;
-        if (!slot.getItem().isEmpty() && slot.getItem().getCount() >= slot.getMaxStackSize(incoming)) cir.setReturnValue(incoming);
+        ItemStack existing = slot.getItem();
+        if (!existing.isEmpty() && !incoming.isEmpty()
+                && ItemStack.isSameItemSameTags(existing, incoming)
+                && existing.getCount() >= slot.getMaxStackSize(incoming)) {
+            cir.setReturnValue(incoming);
+        }
     }
 
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)

@@ -134,4 +134,107 @@ class TypedBlockDisplayResolutionTest {
         assertEquals(Optional.of(stationRule), clientView.displayRuleForBlock(smithingTable, true));
         assertTrue(clientView.rules().isEmpty());
     }
+
+    @Test
+    void builtInDefaultRanksBelowDatapackGateRulesWhileManualStaysHighest() {
+        ResourceLocation brewingStand = rl("minecraft", "brewing_stand");
+        ResourceLocation ironSword = rl("minecraft", "iron_sword");
+        ResourceLocation anvil = rl("minecraft", "anvil");
+        ResourceLocation shield = rl("minecraft", "shield");
+
+        GateRule builtInBrewing = GateRule.requiring(
+                GateTarget.legacy("minecraft:brewing_stand"),
+                Set.of(),
+                Map.of("wisdom", 12, "magic", 12, "intelligence", 12),
+                GateSource.fromLegacySource("built_in_default"),
+                "built_in_default",
+                GateRule.SCALING_ABSOLUTE,
+                1.0);
+        GateRule datapackBrewing = GateRule.requiring(
+                GateTarget.block(brewingStand),
+                Set.of(LockAction.INTERACT_BLOCK),
+                Map.of("wisdom", 6),
+                GateSource.EXPLICIT_RULE,
+                "runecraft:brewing_stand_operate",
+                GateRule.SCALING_ABSOLUTE,
+                1.0);
+
+        GateRule builtInSword = GateRule.requiring(
+                GateTarget.legacy("minecraft:iron_sword"),
+                Set.of(),
+                Map.of("strength", 8),
+                GateSource.fromLegacySource("built_in_default"),
+                "built_in_default",
+                GateRule.SCALING_ABSOLUTE,
+                1.0);
+        GateRule datapackSwordAllow = GateRule.allow(
+                GateTarget.item(ironSword),
+                Set.of(LockAction.USE),
+                GateSource.EXPLICIT_RULE,
+                "runecraft:iron_sword_allow");
+
+        GateRule manualAnvil = GateRule.requiring(
+                GateTarget.legacy("minecraft:anvil"),
+                Set.of(),
+                Map.of("building", 20),
+                GateSource.fromLegacySource("manual"),
+                "manual",
+                GateRule.SCALING_ABSOLUTE,
+                1.0);
+        GateRule datapackAnvil = GateRule.requiring(
+                GateTarget.block(anvil),
+                Set.of(LockAction.INTERACT_BLOCK),
+                Map.of("building", 4),
+                GateSource.EXPLICIT_RULE,
+                "runecraft:anvil_override",
+                GateRule.SCALING_ABSOLUTE,
+                1.0);
+
+        GateRule builtInShield = GateRule.requiring(
+                GateTarget.legacy("minecraft:shield"),
+                Set.of(),
+                Map.of("endurance", 2),
+                GateSource.fromLegacySource("built_in_default"),
+                "built_in_default",
+                GateRule.SCALING_ABSOLUTE,
+                1.0);
+        GateRule inferredShield = GateRule.requiring(
+                GateTarget.item(shield),
+                Set.of(LockAction.USE),
+                Map.of("endurance", 14),
+                GateSource.INFERENCE,
+                "inference:shield",
+                GateRule.SCALING_ABSOLUTE,
+                0.8);
+
+        HandlerSkill.Snapshot snapshot = new HandlerSkill.Snapshot(
+                1L,
+                Map.of(),
+                Map.of(),
+                List.of(),
+                new byte[0],
+                List.of(datapackBrewing, builtInBrewing, datapackSwordAllow, builtInSword,
+                        datapackAnvil, manualAnvil, inferredShield, builtInShield));
+
+        // Datapack block rule beats unmodified built_in_default.
+        assertEquals(datapackBrewing,
+                snapshot.typedVerdict(GateTarget.block(brewingStand), LockAction.INTERACT_BLOCK).rule());
+        assertEquals(GateSource.EXPLICIT_RULE, snapshot.sourceOf(GateTarget.block(brewingStand)));
+        assertEquals(Optional.of(datapackBrewing), snapshot.displayRuleForBlock(brewingStand, true));
+
+        // Datapack item allow beats unmodified built_in_default (and suppresses untyped display).
+        assertEquals(datapackSwordAllow,
+                snapshot.typedVerdict(GateTarget.item(ironSword), LockAction.USE).rule());
+        assertEquals(GateSource.EXPLICIT_RULE, snapshot.sourceOf(GateTarget.item(ironSword)));
+        assertEquals(Optional.empty(), snapshot.displayRule("minecraft:iron_sword", true));
+
+        // Operator-authored manual entry stays above datapack rules.
+        assertEquals(manualAnvil,
+                snapshot.typedVerdict(GateTarget.block(anvil), LockAction.INTERACT_BLOCK).rule());
+        assertEquals(Optional.of(manualAnvil), snapshot.displayRuleForBlock(anvil, true));
+
+        // Unmodified built_in_default still outranks inference/generators.
+        assertEquals(builtInShield,
+                snapshot.typedVerdict(GateTarget.item(shield), LockAction.USE).rule());
+    }
 }

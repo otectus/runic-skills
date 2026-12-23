@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """Re-pin ``catalogue.json`` to the decoded pixels of the icons that actually ship.
 
-As of the 2.2.2 icon refresh the shipped skill and Power sets are checked-in art:
-``build.py`` and ``powers.py`` no longer reproduce them and running either would
-overwrite the shipped PNGs. This script is the only supported way to update the
-catalogue: it reads each entry's PNG, recomputes the decoded-RGBA SHA-256 that
-``RunicIconIntegrityTest`` checks, and writes the hashes back, leaving every
-other field, the key order and the entry order untouched.
+Use build.py for normal authoring. This utility checks or updates only the
+decoded pixel hashes, preserving the catalogue order and other fields.
 
 Usage (from the repository root):
 

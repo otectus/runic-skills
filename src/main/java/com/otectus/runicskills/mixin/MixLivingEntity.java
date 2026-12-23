@@ -63,8 +63,21 @@ public abstract class MixLivingEntity {
             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
         if (!((Object) this instanceof Player player)) { original.call(drops, spawn); return; }
         original.call(drops, (java.util.function.Consumer<net.minecraft.world.entity.item.ItemEntity>) entity -> {
+            if (entity == null) return;
+            ItemStack beforeItem = entity.getItem();
+            if (beforeItem.isEmpty()) { spawn.accept(entity); return; }
+            long beforeCount = beforeItem.getCount();
+            long beforeOwned = player.level().isClientSide() ? 0L
+                    : com.otectus.runicskills.common.inventory.InventoryReconciliation.countMatchingOwned(player, beforeItem);
             spawn.accept(entity);
-            if (!entity.isAddedToWorld()) com.otectus.runicskills.common.inventory.InventoryReconciliation.recover(player, entity.getItem());
+            if (!player.level().isClientSide() && !entity.isAddedToWorld() && !entity.getItem().isEmpty()) {
+                long afterOwned = com.otectus.runicskills.common.inventory.InventoryReconciliation.countMatchingOwned(player, entity.getItem());
+                long returned = Math.max(0L, afterOwned - beforeOwned);
+                long missing = Math.max(0L, Math.min(beforeCount, entity.getItem().getCount()) - returned);
+                if (missing > 0L) {
+                    com.otectus.runicskills.common.inventory.InventoryReconciliation.recoverExact(player, entity.getItem(), missing);
+                }
+            }
         });
     }
 

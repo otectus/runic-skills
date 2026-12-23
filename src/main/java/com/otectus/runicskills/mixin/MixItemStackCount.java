@@ -1,6 +1,7 @@
 package com.otectus.runicskills.mixin;
 
 import com.otectus.runicskills.common.inventory.StackCapacityMath;
+import com.otectus.runicskills.common.inventory.StackDataRecovery;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +35,23 @@ public abstract class MixItemStackCount {
             at = @At(value = "FIELD", target = "Lnet/minecraft/world/item/ItemStack;count:I",
                     opcode = Opcodes.PUTFIELD))
     private void runicskills$readExtendedCount(ItemStack instance, int legacy, CompoundTag tag) {
-        if (!tag.contains("Count", Tag.TAG_INT)) { count = legacy; return; }
+        boolean hasIntCount = tag.contains("Count", Tag.TAG_INT);
+        boolean hasBigCount = tag.contains("BigCount", Tag.TAG_INT);
+        if (hasBigCount) {
+            int big = tag.getInt("BigCount");
+            if (hasIntCount) {
+                int intCount = tag.getInt("Count");
+                if (intCount > 127 && intCount != big) {
+                    StackDataRecovery.preserveAmbiguous(tag,
+                            "conflicting integer Count=" + intCount + " and BigCount=" + big);
+                }
+            }
+            if (big > 0) {
+                count = StackCapacityMath.checkedCount(big);
+                return;
+            }
+        }
+        if (!hasIntCount) { count = legacy; return; }
         int stored = tag.getInt("Count");
         // A zero or negative integer is an empty stack to vanilla, and this mod never writes one
         // (it writes an integer only above 127). Answer it the way vanilla does rather than

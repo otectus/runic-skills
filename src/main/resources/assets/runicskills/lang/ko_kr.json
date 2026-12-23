@@ -568,5 +568,12 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's Codex 연동",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "주문 디스펜서 자동화 정책 (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "%s 장착",
-  "screen.runicskills.powers.narration.unequip": "%s 해제"
+  "screen.runicskills.powers.narration.unequip": "%s 해제",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "비활성: 스택 한도가 %s에 의해 관리됩니다.",
+  "tooltip.perk.pack_mule.retained_rank": "저장된 등급 %s은(는) 유지됩니다 (활성 특전 슬롯을 소비하지 않음).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule이 %s에 위임되었습니다 (습득 등급 %s 유지, 적용 등급 %s).",
+  "message.runicskills.pack_mule.status_recovery": "세부 내역: 한도 초과 슬롯 %s개, 복구 대기 %s건, 미해결 기록 %s건.",
+  "message.runicskills.pack_mule.normalize_foreign": "현재 활성 아이템 한도에 맞춰 정규화했습니다 (%s이(가) 스택 형식을 관리하므로 바닐라 64와 다를 수 있음).",
+  "message.runicskills.pack_mule.retry_result": "미해결 Pack Mule 재시도: %s건 해결 (공간 대기 %s건), 여전히 미해결 %s건."
 }

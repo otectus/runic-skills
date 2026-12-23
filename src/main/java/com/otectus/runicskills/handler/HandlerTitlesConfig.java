@@ -141,6 +141,9 @@ public class HandlerTitlesConfig {
         if (com.otectus.runicskills.integration.ImmersivePresence.isLoaded(com.otectus.runicskills.integration.ImmersivePresence.ENCHANTING)) {
             all.add(new TitleModel("runebinder", List.of("advancement/immersive_enchanting:perfect_binding/equals/true", "skill/Magic/greater_or_equal/16"), false));
         }
+        if (com.otectus.runicskills.integration.ImmersivePresence.isLoaded(com.otectus.runicskills.integration.ImmersivePresence.BREWING)) {
+            all.add(new TitleModel("master_brewer", List.of("advancement/immersive_brewing:masterwork_batch/equals/true", "skill/Wisdom/greater_or_equal/16"), false));
+        }
         return List.copyOf(all);
     }
 }

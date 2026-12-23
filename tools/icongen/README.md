@@ -1,84 +1,48 @@
 # Runic icon source and validation
 
-The 2.1.0 set contains **641 shipped 16×16 RGBA icons**: 475 Perks, 38 Passives,
-40 Skill progression variants (four for each of ten Skills), 87 Powers, and the
-Powers menu control. Existing resource paths and the four Skill rank thresholds
-are preserved.
+The Forge catalogue includes 549 perks, 41 passives, four ranks of ten skills,
+115 Powers, the Powers control, the movement slow effect and the leveling book.
+Each standalone image is 16×16 RGBA. The skill rank filenames keep the original
+0, 8, 16 and 24 suffixes. The game selects them relative to the local skill cap.
 
-## Art direction
+## Authoring
 
-Each emblem uses an explicit mechanic silhouette and, where appropriate, a small
-action badge: a shield protects, a clock changes timing, a droplet restores or
-consumes a resource, an arrow increases or redirects, and a heart concerns life.
-Tools and armor carry carved details; upper-left lighting, three-tone materials,
-and a shared dark ink contour unify the set. Dark-material ramps retain contrast
-on the GUI. No random or hash-selected runes stand in for mechanics.
+Edit the native drawings in `main_pixels.txt`, `craft_pixels.txt` and
+`power_pixels.txt`. Each line gives a name and slash-separated rows. A dot
+skips a pixel, `#` denotes ink and `palette.txt` defines the material ramps
+from dark to light. The compiler outlines each layer on its four cardinal sides.
 
-Powers use their school colour family and one, two, or three short tally cuts at
-the foot for Mark, Seal, or Crown. Skill rank variants use four two-pixel progress
-steps. Those rank marks remain distinguishable without colour. Each final image
-has a unique **decoded pixel** digest, including across icon families.
+The matching `*_art.txt` files list the layers for each ID from back to front.
+For example, `~knife:ijkl=efgh@1,2` mirrors the knife, maps steel to brass and
+positions the first row at x=1, y=2. Omit the position to center the drawing.
+Use `atlas.tsv` for existing sprite rectangles, keeping the original UV bounds.
+The frame compiler uses the existing alpha stencils in `skill/icons.png`.
 
-Artwork is authored and displayed at native 16×16 resolution. The main GUI centers
-Perks and Passives in its existing 24×24 frames without 1.25× stretching. Review
-sheets show actual native size on light and dark surfaces plus a 3× nearest-neighbour
-inspection copy. There is no antialiasing, fractional alpha, or texture filtering
-in the generated PNGs.
-
-## Sources
-
-- `glyphs1.txt` through `glyphs4.txt`: authored pixel masks, with later corrections
-  overriding earlier shapes. `.` is transparent, `#` the outline, `1/2/3` the
-  primary material, `a/b/c` the secondary, and `w` the highlight. Masks must have
-  exactly 16 rows and no row wider than 16; short rows receive transparent padding.
-- `specs.tsv`, `specs_passives.tsv`, `specs_skills.tsv`, `specs_powers.tsv`: explicit
-  silhouettes, materials, badges, and a mechanic explanation for every entry.
-- `perks_manifest.json`, `passives_manifest.json`: output-path mappings. They do
-  not copy gameplay descriptions or gate values, which belong to the registry
-  and language resources.
-- `legacy_perks.json`: 17 historical authoring entries that are no longer registered
-  and have no shipped texture on this branch. They remain in the art library but
-  are excluded from generation; this list is an explicit orphan allowance.
-- `gen.py`: shared carved-pixel renderer and compatibility entrypoint.
-- `powers.py`: school/tier registry parser and semantic Power renderer.
-- `build.py`: complete generator, registry comparison, and image verification.
-- `catalogue.json`: reviewed output inventory, mechanic explanations and decoded
-  RGBA SHA-256 hashes. It pins what actually ships.
-- `repin_catalogue.py`: re-pins `catalogue.json` to the shipped PNGs.
-
-Since 2.2.2 the shipped skill and Power icon sets are checked-in art, not
-generator output. `build.py` and `powers.py` do not reproduce them and running
-either over `src/main/resources/assets/runicskills/textures/skill/` or
-`textures/power/` would overwrite the shipped art. They remain here as the
-generator of the 2.1.0 to 2.2.1 sets. When a shipped icon is replaced or added,
-re-pin the catalogue hashes with `python tools/icongen/repin_catalogue.py`
-(`--check` verifies without writing) rather than regenerating.
+The PNGs in `src/main/resources/assets/runicskills/textures/` and matching
+perk copies under `icons/` are checked in. The 45 recipes in `archive_art.txt` update only retired
+art under `icons/`. They have no runtime registration or texture. The old
+glyph and spec libraries and JSON manifests remain historical references.
+The current compiler uses `catalogue.json` for paths and checks the Java registries.
 
 ## Workflow
 
-Python 3 and Pillow are required only for authoring. From the repository root:
+Run these commands at the repository root with Python 3.10+ and Pillow.
+Capture the baseline before editing to include side-by-side comparisons.
 
-```text
-python tools/icongen/build.py --sheets
-python tools/icongen/build.py --check
+```sh
+mkdir -p build/icon-audit
+cp -R src/main/resources/assets/runicskills/textures build/icon-audit/baseline
+cp -R icons build/icon-audit/old-library
+python3 tools/icongen/build.py --sheets --before build/icon-audit/baseline --old-icons build/icon-audit/old-library
+python3 tools/icongen/build.py --check
+python3 tools/icongen/repin_catalogue.py --check
 ```
 
-Generation writes directly into `src/main/resources/assets/runicskills/textures/`;
-there is no manual copy from an ignored staging folder. Unchanged assets are not
-rewritten. `--check` makes no changes to shipped assets and fails on source/output
-drift, missing registrations, unknown specs, duplicate decoded images, malformed
-masks, incorrect dimensions, or partial alpha. `--sheets` writes reviewed sheets
-under both `tools/icongen/sheet_*.png` and `build/reports/icons/`.
-
-The historical `python tools/icongen/gen.py` command now runs the complete generator.
-`python tools/icongen/powers.py` remains available for a Power-only preview; run the
-complete generator afterward to refresh the catalogue and cross-family checks.
-
-Gradle's regular `test`/`check` runs `RunicIconIntegrityTest`,
-`PerkTextureResolutionTest`, and `PowerIconCoverageTest` without needing Python.
-They verify actual PNG pixels, palette/alpha bounds, native dimensions, catalogue
-coverage and uniqueness. Review the sheets at native size after changing masks,
-and exercise the GUI at multiple Minecraft GUI scales before a release.
+The compiler writes native previews in this directory and native and 8×
+nearest-neighbor sheets in `build/reports/icons/`. Omit `--before` for current
+art only. Both `gen.py` and `powers.py` invoke the same full compiler.
+`--check` verifies source/output agreement, registry coverage, pixel hashes,
+silhouettes and bounds. Gradle checks the packaged resource inputs without Python.
 
 ## Powers control and interaction checks
 

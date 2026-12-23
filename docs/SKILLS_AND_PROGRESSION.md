@@ -22,7 +22,7 @@ Runic Skills organizes character growth into **10 core skills**, **41 permanent 
 | `tinkering` | **Tinkering** | `TKG` | 69 (33 core, 36 mod) | Crafting luck, repair efficiency, grindstone salvage, auto-repair, Tinkers' Construct workshops, Immersive crafting |
 
 > [!TIP]
-> On **1.21.1 NeoForge (`2.4.8`)**, the mod also registers all **549** perks, **41** passives, and **115** Powers (including **ParCool `4.0.2.0`** and the redesigned Powers UI), while omitted 1.20.1 mod families such as Tinkers' Construct, the Immersive Crafting Suite, and T.O. Magic 'n Extras stay safely dormant under `OMITTED_INTEGRATION`. See [Compatibility & Ports](COMPATIBILITY.md) for the exact loader differences.
+> On **1.21.1 NeoForge (`2.4.9`)**, the mod also registers all **549** perks, **41** passives, and **115** Powers (including **ParCool `4.0.2.0`**, the redesigned Powers UI, and full `2.4.9` parity), while omitted 1.20.1 mod families such as Tinkers' Construct, the Immersive Crafting Suite, and T.O. Magic 'n Extras stay safely dormant under `OMITTED_INTEGRATION`. See [Compatibility & Ports](COMPATIBILITY.md) for the exact loader differences.
 
 ---
 
@@ -154,7 +154,7 @@ Two perks scale across **3 sequential ranks** (`I`, `II`, `III`) instead of a si
 
 1. **`Pack Mule`** (`pack_mule`, **Strength**):
    - Unlocks extended inventory stacking (`128` -> `192` -> `256`) for ordinary 64-stackable items in the player's own inventory (`damageable`, stateful containers like Shulker Boxes, non-64 stacks, and `packMuleExclusions` are never inflated).
-   - Built-in container safety (`Bigger Stacks` compatible via `runicskills:count`, and `Mega Stacks 1.0.0` compatible since `2.4.6` via `StackRepresentationProvider` on Forge 1.20.1; on NeoForge 1.21.1, unknown stack-count overlaps fall back cleanly under `UNSUPPORTED_OVERLAP`): when you drop items or move them into a chest or restricted slot, over-64 stacks split cleanly so chests never truncate excess items. Use `/skills packmule status` or `/skills packmule normalize` if a config change ever leaves retained cargo above your current rank limit.
+   - Built-in container safety & stack-mod coexistence: on Forge `1.20.1` Runic uses 32-bit integer `Count` NBT under `RUNIC` and delegates transparently to **Numismatic Overhaul `2.0.0`–`2.0.2`**, **Bigger Stacks `2026.06.17`**, **Mega Stacks `1.0.0`**, and **AllStacksInfinite `14.3.0.11`**; on NeoForge `1.21.1` Runic uses slot-entry `runicskills:count` sidecars, coexists under `RUNIC` with **Numismatic Overhaul `2.0.0`/`2.0.1`/`4.0.0`** and **Upstack `1.0.1`**, and delegates cleanly to **Bigger Stacks `1.21.1-1.0.2`**, **AllStacksInfinite `14.1.0.11`**, **Bigstacks `2.0.0`**, **Stackcraft `0.6.0`**, and **Stack Size Tweaks `0.3.4+1.21`** (failing closed to `UNSUPPORTED_OVERLAP` for unverified overlaps). Learned Pack Mule rank is preserved and exempt from perk budgets while deferred. Moving oversized stacks into restricted containers splits cleanly, and `/skills packmule status`, `/skills packmule normalize`, and `/skills packmule retry` manage retained cargo and unresolved recovery entries.
 2. **`Attuned Hands`** (`ime_attuned_hands`, **Magic**, requires Immersive Enchanting):
    - Ranks `I / II / III` (default reference levels `6 / 14 / 22`) cut Immersive Enchanting ritual complexity by `6% / 12% / 18%`.
 

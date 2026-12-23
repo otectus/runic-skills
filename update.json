@@ -1,10 +1,11 @@
 {
   "homepage": "https://github.com/otectus/runic-skills",
   "promos": {
-    "1.20.1-latest": "2.4.9",
-    "1.20.1-recommended": "2.4.9"
+    "1.20.1-latest": "2.5.1",
+    "1.20.1-recommended": "2.5.1"
   },
   "1.20.1": {
+    "2.5.1": "Redesigns skill, perk, passive, Power and interface icons in native 16x16 pixel art; fixes the Numismatic Overhaul (2.0.0-2.0.2) startup crash with unified stack-representation negotiation (Bigger Stacks, Mega Stacks, AllStacksInfinite, Numismatic Overhaul) and early runicskills:stack_wire handshake; hardens Pack Mule recovery, migration and anti-duplication with /skills packmule retry; fixes proportional Numismatic Haggler coin discounts and second-customer reputation leaks; fixes Tinkers' Station panel layout and JEI exclusion; updates MCA: Reputation integration to 0.7.3 with custom/datapack ladder support; fixes typed block-gate datapack precedence and client teardown memory leaks. Network protocol 20 + runicskills:stack_wire. See CHANGELOG.md at https://github.com/otectus/runic-skills/blob/main/CHANGELOG.md",
     "2.4.9": "Fixes FTB Quests linear task lock and refreshes on quest completion, defers Numismatic Overhaul coin discounts from Haggler fixed -1 clamps, enforces Ars Nouveau Tier 1/2/3 Magic floors (1/12/22), hooks Enchanting Lore perks onto Apotheosis Enchantment Tables, and routes Convergence through Immersive Smithing and Jewelry. Network protocol 20, unchanged. See CHANGELOG.md at https://github.com/otectus/runic-skills/blob/main/CHANGELOG.md",
     "2.4.8": "Adds Legendary Spellbooks Annihilation school secondary-skill affinity (intelligence), enforces item locks on Iron's Spells keybind/offhand/imbued casting implements in SpellPreCastEvent, and adds godforged to default trophyHunterBossNamespaces. Network protocol 20, unchanged. See CHANGELOG.md at https://github.com/otectus/runic-skills/blob/main/CHANGELOG.md",
     "2.4.7": "Texture-based vanilla-styled redesign of the Runic Powers overview button and Powers menu: centered opaque container, recessed tier wells and emblem slots, school inlays, non-color status badges, textured activation pulse, responsive compact tier tabs, power-preserving keyboard navigation, and resource-pack sprite docs. Network protocol 20, unchanged. See CHANGELOG.md at https://github.com/otectus/runic-skills/blob/main/CHANGELOG.md",

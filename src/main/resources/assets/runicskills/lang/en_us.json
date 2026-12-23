@@ -2709,6 +2709,8 @@
   "title.runicskills.master_jeweler.description": "Earn Immersive Jewelry's Masterwork advancement and reach Fortune 16.",
   "title.runicskills.runebinder": "Runebinder",
   "title.runicskills.runebinder.description": "Earn Immersive Enchanting's Perfect Binding advancement and reach Magic 16.",
+  "title.runicskills.master_brewer": "Master Brewer",
+  "title.runicskills.master_brewer.description": "Earn Immersive Brewing's Masterwork advancement and reach Wisdom 16.",
   "message.runicskills.immersive.locked": "%s is beyond your skill: requires %s.",
   "message.runicskills.immersive.unspecified_requirement": "more skill",
   "message.runicskills.immersive.ritual_locked": "This offer needs %s %s.",
@@ -2764,5 +2766,12 @@
   "passive.runicskills.parcool_fast_run_speed.description": "Increases your ParCool Fast Run speed.",
   "tooltip.perk.parcool.prerequisite_met": "Prerequisite: %s (Met)",
   "tooltip.perk.parcool.prerequisite_required": "Prerequisite: %s (Required)",
-  "overlay.runicskills.parcool.requires_prerequisite": "Requires %s to be active first"
+  "overlay.runicskills.parcool.requires_prerequisite": "Requires %s to be active first",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "Inactive: stack limits are managed by %s.",
+  "tooltip.perk.pack_mule.retained_rank": "Saved rank %s is retained (does not use active perk budget).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule is deferred to %s (learned rank %s retained; effective rank %s).",
+  "message.runicskills.pack_mule.status_recovery": "Breakdown: %s over-limit slot(s), %s pending recovery record(s), %s unresolved record(s).",
+  "message.runicskills.pack_mule.normalize_foreign": "Normalized against current active item limits (%s owns stack representation; limits may differ from vanilla 64).",
+  "message.runicskills.pack_mule.retry_result": "Unresolved Pack Mule retry: %s resolved (%s queued for inventory space), %s still unresolved."
 }

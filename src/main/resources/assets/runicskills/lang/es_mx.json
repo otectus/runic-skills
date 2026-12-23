@@ -568,5 +568,12 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Integración con Apprentice's Codex",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Política de automatización del dispensador de hechizos (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "Equipar %s",
-  "screen.runicskills.powers.narration.unequip": "Desequipar %s"
+  "screen.runicskills.powers.narration.unequip": "Desequipar %s",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "Inactivo: los límites de pila los gestiona %s.",
+  "tooltip.perk.pack_mule.retained_rank": "El rango guardado %s se conserva (no consume presupuesto de ventajas activas).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule se delega a %s (rango aprendido %s conservado; rango efectivo %s).",
+  "message.runicskills.pack_mule.status_recovery": "Desglose: %s ranura(s) sobre el límite, %s registro(s) pendiente(s) de recuperación, %s sin resolver.",
+  "message.runicskills.pack_mule.normalize_foreign": "Normalizado según los límites activos actuales (%s controla la representación de pilas; los límites pueden diferir de 64).",
+  "message.runicskills.pack_mule.retry_result": "Reintento de Pack Mule sin resolver: %s resuelto(s) (%s en cola por espacio), %s aún sin resolver."
 }

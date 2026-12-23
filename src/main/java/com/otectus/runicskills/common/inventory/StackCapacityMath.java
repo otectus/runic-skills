@@ -30,15 +30,20 @@ public final class StackCapacityMath {
 
     /** The largest count the selected representation can carry without losing information. */
     public static int maxRepresentableCount() {
-        return StackRepresentationProvider.selected().maxRepresentableCount();
+        return StackRepresentationProvider.decision().maxRepresentableCount();
     }
 
     /** Whether the selected representation can carry this count. */
     public static boolean representable(long count) {
-        return representable(count, StackRepresentationProvider.selected());
+        return representable(count, StackRepresentationProvider.decision());
     }
 
-    /** Whether the given representation can carry this count. */
+    /** Whether the given decision's representation can carry this count. */
+    public static boolean representable(long count, StackRepresentationProvider.Decision decision) {
+        return count >= 1L && count <= decision.maxRepresentableCount();
+    }
+
+    /** Whether the given representation enum can carry this count. */
     public static boolean representable(long count, StackRepresentationProvider provider) {
         return count >= 1L && count <= provider.maxRepresentableCount();
     }
@@ -66,14 +71,17 @@ public final class StackCapacityMath {
 
     /**
      * Rejects a count the <i>selected</i> representation cannot carry.
-     *
-     * <p>Only ever called from code that is serializing through Runic Skills' own format. When a
-     * foreign provider owns the representation its bound applies, which for every provider this
-     * release knows is {@link Integer#MAX_VALUE} — so a supported external count is never refused
-     * merely for exceeding {@link #MAX_SERIALIZED_COUNT}.
      */
     public static int checkedCount(int count) {
-        return checkedCount(count, StackRepresentationProvider.selected());
+        return checkedCount(count, StackRepresentationProvider.decision());
+    }
+
+    /** The same check against a named decision, so tests can exercise every profile including custom ceilings. */
+    public static int checkedCount(int count, StackRepresentationProvider.Decision decision) {
+        if (!representable(count, decision))
+            throw new IllegalArgumentException("Unsupported item count for the "
+                    + decision.provider() + " (" + decision.primaryOwnerModId() + ") stack representation: " + count);
+        return count;
     }
 
     /** The same check against a named representation, so tests can exercise every profile. */

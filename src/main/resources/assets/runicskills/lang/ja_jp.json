@@ -568,5 +568,12 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Apprentice's Codex 連携",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "スペルディスペンサーの自動化ポリシー（DEVICE / ONLINE_OWNER）",
   "screen.runicskills.powers.narration.equip": "%sを装備",
-  "screen.runicskills.powers.narration.unequip": "%sを外す"
+  "screen.runicskills.powers.narration.unequip": "%sを外す",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "無効：スタック上限は %s によって管理されています。",
+  "tooltip.perk.pack_mule.retained_rank": "保存済みのランク %s は保持されます（有効パーク枠を消費しません）。",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule は %s に委譲されています（習得ランク %s 保持・実効ランク %s）。",
+  "message.runicskills.pack_mule.status_recovery": "内訳：上限超過スロット %s 件、復元待ち %s 件、未解決レコード %s 件。",
+  "message.runicskills.pack_mule.normalize_foreign": "現在有効なアイテム上限に合わせて正規化しました（%s がスタック形式を管理しており、バニラ64と異なる場合があります）。",
+  "message.runicskills.pack_mule.retry_result": "未解決 Pack Mule の再試行：%s 件解決（空き待ち %s 件）、未解決のまま %s 件。"
 }

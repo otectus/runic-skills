@@ -65,10 +65,30 @@ public class ServerNetworking {
     // 20: ParCool 4.x Skill Tree integration configuration fields.
     private static final String PROTOCOL_VERSION = "20";
     public static SimpleChannel instance;
+    /** Early handshake channel ensuring client and server agree on stack-count wire encoding before PLAY packets flow. */
+    public static SimpleChannel stackWireChannel;
 
     /** The protocol version in force, for diagnostics and the lock audit export. */
     public static String protocolVersion() {
         return PROTOCOL_VERSION;
+    }
+
+    private static boolean acceptsStackWireVersion(String peerVersion) {
+        String local = com.otectus.runicskills.common.inventory.StackRepresentationProvider.wireProtocolSignature();
+        if (local.equals(peerVersion)) return true;
+        if (peerVersion != null
+                && (peerVersion.startsWith("ABSENT")
+                    || peerVersion.startsWith("ALLOWVANILLA"))) {
+            RunicSkills.getLOGGER().debug(
+                    "Runic Skills stack-wire negotiation rejected absent/vanilla peer ({}) — local wire signature is '{}'",
+                    peerVersion, local);
+            return false;
+        }
+        RunicSkills.getLOGGER().warn(
+                "Runic Skills stack-wire mismatch: local requires '{}', peer reports '{}'. "
+                        + "Refusing connection before incompatible item streams can be exchanged.",
+                local, peerVersion);
+        return false;
     }
 
     /**
@@ -103,6 +123,12 @@ public class ServerNetworking {
 
     public static void init() {
         instance = NetworkRegistry.ChannelBuilder.named(new ResourceLocation(RunicSkills.MOD_ID, "network")).networkProtocolVersion(() -> PROTOCOL_VERSION).clientAcceptedVersions(ServerNetworking::acceptsVersion).serverAcceptedVersions(ServerNetworking::acceptsVersion).simpleChannel();
+        stackWireChannel = NetworkRegistry.ChannelBuilder
+                .named(new ResourceLocation(RunicSkills.MOD_ID, "stack_wire"))
+                .networkProtocolVersion(com.otectus.runicskills.common.inventory.StackRepresentationProvider::wireProtocolSignature)
+                .clientAcceptedVersions(ServerNetworking::acceptsStackWireVersion)
+                .serverAcceptedVersions(ServerNetworking::acceptsStackWireVersion)
+                .simpleChannel();
 
         instance.registerMessage(packetId++, ConfigSyncCP.class, ConfigSyncCP::toBytes, ConfigSyncCP::new, ConfigSyncCP::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         instance.registerMessage(packetId++, com.otectus.runicskills.network.packet.common.InspectStackSP.class, com.otectus.runicskills.network.packet.common.InspectStackSP::toBytes, com.otectus.runicskills.network.packet.common.InspectStackSP::new, com.otectus.runicskills.network.packet.common.InspectStackSP::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));

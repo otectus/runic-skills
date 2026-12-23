@@ -568,5 +568,12 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Intégration d'Apprentice's Codex",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Politique d'automatisation du distributeur de sorts (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "Équiper %s",
-  "screen.runicskills.powers.narration.unequip": "Déséquiper %s"
+  "screen.runicskills.powers.narration.unequip": "Déséquiper %s",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "Inactif : les limites de pile sont gérées par %s.",
+  "tooltip.perk.pack_mule.retained_rank": "Le rang enregistré %s est conservé (ne consomme pas le budget d'avantages actifs).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule est délégué à %s (rang appris %s conservé ; rang effectif %s).",
+  "message.runicskills.pack_mule.status_recovery": "Détail : %s emplacement(s) hors limite, %s récupération(s) en attente, %s entrée(s) non résolue(s).",
+  "message.runicskills.pack_mule.normalize_foreign": "Normalisé selon les limites d'objets actives (%s gère la représentation des piles ; les limites peuvent différer de 64).",
+  "message.runicskills.pack_mule.retry_result": "Nouvel essai Pack Mule non résolu : %s résolu(s) (%s en attente d'espace), %s encore non résolu(s)."
 }

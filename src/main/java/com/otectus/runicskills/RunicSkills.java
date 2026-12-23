@@ -261,6 +261,7 @@ public class RunicSkills {
      */
     private void commonSetup(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            com.otectus.runicskills.common.inventory.PlayerStackPolicy.snapshotBaselineMaxStackSizes();
             com.otectus.runicskills.integration.common.IntegrationRuntime.inspectArtifacts();
             com.otectus.runicskills.integration.tide.TideHookVerification.probe();
             com.otectus.runicskills.integration.simplyswords.SwordsInspection.probe();

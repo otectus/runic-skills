@@ -2,7 +2,7 @@
 
 An RPG-style progression mod for Minecraft 1.20.1 Forge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-Current development: **2.4.9**, with 549 perks, 41 passives and 115 Powers across the full optional catalogue.
+Current development: **2.5.1**, with 549 perks, 41 passives and 115 Powers across the full optional catalogue.
 See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_STARTED.md) for full player and pack-maker guides, including [Skills & Progression](docs/SKILLS_AND_PROGRESSION.md), [Powers & Titles](docs/POWERS_AND_TITLES.md), [Equipment & Automatic Gates](docs/EQUIPMENT_GATES.md), [Mod Integrations](docs/INTEGRATIONS.md), and [Compatibility & 1.21.1 NeoForge Ports](docs/COMPATIBILITY.md).
 
 ## Documentation
@@ -11,6 +11,8 @@ See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_S
 - **Gameplay guides**: [Skills, Perks & Passives](docs/SKILLS_AND_PROGRESSION.md) · [Powers & Titles](docs/POWERS_AND_TITLES.md) · [Equipment & Progression Gates](docs/EQUIPMENT_GATES.md) · [Mod Integrations](docs/INTEGRATIONS.md)
 - **Server & pack makers**: [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility & Ports](docs/COMPATIBILITY.md) · [Pack Authors & Datapacks](docs/PACK_AUTHORS.md) · [Java API & Events](docs/API_EVENTS.md) · [KubeJS Integration](docs/KUBEJS.md)
 2.2.2 carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+
+**2.5.1:** redesigns skill, perk, passive, Power and interface icons in native `16×16` pixel art; fixes the **Numismatic Overhaul** (`2.0.0`/`2.0.1`/`2.0.2`) startup crash with unified `StackRepresentationProvider` negotiation (Bigger Stacks `2026.06.17`, Mega Stacks `1.0.0`, Numismatic Overhaul `2.0.0`–`2.0.2`, AllStacksInfinite `14.3.0.11`) and early `runicskills:stack_wire` handshake; hardens Pack Mule recovery/migration/anti-duplication (`/skills packmule status|normalize|retry`, retained learned rank & budget exemption while deferred); fixes proportional Numismatic `Haggler` coin discounts & second-customer reputation leaks; fixes Tinkers' Station panel layout & JEI exclusion; updates **MCA: Reputation** integration to `0.7.3` with custom/datapack ladder support; fixes typed block-gate tooltip/datapack precedence, per-player skill cap clamping, and client teardown memory leaks in `OreDetectorRenderer` and `CustomNpcsTabsClientIntegration`. Protocol **20** + `runicskills:stack_wire`.
 
 **2.4.9:** fixes `AbstractRunicTask` pre-unlock completion locks & refreshes FTB Runic tasks on quest completion, prevents `Haggler` fixed `-1` coin discounts on Numismatic Overhaul prices, adds tier floors (`1/12/22`) to Ars Nouveau spell gating, extends Enchanting Lore perks (`Enchanter's Insight`, `Experienced Enchanter`, `Lapis Conservation`, `Elder Knowledge`, `Enchantment Insight`, `Tome of Knowledge`) to Apotheosis Enchantment Tables, and routes `Convergence` through Immersive Smithing & Jewelry crafts. Protocol **20**, unchanged.
 
@@ -146,7 +148,7 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 
 ### Players
 1. Install **Minecraft Forge 47.3.0+** for Minecraft **1.20.1**.
-2. Drop the built `runicskills-2.4.9.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
+2. Drop the built `runicskills-2.5.1.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
 3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** version 3.5.0+ — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
 4. Optionally install any of the supported integration mods (see below) — Runic Skills auto-detects them and enables relevant perks/passives/lock-items.
 
@@ -327,6 +329,7 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Forge | Java | Network protocol | FTB Quests Forge (optional) |
 |---|---|---|---|---|---|
+| 2.5.1 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
 | 2.4.9 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
 | 2.4.8 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
 | 2.4.7 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
@@ -453,7 +456,7 @@ datapack-driven, and every number is configurable.
 
 ## Server / multiplayer notes
 
-- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=20`; clients on an older Runic Skills version will be rejected at join with a named error. Running a mixed-version modpack server is not supported.
+- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=20`, paired with the early `runicskills:stack_wire` handshake channel so clients and servers with mismatched stack-count wire providers are refused before gameplay packets exchange. Running a mixed-version or mismatched stack-provider server is not supported.
 - **Config sync** — the server is authoritative for the common config. On join, the server pushes its values to each client; the local `runicskills.common.json5` on the client is read for display defaults only.
 - **Title display** — titles are composed as a name prefix in `PlayerEvent.NameFormat`. **Nothing writes to a player's vanilla custom name**, so a nickname, chat, team or tab-list mod keeps ownership of the name and its styling; a name written by a pre-2.0.0 version is cleared once on login. `titlesUseCustomName` is deprecated and ignored — the conflict it existed to work around can no longer occur. Turn the prefix off entirely with `displayTitlesAsPrefix=false`.
 

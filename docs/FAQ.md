@@ -13,7 +13,7 @@ Open the **Skills** menu (`Y` by default, or click the Leveling Book tab in your
 By default, individual skills cap at **`32`** (`skillMaxLevel`), while your **total combined level** across all 10 skills defaults to **`256`** (`playersMaxGlobalLevel` in `"custom"` mode). Maxing every skill to `32` requires `320`, so `256` intentionally encourages choosing a build. If your server wants every skill maxable, set `globalLevelCapMode = "sum_of_skill_caps"` in [`runicskills.common.json5`](CONFIGURATION.md) or run `/globallimit 320`.
 
 ### Why do some skills show fewer perks or passives than the full list?
-Of the **549 perks** and **41 passives** on both `1.20.1` Forge (`2.4.9`) and `1.21.1` NeoForge (`2.4.8`), **314 perks (`282` core + `32` four-mod unconditional) and 21 passives** register unconditionally, while the remaining **235 conditional perks and 20 conditional passives** appear automatically only when their companion mods (such as Iron's Spells, Ars Nouveau, Apotheosis, Tinkers' Construct, Immersive mods, or ParCool 4.x) are installed. Additionally:
+Of the **549 perks** and **41 passives** on both `1.20.1` Forge (`2.4.9`) and `1.21.1` NeoForge (`2.4.9`), **314 perks (`282` core + `32` four-mod unconditional) and 21 passives** register unconditionally, while the remaining **235 conditional perks and 20 conditional passives** appear automatically only when their companion mods (such as Iron's Spells, Ars Nouveau, Apotheosis, Tinkers' Construct, Immersive mods, or ParCool 4.x) are installed. Additionally:
 - Perks that are disabled by a required sub-toggle (for example, `Scholar` when `enableScholarEnchantmentHiding = false`, or `Pack Mule` when `enablePackMule = false`) stay disabled rather than letting you waste a slot on a no-op.
 - If a pack sets `hideDisabledPerks = true` or `hideDisabledPowers = true`, disabled entries are hidden from menus entirely.
 
@@ -45,11 +45,14 @@ Check two things:
 
 ## Pack Mule & Inventory Safety
 
-### Do extended Pack Mule stacks break chests, Bigger Stacks, or Mega Stacks?
-No. Pack Mule only expands stacks (`128 / 192 / 256` across ranks I/II/III) for ordinary 64-stackable non-damageable, non-container items in the player's own inventory (`packMuleExclusions` lets servers exclude additional IDs or tags). Moving an oversized stack into a vanilla chest or restricted container cleanly splits/preserves items, **Bigger Stacks** compatibility writes both standard capped `count` and `runicskills:count`, and since `2.4.6` on `1.20.1` Forge **Mega Stacks `1.0.0`** (via Sinytra Connector) delegates NBT `Count`, `megastacks:count` packets, and Pack Mule capacity cleanly via `StackRepresentationProvider` (on `1.21.1` NeoForge, unverified stack overlaps fall back safely under `UNSUPPORTED_OVERLAP`). See [Compatibility & Ports](COMPATIBILITY.md#companion-mod-compatibility--known-pins-1201-forge) for Mega Stacks dedicated-server notes.
+### Do extended Pack Mule stacks break chests, Numismatic Overhaul, Bigger Stacks, or other stack mods?
+No. Pack Mule only expands stacks (`128 / 192 / 256` across ranks I/II/III) for ordinary natural-64 non-damageable, non-container items in the player's own inventory (`packMuleExclusions` lets servers exclude additional IDs or tags, and the four exact Numismatic Overhaul currency IDs are always excluded). Moving an oversized stack into a vanilla chest or restricted container splits/preserves items cleanly.
+- On **Forge `1.20.1`**, Runic writes 32-bit integer `Count` NBT when `RUNIC` owns stack counts, and cleanly delegates (`EXTERNAL_DELEGATED`) to **Numismatic Overhaul `2.0.0`–`2.0.2`**, **Bigger Stacks `2026.06.17`**, **Mega Stacks `1.0.0`**, and **AllStacksInfinite `14.3.0.11`** so startup mixins never collide.
+- On **NeoForge `1.21.1`**, Runic writes counts `>99` via slot-entry `runicskills:count` sidecars, coexists under `RUNIC` with **Numismatic Overhaul `2.0.0`/`2.0.1`/`4.0.0`** and **Upstack `1.0.1`**, and cleanly delegates (`EXTERNAL_DELEGATED`) to **Bigger Stacks `1.21.1-1.0.2`**, **AllStacksInfinite `14.1.0.11`**, **Bigstacks `2.0.0`**, **Stackcraft `0.6.0`**, and **Stack Size Tweaks `0.3.4+1.21`** while keeping legacy `runicskills:count` sidecars readable across transitions.
+- When Pack Mule is deferred, your learned rank is preserved and exempt from perk budgets. Inspect the active provider with `/skills locks representation` and see [Compatibility & Ports](COMPATIBILITY.md#stack-representation--pack-mule-compatibility-249).
 
-### My inventory shows "Retained cargo" over my current limit after a server config change. What should I do?
-Run `/skills packmule status` to see your retained cargo limits, then make empty inventory space and run **`/skills packmule normalize`** to safely split oversized stacks back to your legal cap without losing items.
+### My inventory shows "Retained cargo" or unresolved recovery items after a config or mod change. What should I do?
+Run `/skills packmule status` to see your learned vs effective rank, active provider, and any pending recovery or unresolved entries. Make empty inventory space and run **`/skills packmule normalize`** to split oversized stacks back within your legal cap, or **`/skills packmule retry`** to re-deliver unresolved recovery records without losing items. Overflow beyond the `4096`-entry unresolved NBT cap is exported atomically to `debug/runicskills-stack-recovery/`.
 
 ---
 
@@ -69,7 +72,7 @@ Use **Mantle `1.11.113`** instead of `1.11.97`. Older Mantle builds can deadlock
 All five Runic Skills config files live inside the **`config/RunicSkills/`** subfolder (`config/RunicSkills/runicskills-client.toml`, `config/RunicSkills/runicskills.common.json5`, etc.), not directly at `config/`.
 
 ### Moving a 1.20.1 Forge world to 1.21.1 NeoForge: will player skills and Pack Mule stacks break?
-No—Runic Skills `2.4.8` on 1.21.1 NeoForge runs an automatic one-way **`LegacyForgeImport`** on login/load that translates old `ForgeCaps` skill/perk data, `runicskills:count` Pack Mule stacks above 99, and UUID attribute modifiers. Any 1.20.1 mod families omitted on 1.21.1 (such as Tinkers' Construct or the Immersive suite) keep their saved progression dormant (`OMITTED_INTEGRATION`) rather than deleting player data.
+No—Runic Skills `2.4.9` on 1.21.1 NeoForge runs an automatic one-way **`LegacyForgeImport`** on login/load that translates old `ForgeCaps` skill/perk data, `runicskills:count` Pack Mule stacks above 99 (readable even after switching to a foreign stack provider), and UUID attribute modifiers. Any 1.20.1 mod families omitted on 1.21.1 (such as Tinkers' Construct or the Immersive suite) keep their saved progression dormant (`OMITTED_INTEGRATION`) rather than deleting player data.
 
 ---
 
@@ -77,7 +80,7 @@ No—Runic Skills `2.4.8` on 1.21.1 NeoForge runs an automatic one-way **`Legacy
 
 Before opening an issue or asking a pack maker for help, gather:
 
-1. **Minecraft, Loader & Mod versions** (e.g. `1.20.1 Forge 47.4.23, Runic Skills 2.4.9` or `1.21.1 NeoForge 21.1.265, Runic Skills 2.4.8`).
+1. **Minecraft, Loader & Mod versions** (e.g. `1.20.1 Forge 47.4.23, Runic Skills 2.4.9` or `1.21.1 NeoForge 21.1.265, Runic Skills 2.4.9`).
 2. **`/skills integrations status`** output (or `/skills integrations validate` / `dump` on 1.20.1; `/skills integrations report` on 1.21.1 NeoForge, which writes `debug/runicskills-integration-status.json`).
 3. **Lock/Gate audit output** if reporting an unexpected requirement:
    - `/skills locks explain <namespace:id>` (or `/skills locks inspect block` / `/skills locks inspect spell <id> [level]`)

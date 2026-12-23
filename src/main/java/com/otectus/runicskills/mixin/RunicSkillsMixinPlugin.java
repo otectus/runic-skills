@@ -50,8 +50,37 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
      */
     private static final Map<String, String> TCONSTRUCT_DECISIONS = new ConcurrentHashMap<>();
 
+    /** Stack-representation / Pack Mule mixin decisions (selected vs skipped), keyed by simple name. */
+    private static final Map<String, Boolean> STACK_MIXIN_SELECTED = new ConcurrentHashMap<>();
+
+    /** Stack-representation / Pack Mule mixins verified merged in postApply, keyed by simple name. */
+    private static final Set<String> STACK_MIXIN_MERGED = ConcurrentHashMap.newKeySet();
+
+    private static final Set<String> STACK_TRACKED_MIXINS = Set.of(
+            "MixItemStackCount", "MixFriendlyByteBuf", "MixPackMulePacketListener",
+            "MixPackMuleMenu", "MixInvWrapper", "MixItemStack", "MixSlot",
+            "MixInventory", "MixPackMuleDrops", "MixAbstractContainerMenu");
+
     /** Recorded reason for an applied mixin, so the map value is never null. */
     private static final String APPLIED = "applied";
+
+    /** Whether the named stack/Pack Mule mixin was selected by the plugin (null if never asked). */
+    public static Boolean stackMixinSelected(String simpleName) {
+        return STACK_MIXIN_SELECTED.get(simpleName);
+    }
+
+    /** Whether the named stack/Pack Mule mixin was observed merged in postApply. */
+    public static boolean stackMixinVerifiedApplied(String simpleName) {
+        return STACK_MIXIN_MERGED.contains(simpleName);
+    }
+
+    /** Human-readable status distinguishing selected vs verified applied vs skipped. */
+    public static String stackMixinStatus(String simpleName) {
+        Boolean selected = STACK_MIXIN_SELECTED.get(simpleName);
+        if (selected == null) return "not offered";
+        if (!selected) return "skipped";
+        return STACK_MIXIN_MERGED.contains(simpleName) ? "verified applied" : "selected (target not yet loaded)";
+    }
 
     private static boolean isModPresent(String modId) {
         // LoadingModList is the canonical "mod list available before
@@ -118,38 +147,46 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return shouldApplyMixin(targetClassName, mixinClassName, StackRepresentationProvider::selected);
+        int dot = mixinClassName.lastIndexOf('.');
+        String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
+        boolean apply = shouldApplyMixinDecision(targetClassName, mixinClassName, StackRepresentationProvider::decision);
+        if (STACK_TRACKED_MIXINS.contains(simple)) {
+            STACK_MIXIN_SELECTED.put(simple, apply);
+        }
+        return apply;
     }
 
     boolean shouldApplyMixin(String targetClassName, String mixinClassName,
             java.util.function.Supplier<StackRepresentationProvider> stackProvider) {
-        // Match on the simple name so the package path stays internal.
         int dot = mixinClassName.lastIndexOf('.');
         String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
         return switch (simple) {
-            // Stack-count representation. Exactly one mod may encode a count into item NBT and item
-            // packets; two @Redirects on one instruction is a hard application failure and two
-            // @ModifyVariables on one store is a silently wrong count. The owner is decided once
-            // from the same pre-construct mod list used above, before either target transforms.
-            // Both Bigger Stacks (ItemStackMixin, FriendlyByteBufMixin) and Mega Stacks
-            // (ItemStackMixin, PacketByteBufMixin) own these seams when present.
             case "MixItemStackCount"         -> stackProvider.get().ownsNbtCount();
             case "MixFriendlyByteBuf"        -> stackProvider.get().ownsNetworkCount();
-            // Pack Mule's capacity seams. Every hook in these three classes exists only to raise a
-            // player slot's limit, so when the perk is deferred they have nothing left to do — and
-            // leaving them applied is not neutral. MixPackMulePacketListener's @ModifyConstant on the
-            // 64 in handleSetCreativeModeSlot claims the same constant as Bigger Stacks'
-            // ServerGamePacketListenerImplMixin and Mega Stacks' ServerPlayNetworkHandlerMixin: Mixin
-            // skips the second modifier with a conflict WARN, its injector then fails its own (0/1)
-            // injection check, and class transformation aborts during Items.<clinit>. The other two
-            // substitute their own arithmetic for vanilla's, bypassing the Container.getMaxStackSize,
-            // Slot.getMaxStackSize, and IItemHandler.getSlotLimit rewrites a foreign provider (Bigger
-            // Stacks' transformer library or Mega Stacks' InventoryMixin/SlotMixin) may have installed.
-            // Mixins that also carry non-capacity duties — MixSlot's item locks, MixInventory's
-            // death-drop ownership recovery, MixPackMuleDrops' canceled-toss recovery — stay applied
-            // and neutralise their capacity branch internally instead.
             case "MixPackMulePacketListener", "MixPackMuleMenu",
                  "MixInvWrapper"             -> stackProvider.get().grantsPackMuleCapacity();
+            default                          -> shouldApplyNonStackMixin(simple);
+        };
+    }
+
+    boolean shouldApplyMixinDecision(String targetClassName, String mixinClassName,
+            java.util.function.Supplier<StackRepresentationProvider.Decision> stackDecision) {
+        // Match on the simple name so the package path stays internal. Resolve stack ownership ONLY
+        // when one of the five stack/Pack-Mule-gated mixins is actually offered.
+        int dot = mixinClassName.lastIndexOf('.');
+        String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
+        return switch (simple) {
+            case "MixItemStackCount"         -> stackDecision.get().ownsSaveCountWrites();
+            case "MixFriendlyByteBuf"        -> stackDecision.get().ownsOrdinaryPacketCounts();
+            case "MixPackMulePacketListener" -> stackDecision.get().ownsCreativePlacement();
+            case "MixPackMuleMenu"           -> stackDecision.get().appliesMenuCapacityHooks();
+            case "MixInvWrapper"             -> stackDecision.get().appliesWrapperCapacityHooks();
+            default                          -> shouldApplyNonStackMixin(simple);
+        };
+    }
+
+    private static boolean shouldApplyNonStackMixin(String simple) {
+        return switch (simple) {
             case "MixCounterspellCommit", "MixArmorKeyInput", "MixPaidArmorCommit" -> verifiedTomCompanion();
             case "MixMimicryTransition", "MixMimicryTimeline", "MixNativeShieldDisable" -> verifiedMore();
             case "MixPaidSpellActions" -> verifiedTomCompanion();
@@ -295,6 +332,11 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
     /** Record target nodes for verification after MixinExtras' late-applying extensions finish. */
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        int dot = mixinClassName.lastIndexOf('.');
+        String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
+        if (STACK_TRACKED_MIXINS.contains(simple)) {
+            STACK_MIXIN_MERGED.add(simple);
+        }
         if (mixinClassName.endsWith(".MixPaidSpellActions"))
             com.otectus.runicskills.integration.tom.TomHookVerification.record(mixinInfo.getClassNode(0), targetClass);
         if (mixinClassName.endsWith(".MixPrimaryWeaponHit") || mixinClassName.endsWith(".MixPaidProjectileTick")

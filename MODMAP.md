@@ -32,7 +32,7 @@ com.otectus.runicskills.client.gui                   15 files
 com.otectus.runicskills.client.integration           6 files
 com.otectus.runicskills.client.integration.jei       1 file
 com.otectus.runicskills.client.integration.simplyswords 1 file
-com.otectus.runicskills.client.integration.tconstruct 2 files
+com.otectus.runicskills.client.integration.tconstruct 3 files
 com.otectus.runicskills.client.integration.tide      1 file
 com.otectus.runicskills.client.screen                2 files
 com.otectus.runicskills.client.tooltip               4 files
@@ -47,7 +47,7 @@ com.otectus.runicskills.common.crafting              14 files
 com.otectus.runicskills.common.durability            7 files
 com.otectus.runicskills.common.effects               2 files
 com.otectus.runicskills.common.equipment             6 files
-com.otectus.runicskills.common.inventory             5 files
+com.otectus.runicskills.common.inventory             6 files
 com.otectus.runicskills.common.model                 1 file
 com.otectus.runicskills.common.perk                  1 file
 com.otectus.runicskills.common.powers                6 files
@@ -212,6 +212,10 @@ Also: `sounds.json` present.
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
+
+
+
 
 
 

@@ -176,7 +176,9 @@ class LockProviderRegistryTest {
         // The rule table has always stamped each entry with one of these strings. The typed model
         // is derived from them so no saved configuration changes meaning.
         assertEquals(GateSource.EXPLICIT_RULE, GateSource.fromLegacySource("manual"));
-        assertEquals(GateSource.EXPLICIT_RULE, GateSource.fromLegacySource("built_in_default"));
+        assertEquals(GateSource.CURATED_PROFILE, GateSource.fromLegacySource("built_in_default"));
+        assertTrue(GateSource.EXPLICIT_RULE.outranks(GateSource.fromLegacySource("built_in_default")));
+        assertTrue(GateSource.fromLegacySource("built_in_default").outranks(GateSource.NATIVE_ADAPTER));
         assertEquals(GateSource.NATIVE_ADAPTER, GateSource.fromLegacySource("tconstruct"));
         assertEquals(GateSource.NATIVE_ADAPTER, GateSource.fromLegacySource("irons_spellbooks"));
         // Providers stamp an ":undetermined" suffix; the layer is decided by the head.

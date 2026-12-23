@@ -30,6 +30,7 @@ import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
@@ -115,6 +116,18 @@ public class PlayerLifecycleHandler {
         // A workshop focus is a claim on a block made by a player who is standing at it. Both
         // halves of that stop being true at logout, and §6.4 says the claim stops with them.
         com.otectus.runicskills.common.workshop.WorkshopFocusService.clear(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public void onServerAboutToStart(final net.minecraftforge.event.server.ServerAboutToStartEvent event) {
+        var decision = com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision();
+        if (!decision.safeDecodePath()) {
+            String message = "[Runic Skills] Refusing to open world saves because no safe item-stack decode path exists ("
+                    + decision.provider() + "): " + decision.detail()
+                    + ". Remove conflicting stack-size mods or install a verified build before loading this world.";
+            RunicSkills.getLOGGER().error(message);
+            throw new IllegalStateException(message);
+        }
     }
 
     @SubscribeEvent
@@ -326,6 +339,13 @@ public class PlayerLifecycleHandler {
             // A rewind snapshot has no meaning in a different dimension; debt still does.
             com.otectus.runicskills.common.powers.PowerRuntime.clearPlayer(player.getUUID());
             com.otectus.runicskills.common.powers.PowerCooldownDebt.restore(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAdvancementEarned(AdvancementEvent.AdvancementEarnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer && !(serverPlayer instanceof FakePlayer)) {
+            RegistryTitles.syncTitles(serverPlayer);
         }
     }
 

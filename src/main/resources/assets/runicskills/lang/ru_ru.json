@@ -568,5 +568,12 @@
   "yacl3.config.runicskills:config.enableApprenticeCodexIntegration": "Интеграция с Apprentice's Codex",
   "yacl3.config.runicskills:config.codexAutomationGatePolicy": "Политика автоматизации раздатчика заклинаний (DEVICE / ONLINE_OWNER)",
   "screen.runicskills.powers.narration.equip": "Надеть %s",
-  "screen.runicskills.powers.narration.unequip": "Снять %s"
+  "screen.runicskills.powers.narration.unequip": "Снять %s",
+  "message.runicskills.pack_mule.unresolved": "Runic Skills: a Pack Mule recovery entry could not be restored because its item no longer loads. It has been kept; ask an operator to check the server log.",
+  "tooltip.perk.pack_mule.deferred": "Неактивно: лимиты стаков управляются модом %s.",
+  "tooltip.perk.pack_mule.retained_rank": "Сохранённый ранг %s сохранён (не расходует лимит активных перков).",
+  "message.runicskills.pack_mule.status_deferred": "Pack Mule делегирован %s (изученный ранг %s сохранён; действующий ранг %s).",
+  "message.runicskills.pack_mule.status_recovery": "Сводка: %s слот(ов) сверх лимита, %s записей в очереди восстановления, %s неразрешённых записей.",
+  "message.runicskills.pack_mule.normalize_foreign": "Нормализовано по текущим активным лимитам предметов (%s управляет стаками; лимиты могут отличаться от 64).",
+  "message.runicskills.pack_mule.retry_result": "Повторная обработка Pack Mule: восстановлено %s (%s в очереди на свободное место), осталось неразрешённых: %s."
 }

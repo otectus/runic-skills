@@ -28,7 +28,8 @@ public class RegistryClientEvents {
             List<Component> tooltips = event.getToolTip();
             ItemStack itemStack = event.getItemStack();
 
-            if (itemStack.getCount() > itemStack.getMaxStackSize()) {
+            if (com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()
+                    && itemStack.getCount() > itemStack.getMaxStackSize()) {
                 int capacity = com.otectus.runicskills.common.inventory.PlayerStackPolicy.capacity(event.getEntity(), itemStack);
                 tooltips.add(Component.translatable(itemStack.getCount() > capacity ? "tooltip.pack_mule.over_limit" : "tooltip.pack_mule.cargo",
                         itemStack.getCount(), capacity).withStyle(ChatFormatting.GRAY));
@@ -37,9 +38,9 @@ public class RegistryClientEvents {
             ResourceLocation location = ForgeRegistries.ITEMS.getKey(itemStack.getItem());
             if (location == null) return; // unregistered/modded item: no lock entry possible, don't NPE the tooltip
             List<Skills> list = HandlerSkill.getValue(location.toString());
-            if ((list == null || list.isEmpty()) && itemStack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
+            if (itemStack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
                 ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(blockItem.getBlock());
-                if (blockId != null) {
+                if (blockId != null && (list == null || list.isEmpty() || HandlerSkill.hasTypedBlockRule(blockId))) {
                     list = HandlerSkill.resolveBlockDisplayRequirements(blockId);
                 }
             }

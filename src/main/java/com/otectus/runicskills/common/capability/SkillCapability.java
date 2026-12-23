@@ -422,7 +422,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     }
 
     public void addSkillLevel(Skill skill, int addLvl) {
-        this.skillLevel.put(skill.getName(), Math.min(this.skillLevel.get(skill.getName()) + addLvl, HandlerCommonConfig.HANDLER.instance().skillMaxLevel));
+        addSkillLevel(this.owner, skill, addLvl);
     }
 
     /** {@link #addSkillLevel(Skill, int)} clamped to this player's own cap rather than the configured one. */

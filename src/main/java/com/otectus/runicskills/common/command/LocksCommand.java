@@ -82,19 +82,39 @@ public final class LocksCommand {
      * facts, so they are the same for every caller and identical to the startup log line.
      */
     private static int representation(CommandSourceStack source) {
-        var provider = com.otectus.runicskills.common.inventory.StackRepresentationProvider.selected();
-        source.sendSuccess(() -> Component.literal("Stack representation: " + provider + " — "
-                + com.otectus.runicskills.common.inventory.StackRepresentationProvider.selectionDetail()), false);
+        var decision = com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision();
+        source.sendSuccess(() -> Component.literal("Stack representation [" + decision.loader() + " "
+                + decision.minecraftVersion() + "]: " + decision.provider() + " — " + decision.detail()), false);
+        source.sendSuccess(() -> Component.literal("Participants: "
+                + (decision.participants().isEmpty() ? "none (Runic Skills standalone)"
+                : decision.participants().stream().map(p -> p.modId() + "@" + p.version()
+                        + " [sha256=" + p.shortSha256()
+                        + (p.mixinPackage().isEmpty() ? "" : ", mixins=" + p.mixinPackage()) + "]")
+                        .collect(java.util.stream.Collectors.joining(", ")))), false);
+        var owners = decision.owners();
+        source.sendSuccess(() -> Component.literal("Owners: save=" + owners.saveCounts()
+                + "; packets=" + owners.ordinaryPacketCounts()
+                + "; creative=" + owners.creativeDecodeAndPlacement()
+                + "; capacity=" + owners.playerCapacity()
+                + "; menus=" + owners.menus()
+                + "; wrappers=" + owners.wrappers()), false);
         source.sendSuccess(() -> Component.literal("Runic count hooks: MixItemStackCount "
-                + (provider.ownsNbtCount() ? "applied" : "not applied") + ", MixFriendlyByteBuf "
-                + (provider.ownsNetworkCount() ? "applied" : "not applied")), false);
+                + com.otectus.runicskills.mixin.RunicSkillsMixinPlugin.stackMixinStatus("MixItemStackCount")
+                + ", MixFriendlyByteBuf "
+                + com.otectus.runicskills.mixin.RunicSkillsMixinPlugin.stackMixinStatus("MixFriendlyByteBuf")), false);
         source.sendSuccess(() -> Component.literal("Pack Mule capacity hooks: MixPackMulePacketListener "
-                + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")
-                + ", MixPackMuleMenu " + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")
-                + ", MixInvWrapper " + (provider.grantsPackMuleCapacity() ? "applied" : "not applied")), false);
-        source.sendSuccess(() -> Component.literal("Bounds: representable up to " + provider.maxRepresentableCount()
-                + " (the Runic format's own limit is "
-                + com.otectus.runicskills.common.inventory.StackCapacityMath.MAX_SERIALIZED_COUNT + ")"), false);
+                + com.otectus.runicskills.mixin.RunicSkillsMixinPlugin.stackMixinStatus("MixPackMulePacketListener")
+                + ", MixPackMuleMenu "
+                + com.otectus.runicskills.mixin.RunicSkillsMixinPlugin.stackMixinStatus("MixPackMuleMenu")
+                + ", MixInvWrapper "
+                + com.otectus.runicskills.mixin.RunicSkillsMixinPlugin.stackMixinStatus("MixInvWrapper")), false);
+        String boundText = decision.boundKnown()
+                ? String.valueOf(decision.maxRepresentableCount())
+                : "unknown";
+        source.sendSuccess(() -> Component.literal("Bounds: representable up to " + boundText
+                + " (Runic format bound " + com.otectus.runicskills.common.inventory.StackCapacityMath.MAX_SERIALIZED_COUNT
+                + "); wire signature " + decision.wireSignature()
+                + "; safe decode path " + decision.safeDecodePath()), false);
         String deferral = com.otectus.runicskills.common.inventory.PlayerStackPolicy.deferralReason();
         source.sendSuccess(() -> Component.literal("Pack Mule capacity: "
                 + (deferral.isEmpty() ? "available" : "deferred — " + deferral)), false);
@@ -104,10 +124,13 @@ public final class LocksCommand {
             String id = String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem()));
             int nativeMax = stack.getMaxStackSize();
             int granted = com.otectus.runicskills.common.inventory.PlayerStackPolicy.capacity(player, stack);
+            int effectiveRank = com.otectus.runicskills.common.inventory.PlayerStackPolicy.rank(player);
+            int learnedRank = com.otectus.runicskills.common.inventory.PlayerStackPolicy.learnedRank(player);
             source.sendSuccess(() -> Component.literal("Held " + id + ": count " + stack.getCount()
                     + ", native maximum " + nativeMax + ", capacity in a player slot " + granted
-                    + (granted > nativeMax ? " (Pack Mule rank "
-                            + com.otectus.runicskills.common.inventory.PlayerStackPolicy.rank(player) + ")" : "")), false);
+                    + (granted > nativeMax ? " (Pack Mule rank " + effectiveRank + ")"
+                    : (learnedRank > 0 && effectiveRank == 0
+                            ? " (Pack Mule learned rank " + learnedRank + ", effective rank 0 — deferred)" : ""))), false);
         }
         return 1;
     }

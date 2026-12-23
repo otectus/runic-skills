@@ -1,11 +1,13 @@
 package com.otectus.runicskills.client.integration.jei;
 
 import com.otectus.runicskills.RunicSkills;
+import com.otectus.runicskills.client.integration.tconstruct.TinkerStationPanel;
 import com.otectus.runicskills.client.integration.tide.TideJournalScreen;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +24,7 @@ public final class RunicSkillsJeiPlugin implements IModPlugin {
     }
 
     @Override
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiContainerHandler(InventoryScreen.class, new IGuiContainerHandler<InventoryScreen>() {
             @Override
@@ -37,5 +40,14 @@ public final class RunicSkillsJeiPlugin implements IModPlugin {
                 return areas;
             }
         });
+        // Reserve the Focus Workshop panel bounds on Tinkers' stations and anvils so JEI stays
+        // clear without hard-referencing any slimeknights screen class (Issue #9).
+        registration.addGuiContainerHandler((Class<AbstractContainerScreen<?>>) (Class<?>) AbstractContainerScreen.class,
+                new IGuiContainerHandler<AbstractContainerScreen<?>>() {
+                    @Override
+                    public List<Rect2i> getGuiExtraAreas(AbstractContainerScreen<?> screen) {
+                        return TinkerStationPanel.activeExclusionAreas(screen);
+                    }
+                });
     }
 }
