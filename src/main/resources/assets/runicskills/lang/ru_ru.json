@@ -609,5 +609,8 @@
   "tooltip.runicskills.feature.resume": "Снова доступно. Нажмите, чтобы возобновить.",
   "tooltip.runicskills.feature.fallback": "Работает без мода. %s",
   "message.runicskills.features_suspended": "Больше не доступно здесь, но сохранено за вами: %s",
-  "message.runicskills.features_resumed": "Снова доступно: %s"
+  "message.runicskills.features_resumed": "Снова доступно: %s",
+  "commands.runicskills.features.summary": "Функции: %1$s в обычном режиме, %2$s в автономном режиме, %3$s недоступно.",
+  "commands.runicskills.features.unknown": "Нет перка, пассивного умения, силы или титула с именем %s.",
+  "commands.runicskills.features.native": "Доступно, ничего не отсутствует."
 }

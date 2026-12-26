@@ -41,7 +41,7 @@ Your total level is the sum of all ten, and a server can cap it. The progression
 ## What you spend it on
 
 **Perks — 549 abilities across core and optional integrations.**
-Perks unlock at skill breakpoints and you toggle them on and off freely from the Skills screen. *Vein Miner* cascades an ore vein in one break. *Wormhole Storage* opens your ender chest from anywhere. *Haggler* talks villagers down (including proportional coin discounts with Numismatic Overhaul). *Cleave* splashes damage into the crowd around your target. You have a limited number of active slots, so a build is about what you leave off as much as what you take.
+299 of them work without any other mod, and the rest appear when their mod is installed. Perks unlock at skill breakpoints and you toggle them on and off freely from the Skills screen. *Vein Miner* cascades an ore vein in one break. *Wormhole Storage* opens your ender chest from anywhere. *Haggler* talks villagers down (including proportional coin discounts with Numismatic Overhaul). *Cleave* splashes damage into the crowd around your target. You have a limited number of active slots, so a build is about what you leave off as much as what you take.
 
 **Passives — 41 permanent stat upgrades.**
 Pour levels into +Max Health, +Attack Damage, +Movement Speed, +Armour Toughness, +Projectile Damage and more. These use Minecraft's real attribute system, so they stack correctly with your gear and with other mods. Shift, Ctrl and Alt buy 5, 10, or as many as you can afford at once.
@@ -173,7 +173,9 @@ Available to everyone:
 
 ## What's new in 2.5.3
 
-**Log spam fixes.** A title that refers to missing content logs one error instead of one every ten seconds per player, and several integration warnings are logged once per cause. Update both clients and servers to 2.5.3 for feature availability sync. Saves and settings are unchanged.
+**Only what works.** You now see only the perks, passives, Powers and titles that work with the mods you have. If you remove a mod, the features that used it are put on hold and come back with it, ranks and all. Nine features do something of their own without their mod, and eighteen perks no longer need one. Pack makers can add requirements with a datapack, and `/skills integrations features` explains what is unavailable and why.
+
+**Log spam fixes.** A title that refers to missing content no longer logs an error every ten seconds per player, and several integration warnings are logged once per cause. Update both clients and servers to 2.5.3. Your worlds and settings carry over.
 
 ## What's new in 2.5.2
 

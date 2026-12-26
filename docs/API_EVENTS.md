@@ -60,6 +60,8 @@ Addon mods can also install O(1) static hooks during mod construction without Ru
 - **`SkillCapHooks`** (`com.otectus.runicskills.common.progression.SkillCapHooks`): `skillCapBonus`, `globalCapBonus`, and `earnedLevelAdjust`.
 - **`ContentGateHooks`** (`com.otectus.runicskills.registry.ContentGateHooks`): `perkAvailable` and `powerAvailable`.
 - **`ProgressionHooks`** (`com.otectus.runicskills.common.progression.ProgressionHooks`): `serverLevelUpVeto`, `clientLevelUpVeto`, and `levelUpDiscount`.
+- **`Availability.declare`** (`com.otectus.runicskills.registry.availability.Availability`, `2.5.3+`): `declare(FeatureKind kind, ResourceLocation id, Supplier<FeatureAvailability> check)` adds a server-wide condition to a perk, passive, Power or title. Return `null` while it is met, or for example `FeatureAvailability.unavailable(Reason.MISSING_MOD, "My Mod")` when it is not. A declaration can only take a feature away. The feature is then hidden, cannot be selected, has no effect, and is suspended for players who own it. Use `ContentGateHooks` instead for conditions that differ between players.
+- **`Availability.of(perk | passive | power | title)`** (`2.5.3+`): the single answer to whether a feature works here, with `usable()`, `isNative()`, `isFallback()` and a localized `describe()`. See [Feature Availability](FEATURE_AVAILABILITY.md).
 - **`ProgressionService.Cause.CLASS`**: class-layer grants bypassing the global cap (`event.cause === 'class'` in KubeJS).
 
 ## Example — KubeJS script (server_scripts/)
@@ -105,7 +107,7 @@ The NeoForge 1.21.1 edition syncs gameplay state to clients via typed NeoForge `
 
 | Version | Release | Added / Changed |
 |---|---|---|
-| `23` | `2.5.3` | `FeatureAvailabilityCP` syncs feature availability from the server |
+| `23` | `2.5.3` | `FeatureAvailabilityCP` sends the perks, passives, Powers and titles that do not run natively, with the reason, at login and after `/skillsreload` and `/reload` |
 | `22` | `2.5.2` | `ConfigSyncCP` adds Epic Fight interoperability config fields (`enableEpicFightIntegration`, `epicFightCompatibilityDiagnostics`); retains `runicskills:stack_wire` configuration handshake |
 | `21` | `2.4.6`–`2.5.1` | Adds live-synced ParCool integration fields (`2.4.6+`) and early `runicskills:stack_wire` configuration handshake (`2.4.9`/`2.5.1`) |
 | `20` | `2.4.1` | Initial NeoForge 1.21.1 typed-payload protocol (merges `GameplayConfigCP` into chunked `ConfigSyncCP`; omits Tinkers'/Immersive-only packets) |

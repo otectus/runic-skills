@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import com.otectus.runicskills.registry.RegistryTitles;
 
 /** {@code /skills integrations features}: what this server can run, and why not the rest. Read-only. */
 final class FeaturesCommand {
@@ -43,7 +44,8 @@ final class FeaturesCommand {
         return Stream.of(
                 RegistryPerks.getCachedValues().stream().map(p -> new Availability.Key(FeatureKind.PERK, p.key)),
                 RegistryPassives.getCachedValues().stream().map(p -> new Availability.Key(FeatureKind.PASSIVE, p.key)),
-                RegistryPowers.getCachedValues().stream().map(p -> new Availability.Key(FeatureKind.POWER, p.key)))
+                RegistryPowers.getCachedValues().stream().map(p -> new Availability.Key(FeatureKind.POWER, p.key)),
+                RegistryTitles.getCachedValues().stream().map(t -> new Availability.Key(FeatureKind.TITLE, t.key())))
                 .flatMap(s -> s);
     }
 
@@ -79,6 +81,7 @@ final class FeaturesCommand {
                 case PERK -> Availability.of(RegistryPerks.getPerk(key.id().getPath()));
                 case PASSIVE -> Availability.of(RegistryPassives.getPassive(key.id().getPath()));
                 case POWER -> Availability.of(RegistryPowers.getPower(key.id().getPath()));
+                case TITLE -> Availability.of(RegistryTitles.getTitle(key.id().getPath()));
             };
             source.sendSuccess(() -> Component.literal(key.kind().id() + " " + key.id() + ": ").append(describe(answer)), false);
             found++;

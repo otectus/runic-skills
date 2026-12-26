@@ -23,6 +23,7 @@ final class FeatureIds {
             case PERK -> find("RegistryPerks.java", "registerPerk\\(\\s*\"([a-z0-9_]+)\"");
             case PASSIVE -> find("RegistryPassives.java", "(?:registerPassive\\(|integrated\\(\\w+, )\"([a-z0-9_]+)\"");
             case POWER -> find("RegistryPowers.java", "(?:issPower|crossPower)\\(\\s*\"([a-z0-9_]+)\"");
+            case TITLE -> find("../handler/HandlerTitlesConfig.java", "new TitleModel\\(\"([a-z0-9_]+)\"");
         };
     }
 

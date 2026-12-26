@@ -4,6 +4,7 @@ import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.gametest.MockPlayers;
 import com.otectus.runicskills.gametest.TestPayloadContexts;
 import com.otectus.runicskills.gametest.availability.AvailabilityFixtures.Withdrawn;
+import com.otectus.runicskills.config.models.TitleModel;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.network.PacketRateLimiter;
 import com.otectus.runicskills.network.packet.common.AdjustPassiveSP;
@@ -14,6 +15,7 @@ import com.otectus.runicskills.registry.RunicAttributeModifiers;
 import com.otectus.runicskills.registry.RegistryPassives;
 import com.otectus.runicskills.registry.RegistryPerks;
 import com.otectus.runicskills.registry.RegistryPowers;
+import com.otectus.runicskills.registry.RegistryTitles;
 import com.otectus.runicskills.registry.availability.Availability;
 import com.otectus.runicskills.registry.availability.FeatureAvailability;
 import com.otectus.runicskills.registry.availability.FeatureAvailability.Reason;
@@ -28,6 +30,7 @@ import com.otectus.runicskills.registry.perks.Perk;
 import com.otectus.runicskills.registry.powers.Power;
 import com.otectus.runicskills.registry.powers.PowerEligibility;
 import com.otectus.runicskills.registry.powers.PowerTier;
+import com.otectus.runicskills.registry.title.Title;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -333,6 +336,7 @@ public class FeatureAvailabilityGameTest {
                     dispatch(player, new PowerEquipSP(power, true)::handle);
                     check(!capability.isPowerEquipped(power), "a packet equipped " + rule.id());
                 }
+                case TITLE -> throw new IllegalStateException("titles have no rules");
             }
         }
         check(capability.getCooldown(SkillCapability.COOLDOWN_PERK_SWAP) == 0, "a refused perk started the swap cooldown");
@@ -371,6 +375,53 @@ public class FeatureAvailabilityGameTest {
         helper.succeed();
     }
 
+    // -- Titles ----------------------------------------------------------------------------------------
+
+    /** A title that waits for something this server does not have is withdrawn, and only that one. */
+    @GameTest(template = EMPTY)
+    public static void titlesNeedTheContentTheyName(GameTestHelper helper) {
+        for (String condition : List.of("EntityKilled/no_such_mod:boss/greater_or_equal/1", "EntityKilledBy/no_such_mod:boss/greater_or_equal/1",
+                "ItemCrafted/no_such_mod:thing/greater_or_equal/1", "BlockMined/no_such_mod:ore/greater_or_equal/1",
+                "Stat/no_such_mod:stat/greater_or_equal/1", "Advancement/no_such_mod:story/root/equals/true",
+                "Special/dimension/equals/no_such_mod:moon")) {
+            FeatureAvailability problem = new TitleModel("test", List.of("Skill/Magic/greater_or_equal/1", condition), false).problem();
+            check(problem != null && problem.reason() == Reason.CONTENT_MISSING, condition + " was not reported as impossible: " + problem);
+            check(problem.args().get(0).startsWith("no_such_mod:"), "the reason does not name the content: " + problem.args());
+            check(new TitleModel("test", List.of(condition), true).problem() == null, "a title given to everyone needs nothing");
+        }
+        for (String condition : List.of("EntityKilled/ender_dragon/greater_or_equal/1", "ItemUsed/minecraft:bow/greater_or_equal/1",
+                "BlockMined/minecraft:stone/greater_or_equal/1", "Stat/mob_kills/greater_or_equal/1",
+                "Advancement/minecraft:story/mine_stone/equals/true", "Advancement/story-mine_stone/equals/true",
+                "Special/dimension/equals/minecraft:the_nether", "GlobalLevel/any/greater_or_equal/1")) {
+            check(new TitleModel("test", List.of(condition), false).problem() == null, condition + " can be met here");
+        }
+        helper.succeed();
+    }
+
+    /** The scan must not award a withdrawn title, and must not take back one that was earned. */
+    @GameTest(template = EMPTY)
+    public static void aWithdrawnTitleCannotBeEarnedButIsNotTakenBack(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.connectedServerPlayer(helper, "avail_titles");
+        SkillCapability capability = SkillCapability.get(player);
+        Title title = RegistryTitles.getTitle("fighter");
+        check(Availability.of(title).isNative(), "Fighter needs only a skill level");
+        try (Withdrawn ignored = new Withdrawn(FeatureKind.TITLE, title.key())) {
+            capability.setUnlockTitle(title, false);
+            mastered(player);
+            RegistryTitles.syncTitles(player);
+            check(!capability.getLockTitle(title), "the scan awarded a withdrawn title");
+            capability.setUnlockTitle(title, true);
+            RegistryTitles.syncTitles(player);
+            check(capability.getLockTitle(title), "an earned title was taken back");
+            check(Availability.notNative().stream().anyMatch(e -> e.key().kind() == FeatureKind.TITLE && e.key().id().equals(title.key())),
+                    "the client is not told about the title");
+        }
+        capability.setUnlockTitle(title, false);
+        RegistryTitles.syncTitles(player);
+        check(capability.getLockTitle(title), "the title cannot be earned once it is available again");
+        helper.succeed();
+    }
+
     // -- Helpers ---------------------------------------------------------------------------------------
 
     private static boolean refusedForPrerequisite(ServerPlayer player, Power power) {
@@ -382,6 +433,7 @@ public class FeatureAvailabilityGameTest {
             case PERK -> Availability.of(RegistryPerks.getPerk(rule.id()));
             case PASSIVE -> Availability.of(RegistryPassives.getPassive(rule.id()));
             case POWER -> Availability.of(RegistryPowers.getPower(rule.id()));
+            case TITLE -> Availability.of(RegistryTitles.getTitle(rule.id()));
         };
     }
 

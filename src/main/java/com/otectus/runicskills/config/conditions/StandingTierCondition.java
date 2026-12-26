@@ -2,6 +2,7 @@ package com.otectus.runicskills.config.conditions;
 
 import com.otectus.runicskills.integration.ReputationFacade;
 import net.minecraft.server.level.ServerPlayer;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
 
 /**
  * Title condition on MCA: Reputation standing, as a ladder index (stranger = 0, upward from there).
@@ -21,6 +22,12 @@ public class StandingTierCondition extends IntegerConditionImpl {
 
     public StandingTierCondition() {
         super("StandingTier");
+    }
+
+    @Override
+    public FeatureAvailability problem(String variable, String expected) {
+        return ReputationFacade.isActive() ? null
+                : FeatureAvailability.unavailable(FeatureAvailability.Reason.MISSING_MOD, "MCA: Reputation");
     }
 
     @Override

@@ -12,11 +12,10 @@ import java.util.Optional;
  * id is installed, because an adapter written against the Forge target would be guessing at whatever
  * that jar is.
  *
- * <p>What stays is the data. Perk and Power ids the family registered unconditionally on Forge are
- * still registered here, so saves, loadouts and configuration keep resolving; they are reported as
- * {@code PowerEligibility.Reason.OMITTED_INTEGRATION}, cost no budget, and cannot be equipped or
- * bought. Ids the family registered only while its mod was present are absent here exactly as on a
- * Forge install without that mod, and their saved ranks are kept in the player's retained data.
+ * <p>What stays is the data. Every perk, passive and Power id of these families is still registered,
+ * so saves, loadouts and configuration keep resolving. {@code Availability} answers
+ * {@code NOT_ON_THIS_PLATFORM} for all of them: they are hidden, cost no budget, and cannot be bought
+ * or equipped, and a rank or slot carried over from Forge is kept but suspended.
  */
 public final class OmittedIntegrations {
     private OmittedIntegrations() {}
@@ -56,8 +55,7 @@ public final class OmittedIntegrations {
     // project and none was established (2026-11-12). Their adapters are API-free and decided by mod
     // presence, so on this edition they report absent through the constants below instead: a different
     // mod reusing one of these ids must not activate an adapter written against the original.
-    // Perks those adapters registered only while their mod was present are therefore absent, as on a
-    // Forge install without the mod, and saved ranks stay in the player's retained data.
+    // Their perks are registered and unavailable like the families above.
 
     public static final Family SAINTS_DRAGONS = new Family("saintsdragons", "Saints' Dragons",
             List.of("saintsdragons"), List.of(),

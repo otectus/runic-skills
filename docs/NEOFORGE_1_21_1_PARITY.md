@@ -27,14 +27,15 @@ trees (aligned at Forge `2.5.3`):
 | Content | Forge | NeoForge | Difference |
 | --- | --- | --- | --- |
 | Skills (aptitudes) | 10 | 10 | none |
-| Perk ids registered through `registerPerk` | 549 | 549 | none (527 + 22 conditional ParCool) |
+| Perk ids registered through `registerPerk` | 549 | 549 | none; all always registered, and offered where they work ([Feature Availability](FEATURE_AVAILABILITY.md)) |
 | Power constants | 115 | 115 | none (identical set) |
-| Passives | 41 | 41 | none (38 + 3 conditional ParCool) |
+| Passives | 41 | 41 | none; all always registered |
 | Titles | 84 (79 unconditional + 5 Immersive) | 79 active unconditional | Immersive titles omitted on 1.21.1 (Forge `2.5.1+` adds `master_brewer` for `immersive_brewing`) |
-| `en_us` language keys | 2,791 | 2,790 | Forge adds `title.runicskills.master_brewer` and its description; NeoForge adds `power.runicskills.denied.omitted_integration`; both include all 16 `2.5.2` perk-swap-cooldown & Epic Fight keys across all 17 locales |
+| `en_us` language keys | 2,821 | 2,820 | Forge adds `title.runicskills.master_brewer` and its description; NeoForge adds `power.runicskills.denied.omitted_integration` |
 
-Registration conditions are unchanged: a perk that the Forge line registered only while its mod was
-present is registered here under the same condition. Content owned by an omitted integration (§9)
+Since `2.5.3` both lines register every perk, passive and Power, and decide at run time which of them
+work (`registry/availability`). The rules are the same on both except where an integration does not exist
+here: 59 perks and 22 Powers report `NOT_ON_THIS_PLATFORM`. Content owned by an omitted integration (§9)
 keeps its ids — Tinkers' `tc_`, the Immersive series' `ims_`/`imt_`/`imj_`/`ime_`/`ima_` and T.O.'s
 `tom_` Powers stay registered so saves and loadouts resolve, cost no budget, cannot be bought or
 equipped, and report `OMITTED_INTEGRATION`. Their saved ranks survive a load and save

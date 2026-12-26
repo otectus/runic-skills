@@ -13,7 +13,7 @@ the Forge 1.20.1 `2.5.3` release (549 core + ParCool perks across optional integ
 
 The notes below for 2.4.0 and earlier describe the Forge 1.20.1 line, which this edition ports (see the root repository for Forge 1.20.1 `2.5.3`).
 
-**2.5.3:** stops log spam: unresolvable title conditions are reported once instead of every ten seconds per player, and several integration fallbacks are logged once per cause. Protocol `23` requires updating both clients and servers.
+**2.5.3:** offers only the perks, passives, Powers and titles that work with the mods on your server. When a mod is removed, what depended on it is suspended and returns with the mod. Nine features have a standalone behaviour instead ([what each one needs](docs/FEATURE_AVAILABILITY.md)). Also stops log spam from titles that name missing content and from several integration fallbacks. Protocol `23` requires updating both clients and servers.
 
 **2.5.2:** adds **ParCool `3.4.3.3-NF`** optional action gating and stamina passives alongside **ParCool `4.0.2.0`** Skill Tree takeover (`parcool_castaway` and `parcool_fast_run_speed` kept cleanly dormant on `3.4.3.3-NF` with `4 -> 3 -> 4` saved rank retention); integrates **Epic Fight** (`21.18.0`) and **Official Epic ParCool** coexistence (pre-stamina attack/skill/guard item gates, mid-swing swap backstop, multi-target sweep primary-proc deduplication, `DodgeSuccessEvent` -> *Phantom Strike*, *Titan's Grip* two-handed support, and single stamina pool arbitration); fixes budget-exempt ParCool perks bypassing `perkSwapCooldownTicks` and `PerkGroupManager`, adds localized swap-cooldown tooltips, footer countdown badge, rate-limited notices, and live `/skillsreload` clamping across all 17 locales; classifies Dungeons And Combat scepters as spell foci; and expands `/skills integrations status|validate|dump|report`. Protocol **22** + `runicskills:stack_wire`.
 
@@ -209,6 +209,7 @@ Every root command is also mirrored under `/runicskills <command>`. Operator com
 | `/updateskilllevel <level>` | Set `skillMaxLevel` (`2..1000`, console or command block only). |
 | `/titles <player> <title> set true\|false` | Grant or revoke a title (OP 2). |
 | `/powers list [mark\|seal\|crown]\|view\|equip\|unequip` | Inspect and manage Tiered Powers (OP 2). |
+| `/skills integrations features [id]` | Which perks, passives, Powers and titles work here, and why the rest do not (all players). |
 | `/skills integrations status` | Per-integration state (all players); `validate`, `dump`, `explain`, and `report` (OP 2) add artifact evidence, four-mod capability dumps, and `debug/runicskills-integration-status.json`. |
 
 ---
@@ -450,8 +451,8 @@ you spend a scarce slot on it unknowingly. The full list is in
 - **0 Powers are `INERT`.** All `115` registered Powers have dispatchers (`105` `FULL`, `10` `APPROXIMATE`; omitted 1.20.1-only families such as Tinkers', Immersive, and T.O. remain safely dormant under `OMITTED_INTEGRATION`). See [`docs/CONTENT_STATUS.md`](docs/CONTENT_STATUS.md) for the status table.
 - **10 Powers are `APPROXIMATE`.** Each ships a documented substitution for part of its design (due to upstream Iron's Spells `3.16.3` API limits), is badged in the Powers panel, and **has had its tooltip rewritten to describe the lever that actually ships**. An approximation you are told about is a design decision; one you are not told about is a bug.
 - **Perks: none.** That backlog is closed and `PerkEffectCoverageTest` fails the build if it reopens.
-- **Content gated on an absent mod** is resolved from the runtime mod list and hidden, never advertised as available.
-- **Non-English locales are partially translated (`592` of `2,790` keys across 16 locales — ~21%).** Minecraft falls back to English for the rest, so nothing renders as a raw key, and `checkLangParity` keeps the gap declared rather than silent.
+- **Content gated on an absent mod** is hidden and cannot be selected, never advertised as available. Without other mods, `299` perks, `21` passives and `25` Powers work. See [Feature Availability](docs/FEATURE_AVAILABILITY.md).
+- **Non-English locales are partially translated (`611` of `2,820` keys across 16 locales — ~22%).** Minecraft falls back to English for the rest, so nothing renders as a raw key, and `checkLangParity` keeps the gap declared rather than silent.
 
 ## Reporting bugs
 

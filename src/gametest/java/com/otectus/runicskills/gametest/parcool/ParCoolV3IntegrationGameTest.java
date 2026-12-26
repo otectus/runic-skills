@@ -213,8 +213,8 @@ public class ParCoolV3IntegrationGameTest {
             cap.setSkillLevel(RegistrySkills.CONSTITUTION.get(), 32);
             cap.setSkillLevel(RegistrySkills.DEXTERITY.get(), 32);
 
-            if (RegistryPassives.PARCOOL_FAST_RUN_SPEED != null) {
-                throw new GameTestAssertException("parcool_fast_run_speed must stay unregistered/dormant on ParCool 3.4.3.3-NF");
+            if (com.otectus.runicskills.registry.availability.Availability.of(RegistryPassives.PARCOOL_FAST_RUN_SPEED.get()).usable()) {
+                throw new GameTestAssertException("parcool_fast_run_speed must be unavailable on ParCool 3.4.3.3-NF");
             }
             Perk castaway = RegistryPerks.PARCOOL_CASTAWAY.get();
             if (!RegistryPerks.isDisabled(castaway)) {

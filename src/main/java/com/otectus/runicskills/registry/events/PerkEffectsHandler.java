@@ -1384,8 +1384,7 @@ public class PerkEffectsHandler {
         // saturation is a different resource entirely. See extendFoodEffectDuration() (RS10-004).
         if (fish && on(RegistryPerks.ANGLERS_BOUNTY, player))    satBonus += c.anglersBountyPercent / 100.0;
         if (fish && on(RegistryPerks.AQUATIC_KNOWLEDGE, player)) satBonus += c.aquaticKnowledgePercent / 100.0;
-        // Since 1.6.0 CULINARY_EXPERT covers every configured culinary namespace (FD addons, Let's Do),
-        // falling back to farmersdelight-only when the culinary integration master toggle is off.
+        // Since 1.6.0 CULINARY_EXPERT covers every configured culinary namespace (FD addons, Let's Do).
         if (on(RegistryPerks.CULINARY_EXPERT, player)
                 && com.otectus.runicskills.integration.CulinaryIntegration.isCulinaryFood(food)) satBonus += c.culinaryExpertPercent / 100.0;
         // COLONIAL_NOURISHMENT — "colony food" named MineColonies' own produce, which this mod

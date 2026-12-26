@@ -48,6 +48,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import com.otectus.runicskills.registry.availability.Availability;
 
 @OnlyIn(Dist.CLIENT)
 public class RunicSkillsScreen extends Screen {
@@ -830,7 +831,7 @@ public class RunicSkillsScreen extends Screen {
         for (Title title : titles) {
             if (title.getRequirement()) {
                 unlocked.add(title);
-            } else if (!title.HideRequirements) {
+            } else if (!title.HideRequirements && Availability.of(title).usable()) {
                 locked.add(title);
             }
         }

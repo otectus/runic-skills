@@ -230,6 +230,8 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 ## Current focus
 
+2.5.3: dependency-aware content. `registry/availability` decides which perks, passives, Powers and titles work with the installed mods (`FeatureManifest`, `FeatureProbes`, datapack `feature_requirements`, `Availability.declare`), syncs it with `FeatureAvailabilityCP` (protocol 23) and suspends or restores player selections (`FeatureReconciler`). Matrix: `docs/FEATURE_AVAILABILITY.md`.
+
 NeoForge 1.21.1 edition (2.5.2): full parity with Forge `2.5.2` — ParCool `3.4.3.3-NF` + `4.0.2.0` ASM-verified adapters, Epic Fight `21.18.0` + Official Epic ParCool `21.1.0` combat/stamina interoperability, `perkSwapCooldownTicks` UI/overlay feedback & budget-exempt parity fix across 17 locales, and Dungeons And Combat spell-focus classification. Protocol 22 + `runicskills:stack_wire`.
 
 NeoForge 1.21.1 edition (2.4.1): the port of the Forge line at 2.4.0 and its unreleased work. What it keeps,

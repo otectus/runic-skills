@@ -83,7 +83,7 @@ item fixer when the configuration loads, exactly as the same item would be in a 
 ## 5. Datapacks and scripts
 
 * Runic Skills' own datapack folders (`data/<namespace>/runicskills/…`: gate rules, recycling rules,
-  craft-reward and `tconstruct_rules` policies, perk groups, skill visuals, Power overrides) keep their
+  craft-reward and `tconstruct_rules` policies, perk groups, feature requirements, skill visuals, Power overrides) keep their
   paths and schemas. Vanilla's 1.21 folder renames apply to anything vanilla-shaped in the same pack:
   `tags/items` → `tags/item`, `tags/blocks` → `tags/block`, `structures` → `structure`,
   `recipes` → `recipe`, `loot_tables` → `loot_table`.

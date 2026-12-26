@@ -1,6 +1,6 @@
 # Runic Skills NeoForge 1.21.1 edition — validation report
 
-What was run against the NeoForge 1.21.1 edition (2.4.1), with which artifacts, what passed, what the
+What was run against the NeoForge 1.21.1 edition (2.4.1; §9 covers 2.5.3), with which artifacts, what passed, what the
 runs found, and what remains unverified. The evidence quoted here (log excerpts, the machine-readable
 integration reports, client results and screenshots) is kept in
 [`validation/neoforge-1.21.1/`](validation/neoforge-1.21.1/). What the edition keeps, replaces and omits
@@ -329,3 +329,35 @@ In the tests and harness (no product change):
 * **Performance** was not measured.
 * **Update checker.** The version check URL in `neoforge.mods.toml` (`…/neoforge/1.21.1/update.json`)
   returns 404 until this branch is published. Every server log shows the checker's parse error.
+
+## 9. Feature availability (2.5.3)
+
+Sections 1 to 8 describe 2.4.1. This section covers only the 2.5.3 work that withdraws perks, passives,
+Powers and titles whose mod is missing ([feature availability](FEATURE_AVAILABILITY.md)). The runs were
+made on 26 December 2026. The release jar is `runicskills-2.5.3-neoforge-1.21.1.jar`, SHA-256
+`91fe9d1287765228b264be7fa4bfcec1d59652b19a6cc1a54f96f4c283d88069`. The production server ran the build
+before it, `7edf85dd96c8cc12689beeab2a3c800dbbcd5c8c4ffa006bd2f2a6bd692ed9e8`; the two differ only in
+the 16 translated language files, compared entry by entry.
+
+* **Build.** `build` passes, with the unit tests and every `check` task.
+* **GameTests**, all required tests passing in every profile that can start. No optional mods, content
+  mods, Ice and Fire, Ars Nouveau, the combat mods, Tide, the sword mods, Spartan Weaponry, Starcatcher,
+  Overgeared, Bigger Stacks, Locks, Curios, KubeJS, FTB Quests, MineColonies, TACZ, Point Blank, JEI and
+  the tab mods ran 309 tests each; Apotheosis and reputation 310; Epic Fight, ParCool 3, MrCrayfish's Gun
+  Mod and Scorched Guns 313; ParCool 4 and Epic Fight with ParCool 3 317; Epic ParCool 321; Iron's
+  Spellbooks 323; Apprentice's Codex 333. The CustomNPCs profile still cannot start (§8). Some profiles
+  ran before the last edits, which changed only config descriptions, comments and translations.
+* **Production dedicated server with one real client.** The server ran the packaged jar and the client the
+  development classpath. One character was kept while Iron's Spellbooks was added and removed:
+
+| Step | Result |
+| --- | --- |
+| Iron's added back | The client is told that Arcane Shield, Mana Efficiency, Wellspring and Ember Trail are available again, at the ranks they had |
+| Iron's removed | The same four are suspended and the client is told they are kept. Without Iron's, 336 perks, passives and Powers are native, 9 use a fallback and 360 are unavailable |
+| Second login without Iron's | Same state, and no second notice |
+| Forged client requests for withdrawn features | Ranks and equipped Powers unchanged |
+| `/titles … runicskills:lich_bane set true` | Refused, because nothing installed adds that boss |
+| `/titles … runicskills:warden_slayer set true`, then `false` | Granted, then revoked |
+
+Not covered: adding and removing a mod other than Iron's Spellbooks on a production server, more than one
+client at a time, and a client started from a production launcher.

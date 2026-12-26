@@ -33,6 +33,7 @@ Use `/home/otectus/Projects/.mcmod-tools/gradlew-quiet.sh <dir> <task>`.
 ```
 src/main/java/com/otectus/runicskills/
   ├── mixin/           — Mixins (87 total: 5 client, 82 common)
+  ├── registry/availability/ — whether a perk, passive, Power or title works here (see Conventions)
   ├── integration/common/ — HookProfiles (verified builds per mixin), MixinAudit, IntegrationStatusReport
   ├── integration/OmittedIntegrations.java — the families this edition omits, and why
   ├── common/migration/ — LegacyForgeImport (Forge 1.20.1 saves), LegacyItemData (1.20.1 item data)
@@ -68,6 +69,13 @@ compat/neoforge-1.21.1.json — generated compatibility manifest (checked in; ch
 This naming is internal — the player-facing UI uses "Skills" and "Perks"
 
 ## Conventions
+- Feature availability: `registry/availability/Availability` is the only answer to "does this perk, passive,
+  Power or title work here". A feature that depends on another mod gets a rule in `FeatureManifest` (and a
+  probe in `FeatureProbes` when presence is not enough); register it unconditionally and never test
+  `ModList` in its effect. `docs/FEATURE_AVAILABILITY.md` is generated from the manifest:
+  `test -PupdateFeatureMatrix=true` rewrites it, and a unit test fails when it is stale. A fallback needs
+  both its own effect and its own description text. Players are reconciled by `FeatureReconciler`
+  (suspend and restore, never refund). `/skills integrations features [id]` shows the result in game.
 - Registration: DeferredRegister on the mod bus; gameplay listeners on `NeoForge.EVENT_BUS`
 - Player data: the `runicskills:skills` attachment (`RegistryCapabilities`)
 - Networking: typed payloads registered in `ServerNetworking` (protocol 23)

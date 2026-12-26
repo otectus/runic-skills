@@ -609,5 +609,8 @@
   "tooltip.runicskills.feature.resume": "De nouveau disponible. Cliquez pour le reprendre.",
   "tooltip.runicskills.feature.fallback": "Fonctionne sans le mod. %s",
   "message.runicskills.features_suspended": "N'est plus disponible ici, mais reste conservé : %s",
-  "message.runicskills.features_resumed": "De nouveau disponible : %s"
+  "message.runicskills.features_resumed": "De nouveau disponible : %s",
+  "commands.runicskills.features.summary": "Fonctionnalités : %1$s natives, %2$s avec leur comportement autonome, %3$s indisponibles.",
+  "commands.runicskills.features.unknown": "Aucun atout, passif, pouvoir ou titre ne s'appelle %s.",
+  "commands.runicskills.features.native": "Disponible, rien ne manque."
 }

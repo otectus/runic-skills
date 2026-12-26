@@ -8,6 +8,7 @@ This branch is the NeoForge 1.21.1 edition (2.5.3), a native port brought to par
 | --- | --- |
 | [`NEOFORGE_1_21_1_PARITY.md`](NEOFORGE_1_21_1_PARITY.md) | What the edition keeps, replaces and omits relative to the Forge line, item by item: toolchain, content, platform mapping, player-state migration, network, Pack Mule, the mixin ledger and every integration |
 | [`MIGRATING_TO_NEOFORGE_1_21_1.md`](MIGRATING_TO_NEOFORGE_1_21_1.md) | Moving a Forge 1.20.1 world, its configuration, datapacks and scripts to this edition |
+| [`FEATURE_AVAILABILITY.md`](FEATURE_AVAILABILITY.md) | What every perk, passive, Power and title needs, what it does without that mod, what happens to existing worlds, and the datapack format for extra requirements (tables generated from the source) |
 | [`VALIDATION_NEOFORGE_1_21_1.md`](VALIDATION_NEOFORGE_1_21_1.md) | What was run against which artifacts, the results, the defects validation found, and what remains unverified |
 | [`../compat/neoforge-1.21.1.json`](../compat/neoforge-1.21.1.json) | Every integration's status and exact artifacts (generated; `checkCompatManifest` keeps it current) |
 | [`POWERS_UI_SPRITES.md`](POWERS_UI_SPRITES.md) | Texture-atlas coordinates and nine-slice reference for `PowersIconButton` and `PowersScreen` |

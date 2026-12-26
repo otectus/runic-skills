@@ -20,9 +20,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import com.otectus.runicskills.config.models.TitleModel;
+import com.otectus.runicskills.registry.RegistryTitles;
+import com.otectus.runicskills.registry.title.Title;
 
 /**
- * The one answer to "can this perk, passive or Power do anything here?".
+ * The one answer to "can this perk, passive, Power or title do anything here?".
  *
  * <p>The skill tree, the Powers screen, the tooltips, the packets, the commands, the budgets, the
  * quest tasks and every effect ask this class. It combines, in this order:
@@ -89,6 +92,19 @@ public final class Availability {
             return FeatureAvailability.unavailable(Reason.MISSING_MOD, power.requiredModId);
         }
         return evaluate(FeatureKind.POWER, power.key);
+    }
+
+    /**
+     * Whether a title can be earned here. A title that is unavailable is hidden and cannot be earned;
+     * one that a player already earned stays theirs.
+     */
+    public static FeatureAvailability of(@Nullable Title title) {
+        if (title == null) return FeatureAvailability.CONFIG_DISABLED;
+        FeatureAvailability remote = fromServer(FeatureKind.TITLE, title.key());
+        if (remote != null) return remote;
+        TitleModel definition = title.definition();
+        FeatureAvailability problem = definition == null ? null : definition.problem();
+        return problem != null ? problem : evaluate(FeatureKind.TITLE, title.key());
     }
 
     /** Whether an effect should use its integration. For features that also have a fallback. */
@@ -186,6 +202,7 @@ public final class Availability {
         for (Perk perk : RegistryPerks.getCachedValues()) add(entries, FeatureKind.PERK, perk.key, of(perk));
         for (Passive passive : RegistryPassives.getCachedValues()) add(entries, FeatureKind.PASSIVE, passive.key, of(passive));
         for (Power power : RegistryPowers.getCachedValues()) add(entries, FeatureKind.POWER, power.key, of(power));
+        for (Title title : RegistryTitles.getCachedValues()) add(entries, FeatureKind.TITLE, title.key(), of(title));
         return entries;
     }
 

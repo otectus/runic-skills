@@ -447,7 +447,10 @@ public class ApotheosisIntegration {
 
     @SubscribeEvent
     public void onEquipChangeGemThreaded(LivingEquipmentChangeEvent event) {
-        if (!(event.getEntity() instanceof Player player) || player instanceof FakePlayer) return;
+        if (event.getEntity() instanceof Player player && !(player instanceof FakePlayer)) reconcileGemThreaded(player);
+    }
+
+    private static void reconcileGemThreaded(Player player) {
         if (RegistryPerks.GEM_THREADED_ARMOR == null) return;
         AttributeInstance armor = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
         if (armor == null) return;
@@ -557,6 +560,10 @@ public class ApotheosisIntegration {
         if ((player.tickCount % 10) != 0) return;
 
         HandlerCommonConfig c = HandlerCommonConfig.HANDLER.instance();
+
+        // Also here, not only on an equipment change: a perk that is switched off or suspended while
+        // the armour stays on has to take its bonus with it, and one switched on has to grant it.
+        reconcileGemThreaded(player);
 
         // Affix Affinity → count rare+ equipped items, apply per-item damage bonus
         // on ATTACK_DAMAGE. Reduction side is handled in onLivingHurtAffixAffinity.

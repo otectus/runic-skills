@@ -176,9 +176,9 @@ public class ProgressionCombatAuditGameTest {
         helper.succeed();
     }
 
-    // setupTicks: the crosshair query reads entity sections, which a freshly placed test box may not
-    // have made queryable on its first tick when many boxes are placed at once.
-    @GameTest(template = "empty", setupTicks = 10)
+    // The crosshair query reads entity sections, which a freshly placed test box may not have made
+    // queryable yet when many boxes are placed at once. So this waits until the target can be found.
+    @GameTest(template = "empty")
     public static void trueshotKeepsItsLaunchAimThroughProjectileSave(GameTestHelper helper) {
         ServerPlayer player = player(helper, "saved_aim");
         player.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 2, 1))));
@@ -187,7 +187,18 @@ public class ProgressionCombatAuditGameTest {
         equip(player, RegistryPowers.TRUESHOT.get());
         var target = EntityType.IRON_GOLEM.create(helper.getLevel());
         target.setPos(player.position().add(0, 0, 4));
+        target.setNoAi(true);
+        target.setNoGravity(true);
         helper.getLevel().addFreshEntity(target);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(
+                        helper.getLevel().getEntities(player, target.getBoundingBox()).contains(target),
+                        "the target is not in a queryable section yet"))
+                .thenExecute(() -> checkSavedAim(helper, player, target))
+                .thenSucceed();
+    }
+
+    private static void checkSavedAim(GameTestHelper helper, ServerPlayer player, net.minecraft.world.entity.LivingEntity target) {
+        player.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 2, 1))));
         VanillaPowerEventDispatcher handler = new VanillaPowerEventDispatcher();
         try {
             Arrow launched = new Arrow(helper.getLevel(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
@@ -211,7 +222,6 @@ public class ProgressionCombatAuditGameTest {
             target.discard();
             handler.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
         }
-        helper.succeed();
     }
 
     @GameTest(template = "empty")

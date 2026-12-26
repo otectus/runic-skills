@@ -15,6 +15,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.otectus.runicskills.config.models.TitleModel;
+import org.jetbrains.annotations.Nullable;
 
 public class Title {
     private final ResourceLocation key;
@@ -45,10 +47,26 @@ public class Title {
         this.Revocable = revocable;
     }
 
+    /** The conditions this title is earned under. {@code null} for the two built-in titles without any. */
+    @Nullable private volatile TitleModel definition;
+
+    public void define(TitleModel model) {
+        this.definition = model;
+    }
+
+    @Nullable
+    public TitleModel definition() {
+        return this.definition;
+    }
+
     public Title get() {
         return this;
     }
 
+
+    public ResourceLocation key() {
+        return this.key;
+    }
 
     public String getMod() {
         return this.key.getNamespace();

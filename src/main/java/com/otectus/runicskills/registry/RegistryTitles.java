@@ -24,6 +24,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import com.otectus.runicskills.registry.availability.Availability;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
+import net.neoforged.fml.ModList;
 
 public class RegistryTitles {
     public static final ResourceKey<Registry<Title>> TITLES_KEY = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "titles"));
@@ -241,11 +244,25 @@ public class RegistryTitles {
                                 titleModel.TitleId);
                         continue;
                     }
+                    FeatureAvailability availability = Availability.of(title);
+                    if (!availability.usable()) {
+                        reportMisspelledContent(titleModel, availability);
+                        continue;
+                    }
                     title.setRequirement(serverPlayer, titleModel.CheckRequirements(serverPlayer));
                 }
                 ADMIN.get().setRequirement(serverPlayer, serverPlayer.hasPermissions(2));
             } }
     }
+
+    /** Content of an absent mod is expected to be missing. Content of an installed one is a typo. */
+    private static void reportMisspelledContent(TitleModel model, FeatureAvailability availability) {
+        if (availability.reason() != FeatureAvailability.Reason.CONTENT_MISSING || availability.args().isEmpty()) return;
+        String missing = availability.args().get(0);
+        ResourceLocation id = ResourceLocation.tryParse(missing);
+        if (id != null && !ModList.get().isLoaded(id.getNamespace())) return;
+        LogOnce.warnOnce("title-content:" + model.TitleId + ":" + missing,
+                "Title '{}' cannot be earned, because '{}' does not exist. Check its conditions in the titles config.",
+                model.TitleId, missing);
+    }
 }
-
-

@@ -2,6 +2,7 @@ package com.otectus.runicskills.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -95,7 +96,7 @@ public final class MockPlayers {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
         attachConnection(player);
-        return player;
+        return withoutRandomCrits(player);
     }
 
     /**
@@ -148,7 +149,7 @@ public final class MockPlayers {
             // Another mod's login handling threw; say where, since the reporter logs only the message.
             throw GameTestHolders.describe(failure);
         }
-        return player;
+        return withoutRandomCrits(player);
     }
 
     /**
@@ -198,6 +199,20 @@ public final class MockPlayers {
     public static String profileName(String name) {
         if (name.length() <= 16) return name;
         return name.substring(0, 11) + "_" + String.format("%04x", name.hashCode() & 0xffff);
+    }
+
+    /**
+     * Apothic Attributes gives every attacker a 5% critical hit chance, rolled on the damage events
+     * that tests post themselves, so a test of an exact amount would fail one run in twenty. A test
+     * that wants crits sets the chance itself.
+     */
+    private static ServerPlayer withoutRandomCrits(ServerPlayer player) {
+        var critChance = BuiltInRegistries.ATTRIBUTE.getHolder(
+                ResourceLocation.fromNamespaceAndPath("apothic_attributes", "crit_chance")).orElse(null);
+        if (critChance != null && player.getAttribute(critChance) != null) {
+            player.getAttribute(critChance).setBaseValue(0);
+        }
+        return player;
     }
 
     /** Logs one out again, so the next test in the batch starts without it. */

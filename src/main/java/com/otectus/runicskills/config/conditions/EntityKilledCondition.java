@@ -7,6 +7,8 @@ import net.minecraft.world.entity.EntityType;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class EntityKilledCondition extends IntegerConditionImpl {
 
@@ -21,6 +23,11 @@ public class EntityKilledCondition extends IntegerConditionImpl {
 
     public EntityKilledCondition(){
         super("EntityKilled");
+    }
+
+    @Override
+    public FeatureAvailability problem(String variable, String expected) {
+        return unlessRegistered(BuiltInRegistries.ENTITY_TYPE, variable);
     }
 
     @Override

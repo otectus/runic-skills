@@ -7,6 +7,8 @@ import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.common.command.arguments.TitleArgument;
 import com.otectus.runicskills.network.packet.client.SyncSkillCapabilityCP;
 import com.otectus.runicskills.registry.RegistryTitles;
+import com.otectus.runicskills.registry.availability.Availability;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
 import com.otectus.runicskills.registry.title.Title;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -35,6 +37,11 @@ public class TitleCommand {
         Title title = RegistryTitles.TITLES_REGISTRY.get(titleKey);
         if (player != null && title != null) {
             if (set) {
+                FeatureAvailability availability = Availability.of(title);
+                if (!availability.usable()) {
+                    source.getSource().sendFailure(availability.describe());
+                    return 0;
+                }
                 title.setRequirement(player, true);
                 source.getSource().sendSuccess(() -> Component.translatable("commands.message.title.set", player.getName().copy().withStyle(ChatFormatting.BOLD), Component.translatable(title.getKey()).withStyle(ChatFormatting.BOLD)), false);
 
