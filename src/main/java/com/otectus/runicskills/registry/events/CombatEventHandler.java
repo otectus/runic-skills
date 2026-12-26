@@ -203,7 +203,8 @@ public class CombatEventHandler {
 
             if (RegistryPerks.LIMIT_BREAKER != null && RegistryPerks.LIMIT_BREAKER.get().isEnabled(player)) {
                 SkillCapability cap = SkillCapability.get(player);
-                if (cap != null && cap.getCooldown(SkillCapability.COOLDOWN_LIMIT_BREAKER) <= 0) {
+                if (cap != null && cap.getCooldown(SkillCapability.COOLDOWN_LIMIT_BREAKER) <= 0
+                        && com.otectus.runicskills.common.combat.ForeignCombatHooks.claimAttackEntityEffect(player, "limit_breaker")) {
                     // ProcRoll refuses to roll a non-positive bound (a configured 0 used to throw
                     // IllegalArgumentException out of this handler) and tests the roll against 0,
                     // so a configured 1-in-1 chance always fires instead of never firing — the
@@ -258,10 +259,11 @@ public class CombatEventHandler {
         if (player.isCreative() || player instanceof FakePlayer) return;
         if (player.level().isClientSide()) return;
         SkillCapability provider = SkillCapability.get(player);
-        if (provider != null && !provider.canUseItemSilent(player, player.getMainHandItem(),
-                event.getSource().getDirectEntity() == player
-                        ? com.otectus.runicskills.integration.lock.LockAction.ATTACK
-                        : com.otectus.runicskills.integration.lock.LockAction.USE)) {
+        com.otectus.runicskills.integration.lock.LockAction action = event.getSource().getDirectEntity() == player
+                ? com.otectus.runicskills.integration.lock.LockAction.ATTACK
+                : com.otectus.runicskills.integration.lock.LockAction.USE;
+        if (provider != null && com.otectus.runicskills.common.combat.ForeignCombatHooks.isAttackLocked(
+                provider, player, event.getSource(), action)) {
             event.setCanceled(true);
         }
     }
@@ -425,6 +427,8 @@ public class CombatEventHandler {
         // entity but not as the direct one. Only the hooks that describe a weapon in the player's
         // hands may read this.
         boolean melee = event.getSource().getDirectEntity() == player;
+        ItemStack attackingWeapon = com.otectus.runicskills.common.combat.ForeignCombatHooks.resolveAttackingStack(
+                player, event.getSource());
 
         float dmg = event.getAmount();
         float bonus = 0.0f;
@@ -433,7 +437,7 @@ public class CombatEventHandler {
         // Other "weapon-like" items (pickaxes, shovels) are excluded — these are tools, not
         // weapons, and would interact poorly with the existing BREAK_SPEED system.
         if (RegistryPerks.WEAPON_MASTER != null && RegistryPerks.WEAPON_MASTER.get().isEnabled(player)) {
-            net.minecraft.world.item.Item mainHand = player.getMainHandItem().getItem();
+            net.minecraft.world.item.Item mainHand = attackingWeapon.getItem();
             if (mainHand instanceof net.minecraft.world.item.SwordItem
                     || mainHand instanceof net.minecraft.world.item.AxeItem
                     || mainHand instanceof net.minecraft.world.item.TridentItem) {
@@ -551,7 +555,7 @@ public class CombatEventHandler {
         // a curated allow-list would go stale on every Spartan update.
         if (RegistryPerks.SPARTANS_DISCIPLINE != null && RegistryPerks.SPARTANS_DISCIPLINE.get().isEnabled(player)) {
             net.minecraft.resources.ResourceLocation itemId =
-                    BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+                    BuiltInRegistries.ITEM.getKey(attackingWeapon.getItem());
             if (itemId != null && com.otectus.runicskills.integration.SpartanIntegration.WEAPONRY.equals(itemId.getNamespace())) {
                 double pct = RegistryPerks.SPARTANS_DISCIPLINE.get().getActiveValue(player)[0];
                 bonus += dmg * (float) (pct / 100.0);
@@ -608,7 +612,7 @@ public class CombatEventHandler {
         // RUNIC_MIGHT — bonus damage when wielding a "runic"/"rune" themed weapon (id-path match),
         // covering runic-ore weapons across mods without a brittle per-item allow-list.
         if (RegistryPerks.RUNIC_MIGHT != null && RegistryPerks.RUNIC_MIGHT.get().isEnabled(player)) {
-            ResourceLocation wid = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+            ResourceLocation wid = BuiltInRegistries.ITEM.getKey(attackingWeapon.getItem());
             if (wid != null && (wid.getPath().contains("runic") || wid.getPath().contains("rune"))) {
                 double pct = RegistryPerks.RUNIC_MIGHT.get().getActiveValue(player)[0];
                 bonus += dmg * (float) (pct / 100.0);
@@ -641,7 +645,9 @@ public class CombatEventHandler {
         // splash hits from recursing or inheriting the bonuses above. Runs last so a fatal primary
         // hit still cleaves.
         if (RegistryPerks.CLEAVE != null && RegistryPerks.CLEAVE.get().isEnabled(player)
-                && DamageContext.mayEmitSecondary()) {
+                && DamageContext.mayEmitSecondary()
+                && com.otectus.runicskills.common.combat.ForeignCombatHooks.claimPrimarySwingEffect(
+                        player, event.getSource(), "cleave")) {
             HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
             float splash = event.getAmount() * (float) (cfg.cleavePercent / 100.0);
             if (splash > 0.0f && player.level() instanceof ServerLevel serverLevel) {

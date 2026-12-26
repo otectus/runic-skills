@@ -15,8 +15,12 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 @EventBusSubscriber(modid = RunicSkills.MOD_ID)
 public final class ParCoolGameTests {
 
-    private static final String[] TEST_CLASSES = {
+    private static final String[] V4_TEST_CLASSES = {
             "com.otectus.runicskills.gametest.parcool.ParCoolIntegrationGameTest",
+    };
+
+    private static final String[] V3_TEST_CLASSES = {
+            "com.otectus.runicskills.gametest.parcool.ParCoolV3IntegrationGameTest",
     };
 
     private ParCoolGameTests() {
@@ -24,13 +28,21 @@ public final class ParCoolGameTests {
 
     @SubscribeEvent
     public static void onRegisterGameTests(RegisterGameTestsEvent event) {
-        if (!ParCoolPresence.isSkillTreeSupported()) return;
-        for (String className : TEST_CLASSES) {
+        String[] activeClasses;
+        if (ParCoolPresence.isSkillTreeSupported()) {
+            activeClasses = V4_TEST_CLASSES;
+        } else if (ParCoolPresence.isV3Supported()) {
+            activeClasses = V3_TEST_CLASSES;
+        } else {
+            return;
+        }
+        for (String className : activeClasses) {
             try {
                 event.register(Class.forName(className, true, ParCoolGameTests.class.getClassLoader()));
             } catch (ClassNotFoundException e) {
                 throw new IllegalStateException(
-                        "ParCool 4.x is loaded but gametest class " + className + " is missing", e);
+                        "ParCool is loaded (" + ParCoolPresence.profile() + ") but gametest class "
+                                + className + " is missing", e);
             }
         }
     }

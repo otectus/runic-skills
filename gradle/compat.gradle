@@ -62,9 +62,12 @@ rootProject.ext.compatIntegrations = [
         [id: 'bettercombat', name: 'Better Combat', status: S, kind: 'api+mixin', pins: ['better-combat'],
          requires: ['playeranimator', 'cloth-config'], profile: 'combat',
          notes: "Titan's Grip off-hand reveal. Better Combat 2.x reads the entity-interaction-range attribute itself, so the 1.20.1 reach mixin is retired."],
+        [id: 'epicfight', name: 'Epic Fight', status: S, kind: 'api', pins: ['epic-fight'],
+         related: ['epic-parcool', 'epic-parcool-v3'], toggle: 'enableEpicFightIntegration', profile: 'epicfight',
+         notes: "Server-authoritative attack/skill item gates via SkillCastEvent & ComboAttackEvent, EpicFightDamageSource#getUsedItem weapon resolution, multi-target sweep primary-proc deduplication, DodgeSuccessEvent -> Phantom Strike bridge, Titan's Grip TwoHandedWielding source, and single-pool stamina coexistence with ParCool (including Official Epic ParCool 21.1.0)."],
         [id: 'parcool', name: 'ParCool!', status: S, kind: 'api+mixin', pins: ['parcool'],
-         toggle: 'enableParCoolIntegration', profile: 'parcool',
-         notes: 'Transfers ParCool 4.x Skill Tree actions to 22 Runic Skills perks + 3 passives and gates ParCool parkour gear.'],
+         related: ['parcool-v3', 'epic-parcool', 'epic-parcool-v3'], toggle: 'enableParCoolIntegration', profile: 'parcool',
+         notes: 'Version-selected adapter: transfers ParCool 4.0.2.0 Skill Tree actions to 22 Runic Skills perks + 3 passives + 3 typed gear locks, and provides Runic optional parkour action gating (21/22 perks + 2/3 stamina passives; parcool_castaway & parcool_fast_run_speed dormant with 4->3->4 rank retention) on ParCool 3.4.3.3-NF.'],
         [id: 'simplyswords', name: 'Simply Swords', status: S, kind: 'api+mixin', pins: ['simply-swords'],
          requires: ['architectury-api', 'fzzy-config', 'simply-tooltips'], profile: 'swords'],
         [id: 'simplymore', name: 'Simply More', status: S, kind: 'api+mixin', pins: ['simplymore'],
@@ -284,7 +287,12 @@ def generateCompatManifest = tasks.register('generateCompatManifest') {
         Map<String, Map> artifacts = new TreeMap()
         pins.each { key, pin ->
             File jar = fileByCoord[pin.coord]
-            if (jar == null) throw new GradleException("Pin ${key} (${pin.coord}) did not resolve")
+            if (jar == null) {
+                def dep = project.dependencies.create(pin.coord)
+                dep.transitive = false
+                jar = project.configurations.detachedConfiguration(dep).singleFile
+            }
+            if (jar == null || !jar.exists()) throw new GradleException("Pin ${key} (${pin.coord}) did not resolve")
             def facts = jarFacts(jar)
             artifacts[key] = [coordinate: pin.coord, channel: pin.channel, upstreamFile: pin.file,
                               pinnedVersion: pin.version] + facts
@@ -332,7 +340,7 @@ def generateCompatManifest = tasks.register('generateCompatManifest') {
                 schemaVersion       : 1,
                 edition             : "neoforge-${minecraft_version}",
                 mod                 : [id: mod_id, version: mod_version, minecraft: minecraft_version, neoforge: neo_version,
-                                       protocol: '21'],
+                                       protocol: '23'],
                 declaredOptionalDependencies: optional,
                 runtimeProfiles     : rootProject.ext.runtimeProfiles,
                 integrations        : rows,

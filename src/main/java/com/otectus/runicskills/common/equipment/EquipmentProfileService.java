@@ -2,6 +2,7 @@ package com.otectus.runicskills.common.equipment;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.durability.RepairSource;
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.registry.RegistryTags;
 import net.minecraft.world.item.ItemStack;
 
@@ -90,7 +91,7 @@ public final class EquipmentProfileService {
             Optional<EquipmentProfile> profile = adapter.profile(stack);
             return profile == null ? Optional.empty() : profile;
         } catch (RuntimeException e) {
-            RunicSkills.getLOGGER().warn(
+            LogOnce.warnOnce("equipment-adapter:" + adapter.id(),
                     "[Runic Skills] equipment adapter {} threw while classifying an item; skipping it",
                     adapter.id(), e);
             return Optional.empty();

@@ -4,7 +4,7 @@ Runic Skills posts progression events to KubeJS server and client scripts, so yo
 
 ## Supported versions
 
-KubeJS 2001.6.5-build.14 and later. Compiled against build.14; tested with build.14 through build.26.
+KubeJS `2101.7.2-build.381` and later (with Rhino `2101.2.7-build.85+`) on Minecraft 1.21.1 NeoForge. The `RunicSkillsEvents` event group and `ValueType` / `Skill` bindings match the Forge 1.20.1 edition so progression scripts carry across versions.
 
 ## server_scripts vs client_scripts
 
@@ -187,8 +187,9 @@ Run `/probejs dump` to generate type stubs for your IDE. The `RunicSkillsEvents.
 ## Tinkers' Construct tinkering events
 
 Three more events, posted only on the server, observing native Tinker Station operations (assembly,
-repair, part swap, modify, and the Keystone service). They register whether or not Tinkers'
-Construct is installed — a server without it simply never posts them.
+repair, part swap, modify, and the Keystone service). They remain registered on NeoForge 1.21.1 so
+shared pack scripts load without errors, though they never fire because Tinkers' Construct is omitted
+on this edition.
 
 **`tinkerOperationCheck`** fires after a valid native operation is known and **before** this mod
 consumes, pays, or services anything for it. `event.deny('reason')` refuses the Runic half only — a
@@ -272,4 +273,4 @@ The old example used `ForgeEvents.onEvent` through `ForgeEvents` (a KubeJS class
 `ServerEvents.forge` is the Forge event bridge (for vanilla Forge events). Runic Skills events go through `RunicSkillsEvents` instead.
 
 **"Works in client_scripts but not server_scripts"**
-Your KubeJS version is older than 2001.6.5-build.14, the KubeJS plugin failed to load (check startup log for plugin errors or README.md startup output), or there is a syntax error in your script. Verify the version in `mods list`, check `logs/kubejs/server.log` for messages, and run `/probejs dump` to confirm the event is visible.
+Your KubeJS version is older than `2101.7.2-build.381`, the KubeJS plugin failed to load (check startup log for plugin errors or README.md startup output), or there is a syntax error in your script. Verify the version in `mods list`, check `logs/kubejs/server.log` for messages, and run `/probejs dump` to confirm the event is visible.

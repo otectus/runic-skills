@@ -78,14 +78,13 @@ public class DormantContentGameTest {
         helper.succeed();
     }
 
-    /** The Immersive series follows the same rule: perks conditional on presence, Powers registered everywhere. */
+    /** The Immersive series follows the same rule: registered everywhere, available with its mod. */
     @GameTest(template = EMPTY)
     public static void immersiveContentIsDormantWithoutItsMod(GameTestHelper helper) {
         boolean present = com.otectus.runicskills.integration.ImmersivePresence.isLoaded(
                 com.otectus.runicskills.integration.ImmersivePresence.SMITHING);
-        if ((RegistryPerks.getPerk("ims_true_temper") != null) != present) {
-            throw new GameTestAssertException("ims_true_temper registered=" + (RegistryPerks.getPerk("ims_true_temper") != null)
-                    + " while Immersive Smithing loaded=" + present);
+        if (com.otectus.runicskills.registry.availability.Availability.of(RegistryPerks.getPerk("ims_true_temper")).usable() != present) {
+            throw new GameTestAssertException("ims_true_temper is " + (present ? "un" : "") + "available while Immersive Smithing loaded=" + present);
         }
         SkillCapability capability = new SkillCapability();
         capability.perkRank.put("ims_true_temper", 1);
@@ -110,7 +109,7 @@ public class DormantContentGameTest {
         // dormant in each. With Tinkers' absent that is the real perk id; with Tinkers' present the
         // real id is live content and must count, and the dormant case is any tc_ id this build does
         // not have. Both halves are asserted wherever they apply.
-        boolean present = RegistryPerks.getPerk(DORMANT_PERK) != null;
+        boolean present = com.otectus.runicskills.registry.availability.Availability.of(RegistryPerks.getPerk(DORMANT_PERK)).usable();
 
         SkillCapability capability = new SkillCapability();
         capability.perkRank.put(DORMANT_PERK, 1);
@@ -201,13 +200,17 @@ public class DormantContentGameTest {
 
     @GameTest(template = EMPTY)
     public static void parcoolsSelectionsRemainDormantWhenAbsent(GameTestHelper helper) {
-        boolean supported = com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported();
-        if ((RegistryPerks.getPerk("parcool_crawl") != null) != supported) {
-            throw new GameTestAssertException("parcool_crawl registered=" + (RegistryPerks.getPerk("parcool_crawl") != null)
-                    + " while ParCool SkillTree supported=" + supported);
+        boolean supported = com.otectus.runicskills.integration.ParCoolPresence.isSupported();
+        if (com.otectus.runicskills.registry.availability.Availability.of(RegistryPerks.getPerk("parcool_crawl")).usable() != supported) {
+            throw new GameTestAssertException("parcool_crawl does not follow whether ParCool is supported (" + supported + ")");
         }
-        if ((com.otectus.runicskills.registry.RegistryPassives.getPassive("parcool_max_stamina") != null) != supported) {
-            throw new GameTestAssertException("parcool_max_stamina registered mismatch with ParCool support=" + supported);
+        if (com.otectus.runicskills.registry.availability.Availability.of(com.otectus.runicskills.registry.RegistryPassives.getPassive("parcool_max_stamina")).usable()
+                != com.otectus.runicskills.integration.ParCoolPresence.usesParCoolStamina()) {
+            throw new GameTestAssertException("parcool_max_stamina does not follow who owns stamina");
+        }
+        boolean fastRunSpeedSupported = com.otectus.runicskills.integration.ParCoolPresence.isFastRunSpeedSupported();
+        if (com.otectus.runicskills.registry.availability.Availability.of(com.otectus.runicskills.registry.RegistryPassives.getPassive("parcool_fast_run_speed")).usable() != fastRunSpeedSupported) {
+            throw new GameTestAssertException("parcool_fast_run_speed availability mismatch with isFastRunSpeedSupported=" + fastRunSpeedSupported);
         }
 
         CompoundTag saved = new CompoundTag();

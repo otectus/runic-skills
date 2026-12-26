@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_fire",
+    "#minecraft:is_lightning",
+    "#minecraft:is_freezing",
+    "minecraft:freeze",
+    {
+      "id": "irons_spellbooks:fire_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:fire_field",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:ice_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:lightning_magic",
+      "required": false
+    }
+  ]
+}

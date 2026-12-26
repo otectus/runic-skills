@@ -130,8 +130,10 @@ public class Perk {
         return "perk." + this.key.toLanguageKey();
     }
 
+    /** The description of what the perk does on this server, which differs when it runs standalone. */
     public String getDescription() {
-        return getKey() + ".description";
+        String key = getKey() + ".description";
+        return com.otectus.runicskills.registry.availability.Availability.of(this).isFallback() ? key + ".fallback" : key;
     }
 
     public int getLvl() {
@@ -148,16 +150,15 @@ public class Perk {
     }
 
     public int getPlayerRank(Player player) {
-        if (player == null) return 0;
+        if (player == null || com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return 0;
         SkillCapability cap = SkillCapability.get(player);
-        if (cap == null) return 0;
-        return cap.getPerkRank(this);
+        return cap != null && cap.isPerkActive(this) ? cap.getPerkRank(this) : 0;
     }
 
     public int getPlayerRank() {
+        if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return 0;
         SkillCapability cap = SkillCapability.getLocal();
-        if (cap == null) return 0;
-        return cap.getPerkRank(this);
+        return cap != null && cap.isPerkActive(this) ? cap.getPerkRank(this) : 0;
     }
 
     // Returns values for Rank I (backward compatible)
@@ -245,28 +246,28 @@ public class Perk {
     }
 
     public boolean canPerk() {
-        if (requiredLevel <= 0) return false;
+        if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
         if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailableLocally(this)) return false;
         SkillCapability cap = SkillCapability.getLocal();
         return cap != null && cap.isPerkActive(this);
     }
 
     public boolean canPerk(Player player) {
-        if (requiredLevel <= 0) return false;
+        if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
         if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, this)) return false;
         SkillCapability cap = SkillCapability.get(player);
         return cap != null && cap.isPerkActive(this);
     }
 
     public boolean getToggle() {
-        if (this.requiredLevel <= 0) return false;
+        if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
         if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailableLocally(this)) return false;
         SkillCapability cap = SkillCapability.getLocal();
         return cap != null && cap.getSkillLevel(this.getSkill()) >= this.requiredLevel;
     }
 
     public boolean getToggle(Player player) {
-        if (this.requiredLevel <= 0) return false;
+        if (com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
         if (!com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(player, this)) return false;
         SkillCapability cap = SkillCapability.get(player);
         return cap != null && cap.getSkillLevel(this.getSkill()) >= this.requiredLevel;
@@ -297,7 +298,7 @@ public class Perk {
 
     // Check if the player can upgrade to the next rank
     public boolean canRankUp(Player player) {
-        if (player == null) return false;
+        if (player == null || com.otectus.runicskills.registry.RegistryPerks.isDisabled(this)) return false;
         SkillCapability cap = SkillCapability.get(player);
         if (cap == null) return false;
         int currentRank = cap.getPerkRank(this);

@@ -52,6 +52,7 @@ public final class ClientPayloadHandlers {
             case PlayerMessagesCP p -> playerMessage(p);
             case GuardStateCP p -> OverlayGuardGui.accept(p);
             case TitansGripSyncCP p -> titansGrip(p);
+            case FeatureAvailabilityCP p -> p.handle(context);
             case PowerProcCP p -> powerProc(p);
             case StackRequirementsCP p -> StackRequirementTooltip.accept(p);
             case TideJournalCP p -> TideJournalScreen.accept(p.request(), p.page());

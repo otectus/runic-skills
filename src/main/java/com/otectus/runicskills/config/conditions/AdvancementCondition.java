@@ -1,6 +1,5 @@
 package com.otectus.runicskills.config.conditions;
 
-import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.TitleModel;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -21,7 +20,7 @@ public class AdvancementCondition extends ConditionImpl<Boolean> {
         // advancement id, so a typo in a title condition can't crash title evaluation.
         ResourceLocation advancementId = ResourceLocation.tryParse(value);
         if (advancementId == null) {
-            RunicSkills.getLOGGER().error(">> Error! Advancement name {} is not a valid resource location!", value);
+            reportUnresolved(value, ">> Error! Advancement name {} is not a valid resource location!", value);
             setProcessedValue(false);
             return;
         }
@@ -33,7 +32,7 @@ public class AdvancementCondition extends ConditionImpl<Boolean> {
             if (legacyId != null) advancement = serverPlayer.getServer().getAdvancements().get(legacyId);
         }
         if (advancement == null){
-            RunicSkills.getLOGGER().error(">> Error! Advancement name {} not found!", value);
+            reportUnresolved(value, ">> Error! Advancement name {} not found!", value);
             setProcessedValue(false);
             return;
         }

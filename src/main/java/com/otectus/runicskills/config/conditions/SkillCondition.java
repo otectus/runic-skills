@@ -1,7 +1,6 @@
 package com.otectus.runicskills.config.conditions;
 
 import com.otectus.runicskills.common.capability.SkillCapability;
-import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.config.models.ESkill;
 import com.otectus.runicskills.registry.RegistrySkills;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +18,7 @@ public class SkillCondition extends IntegerConditionImpl {
         try {
             skill = ESkill.valueOf(StringUtils.capitalize(value));
         } catch (IllegalArgumentException e) {
-            RunicSkills.getLOGGER().error(">> Unknown skill '{}' in title condition. Valid skills: {}", value, java.util.Arrays.toString(ESkill.values()));
+            reportUnresolved(value, ">> Unknown skill '{}' in title condition. Valid skills: {}", value, java.util.Arrays.toString(ESkill.values()));
             setProcessedValue(0);
             return;
         }

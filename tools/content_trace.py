@@ -69,7 +69,7 @@ def sites(registry, constant, path_id=None):
 
 
 def identifier(body, constant):
-    found = re.search(r'(?:registerPerk|registerPassive|issPower|crossPower)\("([a-z0-9_]+)"', body)
+    found = re.search(r'(?:(?:registerPerk|registerPassive|issPower|crossPower)\(|integrated\(\w+, )"([a-z0-9_]+)"', body)
     return found[1] if found else constant.lower()
 
 

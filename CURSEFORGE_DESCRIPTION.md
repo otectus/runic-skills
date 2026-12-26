@@ -3,7 +3,7 @@
 **Turn your XP bar into a character build.** Runic Skills adds a full RPG progression layer to Minecraft: spend the experience you already earn on ten skills, then cash those skills in for abilities, permanent stat upgrades and titles that other players can see.
 
 > **Minecraft 1.21.1 · NeoForge 21.1.265+ · Java 21**
-> Free and open source (Apache-2.0). Native NeoForge 1.21.1 edition at full `2.5.1` parity with the Forge 1.20.1 release.
+> Free and open source (Apache-2.0). Native NeoForge 1.21.1 edition at full `2.5.3` parity with the Forge 1.20.1 release.
 
 ---
 
@@ -21,15 +21,15 @@ Each skill unlocks its own branch of abilities and stat upgrades:
 
 | Skill | Governs | Perks |
 |---|---|---|
-| **Magic** | Spellcasting, mana, and all nine magic schools | 79 |
-| **Endurance** | Defence, wards, damage soaking | 48 |
-| **Fortune** | Luck, critical hits, fishing, gems and sockets | 44 |
-| **Dexterity** | Stealth, accuracy, dodging, ranged precision | 43 |
-| **Strength** | Melee power, boss hunting, life-stealing | 42 |
-| **Tinkering** | Smithing, repair, lockpicking, tool mastery | 40 |
-| **Intelligence** | Enchanting, alchemy, trading, spell efficiency | 39 |
-| **Constitution** | Max health, cooking, food and healing | 38 |
-| **Wisdom** | Lore, focus, farming, arcane insight | 37 |
+| **Magic** | Spellcasting, mana, and all nine magic schools | 84 |
+| **Dexterity** | Stealth, accuracy, dodging, parkour, ranged precision | 69 |
+| **Tinkering** | Smithing, repair, lockpicking, tool mastery | 69 |
+| **Endurance** | Defence, wards, damage soaking | 59 |
+| **Strength** | Melee power, boss hunting, Pack Mule, life-stealing | 49 |
+| **Fortune** | Luck, critical hits, fishing, gems and sockets | 48 |
+| **Wisdom** | Lore, focus, farming, arcane insight | 48 |
+| **Constitution** | Max health, cooking, food and healing | 46 |
+| **Intelligence** | Enchanting, alchemy, trading, spell efficiency | 42 |
 | **Building** | Mining, ore yield, salvaging, block work | 35 |
 
 Your total level is the sum of all ten, and a server can cap it. The progression editor offers presets and an automatic budget that lets every skill reach its maximum.
@@ -46,10 +46,10 @@ Perks unlock at skill breakpoints and you toggle them on and off freely from the
 **Passives — 41 permanent stat upgrades.**
 Pour levels into +Max Health, +Attack Damage, +Movement Speed, +Armour Toughness, +Projectile Damage and more. These use Minecraft's real attribute system, so they stack correctly with your gear and with other mods. Shift, Ctrl and Alt buy 5, 10, or as many as you can afford at once.
 
-**Powers — a second loadout, 115 of them live.**
-A separate set of slots from perks, on their own point budget: **5 Marks, 3 Seals and 1 Crown**, escalating in strength, with each tier requiring one of the tier below already slotted in the same school. Thirty are cross-cutting — projectile, channel, summon, mobility, weapon-caster and utility — and work in **any** pack. The other forty-five belong to the nine magic schools and each needs Iron's Spells 'n Spellbooks. All seventy-five execute their intended effects. Equip them from the Powers panel, reachable from a button on the Skills screen.
+**Powers — a second loadout, 115 registered (`49` Marks, `43` Seals, `23` Crowns).**
+A separate set of slots from perks, on their own point budget: **5 Marks, 3 Seals and 1 Crown**, escalating in strength, with each tier requiring one of the tier below already slotted in the same school. Thirty are cross-cutting — projectile, channel, summon, mobility, weapon-caster and utility (`27` work in **any** pack; `3` spell-only Crowns need Iron's Spells). Forty-five belong to the nine magic schools of Iron's Spells 'n Spellbooks, `12` are Weapon Mastery (Simply Swords / Simply More), and `6` are Angling (Tide); the `22` Powers belonging to omitted 1.20.1-only mods (Tinkers' Construct, Immersive series, T.O. Magic 'n Extras) stay registered dormantly under `OMITTED_INTEGRATION` so Forge saves carry over safely. Zero Powers are inert (`105` `FULL`, `10` documented `APPROXIMATE`). Equip them from the redesigned pixel-art Powers panel, reachable from the Runic Powers icon button on the Skills screen.
 
-**Titles — 77 badges for real milestones.**
+**Titles — 79 active badges for real milestones.**
 Kill the Ender Dragon, beat the Warden, max out a skill. Earn one and you can wear it above your name, where everyone on the server sees it. Titles are drawn as a name prefix and never overwrite your actual name, so nickname, chat and tab-list mods keep working.
 
 **Item locking — gear gated by skill.** *(on by default)*
@@ -67,7 +67,7 @@ Powerful weapons, tools and armour require a matching skill level. Hand a new pl
 ## Getting started
 
 1. Install **NeoForge 21.1.265+** for **Minecraft 1.21.1** (Java 21).
-2. Drop `runicskills-2.5.1-neoforge-1.21.1.jar` into your `mods` folder.
+2. Drop `runicskills-2.5.3-neoforge-1.21.1.jar` into your `mods` folder.
 3. Launch and press **`Y`**.
 
 That's the whole setup. No other mods are required.
@@ -99,6 +99,8 @@ Works in single-player, LAN and on dedicated servers, using the same jar everywh
 
 **Deep integrations** — perks, events or whole systems that hook another mod directly:
 
+- **ParCool (`3.4.3.3-NF` & `4.0.2.0`)** — transfers ParCool `4.0.2.0`'s 22-action Skill Tree into Runic Skills perks, passives and Traceur/Grappling Hook gear gates, and provides server-backed optional action gating and stamina passives on legacy ParCool `3.4.3.3-NF` (preserving saved `4.x <-> 3.x` selections and automatically standing down stamina passives when Hunger, Infinite or Epic Fight stamina owns the resource)
+- **Epic Fight (`21.18.0`) & Official Epic ParCool** — enforces Runic item locks on Epic Fight attacks, weapon skills and guards before stamina is spent, deduplicates primary per-swing procs across multi-target sweeps, bridges Epic Fight dodges into *Phantom Strike*, links two-handed Epic Fight weapons to *Titan's Grip*, and coordinates a single stamina pool alongside ParCool
 - **Iron's Spells 'n Spellbooks** (3.16.3+) — all nine magic schools, the entire Powers system, summon hooks, spellbooks gated by how much magic they can actually hold, and spells gated separately from the book carrying them
 - **Apprentice's Codex** — its books, spellguns, swingcast weapons and devices are gated on the same terms as everything else, and a refused spellgun shot costs no mana and no ammunition
 - **Stack-size & currency coexistence** — unified `StackRepresentationProvider` negotiation and early `runicskills:stack_wire` configuration handshake coexist under `RUNIC` with **Numismatic Overhaul (`2.0.0`/`2.0.1`/`4.0.0`)** and **Upstack (`1.0.1`)** and cleanly delegate to **Bigger Stacks (`1.21.1-1.0.2`)**, **AllStacksInfinite (`14.1.0.11`)**, **Bigstacks (`2.0.0`)**, **Stackcraft (`1.21.1-0.6.0`)**, and **Stack Size Tweaks (`0.3.4+1.21`)** while retaining learned Pack Mule ranks off-budget and preserving legacy `runicskills:count` sidecars across provider transitions. Inspect live ownership with `/skills locks representation` and manage cargo or unresolved recovery entries with `/skills packmule status|normalize|retry`.
@@ -109,7 +111,7 @@ Works in single-player, LAN and on dedicated servers, using the same jar everywh
 - **L2Tabs / Legendary Tabs (2.0+)** — the Skills tab joins their strip instead of drawing over it
 - **Farmer's Delight and the Let's Do series, Cataclysm, Mowzie's Mobs, Starcatcher, Overgeared**, and the gun mods (**TacZ**, **Scorched Guns 2**, **PointBlank (Vic's)**, **Crayfish Gun Mod**) — food, combat and firearm perks
 
-**Automatic gear gating** — since 2.2.1 this is universal: anything the mod has no rule for is classified and gated on its own merits, and you can see exactly what it decided, and why, with `/skills locks preview`, `/skills locks explain` and `/skills locks coverage` before it ever affects a live world. Turn the whole inferred layer off with `enableAutoGates = false`. On top of that, 33 mod families get their weapons, tools and armour level-gated by hand-tuned rules: Ice and Fire, Spartan Weaponry, Samurai Dynasty, Jewelcraft, Locks Reforged, Epic Knights, Aquaculture, Dragonsteel, Cataclysm, Mowzie's Mobs, Starcatcher, Overgeared, and many more. If a classification gets one item wrong, you can exempt that single item instead of switching a whole mod off.
+**Automatic gear gating** — since 2.2.1 this is universal: anything the mod has no rule for is classified and gated on its own merits, and you can see exactly what it decided, and why, with `/skills locks preview`, `/skills locks explain` and `/skills locks coverage` before it ever affects a live world. Turn the whole inferred layer off with `enableAutoGates = false`. On top of that, supported NeoForge 1.21.1 mod families get their weapons, tools and armour level-gated by hand-tuned rules: Ice and Fire CE, Spartan Weaponry (unofficial port), Epic Samurais, Locks Reforged, Epic Knights, Aquaculture, Dragonsteel, Cataclysm, Mowzie's Mobs, Deeper and Darker, Starcatcher, Overgeared, Dungeons And Combat spell foci, and many more. (1.20.1-only mods without native NeoForge 1.21.1 releases — such as Tinkers' Construct, the Immersive series, T.O. Magic 'n Extras, and Jewelcraft — stay safely dormant under `OMITTED_INTEGRATION`.) If a classification gets one item wrong, you can exempt that single item instead of switching a whole mod off.
 
 > **Stated honestly:** the perks that depend on Apotheosis, Ars Nouveau, Iron's Spells, Ice and Fire, Samurai Dynasty, Locks Reforged and Siege Machines compile against those mods, but have not yet been run against them end to end. They should work; they are not yet verified.
 
@@ -148,10 +150,11 @@ Operator commands (permission level 2):
 | `/listskills <player>` | Print all ten skill levels |
 | `/respec <player>` | Reset that player's skills, passives, perks and Powers |
 | `/titles <player> <title> set true\|false` | Grant or revoke a title |
-| `/registeritem <item>` | Add an item to the lock list at runtime |
+| `/registeritem <skill> <level>` | Add, update, or remove (`0`) a requirement on your held main-hand item at runtime |
 | `/globallimit <cap>` | Cap a player's total levels across all skills |
-| `/skillsreload` | Re-read the config and datapacks without a restart |
-| `/powers list\|view\|equip\|unequip` | Inspect and manage Powers |
+| `/skillsreload` | Re-read `config/RunicSkills/*.json5` configs and re-sync clients without a restart |
+| `/powers list [mark\|seal\|crown]\|view\|equip\|unequip` | Inspect and manage Powers |
+| `/skills integrations validate\|dump\|report` | Validate integrations, dump four-mod evidence, or write `debug/runicskills-integration-status.json` |
 | `/updateskilllevel <level>` | Change the per-skill level cap. **Console or command block only**, because it rewrites the server's config file |
 
 All of these are also available under a `/runicskills` root, so `/runicskills respec <player>` works the same way as `/respec <player>`.
@@ -160,12 +163,21 @@ Available to everyone:
 
 | Command | Does |
 |---|---|
+| `/skills locks inspect [block\|spell\|action]` | Inspect held-item, block, or spell requirements |
 | `/skills locks representation` | Inspect active stack-count owner, hooks, bounds, and `runicskills:stack_wire` signature |
 | `/skills packmule status\|normalize\|retry` | View Pack Mule deferral/cargo status, split oversized stacks, or retry unresolved recovery entries |
-| `/skills integrations report` | Write `debug/runicskills-integration-status.json` including `stack_representation_detail` |
+| `/skills integrations status\|inspect hand` | Inspect loaded mod integration status (including `EXCLUDED` omitted families) or held-item integration ownership |
 | `/respec` | Reset **your own** progression |
 
 ---
+
+## What's new in 2.5.3
+
+**Log spam fixes.** A title that refers to missing content logs one error instead of one every ten seconds per player, and several integration warnings are logged once per cause. Update both clients and servers to 2.5.3 for feature availability sync. Saves and settings are unchanged.
+
+## What's new in 2.5.2
+
+**ParCool `3.4.3.3-NF` & `4.0.2.0` + Epic Fight `21.18.0` interoperability, perk swap cooldown UI feedback, and Dungeons And Combat spell foci.** Adds ASM-verified optional parkour action gating (`21/22` perks) and stamina passives for legacy **ParCool `3.4.3.3-NF`** alongside **ParCool `4.0.2.0`**'s Skill Tree takeover (`parcool_castaway` and `parcool_fast_run_speed` kept dormant with `4 <-> 3` rank retention); integrates **Epic Fight (`21.18.0`)** and **Official Epic ParCool (`21.1.0`)** (pre-stamina attack/skill/guard item locks, mid-swing swap backstop, multi-target sweep primary-proc deduplication, `DodgeSuccessEvent` -> *Phantom Strike*, *Titan's Grip* two-handed weapons, and single stamina pool arbitration); fixes budget-exempt ParCool perks bypassing `perkSwapCooldownTicks` and `PerkGroupManager`, adds localized swap-cooldown tooltips, detail-footer countdown badge, dimmed unspent perks, rate-limited notices, and live `/skillsreload` clamping across all 17 locales; classifies Dungeons And Combat's 5 scepters/foci on Magic + Intelligence; and expands `/skills integrations status|validate|dump|report`. Network protocol bumped from **`21` to `22`** (retaining `runicskills:stack_wire`).
 
 ## What's new in 2.5.1
 
@@ -225,7 +237,7 @@ Full details for this and every previous release are in the [changelog](https://
 
 For a crash, please attach `logs/latest.log` and your mod list. For anything config-related, add `config/RunicSkills/runicskills.common.json5` too.
 
-**Translations.** The jar ships 17 language files, but only English is complete: the other sixteen carry 545 of 2,276 strings — about a quarter — and Minecraft falls back to English for the rest. That gap is tracked in the repository rather than papered over, and translation pull requests are especially welcome.
+**Translations.** The jar ships 17 language files, with English complete (`2,790` strings) and the other sixteen carrying `592` strings — about 21% — while Minecraft falls back to English for the rest. That gap is tracked in the repository rather than papered over, and translation pull requests are especially welcome.
 
 ---
 

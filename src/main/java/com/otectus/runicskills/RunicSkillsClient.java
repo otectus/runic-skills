@@ -83,12 +83,24 @@ public class RunicSkillsClient {
             com.otectus.runicskills.client.tooltip.StackRequirementTooltip.clear();
             com.otectus.runicskills.network.packet.client.ConfigSyncCP.clearPending();
             com.otectus.runicskills.integration.common.IntegrationRuntime.disconnect();
+            com.otectus.runicskills.registry.availability.Availability.disconnect();
             com.otectus.runicskills.registry.skill.SkillVisualsManager.clearClient();
             com.otectus.runicskills.client.core.SkillVisualAssets.clear();
             // Proc presentation is per-session too: coalescing keys reference entity ids from the
             // world being left, and a HUD card outliving its world would name a Power the next
             // world may not even register.
             com.otectus.runicskills.client.vfx.PowerProcVfxManager.reset();
+        }
+
+        @SubscribeEvent
+        public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+            if (RunicSkillsClient.client.player == null || RunicSkillsClient.client.level == null) return;
+            if (RunicSkillsClient.client.isPaused()) return;
+            com.otectus.runicskills.common.capability.SkillCapability local =
+                    com.otectus.runicskills.common.capability.SkillCapability.getLocal();
+            if (local != null) {
+                local.tickCooldowns();
+            }
         }
 
         @SubscribeEvent

@@ -100,7 +100,7 @@ class RunicIconIntegrityTest {
             paths.add(spec.get("path").getAsString());
         }
         assertEquals(registered("RegistryPerks.java", "registerPerk\\(\"(\\w+)\""), idsByKind.get("perk"));
-        assertEquals(registered("RegistryPassives.java", "registerPassive\\(\"(\\w+)\""), idsByKind.get("passive"));
+        assertEquals(registered("RegistryPassives.java", "(?:registerPassive\\(|integrated\\(\\w+, )\"(\\w+)\""), idsByKind.get("passive"));
         assertEquals(registered("RegistryPowers.java", "(?:issPower|crossPower)\\(\\s*\"(\\w+)\""), idsByKind.get("power"));
         for (String skill : registered("RegistrySkills.java", "SKILLS.register\\(\"(\\w+)\"")) {
             for (int rank : new int[]{0, 8, 16, 24}) {

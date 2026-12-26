@@ -7,8 +7,8 @@ import com.otectus.runicskills.common.perk.ScaledRequirement;
 import com.otectus.runicskills.common.util.DisabledContentMatcher;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.handler.HandlerResources;
-import com.otectus.runicskills.integration.*;
 import com.otectus.runicskills.registry.skill.Skill;
+import com.otectus.runicskills.registry.availability.Availability;
 import com.otectus.runicskills.registry.perks.Perk;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -52,9 +52,9 @@ public class RegistryPerks {
      * requirement is runtime state: {@code Perk.isEnabled} already treats it as disabled, so the
      * behaviour a pack author configured is unchanged while the id stays resolvable on both sides.
      *
-     * <p>The remaining {@code null} registrations are gated on an optional mod being <em>absent</em>.
-     * That is a property of the environment rather than a tuning choice, and keeping the constant
-     * null is what keeps the optional mod's classes out of this class's constant pool.
+     * <p><b>Since 2.5.3, installed mods do not decide membership either.</b> A perk that needs
+     * another mod is registered on every install, so its id resolves, its rank stays in the save and
+     * the reason it cannot be used can be shown. {@code FeatureManifest} says what it needs.
      */
     public static final Registry<Perk> PERKS_REGISTRY = PERKS.makeRegistry(builder -> builder.sync(false));
 
@@ -455,27 +455,21 @@ public class RegistryPerks {
             ));
 
     // Iron's Spells 'n Spellbooks Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> MANA_EFFICIENCY =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("mana_efficiency", () -> register(
+    public static final DeferredHolder<Perk, Perk> MANA_EFFICIENCY = registerPerk("mana_efficiency", () -> register(
                     "mana_efficiency",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().manaEfficiencyRequiredLevel,
                     HandlerResources.MANA_EFFICIENCY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().manaEfficiencyPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPELL_ECHO =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spell_echo", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELL_ECHO = registerPerk("spell_echo", () -> register(
                     "spell_echo",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().spellEchoRequiredLevel,
                     HandlerResources.SPELL_ECHO_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().spellEchoProbability)
             ));
-    public static final DeferredHolder<Perk, Perk> ARCANE_SHIELD =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("arcane_shield", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_SHIELD = registerPerk("arcane_shield", () -> register(
                     "arcane_shield",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().arcaneShieldRequiredLevel,
@@ -484,9 +478,7 @@ public class RegistryPerks {
             ));
 
     // ── Iron's Spells — Phase 1a: generic mana & casting perks ──
-    public static final DeferredHolder<Perk, Perk> WELLSPRING =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("wellspring", () -> register(
+    public static final DeferredHolder<Perk, Perk> WELLSPRING = registerPerk("wellspring", () -> register(
                     "wellspring",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().wellspringRequiredLevel,
@@ -494,9 +486,7 @@ public class RegistryPerks {
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().wellspringManaBonus)
             ));
 
-    public static final DeferredHolder<Perk, Perk> QUICKENING =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("quickening", () -> register(
+    public static final DeferredHolder<Perk, Perk> QUICKENING = registerPerk("quickening", () -> register(
                     "quickening",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().quickeningRequiredLevel,
@@ -504,9 +494,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().quickeningPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> RESERVOIR =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("reservoir", () -> register(
+    public static final DeferredHolder<Perk, Perk> RESERVOIR = registerPerk("reservoir", () -> register(
                     "reservoir",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().reservoirRequiredLevel,
@@ -514,9 +502,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().reservoirPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> TEMPO =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("tempo", () -> register(
+    public static final DeferredHolder<Perk, Perk> TEMPO = registerPerk("tempo", () -> register(
                     "tempo",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().tempoRequiredLevel,
@@ -524,9 +510,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tempoPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> ARCANE_RECOVERY =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("arcane_recovery", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_RECOVERY = registerPerk("arcane_recovery", () -> register(
                     "arcane_recovery",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arcaneRecoveryRequiredLevel,
@@ -535,9 +519,7 @@ public class RegistryPerks {
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().arcaneRecoveryCap)
             ));
 
-    public static final DeferredHolder<Perk, Perk> FOCUS =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("focus", () -> register(
+    public static final DeferredHolder<Perk, Perk> FOCUS = registerPerk("focus", () -> register(
                     "focus",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().focusRequiredLevel,
@@ -545,9 +527,7 @@ public class RegistryPerks {
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().focusProbability)
             ));
 
-    public static final DeferredHolder<Perk, Perk> MANA_BULWARK =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("mana_bulwark", () -> register(
+    public static final DeferredHolder<Perk, Perk> MANA_BULWARK = registerPerk("mana_bulwark", () -> register(
                     "mana_bulwark",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().manaBulwarkRequiredLevel,
@@ -556,9 +536,7 @@ public class RegistryPerks {
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().manaBulwarkManaPerDamage)
             ));
 
-    public static final DeferredHolder<Perk, Perk> ARCANE_REPRIEVE =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("arcane_reprieve", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_REPRIEVE = registerPerk("arcane_reprieve", () -> register(
                     "arcane_reprieve",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arcaneReprieveRequiredLevel,
@@ -567,9 +545,7 @@ public class RegistryPerks {
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().arcaneReprieveCooldown)
             ));
 
-    public static final DeferredHolder<Perk, Perk> MANA_SURGE =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("mana_surge", () -> register(
+    public static final DeferredHolder<Perk, Perk> MANA_SURGE = registerPerk("mana_surge", () -> register(
                     "mana_surge",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().manaSurgeRequiredLevel,
@@ -579,9 +555,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().manaSurgeRegenPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> SPELLWEAVER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spellweaver", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELLWEAVER = registerPerk("spellweaver", () -> register(
                     "spellweaver",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().spellweaverRequiredLevel,
@@ -590,9 +564,7 @@ public class RegistryPerks {
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().spellweaverComboWindow)
             ));
 
-    public static final DeferredHolder<Perk, Perk> RESONANT_CASTING =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("resonant_casting", () -> register(
+    public static final DeferredHolder<Perk, Perk> RESONANT_CASTING = registerPerk("resonant_casting", () -> register(
                     "resonant_casting",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().resonantCastingRequiredLevel,
@@ -601,9 +573,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().resonantCastingPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> IMBUED_FOCUS =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("imbued_focus", () -> register(
+    public static final DeferredHolder<Perk, Perk> IMBUED_FOCUS = registerPerk("imbued_focus", () -> register(
                     "imbued_focus",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().imbuedFocusRequiredLevel,
@@ -611,9 +581,7 @@ public class RegistryPerks {
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imbuedFocusLevels)
             ));
 
-    public static final DeferredHolder<Perk, Perk> QUICKCAST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("quickcast", () -> register(
+    public static final DeferredHolder<Perk, Perk> QUICKCAST = registerPerk("quickcast", () -> register(
                     "quickcast",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().quickcastRequiredLevel,
@@ -621,9 +589,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().quickcastPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> LONG_CHANNEL =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("long_channel", () -> register(
+    public static final DeferredHolder<Perk, Perk> LONG_CHANNEL = registerPerk("long_channel", () -> register(
                     "long_channel",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().longChannelRequiredLevel,
@@ -631,9 +597,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().longChannelPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> CONTINUOUS_FLOW =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("continuous_flow", () -> register(
+    public static final DeferredHolder<Perk, Perk> CONTINUOUS_FLOW = registerPerk("continuous_flow", () -> register(
                     "continuous_flow",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().continuousFlowRequiredLevel,
@@ -641,9 +605,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().continuousFlowPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> CHARGE_MASTERY =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("charge_mastery", () -> register(
+    public static final DeferredHolder<Perk, Perk> CHARGE_MASTERY = registerPerk("charge_mastery", () -> register(
                     "charge_mastery",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().chargeMasteryRequiredLevel,
@@ -653,189 +615,135 @@ public class RegistryPerks {
 
     // ── Iron's Spells — Phase 1b: school specialist triplets ──
     // Fire
-    public static final DeferredHolder<Perk, Perk> FIRE_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("fire_mancer", () -> register("fire_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> FIRE_MANCER = registerPerk("fire_mancer", () -> register("fire_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().fireMancerRequiredLevel,
                     HandlerResources.ISS_FIRE_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().fireMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> FIRE_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("fire_warded", () -> register("fire_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> FIRE_WARDED = registerPerk("fire_warded", () -> register("fire_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().fireWardedRequiredLevel,
                     HandlerResources.ISS_FIRE_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().fireWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> FIRE_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("fire_catalyst", () -> register("fire_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> FIRE_CATALYST = registerPerk("fire_catalyst", () -> register("fire_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().fireCatalystRequiredLevel,
                     HandlerResources.ISS_FIRE_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().fireCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().fireCatalystDuration)));
 
     // Ice
-    public static final DeferredHolder<Perk, Perk> ICE_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("ice_mancer", () -> register("ice_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> ICE_MANCER = registerPerk("ice_mancer", () -> register("ice_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().iceMancerRequiredLevel,
                     HandlerResources.ISS_ICE_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().iceMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> ICE_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("ice_warded", () -> register("ice_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> ICE_WARDED = registerPerk("ice_warded", () -> register("ice_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().iceWardedRequiredLevel,
                     HandlerResources.ISS_ICE_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().iceWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> ICE_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("ice_catalyst", () -> register("ice_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> ICE_CATALYST = registerPerk("ice_catalyst", () -> register("ice_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().iceCatalystRequiredLevel,
                     HandlerResources.ISS_ICE_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().iceCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().iceCatalystDuration)));
 
     // Lightning
-    public static final DeferredHolder<Perk, Perk> LIGHTNING_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("lightning_mancer", () -> register("lightning_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> LIGHTNING_MANCER = registerPerk("lightning_mancer", () -> register("lightning_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().lightningMancerRequiredLevel,
                     HandlerResources.ISS_LIGHTNING_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().lightningMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> LIGHTNING_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("lightning_warded", () -> register("lightning_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> LIGHTNING_WARDED = registerPerk("lightning_warded", () -> register("lightning_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().lightningWardedRequiredLevel,
                     HandlerResources.ISS_LIGHTNING_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().lightningWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> LIGHTNING_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("lightning_catalyst", () -> register("lightning_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> LIGHTNING_CATALYST = registerPerk("lightning_catalyst", () -> register("lightning_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().lightningCatalystRequiredLevel,
                     HandlerResources.ISS_LIGHTNING_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().lightningCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().lightningCatalystDuration)));
 
     // Holy
-    public static final DeferredHolder<Perk, Perk> HOLY_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("holy_mancer", () -> register("holy_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> HOLY_MANCER = registerPerk("holy_mancer", () -> register("holy_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().holyMancerRequiredLevel,
                     HandlerResources.ISS_HOLY_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().holyMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> HOLY_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("holy_warded", () -> register("holy_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> HOLY_WARDED = registerPerk("holy_warded", () -> register("holy_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().holyWardedRequiredLevel,
                     HandlerResources.ISS_HOLY_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().holyWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> HOLY_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("holy_catalyst", () -> register("holy_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> HOLY_CATALYST = registerPerk("holy_catalyst", () -> register("holy_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().holyCatalystRequiredLevel,
                     HandlerResources.ISS_HOLY_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().holyCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().holyCatalystDuration)));
 
     // Ender
-    public static final DeferredHolder<Perk, Perk> ENDER_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("ender_mancer", () -> register("ender_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> ENDER_MANCER = registerPerk("ender_mancer", () -> register("ender_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().enderMancerRequiredLevel,
                     HandlerResources.ISS_ENDER_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().enderMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> ENDER_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("ender_warded", () -> register("ender_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> ENDER_WARDED = registerPerk("ender_warded", () -> register("ender_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().enderWardedRequiredLevel,
                     HandlerResources.ISS_ENDER_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().enderWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> ENDER_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("ender_catalyst", () -> register("ender_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> ENDER_CATALYST = registerPerk("ender_catalyst", () -> register("ender_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().enderCatalystRequiredLevel,
                     HandlerResources.ISS_ENDER_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().enderCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().enderCatalystDuration)));
 
     // Blood
-    public static final DeferredHolder<Perk, Perk> BLOOD_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("blood_mancer", () -> register("blood_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> BLOOD_MANCER = registerPerk("blood_mancer", () -> register("blood_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().bloodMancerRequiredLevel,
                     HandlerResources.ISS_BLOOD_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().bloodMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> BLOOD_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("blood_warded", () -> register("blood_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> BLOOD_WARDED = registerPerk("blood_warded", () -> register("blood_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().bloodWardedRequiredLevel,
                     HandlerResources.ISS_BLOOD_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().bloodWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> BLOOD_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("blood_catalyst", () -> register("blood_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> BLOOD_CATALYST = registerPerk("blood_catalyst", () -> register("blood_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().bloodCatalystRequiredLevel,
                     HandlerResources.ISS_BLOOD_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().bloodCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().bloodCatalystDuration)));
 
     // Evocation
-    public static final DeferredHolder<Perk, Perk> EVOCATION_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("evocation_mancer", () -> register("evocation_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> EVOCATION_MANCER = registerPerk("evocation_mancer", () -> register("evocation_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().evocationMancerRequiredLevel,
                     HandlerResources.ISS_EVOCATION_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().evocationMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> EVOCATION_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("evocation_warded", () -> register("evocation_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> EVOCATION_WARDED = registerPerk("evocation_warded", () -> register("evocation_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().evocationWardedRequiredLevel,
                     HandlerResources.ISS_EVOCATION_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().evocationWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> EVOCATION_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("evocation_catalyst", () -> register("evocation_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> EVOCATION_CATALYST = registerPerk("evocation_catalyst", () -> register("evocation_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().evocationCatalystRequiredLevel,
                     HandlerResources.ISS_EVOCATION_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().evocationCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().evocationCatalystDuration)));
 
     // Nature
-    public static final DeferredHolder<Perk, Perk> NATURE_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("nature_mancer", () -> register("nature_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> NATURE_MANCER = registerPerk("nature_mancer", () -> register("nature_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().natureMancerRequiredLevel,
                     HandlerResources.ISS_NATURE_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().natureMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> NATURE_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("nature_warded", () -> register("nature_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> NATURE_WARDED = registerPerk("nature_warded", () -> register("nature_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().natureWardedRequiredLevel,
                     HandlerResources.ISS_NATURE_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().natureWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> NATURE_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("nature_catalyst", () -> register("nature_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> NATURE_CATALYST = registerPerk("nature_catalyst", () -> register("nature_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().natureCatalystRequiredLevel,
                     HandlerResources.ISS_NATURE_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().natureCatalystProbability),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().natureCatalystDuration)));
 
     // Eldritch
-    public static final DeferredHolder<Perk, Perk> ELDRITCH_MANCER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("eldritch_mancer", () -> register("eldritch_mancer", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> ELDRITCH_MANCER = registerPerk("eldritch_mancer", () -> register("eldritch_mancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().eldritchMancerRequiredLevel,
                     HandlerResources.ISS_ELDRITCH_MANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().eldritchMancerPercent)));
-    public static final DeferredHolder<Perk, Perk> ELDRITCH_WARDED =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("eldritch_warded", () -> register("eldritch_warded", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> ELDRITCH_WARDED = registerPerk("eldritch_warded", () -> register("eldritch_warded", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().eldritchWardedRequiredLevel,
                     HandlerResources.ISS_ELDRITCH_WARDED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().eldritchWardedPercent)));
-    public static final DeferredHolder<Perk, Perk> ELDRITCH_CATALYST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("eldritch_catalyst", () -> register("eldritch_catalyst", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> ELDRITCH_CATALYST = registerPerk("eldritch_catalyst", () -> register("eldritch_catalyst", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().eldritchCatalystRequiredLevel,
                     HandlerResources.ISS_ELDRITCH_CATALYST_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().eldritchCatalystProbability),
@@ -845,9 +753,7 @@ public class RegistryPerks {
                     new Value(ValueType.TICKS, HandlerCommonConfig.HANDLER.instance().eldritchCatalystDuration)));
 
     // ── Iron's Spells — Phase 1c: summon/utility perks ──
-    public static final DeferredHolder<Perk, Perk> LORD_OF_THE_DEAD =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("lord_of_the_dead", () -> register(
+    public static final DeferredHolder<Perk, Perk> LORD_OF_THE_DEAD = registerPerk("lord_of_the_dead", () -> register(
                     "lord_of_the_dead",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().lordOfTheDeadRequiredLevel,
@@ -856,9 +762,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().lordOfTheDeadHealthPercent)
             ));
 
-    public static final DeferredHolder<Perk, Perk> LIFE_LEECH_BOUND =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("life_leech_bound", () -> register(
+    public static final DeferredHolder<Perk, Perk> LIFE_LEECH_BOUND = registerPerk("life_leech_bound", () -> register(
                     "life_leech_bound",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().lifeLeechBoundRequiredLevel,
@@ -867,17 +771,13 @@ public class RegistryPerks {
             ));
 
     // ── Apothic Attributes / Apotheosis — Phase 2a: combat perks ──
-    public static final DeferredHolder<Perk, Perk> SOCKET_VIRTUOSO =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("socket_virtuoso", () -> register(
+    public static final DeferredHolder<Perk, Perk> SOCKET_VIRTUOSO = registerPerk("socket_virtuoso", () -> register(
                     "socket_virtuoso", RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().socketVirtuosoRequiredLevel,
                     HandlerResources.APOTH_SOCKET_VIRTUOSO_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().socketVirtuosoBonus)
             ));
-    public static final DeferredHolder<Perk, Perk> AFFIX_AFFINITY =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("affix_affinity", () -> register(
+    public static final DeferredHolder<Perk, Perk> AFFIX_AFFINITY = registerPerk("affix_affinity", () -> register(
                     "affix_affinity", RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().affixAffinityRequiredLevel,
                     HandlerResources.APOTH_AFFIX_AFFINITY_PERK,
@@ -886,9 +786,7 @@ public class RegistryPerks {
             ));
 
     // ── 1.2.0: Apothic Apprentice (higher-tier Socket Virtuoso mirror) ──
-    public static final DeferredHolder<Perk, Perk> APOTHIC_APPRENTICE =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("apothic_apprentice", () -> register(
+    public static final DeferredHolder<Perk, Perk> APOTHIC_APPRENTICE = registerPerk("apothic_apprentice", () -> register(
                     "apothic_apprentice", RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().apothicApprenticeRequiredLevel,
                     HandlerResources.APOTH_APPRENTICE_PERK,
@@ -896,9 +794,7 @@ public class RegistryPerks {
             ));
 
     // ── 1.2.0: Gem-Threaded Armor — armor bonus scaling with equipped socket count ──
-    public static final DeferredHolder<Perk, Perk> GEM_THREADED_ARMOR =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("gem_threaded_armor", () -> register(
+    public static final DeferredHolder<Perk, Perk> GEM_THREADED_ARMOR = registerPerk("gem_threaded_armor", () -> register(
                     "gem_threaded_armor", RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().gemThreadedArmorRequiredLevel,
                     HandlerResources.APOTH_GEM_THREADED_PERK,
@@ -906,9 +802,7 @@ public class RegistryPerks {
             ));
 
     // ── 1.2.0: Spellsocket — ISS spell-level bonus per N equipped sockets ──
-    public static final DeferredHolder<Perk, Perk> SPELLSOCKET =
-            !ApotheosisIntegration.isModLoaded() || !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spellsocket", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELLSOCKET = registerPerk("spellsocket", () -> register(
                     "spellsocket", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().spellsocketRequiredLevel,
                     HandlerResources.APOTH_SPELLSOCKET_PERK,
@@ -917,92 +811,70 @@ public class RegistryPerks {
             ));
 
     // ── 1.2.0: Resonant Affixes — ISS spell-damage bonus per rare+ affix item ──
-    public static final DeferredHolder<Perk, Perk> RESONANT_AFFIXES =
-            !ApotheosisIntegration.isModLoaded() || !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("resonant_affixes", () -> register(
+    public static final DeferredHolder<Perk, Perk> RESONANT_AFFIXES = registerPerk("resonant_affixes", () -> register(
                     "resonant_affixes", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().resonantAffixesRequiredLevel,
                     HandlerResources.APOTH_RESONANT_AFFIXES_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().resonantAffixesPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> APOTHIC_CRITICAL_MASTERY =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("apothic_critical_mastery", () -> register(
+    public static final DeferredHolder<Perk, Perk> APOTHIC_CRITICAL_MASTERY = registerPerk("apothic_critical_mastery", () -> register(
                     "apothic_critical_mastery", RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().apothCriticalMasteryRequiredLevel,
                     HandlerResources.APOTH_CRITICAL_MASTERY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().apothCriticalMasteryChancePercent),
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().apothCriticalMasteryDamagePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> VAMPIRIC_FANGS =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("vampiric_fangs", () -> register(
+    public static final DeferredHolder<Perk, Perk> VAMPIRIC_FANGS = registerPerk("vampiric_fangs", () -> register(
                     "vampiric_fangs", RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().vampiricFangsRequiredLevel,
                     HandlerResources.APOTH_VAMPIRIC_FANGS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().vampiricFangsPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> REAPERS_EDGE =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("reapers_edge", () -> register(
+    public static final DeferredHolder<Perk, Perk> REAPERS_EDGE = registerPerk("reapers_edge", () -> register(
                     "reapers_edge", RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().reapersEdgeRequiredLevel,
                     HandlerResources.APOTH_REAPERS_EDGE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().reapersEdgePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> EVASIVE =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("evasive", () -> register(
+    public static final DeferredHolder<Perk, Perk> EVASIVE = registerPerk("evasive", () -> register(
                     "evasive", RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().evasiveRequiredLevel,
                     HandlerResources.APOTH_EVASIVE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().evasivePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARROW_MASTERY =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("arrow_mastery", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARROW_MASTERY = registerPerk("arrow_mastery", () -> register(
                     "arrow_mastery", RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().arrowMasteryRequiredLevel,
                     HandlerResources.APOTH_ARROW_MASTERY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arrowMasteryDamagePercent),
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arrowMasteryVelocityPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> EARTHBREAKER =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("earthbreaker", () -> register(
+    public static final DeferredHolder<Perk, Perk> EARTHBREAKER = registerPerk("earthbreaker", () -> register(
                     "earthbreaker", RegistrySkills.BUILDING,
                     HandlerCommonConfig.HANDLER.instance().earthbreakerRequiredLevel,
                     HandlerResources.APOTH_EARTHBREAKER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().earthbreakerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> APOTHIC_SCHOLAR =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("apothic_scholar", () -> register(
+    public static final DeferredHolder<Perk, Perk> APOTHIC_SCHOLAR = registerPerk("apothic_scholar", () -> register(
                     "apothic_scholar", RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().apothScholarRequiredLevel,
                     HandlerResources.APOTH_SCHOLAR_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().apothScholarPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPECTRAL_WARD =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("spectral_ward", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPECTRAL_WARD = registerPerk("spectral_ward", () -> register(
                     "spectral_ward", RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().spectralWardRequiredLevel,
                     HandlerResources.APOTH_SPECTRAL_WARD_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().spectralWardPierce),
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().spectralWardShredPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> GHOSTBOUND =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("ghostbound", () -> register(
+    public static final DeferredHolder<Perk, Perk> GHOSTBOUND = registerPerk("ghostbound", () -> register(
                     "ghostbound", RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().ghostboundRequiredLevel,
                     HandlerResources.APOTH_GHOSTBOUND_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().ghostboundBonus)
             ));
-    public static final DeferredHolder<Perk, Perk> HEART_OF_THE_HEALER =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("heart_of_the_healer", () -> register(
+    public static final DeferredHolder<Perk, Perk> HEART_OF_THE_HEALER = registerPerk("heart_of_the_healer", () -> register(
                     "heart_of_the_healer", RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().heartHealerRequiredLevel,
                     HandlerResources.APOTH_HEART_HEALER_PERK,
@@ -1011,33 +883,25 @@ public class RegistryPerks {
             ));
 
     // ── Ars Nouveau — Phase 2b: form/utility perks ──
-    public static final DeferredHolder<Perk, Perk> ARS_FORM_PROJECTILE =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_form_projectile", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_FORM_PROJECTILE = registerPerk("ars_form_projectile", () -> register(
                     "ars_form_projectile", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsFormProjectileRequiredLevel,
                     HandlerResources.ARS_FORM_PROJECTILE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsFormProjectilePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_FORM_TOUCH =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_form_touch", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_FORM_TOUCH = registerPerk("ars_form_touch", () -> register(
                     "ars_form_touch", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsFormTouchRequiredLevel,
                     HandlerResources.ARS_FORM_TOUCH_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsFormTouchPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_FORM_SELF =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_form_self", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_FORM_SELF = registerPerk("ars_form_self", () -> register(
                     "ars_form_self", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsFormSelfRequiredLevel,
                     HandlerResources.ARS_FORM_SELF_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsFormSelfPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_WILD_MANIPULATION =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_wild_manipulation", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_WILD_MANIPULATION = registerPerk("ars_wild_manipulation", () -> register(
                     "ars_wild_manipulation", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsWildManipulationRequiredLevel,
                     HandlerResources.ARS_WILD_MANIPULATION_PERK,
@@ -1045,58 +909,44 @@ public class RegistryPerks {
             ));
 
     // ── Ars Nouveau — Phase 2c: per-school perks ──
-    public static final DeferredHolder<Perk, Perk> ARS_HEDGEWITCH =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_hedgewitch", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_HEDGEWITCH = registerPerk("ars_hedgewitch", () -> register(
                     "ars_hedgewitch", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsHedgewitchRequiredLevel,
                     HandlerResources.ARS_HEDGEWITCH_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsHedgewitchCostPercent),
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsHedgewitchDamagePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_EMBERFORGED =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_emberforged", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_EMBERFORGED = registerPerk("ars_emberforged", () -> register(
                     "ars_emberforged", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsEmberforgedRequiredLevel,
                     HandlerResources.ARS_EMBERFORGED_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsEmberforgedDamagePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_STORMCALLER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_stormcaller", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_STORMCALLER = registerPerk("ars_stormcaller", () -> register(
                     "ars_stormcaller", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsStormcallerRequiredLevel,
                     HandlerResources.ARS_STORMCALLER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsStormcallerDamagePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_GEOMANCER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_geomancer", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_GEOMANCER = registerPerk("ars_geomancer", () -> register(
                     "ars_geomancer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsGeomancerRequiredLevel,
                     HandlerResources.ARS_GEOMANCER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsGeomancerDamagePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_CONJURER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_conjurer", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_CONJURER = registerPerk("ars_conjurer", () -> register(
                     "ars_conjurer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsConjurerRequiredLevel,
                     HandlerResources.ARS_CONJURER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsConjurerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_ABJURER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_abjurer", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_ABJURER = registerPerk("ars_abjurer", () -> register(
                     "ars_abjurer", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsAbjurerRequiredLevel,
                     HandlerResources.ARS_ABJURER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsAbjurerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_ARCANE_WEAVER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_arcane_weaver", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_ARCANE_WEAVER = registerPerk("ars_arcane_weaver", () -> register(
                     "ars_arcane_weaver", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsArcaneWeaverRequiredLevel,
                     HandlerResources.ARS_ARCANE_WEAVER_PERK,
@@ -1105,74 +955,55 @@ public class RegistryPerks {
 
     // ── Phase 3: Cross-mod synergy perks ──
     // Each Schoolbridge needs both ISS (attribute source) and Ars (spell hook).
-    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_FIRE =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("schoolbridge_fire", () -> register(
+    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_FIRE = registerPerk("schoolbridge_fire", () -> register(
                     "schoolbridge_fire", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xSchoolbridgeFireRequiredLevel,
                     HandlerResources.X_SCHOOLBRIDGE_FIRE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xSchoolbridgeFirePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_WATER =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("schoolbridge_water", () -> register(
+    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_WATER = registerPerk("schoolbridge_water", () -> register(
                     "schoolbridge_water", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xSchoolbridgeWaterRequiredLevel,
                     HandlerResources.X_SCHOOLBRIDGE_WATER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xSchoolbridgeWaterPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_AIR =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("schoolbridge_air", () -> register(
+    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_AIR = registerPerk("schoolbridge_air", () -> register(
                     "schoolbridge_air", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xSchoolbridgeAirRequiredLevel,
                     HandlerResources.X_SCHOOLBRIDGE_AIR_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xSchoolbridgeAirPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_EARTH =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("schoolbridge_earth", () -> register(
+    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_EARTH = registerPerk("schoolbridge_earth", () -> register(
                     "schoolbridge_earth", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xSchoolbridgeEarthRequiredLevel,
                     HandlerResources.X_SCHOOLBRIDGE_EARTH_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xSchoolbridgeEarthPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_ABJ =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("schoolbridge_abjuration", () -> register(
+    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_ABJ = registerPerk("schoolbridge_abjuration", () -> register(
                     "schoolbridge_abjuration", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xSchoolbridgeAbjRequiredLevel,
                     HandlerResources.X_SCHOOLBRIDGE_ABJ_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xSchoolbridgeAbjPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_MANIP =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("schoolbridge_manipulation", () -> register(
+    public static final DeferredHolder<Perk, Perk> SCHOOLBRIDGE_MANIP = registerPerk("schoolbridge_manipulation", () -> register(
                     "schoolbridge_manipulation", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xSchoolbridgeManipRequiredLevel,
                     HandlerResources.X_SCHOOLBRIDGE_MANIP_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xSchoolbridgeManipPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> UNIFIED_ARCANA =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("unified_arcana", () -> register(
+    public static final DeferredHolder<Perk, Perk> UNIFIED_ARCANA = registerPerk("unified_arcana", () -> register(
                     "unified_arcana", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xUnifiedArcanaRequiredLevel,
                     HandlerResources.X_UNIFIED_ARCANA_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xUnifiedArcanaPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TRIPLE_THREAT =
-            !IronsSpellbooksIntegration.isModLoaded() || !ArsNouveauIntegration.isModLoaded()
-                    || !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("triple_threat", () -> register(
+    public static final DeferredHolder<Perk, Perk> TRIPLE_THREAT = registerPerk("triple_threat", () -> register(
                     "triple_threat", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xTripleThreatRequiredLevel,
                     HandlerResources.X_TRIPLE_THREAT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().xTripleThreatPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> AFFIX_FOCUS =
-            !IronsSpellbooksIntegration.isModLoaded() || !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("affix_focus", () -> register(
+    public static final DeferredHolder<Perk, Perk> AFFIX_FOCUS = registerPerk("affix_focus", () -> register(
                     "affix_focus", RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().xAffixFocusRequiredLevel,
                     HandlerResources.X_AFFIX_FOCUS_PERK,
@@ -1181,27 +1012,21 @@ public class RegistryPerks {
             ));
 
     // Ars Nouveau Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> ARCANE_EFFICIENCY =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("arcane_efficiency", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_EFFICIENCY = registerPerk("arcane_efficiency", () -> register(
                     "arcane_efficiency",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arsArcaneEfficiencyRequiredLevel,
                     HandlerResources.ARCANE_EFFICIENCY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arsArcaneEfficiencyPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> GLYPH_MASTERY =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("glyph_mastery", () -> register(
+    public static final DeferredHolder<Perk, Perk> GLYPH_MASTERY = registerPerk("glyph_mastery", () -> register(
                     "glyph_mastery",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().arsGlyphMasteryRequiredLevel,
                     HandlerResources.GLYPH_MASTERY_PERK,
                     new Value(ValueType.MODIFIER, HandlerCommonConfig.HANDLER.instance().arsGlyphMasteryAmplification)
             ));
-    public static final DeferredHolder<Perk, Perk> ARCANE_WARD =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("arcane_ward", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_WARD = registerPerk("arcane_ward", () -> register(
                     "arcane_ward",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().arsArcaneWardRequiredLevel,
@@ -1211,27 +1036,21 @@ public class RegistryPerks {
 
     // Blood Magic Integration - Conditional perks
     // Ice and Fire Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> DRAGON_SLAYER =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_slayer", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_SLAYER = registerPerk("dragon_slayer", () -> register(
                     "dragon_slayer",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().dragonSlayerRequiredLevel,
                     HandlerResources.DRAGON_SLAYER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().dragonSlayerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> BEAST_TAMER =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("beast_tamer", () -> register(
+    public static final DeferredHolder<Perk, Perk> BEAST_TAMER = registerPerk("beast_tamer", () -> register(
                     "beast_tamer",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().beastTamerRequiredLevel,
                     HandlerResources.BEAST_TAMER_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().beastTamerProbability)
             ));
-    public static final DeferredHolder<Perk, Perk> MYTHIC_FORTITUDE =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("mythic_fortitude", () -> register(
+    public static final DeferredHolder<Perk, Perk> MYTHIC_FORTITUDE = registerPerk("mythic_fortitude", () -> register(
                     "mythic_fortitude",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().mythicFortitudeRequiredLevel,
@@ -1240,9 +1059,7 @@ public class RegistryPerks {
             ));
 
     // Cataclysm Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> CATACLYSM_RESISTANCE =
-            !CataclysmIntegration.isModLoaded()
-            ? null : registerPerk("cataclysm_resistance", () -> register(
+    public static final DeferredHolder<Perk, Perk> CATACLYSM_RESISTANCE = registerPerk("cataclysm_resistance", () -> register(
                     "cataclysm_resistance",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().cataclysmResistanceRequiredLevel,
@@ -1252,9 +1069,7 @@ public class RegistryPerks {
 
     // Enigmatic Legacy Integration - Conditional perks
     // Mowzie's Mobs Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> BOSS_HUNTER =
-            !MowziesMobsIntegration.isModLoaded()
-            ? null : registerPerk("boss_hunter", () -> register(
+    public static final DeferredHolder<Perk, Perk> BOSS_HUNTER = registerPerk("boss_hunter", () -> register(
                     "boss_hunter",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().bossHunterRequiredLevel,
@@ -1263,9 +1078,7 @@ public class RegistryPerks {
             ));
 
     // Culinary layer (Farmer's Delight + addons + Let's Do) - Conditional perks
-    public static final DeferredHolder<Perk, Perk> MASTER_CHEF =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("master_chef", () -> register(
+    public static final DeferredHolder<Perk, Perk> MASTER_CHEF = registerPerk("master_chef", () -> register(
                     "master_chef",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().masterChefRequiredLevel,
@@ -1282,18 +1095,14 @@ public class RegistryPerks {
                     HandlerResources.GREEN_THUMB_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().greenThumbPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> NOURISHING_MEAL =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("nourishing_meal", () -> register(
+    public static final DeferredHolder<Perk, Perk> NOURISHING_MEAL = registerPerk("nourishing_meal", () -> register(
                     "nourishing_meal",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().nourishingMealRequiredLevel,
                     HandlerResources.NOURISHING_MEAL_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().nourishingMealPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> COMFORT_FOOD =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("comfort_food", () -> register(
+    public static final DeferredHolder<Perk, Perk> COMFORT_FOOD = registerPerk("comfort_food", () -> register(
                     "comfort_food",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().comfortFoodRequiredLevel,
@@ -1302,27 +1111,21 @@ public class RegistryPerks {
             ));
 
     // Starcatcher Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> ANGLER_LUCK =
-            !StarcatcherIntegration.isModLoaded()
-            ? null : registerPerk("angler_luck", () -> register(
+    public static final DeferredHolder<Perk, Perk> ANGLER_LUCK = registerPerk("angler_luck", () -> register(
                     "angler_luck",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().anglerLuckRequiredLevel,
                     HandlerResources.ANGLER_LUCK_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().anglerLuckPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> CATCH_OF_THE_DAY =
-            !StarcatcherIntegration.isModLoaded()
-            ? null : registerPerk("catch_of_the_day", () -> register(
+    public static final DeferredHolder<Perk, Perk> CATCH_OF_THE_DAY = registerPerk("catch_of_the_day", () -> register(
                     "catch_of_the_day",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().catchOfTheDayRequiredLevel,
                     HandlerResources.CATCH_OF_THE_DAY_PERK,
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().catchOfTheDayDuration)
             ));
-    public static final DeferredHolder<Perk, Perk> ANGLERS_INSIGHT =
-            !StarcatcherIntegration.isModLoaded()
-            ? null : registerPerk("anglers_insight", () -> register(
+    public static final DeferredHolder<Perk, Perk> ANGLERS_INSIGHT = registerPerk("anglers_insight", () -> register(
                     "anglers_insight",
                     RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().anglersInsightRequiredLevel,
@@ -1331,36 +1134,28 @@ public class RegistryPerks {
             ));
 
     // Overgeared Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> STEADY_HAMMER =
-            !OvergearedIntegration.isModLoaded()
-            ? null : registerPerk("steady_hammer", () -> register(
+    public static final DeferredHolder<Perk, Perk> STEADY_HAMMER = registerPerk("steady_hammer", () -> register(
                     "steady_hammer",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().steadyHammerRequiredLevel,
                     HandlerResources.STEADY_HAMMER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().steadyHammerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> BLUEPRINT_SAVANT =
-            !OvergearedIntegration.isModLoaded()
-            ? null : registerPerk("blueprint_savant", () -> register(
+    public static final DeferredHolder<Perk, Perk> BLUEPRINT_SAVANT = registerPerk("blueprint_savant", () -> register(
                     "blueprint_savant",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().blueprintSavantRequiredLevel,
                     HandlerResources.BLUEPRINT_SAVANT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().blueprintSavantPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> METALLURGIST =
-            !OvergearedIntegration.isModLoaded()
-            ? null : registerPerk("metallurgist", () -> register(
+    public static final DeferredHolder<Perk, Perk> METALLURGIST = registerPerk("metallurgist", () -> register(
                     "metallurgist",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().metallurgistRequiredLevel,
                     HandlerResources.METALLURGIST_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().metallurgistPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> MASTER_SMITH =
-            !OvergearedIntegration.isModLoaded()
-            ? null : registerPerk("master_smith", () -> register(
+    public static final DeferredHolder<Perk, Perk> MASTER_SMITH = registerPerk("master_smith", () -> register(
                     "master_smith",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().masterSmithRequiredLevel,
@@ -1369,9 +1164,7 @@ public class RegistryPerks {
             ));
 
     // Apotheosis Integration - Conditional perks
-    public static final DeferredHolder<Perk, Perk> RUNIC_SALVAGER =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("runic_salvager", () -> register(
+    public static final DeferredHolder<Perk, Perk> RUNIC_SALVAGER = registerPerk("runic_salvager", () -> register(
                     "runic_salvager",
                     RegistrySkills.BUILDING,
                     HandlerCommonConfig.HANDLER.instance().runicSalvagerRequiredLevel,
@@ -1379,18 +1172,14 @@ public class RegistryPerks {
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().runicSalvagerProbability),
                     new Value(ValueType.MODIFIER, HandlerCommonConfig.HANDLER.instance().runicSalvagerModifier)
             ));
-    public static final DeferredHolder<Perk, Perk> GEM_ATTUNEMENT =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("gem_attunement", () -> register(
+    public static final DeferredHolder<Perk, Perk> GEM_ATTUNEMENT = registerPerk("gem_attunement", () -> register(
                     "gem_attunement",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().gemAttunementRequiredLevel,
                     HandlerResources.GEM_ATTUNEMENT_PERK,
                     new Value(ValueType.PROBABILITY, HandlerCommonConfig.HANDLER.instance().gemAttunementProbability)
             ));
-    public static final DeferredHolder<Perk, Perk> ARCANE_REFORGING =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("arcane_reforging", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_REFORGING = registerPerk("arcane_reforging", () -> register(
                     "arcane_reforging",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().arcaneReforgingRequiredLevel,
@@ -1427,35 +1216,27 @@ public class RegistryPerks {
     // from an item trait. The other Spartan family members (Shields, Fire, Cataclysm) no longer
     // qualify on their own — none of them adds a two-handed weapon, so the perk had nothing to
     // apply to there. A save that already recorded the perk keeps a harmless unknown entry.
-    public static final DeferredHolder<Perk, Perk> TITANS_GRIP =
-            !(SpartanIntegration.isWeaponryLoaded() || BetterCombatPresence.isModLoaded())
-            ? null : registerPerk("titans_grip", () -> register(
+    public static final DeferredHolder<Perk, Perk> TITANS_GRIP = registerPerk("titans_grip", () -> register(
                     "titans_grip",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().titansGripRequiredLevel,
                     HandlerResources.TITANS_GRIP_PERK
             ));
-    public static final DeferredHolder<Perk, Perk> SAMURAIS_EDGE =
-            !SamuraiDynastyIntegration.isModLoaded()
-            ? null : registerPerk("samurais_edge", () -> register(
+    public static final DeferredHolder<Perk, Perk> SAMURAIS_EDGE = registerPerk("samurais_edge", () -> register(
                     "samurais_edge",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().samuraisEdgeRequiredLevel,
                     HandlerResources.SAMURAIS_EDGE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().samuraisEdgePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> BRUTAL_SWING =
-            !SpartanIntegration.isAnyLoaded()
-            ? null : registerPerk("brutal_swing", () -> register(
+    public static final DeferredHolder<Perk, Perk> BRUTAL_SWING = registerPerk("brutal_swing", () -> register(
                     "brutal_swing",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().brutalSwingRequiredLevel,
                     HandlerResources.BRUTAL_SWING_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().brutalSwingPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> POLEARM_MASTERY =
-            !SpartanIntegration.isAnyLoaded()
-            ? null : registerPerk("polearm_mastery", () -> register(
+    public static final DeferredHolder<Perk, Perk> POLEARM_MASTERY = registerPerk("polearm_mastery", () -> register(
                     "polearm_mastery",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().polearmMasteryRequiredLevel,
@@ -1486,45 +1267,35 @@ public class RegistryPerks {
                     HandlerResources.BLOODLUST_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().bloodlustPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_BONE_MASTERY =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_bone_mastery", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_BONE_MASTERY = registerPerk("dragon_bone_mastery", () -> register(
                     "dragon_bone_mastery",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().dragonBoneMasteryRequiredLevel,
                     HandlerResources.DRAGON_BONE_MASTERY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().dragonBoneMasteryPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> NICHIRIN_BLADE =
-            !NichirinDynastyIntegration.isModLoaded()
-            ? null : registerPerk("nichirin_blade", () -> register(
+    public static final DeferredHolder<Perk, Perk> NICHIRIN_BLADE = registerPerk("nichirin_blade", () -> register(
                     "nichirin_blade",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().nichirinBladeRequiredLevel,
                     HandlerResources.NICHIRIN_BLADE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().nichirinBladePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SIEGE_BREAKER =
-            !CataclysmIntegration.isModLoaded()
-            ? null : registerPerk("siege_breaker", () -> register(
+    public static final DeferredHolder<Perk, Perk> SIEGE_BREAKER = registerPerk("siege_breaker", () -> register(
                     "siege_breaker",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().siegeBreakerRequiredLevel,
                     HandlerResources.SIEGE_BREAKER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().siegeBreakerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> MOWZIES_MIGHT =
-            !MowziesMobsIntegration.isModLoaded()
-            ? null : registerPerk("mowzies_might", () -> register(
+    public static final DeferredHolder<Perk, Perk> MOWZIES_MIGHT = registerPerk("mowzies_might", () -> register(
                     "mowzies_might",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().mowziesMightRequiredLevel,
                     HandlerResources.MOWZIES_MIGHT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().mowziesMightPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPARTANS_DISCIPLINE =
-            !SpartanIntegration.isAnyLoaded()
-            ? null : registerPerk("spartans_discipline", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPARTANS_DISCIPLINE = registerPerk("spartans_discipline", () -> register(
                     "spartans_discipline",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().spartansDisciplineRequiredLevel,
@@ -1579,9 +1350,7 @@ public class RegistryPerks {
                     HandlerResources.WARLORDS_PRESENCE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().warlordsPresencePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> CHAIN_LIGHTNING_STRIKE =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("chain_lightning_strike", () -> register(
+    public static final DeferredHolder<Perk, Perk> CHAIN_LIGHTNING_STRIKE = registerPerk("chain_lightning_strike", () -> register(
                     "chain_lightning_strike",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().chainLightningStrikeRequiredLevel,
@@ -1619,9 +1388,7 @@ public class RegistryPerks {
                     HandlerResources.BLOOD_FURY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().bloodFuryPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> CATACLYSMS_WRATH =
-            !CataclysmIntegration.isModLoaded()
-            ? null : registerPerk("cataclysms_wrath", () -> register(
+    public static final DeferredHolder<Perk, Perk> CATACLYSMS_WRATH = registerPerk("cataclysms_wrath", () -> register(
                     "cataclysms_wrath",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().cataclysmsWrathRequiredLevel,
@@ -1644,27 +1411,21 @@ public class RegistryPerks {
                     HandlerResources.TROPHY_HUNTER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().trophyHunterPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRACONIC_FURY =
-            !SaintsDragonsIntegration.isModLoaded()
-            ? null : registerPerk("draconic_fury", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRACONIC_FURY = registerPerk("draconic_fury", () -> register(
                     "draconic_fury",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().draconicFuryRequiredLevel,
                     HandlerResources.DRACONIC_FURY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().draconicFuryPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> MYTHICAL_BERSERKER =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("mythical_berserker", () -> register(
+    public static final DeferredHolder<Perk, Perk> MYTHICAL_BERSERKER = registerPerk("mythical_berserker", () -> register(
                     "mythical_berserker",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().mythicalBerserkerRequiredLevel,
                     HandlerResources.MYTHICAL_BERSERKER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().mythicalBerserkerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> STALWART_STRIKER =
-            !StalwartDungeonsIntegration.isModLoaded()
-            ? null : registerPerk("stalwart_striker", () -> register(
+    public static final DeferredHolder<Perk, Perk> STALWART_STRIKER = registerPerk("stalwart_striker", () -> register(
                     "stalwart_striker",
                     RegistrySkills.STRENGTH,
                     HandlerCommonConfig.HANDLER.instance().stalwartStrikerRequiredLevel,
@@ -1743,18 +1504,14 @@ public class RegistryPerks {
                     HandlerResources.FIRE_RESISTANCE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().fireResistancePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRACONIC_CONSTITUTION =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("draconic_constitution", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRACONIC_CONSTITUTION = registerPerk("draconic_constitution", () -> register(
                     "draconic_constitution",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().draconicConstitutionRequiredLevel,
                     HandlerResources.DRACONIC_CONSTITUTION_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().draconicConstitutionPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> CULINARY_EXPERT =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("culinary_expert", () -> register(
+    public static final DeferredHolder<Perk, Perk> CULINARY_EXPERT = registerPerk("culinary_expert", () -> register(
                     "culinary_expert",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().culinaryExpertRequiredLevel,
@@ -1793,18 +1550,14 @@ public class RegistryPerks {
                     HandlerResources.UNDYING_WILL_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().undyingWillPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> HEARTY_FEAST =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("hearty_feast", () -> register(
+    public static final DeferredHolder<Perk, Perk> HEARTY_FEAST = registerPerk("hearty_feast", () -> register(
                     "hearty_feast",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().heartyFeastRequiredLevel,
                     HandlerResources.HEARTY_FEAST_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().heartyFeastPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_HEART =
-            !SaintsDragonsIntegration.isModLoaded()
-            ? null : registerPerk("dragon_heart", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_HEART = registerPerk("dragon_heart", () -> register(
                     "dragon_heart",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().dragonHeartRequiredLevel,
@@ -1819,9 +1572,7 @@ public class RegistryPerks {
                     HandlerResources.SWIMMERS_ENDURANCE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().swimmersEndurancePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> EXPLORERS_VIGOR =
-            !StalwartDungeonsIntegration.isModLoaded()
-            ? null : registerPerk("explorers_vigor", () -> register(
+    public static final DeferredHolder<Perk, Perk> EXPLORERS_VIGOR = registerPerk("explorers_vigor", () -> register(
                     "explorers_vigor",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().explorersVigorRequiredLevel,
@@ -1874,7 +1625,7 @@ public class RegistryPerks {
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().potionMasteryRequiredLevel,
                     HandlerResources.POTION_MASTERY_PERK,
-                    new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().potionMasteryPercent)
+                    new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().potionMasteryPercent * 0.1)
             ));
     public static final DeferredHolder<Perk, Perk> PHOENIX_RISING =
             registerPerk("phoenix_rising", () -> register(
@@ -1916,9 +1667,7 @@ public class RegistryPerks {
                     HandlerResources.FROST_WALKER_CONSTITUTION_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().frostWalkerConstitutionPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> MYRMEX_CARAPACE =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("myrmex_carapace", () -> register(
+    public static final DeferredHolder<Perk, Perk> MYRMEX_CARAPACE = registerPerk("myrmex_carapace", () -> register(
                     "myrmex_carapace",
                     RegistrySkills.CONSTITUTION,
                     HandlerCommonConfig.HANDLER.instance().myrmexCarapaceRequiredLevel,
@@ -2031,9 +1780,7 @@ public class RegistryPerks {
                     HandlerResources.CROSSBOW_EXPERT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().crossbowExpertPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPARTAN_MARKSMANSHIP =
-            !SpartanIntegration.isAnyLoaded()
-            ? null : registerPerk("spartan_marksmanship", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPARTAN_MARKSMANSHIP = registerPerk("spartan_marksmanship", () -> register(
                     "spartan_marksmanship",
                     RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().spartanMarksmanshipRequiredLevel,
@@ -2056,9 +1803,7 @@ public class RegistryPerks {
                     HandlerResources.WIND_RUNNER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().windRunnerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> NINJA_TRAINING =
-            !SamuraiDynastyIntegration.isModLoaded()
-            ? null : registerPerk("ninja_training", () -> register(
+    public static final DeferredHolder<Perk, Perk> NINJA_TRAINING = registerPerk("ninja_training", () -> register(
                     "ninja_training",
                     RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().ninjaTrainingRequiredLevel,
@@ -2130,9 +1875,7 @@ public class RegistryPerks {
                     HandlerResources.PHANTOM_STRIKE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().phantomStrikePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_RIDER =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_rider", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_RIDER = registerPerk("dragon_rider", () -> register(
                     "dragon_rider",
                     RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().dragonRiderRequiredLevel,
@@ -2147,9 +1890,7 @@ public class RegistryPerks {
                     HandlerResources.ICE_ARROWS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().iceArrowsPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPELL_DODGE =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spell_dodge", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELL_DODGE = registerPerk("spell_dodge", () -> register(
                     "spell_dodge",
                     RegistrySkills.DEXTERITY,
                     HandlerCommonConfig.HANDLER.instance().spellDodgeRequiredLevel,
@@ -2292,9 +2033,7 @@ public class RegistryPerks {
                     HandlerResources.WARDING_RUNE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().wardingRunePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_SCALE_ARMOR =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_scale_armor", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_SCALE_ARMOR = registerPerk("dragon_scale_armor", () -> register(
                     "dragon_scale_armor",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().dragonScaleArmorRequiredLevel,
@@ -2341,18 +2080,14 @@ public class RegistryPerks {
                     HandlerResources.SENTINEL_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().sentinelPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGONHIDE =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragonhide", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGONHIDE = registerPerk("dragonhide", () -> register(
                     "dragonhide",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().dragonhideRequiredLevel,
                     HandlerResources.DRAGONHIDE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().dragonhidePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> FANTASY_FORTITUDE =
-            !FantasyArmorIntegration.isModLoaded()
-            ? null : registerPerk("fantasy_fortitude", () -> register(
+    public static final DeferredHolder<Perk, Perk> FANTASY_FORTITUDE = registerPerk("fantasy_fortitude", () -> register(
                     "fantasy_fortitude",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().fantasyFortitudeRequiredLevel,
@@ -2391,18 +2126,14 @@ public class RegistryPerks {
                     HandlerResources.LIGHTNING_ROD_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().lightningRodPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SAMURAI_RESOLVE =
-            !SamuraiDynastyIntegration.isModLoaded()
-            ? null : registerPerk("samurai_resolve", () -> register(
+    public static final DeferredHolder<Perk, Perk> SAMURAI_RESOLVE = registerPerk("samurai_resolve", () -> register(
                     "samurai_resolve",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().samuraiResolveRequiredLevel,
                     HandlerResources.SAMURAI_RESOLVE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().samuraiResolvePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DUNGEON_RESILIENCE =
-            !StalwartDungeonsIntegration.isModLoaded()
-            ? null : registerPerk("dungeon_resilience", () -> register(
+    public static final DeferredHolder<Perk, Perk> DUNGEON_RESILIENCE = registerPerk("dungeon_resilience", () -> register(
                     "dungeon_resilience",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().dungeonResilienceRequiredLevel,
@@ -2425,9 +2156,7 @@ public class RegistryPerks {
                     HandlerResources.PAIN_SUPPRESSION_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().painSuppressionPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPELL_SHIELD =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("spell_shield", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELL_SHIELD = registerPerk("spell_shield", () -> register(
                     "spell_shield",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().spellShieldRequiredLevel,
@@ -2442,9 +2171,7 @@ public class RegistryPerks {
                     HandlerResources.UNBREAKABLE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().unbreakablePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_BREATH_SHIELD =
-            !SaintsDragonsIntegration.isModLoaded()
-            ? null : registerPerk("dragon_breath_shield", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_BREATH_SHIELD = registerPerk("dragon_breath_shield", () -> register(
                     "dragon_breath_shield",
                     RegistrySkills.ENDURANCE,
                     HandlerCommonConfig.HANDLER.instance().dragonBreathShieldRequiredLevel,
@@ -2540,27 +2267,21 @@ public class RegistryPerks {
                     HandlerResources.LORE_KEEPER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().loreKeeperPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_LORE =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_lore", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_LORE = registerPerk("dragon_lore", () -> register(
                     "dragon_lore",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().dragonLoreRequiredLevel,
                     HandlerResources.DRAGON_LORE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().dragonLorePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPELLCRAFT_KNOWLEDGE =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spellcraft_knowledge", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELLCRAFT_KNOWLEDGE = registerPerk("spellcraft_knowledge", () -> register(
                     "spellcraft_knowledge",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().spellcraftKnowledgeRequiredLevel,
                     HandlerResources.SPELLCRAFT_KNOWLEDGE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().spellcraftKnowledgePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARCANE_SCHOLAR =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("arcane_scholar", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_SCHOLAR = registerPerk("arcane_scholar", () -> register(
                     "arcane_scholar",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().arcaneScholarRequiredLevel,
@@ -2573,7 +2294,7 @@ public class RegistryPerks {
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().apothecaryRequiredLevel,
                     HandlerResources.APOTHECARY_PERK,
-                    new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().apothecaryAmplifier)
+                    new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().apothecaryAmplifier * 2.0)
             ));
     public static final DeferredHolder<Perk, Perk> SIEGE_ENGINEER =
             registerPerk("siege_engineer", () -> register(
@@ -2647,9 +2368,7 @@ public class RegistryPerks {
                     HandlerResources.SCROLL_MASTERY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().scrollMasteryPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> FAMILIAR_BOND =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("familiar_bond", () -> register(
+    public static final DeferredHolder<Perk, Perk> FAMILIAR_BOND = registerPerk("familiar_bond", () -> register(
                     "familiar_bond",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().familiarBondRequiredLevel,
@@ -2688,9 +2407,7 @@ public class RegistryPerks {
                     HandlerResources.MASTER_RESEARCHER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().masterResearcherPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> GOLEM_COMMANDER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("golem_commander", () -> register(
+    public static final DeferredHolder<Perk, Perk> GOLEM_COMMANDER = registerPerk("golem_commander", () -> register(
                     "golem_commander",
                     RegistrySkills.INTELLIGENCE,
                     HandlerCommonConfig.HANDLER.instance().golemCommanderRequiredLevel,
@@ -2903,9 +2620,7 @@ public class RegistryPerks {
                     HandlerResources.FOUNDATION_LAYER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().foundationLayerPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> FARMERS_HAND =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("farmers_hand", () -> register(
+    public static final DeferredHolder<Perk, Perk> FARMERS_HAND = registerPerk("farmers_hand", () -> register(
                     "farmers_hand",
                     RegistrySkills.BUILDING,
                     HandlerCommonConfig.HANDLER.instance().farmersHandRequiredLevel,
@@ -3041,9 +2756,7 @@ public class RegistryPerks {
                     HandlerResources.RUNIC_ENCHANTMENT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().runicEnchantmentPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> APOTHEOSIS_WISDOM =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("apotheosis_wisdom", () -> register(
+    public static final DeferredHolder<Perk, Perk> APOTHEOSIS_WISDOM = registerPerk("apotheosis_wisdom", () -> register(
                     "apotheosis_wisdom",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().apotheosisWisdomRequiredLevel,
@@ -3080,18 +2793,14 @@ public class RegistryPerks {
                     HandlerResources.EXPERIENCED_ENCHANTER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().experiencedEnchanterPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARCANE_LINGUIST =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("arcane_linguist", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARCANE_LINGUIST = registerPerk("arcane_linguist", () -> register(
                     "arcane_linguist",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().arcaneLinguistRequiredLevel,
                     HandlerResources.ARCANE_LINGUIST_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().arcaneLinguistPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> WARD_MASTER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ward_master", () -> register(
+    public static final DeferredHolder<Perk, Perk> WARD_MASTER = registerPerk("ward_master", () -> register(
                     "ward_master",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().wardMasterRequiredLevel,
@@ -3114,9 +2823,7 @@ public class RegistryPerks {
                     HandlerResources.ANCIENT_INSCRIPTIONS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().ancientInscriptionsPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ARS_SAVANT =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("ars_savant", () -> register(
+    public static final DeferredHolder<Perk, Perk> ARS_SAVANT = registerPerk("ars_savant", () -> register(
                     "ars_savant",
                     RegistrySkills.WISDOM,
                     HandlerCommonConfig.HANDLER.instance().arsSavantRequiredLevel,
@@ -3219,27 +2926,21 @@ public class RegistryPerks {
             ));
 
     // ========== NEW PERKS - MAGIC ==========
-    public static final DeferredHolder<Perk, Perk> MANA_REGENERATION =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("mana_regeneration", () -> register(
+    public static final DeferredHolder<Perk, Perk> MANA_REGENERATION = registerPerk("mana_regeneration", () -> register(
                     "mana_regeneration",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().manaRegenerationRequiredLevel,
                     HandlerResources.MANA_REGENERATION_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().manaRegenerationPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SPELL_AMPLIFIER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spell_amplifier", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELL_AMPLIFIER = registerPerk("spell_amplifier", () -> register(
                     "spell_amplifier",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().spellAmplifierRequiredLevel,
                     HandlerResources.SPELL_AMPLIFIER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().spellAmplifierPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SOURCE_WELL =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("source_well", () -> register(
+    public static final DeferredHolder<Perk, Perk> SOURCE_WELL = registerPerk("source_well", () -> register(
                     "source_well",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().sourceWellRequiredLevel,
@@ -3262,9 +2963,7 @@ public class RegistryPerks {
                     HandlerResources.TELEKINESIS_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().telekinesisAmplifier)
             ));
-    public static final DeferredHolder<Perk, Perk> ELEMENTAL_MASTER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("elemental_master", () -> register(
+    public static final DeferredHolder<Perk, Perk> ELEMENTAL_MASTER = registerPerk("elemental_master", () -> register(
                     "elemental_master",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().elementalMasterRequiredLevel,
@@ -3279,27 +2978,21 @@ public class RegistryPerks {
                     HandlerResources.ARCANE_BARRIER_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().arcaneBarrierAmplifier)
             ));
-    public static final DeferredHolder<Perk, Perk> SPELL_QUICKENING =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("spell_quickening", () -> register(
+    public static final DeferredHolder<Perk, Perk> SPELL_QUICKENING = registerPerk("spell_quickening", () -> register(
                     "spell_quickening",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().spellQuickeningRequiredLevel,
                     HandlerResources.SPELL_QUICKENING_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().spellQuickeningPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SOURCE_ATTUNEMENT =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("source_attunement", () -> register(
+    public static final DeferredHolder<Perk, Perk> SOURCE_ATTUNEMENT = registerPerk("source_attunement", () -> register(
                     "source_attunement",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().sourceAttunementRequiredLevel,
                     HandlerResources.SOURCE_ATTUNEMENT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().sourceAttunementPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SUMMONER =
-            !ArsNouveauIntegration.isModLoaded()
-            ? null : registerPerk("summoner", () -> register(
+    public static final DeferredHolder<Perk, Perk> SUMMONER = registerPerk("summoner", () -> register(
                     "summoner",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().summonerRequiredLevel,
@@ -3330,27 +3023,21 @@ public class RegistryPerks {
                     HandlerResources.PHILOSOPHERS_STONE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().philosophersStonePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> MANA_SHIELD =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("mana_shield", () -> register(
+    public static final DeferredHolder<Perk, Perk> MANA_SHIELD = registerPerk("mana_shield", () -> register(
                     "mana_shield",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().manaShieldRequiredLevel,
                     HandlerResources.MANA_SHIELD_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().manaShieldPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_MAGIC =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_magic", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_MAGIC = registerPerk("dragon_magic", () -> register(
                     "dragon_magic",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().dragonMagicRequiredLevel,
                     HandlerResources.DRAGON_MAGIC_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().dragonMagicPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ELDRITCH_POWER =
-            !IronsSpellbooksIntegration.isModLoaded()
-            ? null : registerPerk("eldritch_power", () -> register(
+    public static final DeferredHolder<Perk, Perk> ELDRITCH_POWER = registerPerk("eldritch_power", () -> register(
                     "eldritch_power",
                     RegistrySkills.MAGIC,
                     HandlerCommonConfig.HANDLER.instance().eldritchPowerRequiredLevel,
@@ -3479,18 +3166,14 @@ public class RegistryPerks {
                     HandlerResources.ENCHANTED_FORTUNE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().enchantedFortunePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> DRAGON_HOARD =
-            !IceAndFireIntegration.isModLoaded()
-            ? null : registerPerk("dragon_hoard", () -> register(
+    public static final DeferredHolder<Perk, Perk> DRAGON_HOARD = registerPerk("dragon_hoard", () -> register(
                     "dragon_hoard",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().dragonHoardRequiredLevel,
                     HandlerResources.DRAGON_HOARD_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().dragonHoardPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> CATACLYSM_SPOILS =
-            !CataclysmIntegration.isModLoaded()
-            ? null : registerPerk("cataclysm_spoils", () -> register(
+    public static final DeferredHolder<Perk, Perk> CATACLYSM_SPOILS = registerPerk("cataclysm_spoils", () -> register(
                     "cataclysm_spoils",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().cataclysmSpoilsRequiredLevel,
@@ -3505,9 +3188,7 @@ public class RegistryPerks {
                     HandlerResources.RUNIC_FORTUNE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().runicFortunePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> APOTHEOSIS_GEMS =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("apotheosis_gems", () -> register(
+    public static final DeferredHolder<Perk, Perk> APOTHEOSIS_GEMS = registerPerk("apotheosis_gems", () -> register(
                     "apotheosis_gems",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().apotheosisGemsRequiredLevel,
@@ -3538,9 +3219,7 @@ public class RegistryPerks {
                     HandlerResources.SALVAGE_LUCK_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().salvageLuckPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> ADVENTURERS_LUCK =
-            !StalwartDungeonsIntegration.isModLoaded()
-            ? null : registerPerk("adventurers_luck", () -> register(
+    public static final DeferredHolder<Perk, Perk> ADVENTURERS_LUCK = registerPerk("adventurers_luck", () -> register(
                     "adventurers_luck",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().adventurersLuckRequiredLevel,
@@ -3571,9 +3250,7 @@ public class RegistryPerks {
                     HandlerResources.JEWELERS_EYE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().jewelersEyePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> FORTUNE_COOKIE =
-            !CulinaryIntegration.isAnyLoaded()
-            ? null : registerPerk("fortune_cookie", () -> register(
+    public static final DeferredHolder<Perk, Perk> FORTUNE_COOKIE = registerPerk("fortune_cookie", () -> register(
                     "fortune_cookie",
                     RegistrySkills.FORTUNE,
                     HandlerCommonConfig.HANDLER.instance().fortuneCookieRequiredLevel,
@@ -3720,9 +3397,7 @@ public class RegistryPerks {
             ));
     // Gated on Locks Reforged since 2.0.0: both lock perks act on that mod's locks and picks, and
     // vanilla has no lock of any kind for them to act on instead (RS10-004).
-    public static final DeferredHolder<Perk, Perk> LOCK_EXPERT =
-            !LocksIntegration.isModLoaded()
-            ? null : registerPerk("lock_expert", () -> register(
+    public static final DeferredHolder<Perk, Perk> LOCK_EXPERT = registerPerk("lock_expert", () -> register(
                     "lock_expert",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().lockExpertRequiredLevel,
@@ -3852,9 +3527,7 @@ public class RegistryPerks {
     // Gated on Apotheosis since 2.0.0: "equipment modification slots" describes Apotheosis's
     // sockets and nothing else in this build, so in a pack without it the perk had no slot system
     // to enlarge and would have been permanently inert (RS10-004).
-    public static final DeferredHolder<Perk, Perk> MODULAR_EQUIPMENT =
-            !ApotheosisIntegration.isModLoaded()
-            ? null : registerPerk("modular_equipment", () -> register(
+    public static final DeferredHolder<Perk, Perk> MODULAR_EQUIPMENT = registerPerk("modular_equipment", () -> register(
                     "modular_equipment",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().modularEquipmentRequiredLevel,
@@ -3893,9 +3566,7 @@ public class RegistryPerks {
                     HandlerResources.BALLISTIC_EXPERT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().ballisticExpertPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> SAFE_BUILDER =
-            !LocksIntegration.isModLoaded()
-            ? null : registerPerk("safe_builder", () -> register(
+    public static final DeferredHolder<Perk, Perk> SAFE_BUILDER = registerPerk("safe_builder", () -> register(
                     "safe_builder",
                     RegistrySkills.TINKERING,
                     HandlerCommonConfig.HANDLER.instance().safeBuilderRequiredLevel,
@@ -3972,8 +3643,7 @@ public class RegistryPerks {
     // registrations read a config field through it while the older perks pass theirs straight
     // through. Rebuilding on /skillsreload re-runs this lambda, so a changed cap re-scales.
 
-    public static final DeferredHolder<Perk, Perk> TC_CAST_KEEPER = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_cast_keeper", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_CAST_KEEPER = registerPerk("tc_cast_keeper", () -> register(
                     "tc_cast_keeper",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -3981,8 +3651,7 @@ public class RegistryPerks {
                     HandlerResources.TC_CAST_KEEPER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcCastKeeperPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_THERMAL_RHYTHM = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_thermal_rhythm", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_THERMAL_RHYTHM = registerPerk("tc_thermal_rhythm", () -> register(
                     "tc_thermal_rhythm",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -3990,8 +3659,7 @@ public class RegistryPerks {
                     HandlerResources.TC_THERMAL_RHYTHM_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcThermalRhythmPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_REPAIR_MEMORY = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_repair_memory", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_REPAIR_MEMORY = registerPerk("tc_repair_memory", () -> register(
                     "tc_repair_memory",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4001,8 +3669,7 @@ public class RegistryPerks {
                     new Value(ValueType.TICKS, HandlerCommonConfig.HANDLER.instance().tcRepairMemoryCharges),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcRepairMemorySeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_MATERIAL_HARMONY = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_material_harmony", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_MATERIAL_HARMONY = registerPerk("tc_material_harmony", () -> register(
                     "tc_material_harmony",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4010,8 +3677,7 @@ public class RegistryPerks {
                     HandlerResources.TC_MATERIAL_HARMONY_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcMaterialHarmonyPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_TEMPERED_EDGE = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_tempered_edge", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_TEMPERED_EDGE = registerPerk("tc_tempered_edge", () -> register(
                     "tc_tempered_edge",
                     RegistrySkills.STRENGTH,
                     ScaledRequirement.forConfiguredCap(
@@ -4020,8 +3686,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcTemperedEdgePercent),
                     new Value(ValueType.TICKS, HandlerCommonConfig.HANDLER.instance().tcTemperedEdgeCooldownTicks)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_COUNTERWEIGHT = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_counterweight", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_COUNTERWEIGHT = registerPerk("tc_counterweight", () -> register(
                     "tc_counterweight",
                     RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(
@@ -4029,8 +3694,7 @@ public class RegistryPerks {
                     HandlerResources.TC_COUNTERWEIGHT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcCounterweightPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_PRECISION_FOOTING = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_precision_footing", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_PRECISION_FOOTING = registerPerk("tc_precision_footing", () -> register(
                     "tc_precision_footing",
                     RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(
@@ -4038,8 +3702,7 @@ public class RegistryPerks {
                     HandlerResources.TC_PRECISION_FOOTING_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcPrecisionFootingPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_SLIME_STEWARD = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_slime_steward", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_SLIME_STEWARD = registerPerk("tc_slime_steward", () -> register(
                     "tc_slime_steward",
                     RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(
@@ -4047,8 +3710,7 @@ public class RegistryPerks {
                     HandlerResources.TC_SLIME_STEWARD_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcSlimeStewardPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_PLATE_DISCIPLINE = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_plate_discipline", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_PLATE_DISCIPLINE = registerPerk("tc_plate_discipline", () -> register(
                     "tc_plate_discipline",
                     RegistrySkills.CONSTITUTION,
                     ScaledRequirement.forConfiguredCap(
@@ -4056,8 +3718,7 @@ public class RegistryPerks {
                     HandlerResources.TC_PLATE_DISCIPLINE_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().tcPlateDisciplineAmount)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_MEASURED_DRAW = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_measured_draw", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_MEASURED_DRAW = registerPerk("tc_measured_draw", () -> register(
                     "tc_measured_draw",
                     RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(
@@ -4065,8 +3726,7 @@ public class RegistryPerks {
                     HandlerResources.TC_MEASURED_DRAW_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcMeasuredDrawPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_RETURNING_HAND = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_returning_hand", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_RETURNING_HAND = registerPerk("tc_returning_hand", () -> register(
                     "tc_returning_hand",
                     RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(
@@ -4075,8 +3735,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcReturningHandPercent),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcReturningHandSeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_EMBER_GUARD = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_ember_guard", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_EMBER_GUARD = registerPerk("tc_ember_guard", () -> register(
                     "tc_ember_guard",
                     RegistrySkills.CONSTITUTION,
                     ScaledRequirement.forConfiguredCap(
@@ -4084,8 +3743,7 @@ public class RegistryPerks {
                     HandlerResources.TC_EMBER_GUARD_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcEmberGuardPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_FIELD_SERVICE = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_field_service", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_FIELD_SERVICE = registerPerk("tc_field_service", () -> register(
                     "tc_field_service",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4093,8 +3751,7 @@ public class RegistryPerks {
                     HandlerResources.TC_FIELD_SERVICE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcFieldServicePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_WORKSHOP_CADENCE = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_workshop_cadence", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_WORKSHOP_CADENCE = registerPerk("tc_workshop_cadence", () -> register(
                     "tc_workshop_cadence",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4104,8 +3761,7 @@ public class RegistryPerks {
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcWorkshopCadenceSeconds),
                     new Value(ValueType.TICKS, HandlerCommonConfig.HANDLER.instance().tcWorkshopCadenceCasts)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_ADAPTIVE_GRIP = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_adaptive_grip", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_ADAPTIVE_GRIP = registerPerk("tc_adaptive_grip", () -> register(
                     "tc_adaptive_grip",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4116,8 +3772,7 @@ public class RegistryPerks {
             ));
     // No configured Value: the service grants exactly one upgrade slot and always has. A number
     // here would be a knob that changes nothing, since the slot count is fixed by the modifier.
-    public static final DeferredHolder<Perk, Perk> TC_KEYSTONE_TINKER = !TConstructPresence.isModLoaded()
-            ? null : registerPerk("tc_keystone_tinker", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_KEYSTONE_TINKER = registerPerk("tc_keystone_tinker", () -> register(
                     "tc_keystone_tinker",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4145,9 +3800,7 @@ public class RegistryPerks {
     //
     // The probe is a mod id through {@link TcAddonPresence}, never a class of the add-on's.
 
-    public static final DeferredHolder<Perk, Perk> TC_MANA_POLISHER =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TCINTEGRATIONS)
-            ? null : registerPerk("tc_mana_polisher", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_MANA_POLISHER = registerPerk("tc_mana_polisher", () -> register(
                     "tc_mana_polisher",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4155,9 +3808,7 @@ public class RegistryPerks {
                     HandlerResources.TC_MANA_POLISHER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcManaPolisherPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_SOURCE_TEMPERING =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TCINTEGRATIONS)
-            ? null : registerPerk("tc_source_tempering", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_SOURCE_TEMPERING = registerPerk("tc_source_tempering", () -> register(
                     "tc_source_tempering",
                     RegistrySkills.MAGIC,
                     ScaledRequirement.forConfiguredCap(
@@ -4166,9 +3817,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcSourceTemperingPercent),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcSourceTemperingWindowSeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_CLOCKWORK_ALTERNATION =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TCINTEGRATIONS)
-            ? null : registerPerk("tc_clockwork_alternation", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_CLOCKWORK_ALTERNATION = registerPerk("tc_clockwork_alternation", () -> register(
                     "tc_clockwork_alternation",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4177,9 +3826,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcClockworkAlternationPercent),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcClockworkAlternationWindowSeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_SEASONED_HANDS =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_LEVELLING)
-            ? null : registerPerk("tc_seasoned_hands", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_SEASONED_HANDS = registerPerk("tc_seasoned_hands", () -> register(
                     "tc_seasoned_hands",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4187,9 +3834,7 @@ public class RegistryPerks {
                     HandlerResources.TC_SEASONED_HANDS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcSeasonedHandsPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_BANQUET_OF_CINDERS =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_DELIGHT)
-            ? null : registerPerk("tc_banquet_of_cinders", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_BANQUET_OF_CINDERS = registerPerk("tc_banquet_of_cinders", () -> register(
                     "tc_banquet_of_cinders",
                     RegistrySkills.WISDOM,
                     ScaledRequirement.forConfiguredCap(
@@ -4197,9 +3842,7 @@ public class RegistryPerks {
                     HandlerResources.TC_BANQUET_OF_CINDERS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcBanquetOfCindersPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_SOULSTEEL_RESOLVE =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TCINTEGRATIONS)
-            ? null : registerPerk("tc_soulsteel_resolve", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_SOULSTEEL_RESOLVE = registerPerk("tc_soulsteel_resolve", () -> register(
                     "tc_soulsteel_resolve",
                     RegistrySkills.CONSTITUTION,
                     ScaledRequirement.forConfiguredCap(
@@ -4208,9 +3851,7 @@ public class RegistryPerks {
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().tcSoulsteelResolveAmount),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcSoulsteelResolveSeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_CHARGED_CRAFT =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_ADVANCED)
-            ? null : registerPerk("tc_charged_craft", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_CHARGED_CRAFT = registerPerk("tc_charged_craft", () -> register(
                     "tc_charged_craft",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4229,9 +3870,7 @@ public class RegistryPerks {
     // Tinkers' Katanas has no perk of its own and needs none: it ships no Java classes, and its two
     // tools register into the tconstruct:modifiable tags the existing perks already read.
 
-    public static final DeferredHolder<Perk, Perk> TC_THINKING_LAST_THOUGHT =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_THINKING)
-            ? null : registerPerk("tc_thinking_last_thought", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_THINKING_LAST_THOUGHT = registerPerk("tc_thinking_last_thought", () -> register(
                     "tc_thinking_last_thought",
                     RegistrySkills.WISDOM,
                     ScaledRequirement.forConfiguredCap(
@@ -4240,9 +3879,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcThinkingLastThoughtPercent),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcThinkingLastThoughtSeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_THINKING_STUDIED_RECALL =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_THINKING)
-            ? null : registerPerk("tc_thinking_studied_recall", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_THINKING_STUDIED_RECALL = registerPerk("tc_thinking_studied_recall", () -> register(
                     "tc_thinking_studied_recall",
                     RegistrySkills.WISDOM,
                     ScaledRequirement.forConfiguredCap(
@@ -4250,9 +3887,7 @@ public class RegistryPerks {
                     HandlerResources.TC_THINKING_STUDIED_RECALL_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcThinkingStudiedRecallPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_THINKING_EMBELLISHED_FOCUS =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_THINKING)
-            ? null : registerPerk("tc_thinking_embellished_focus", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_THINKING_EMBELLISHED_FOCUS = registerPerk("tc_thinking_embellished_focus", () -> register(
                     "tc_thinking_embellished_focus",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4260,9 +3895,7 @@ public class RegistryPerks {
                     HandlerResources.TC_THINKING_EMBELLISHED_FOCUS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcThinkingEmbellishedFocusPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_JEWELER_SETTING =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_JEWELRY)
-            ? null : registerPerk("tc_jeweler_setting", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_JEWELER_SETTING = registerPerk("tc_jeweler_setting", () -> register(
                     "tc_jeweler_setting",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4271,9 +3904,7 @@ public class RegistryPerks {
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcJewelerSettingPercent),
                     new Value(ValueType.DURATION, HandlerCommonConfig.HANDLER.instance().tcJewelerSettingSeconds)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_GEM_ATTUNEMENT =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_JEWELRY)
-            ? null : registerPerk("tc_gem_attunement", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_GEM_ATTUNEMENT = registerPerk("tc_gem_attunement", () -> register(
                     "tc_gem_attunement",
                     RegistrySkills.WISDOM,
                     ScaledRequirement.forConfiguredCap(
@@ -4281,9 +3912,7 @@ public class RegistryPerks {
                     HandlerResources.TC_GEM_ATTUNEMENT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcGemAttunementPercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_UNDYING_LUSTRE =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_JEWELRY)
-            ? null : registerPerk("tc_undying_lustre", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_UNDYING_LUSTRE = registerPerk("tc_undying_lustre", () -> register(
                     "tc_undying_lustre",
                     RegistrySkills.CONSTITUTION,
                     ScaledRequirement.forConfiguredCap(
@@ -4291,9 +3920,7 @@ public class RegistryPerks {
                     HandlerResources.TC_UNDYING_LUSTRE_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().tcUndyingLustrePercent)
             ));
-    public static final DeferredHolder<Perk, Perk> TC_POLISHED_FACET =
-            !TcAddonPresence.isAddonLoaded(TcAddonPresence.TINKERS_JEWELRY)
-            ? null : registerPerk("tc_polished_facet", () -> register(
+    public static final DeferredHolder<Perk, Perk> TC_POLISHED_FACET = registerPerk("tc_polished_facet", () -> register(
                     "tc_polished_facet",
                     RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(
@@ -4306,69 +3933,47 @@ public class RegistryPerks {
     // ---- Immersive series (2.3.0): conditional perks. Registered only when the owning mod is present, so on
     // an install without it the ids stay dormant in a save (DormantContentGameTest) rather than live and
     // inert. Every effect lands on a sister-mod event or hook; see docs/IMMERSIVE_INTEGRATION.md.
-    public static final DeferredHolder<Perk, Perk> IMS_TRUE_TEMPER =
-            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
-            ? null : registerPerk("ims_true_temper", () -> register("ims_true_temper", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMS_TRUE_TEMPER = registerPerk("ims_true_temper", () -> register("ims_true_temper", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsTrueTemperRequiredLevel),
                     HandlerResources.IMS_TRUE_TEMPER_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsTrueTemperPoints)));
-    public static final DeferredHolder<Perk, Perk> IMS_KEEN_EDGE =
-            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
-            ? null : registerPerk("ims_keen_edge", () -> register("ims_keen_edge", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMS_KEEN_EDGE = registerPerk("ims_keen_edge", () -> register("ims_keen_edge", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsKeenEdgeRequiredLevel),
                     HandlerResources.IMS_KEEN_EDGE_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsKeenEdgePoints)));
-    public static final DeferredHolder<Perk, Perk> IMS_SECOND_HEAT =
-            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
-            ? null : registerPerk("ims_second_heat", () -> register("ims_second_heat", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMS_SECOND_HEAT = registerPerk("ims_second_heat", () -> register("ims_second_heat", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsSecondHeatRequiredLevel),
                     HandlerResources.IMS_SECOND_HEAT_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsSecondHeatPercent)));
-    public static final DeferredHolder<Perk, Perk> IMS_FRUGAL_SMITH =
-            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
-            ? null : registerPerk("ims_frugal_smith", () -> register("ims_frugal_smith", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMS_FRUGAL_SMITH = registerPerk("ims_frugal_smith", () -> register("ims_frugal_smith", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsFrugalSmithRequiredLevel),
                     HandlerResources.IMS_FRUGAL_SMITH_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsFrugalSmithPercent)));
-    public static final DeferredHolder<Perk, Perk> IMS_PATIENT_GRINDER =
-            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
-            ? null : registerPerk("ims_patient_grinder", () -> register("ims_patient_grinder", RegistrySkills.INTELLIGENCE,
+    public static final DeferredHolder<Perk, Perk> IMS_PATIENT_GRINDER = registerPerk("ims_patient_grinder", () -> register("ims_patient_grinder", RegistrySkills.INTELLIGENCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsPatientGrinderRequiredLevel),
                     HandlerResources.IMS_PATIENT_GRINDER_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imsPatientGrinderLevels)));
-    public static final DeferredHolder<Perk, Perk> IMS_STEADY_HAMMER =
-            !ImmersivePresence.isLoaded(ImmersivePresence.SMITHING)
-            ? null : registerPerk("ims_steady_hammer", () -> register("ims_steady_hammer", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> IMS_STEADY_HAMMER = registerPerk("ims_steady_hammer", () -> register("ims_steady_hammer", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imsSteadyHammerRequiredLevel),
                     HandlerResources.IMS_STEADY_HAMMER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imsSteadyHammerPercent)));
-    public static final DeferredHolder<Perk, Perk> IMT_CLEAN_FLESH =
-            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
-            ? null : registerPerk("imt_clean_flesh", () -> register("imt_clean_flesh", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMT_CLEAN_FLESH = registerPerk("imt_clean_flesh", () -> register("imt_clean_flesh", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtCleanFleshRequiredLevel),
                     HandlerResources.IMT_CLEAN_FLESH_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imtCleanFleshPoints)));
-    public static final DeferredHolder<Perk, Perk> IMT_TIGHT_STITCH =
-            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
-            ? null : registerPerk("imt_tight_stitch", () -> register("imt_tight_stitch", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMT_TIGHT_STITCH = registerPerk("imt_tight_stitch", () -> register("imt_tight_stitch", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtTightStitchRequiredLevel),
                     HandlerResources.IMT_TIGHT_STITCH_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imtTightStitchPoints)));
-    public static final DeferredHolder<Perk, Perk> IMT_THRIFTY_CUTTER =
-            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
-            ? null : registerPerk("imt_thrifty_cutter", () -> register("imt_thrifty_cutter", RegistrySkills.FORTUNE,
+    public static final DeferredHolder<Perk, Perk> IMT_THRIFTY_CUTTER = registerPerk("imt_thrifty_cutter", () -> register("imt_thrifty_cutter", RegistrySkills.FORTUNE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtThriftyCutterRequiredLevel),
                     HandlerResources.IMT_THRIFTY_CUTTER_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imtThriftyCutterPercent)));
-    public static final DeferredHolder<Perk, Perk> IMT_SURE_HAND =
-            !ImmersivePresence.isLoaded(ImmersivePresence.TANNING)
-            ? null : registerPerk("imt_sure_hand", () -> register("imt_sure_hand", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> IMT_SURE_HAND = registerPerk("imt_sure_hand", () -> register("imt_sure_hand", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imtSureHandRequiredLevel),
                     HandlerResources.IMT_SURE_HAND_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imtSureHandPercent)));
-    public static final DeferredHolder<Perk, Perk> IME_ATTUNED_HANDS =
-            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
-            ? null : registerPerk("ime_attuned_hands", () -> {
+    public static final DeferredHolder<Perk, Perk> IME_ATTUNED_HANDS = registerPerk("ime_attuned_hands", () -> {
                 HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
                 int first = cfg.imeAttunedHandsRank1Level;
                 int second = Math.max(first, cfg.imeAttunedHandsRank2Level);
@@ -4382,165 +3987,106 @@ public class RegistryPerks {
                         new Value[]{new Value(ValueType.PERCENT, per * 2)},
                         new Value[]{new Value(ValueType.PERCENT, per * 3)});
             });
-    public static final DeferredHolder<Perk, Perk> IME_STEADFAST_BINDING =
-            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
-            ? null : registerPerk("ime_steadfast_binding", () -> register("ime_steadfast_binding", RegistrySkills.MAGIC,
+    public static final DeferredHolder<Perk, Perk> IME_STEADFAST_BINDING = registerPerk("ime_steadfast_binding", () -> register("ime_steadfast_binding", RegistrySkills.MAGIC,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imeSteadfastBindingRequiredLevel),
                     HandlerResources.IME_STEADFAST_BINDING_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imeSteadfastBindingCooldownSeconds)));
-    public static final DeferredHolder<Perk, Perk> IME_THRIFTY_RITUAL =
-            !ImmersivePresence.isLoaded(ImmersivePresence.ENCHANTING)
-            ? null : registerPerk("ime_thrifty_ritual", () -> register("ime_thrifty_ritual", RegistrySkills.INTELLIGENCE,
+    public static final DeferredHolder<Perk, Perk> IME_THRIFTY_RITUAL = registerPerk("ime_thrifty_ritual", () -> register("ime_thrifty_ritual", RegistrySkills.INTELLIGENCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imeThriftyRitualRequiredLevel),
                     HandlerResources.IME_THRIFTY_RITUAL_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imeThriftyRitualPercent)));
-    public static final DeferredHolder<Perk, Perk> IMJ_STEADY_SETTING =
-            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
-            ? null : registerPerk("imj_steady_setting", () -> register("imj_steady_setting", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMJ_STEADY_SETTING = registerPerk("imj_steady_setting", () -> register("imj_steady_setting", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjSteadySettingRequiredLevel),
                     HandlerResources.IMJ_STEADY_SETTING_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjSteadySettingHundredths)));
-    public static final DeferredHolder<Perk, Perk> IMJ_FLAWLESS_PRONG =
-            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
-            ? null : registerPerk("imj_flawless_prong", () -> register("imj_flawless_prong", RegistrySkills.TINKERING,
+    public static final DeferredHolder<Perk, Perk> IMJ_FLAWLESS_PRONG = registerPerk("imj_flawless_prong", () -> register("imj_flawless_prong", RegistrySkills.TINKERING,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjFlawlessProngRequiredLevel),
                     HandlerResources.IMJ_FLAWLESS_PRONG_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imjFlawlessProngPercent)));
-    public static final DeferredHolder<Perk, Perk> IMJ_GEM_SAVER =
-            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
-            ? null : registerPerk("imj_gem_saver", () -> register("imj_gem_saver", RegistrySkills.FORTUNE,
+    public static final DeferredHolder<Perk, Perk> IMJ_GEM_SAVER = registerPerk("imj_gem_saver", () -> register("imj_gem_saver", RegistrySkills.FORTUNE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjGemSaverRequiredLevel),
                     HandlerResources.IMJ_GEM_SAVER_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjGemSaverDust)));
-    public static final DeferredHolder<Perk, Perk> IMJ_LAPIDARYS_EYE =
-            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
-            ? null : registerPerk("imj_lapidarys_eye", () -> register("imj_lapidarys_eye", RegistrySkills.FORTUNE,
+    public static final DeferredHolder<Perk, Perk> IMJ_LAPIDARYS_EYE = registerPerk("imj_lapidarys_eye", () -> register("imj_lapidarys_eye", RegistrySkills.FORTUNE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjLapidarysEyeRequiredLevel),
                     HandlerResources.IMJ_LAPIDARYS_EYE_PERK,
                     new Value(ValueType.AMPLIFIER, HandlerCommonConfig.HANDLER.instance().imjLapidarysEyeHundredths)));
-    public static final DeferredHolder<Perk, Perk> IMJ_CAREFUL_FACETS =
-            !ImmersivePresence.isLoaded(ImmersivePresence.JEWELRY)
-            ? null : registerPerk("imj_careful_facets", () -> register("imj_careful_facets", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> IMJ_CAREFUL_FACETS = registerPerk("imj_careful_facets", () -> register("imj_careful_facets", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imjCarefulFacetsRequiredLevel),
                     HandlerResources.IMJ_CAREFUL_FACETS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imjCarefulFacetsPercent)));
-    public static final DeferredHolder<Perk, Perk> IMA_PRACTICED_HANDS =
-            !ImmersivePresence.isLoaded(ImmersivePresence.APOTHEOSIS)
-            ? null : registerPerk("ima_practiced_hands", () -> register("ima_practiced_hands", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> IMA_PRACTICED_HANDS = registerPerk("ima_practiced_hands", () -> register("ima_practiced_hands", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().imaPracticedHandsRequiredLevel),
                     HandlerResources.IMA_PRACTICED_HANDS_PERK,
                     new Value(ValueType.PERCENT, HandlerCommonConfig.HANDLER.instance().imaPracticedHandsPercent)));
 
-    // ---- ParCool! 4.x Skill Tree (2.4.3): conditional perks. Registered only when ParCool 4.x is
-    // present; on ParCool 3.x or absent installs the ids stay dormant in saves.
-    public static final DeferredHolder<Perk, Perk> PARCOOL_CRAWL =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_crawl", () -> register("parcool_crawl", RegistrySkills.DEXTERITY,
+    // ---- ParCool! 3.4.3.3-NF & 4.0.2.0 (2.4.3 / 2.5.2): conditional perks. Registered when a
+    // verified ParCool 3.x or 4.x profile is present; on unsupported or absent installs the ids stay
+    // dormant in saves. On 3.4.3.3-NF, parcool_castaway (added in 4.0) stays registered as dormant.
+    public static final DeferredHolder<Perk, Perk> PARCOOL_CRAWL = registerPerk("parcool_crawl", () -> register("parcool_crawl", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolCrawlRequiredLevel),
                     HandlerResources.PARCOOL_CRAWL_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_HIDE_IN_BLOCK =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_hide_in_block", () -> register("parcool_hide_in_block", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_HIDE_IN_BLOCK = registerPerk("parcool_hide_in_block", () -> register("parcool_hide_in_block", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHideInBlockRequiredLevel),
                     HandlerResources.PARCOOL_HIDE_IN_BLOCK_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_CHARGE_JUMP =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_charge_jump", () -> register("parcool_charge_jump", RegistrySkills.STRENGTH,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_CHARGE_JUMP = registerPerk("parcool_charge_jump", () -> register("parcool_charge_jump", RegistrySkills.STRENGTH,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolChargeJumpRequiredLevel),
                     HandlerResources.PARCOOL_CHARGE_JUMP_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_SLIDE =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_slide", () -> register("parcool_slide", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_SLIDE = registerPerk("parcool_slide", () -> register("parcool_slide", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolSlideRequiredLevel),
                     HandlerResources.PARCOOL_SLIDE_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_HANG_ON =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_hang_on", () -> register("parcool_hang_on", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_HANG_ON = registerPerk("parcool_hang_on", () -> register("parcool_hang_on", RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHangOnRequiredLevel),
                     HandlerResources.PARCOOL_HANG_ON_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_SLIDE_DOWN =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_slide_down", () -> register("parcool_slide_down", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_SLIDE_DOWN = registerPerk("parcool_slide_down", () -> register("parcool_slide_down", RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolSlideDownRequiredLevel),
                     HandlerResources.PARCOOL_SLIDE_DOWN_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_HANG_DOWN =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_hang_down", () -> register("parcool_hang_down", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_HANG_DOWN = registerPerk("parcool_hang_down", () -> register("parcool_hang_down", RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHangDownRequiredLevel),
                     HandlerResources.PARCOOL_HANG_DOWN_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_CLIMB_UP =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_climb_up", () -> register("parcool_climb_up", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_CLIMB_UP = registerPerk("parcool_climb_up", () -> register("parcool_climb_up", RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolClimbUpRequiredLevel),
                     HandlerResources.PARCOOL_CLIMB_UP_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_POLE_CLIMB =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_pole_climb", () -> register("parcool_pole_climb", RegistrySkills.ENDURANCE,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_POLE_CLIMB = registerPerk("parcool_pole_climb", () -> register("parcool_pole_climb", RegistrySkills.ENDURANCE,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolPoleClimbRequiredLevel),
                     HandlerResources.PARCOOL_POLE_CLIMB_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_FAST_RUN =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_fast_run", () -> register("parcool_fast_run", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_FAST_RUN = registerPerk("parcool_fast_run", () -> register("parcool_fast_run", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolFastRunRequiredLevel),
                     HandlerResources.PARCOOL_FAST_RUN_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_FAST_SWIM =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_fast_swim", () -> register("parcool_fast_swim", RegistrySkills.CONSTITUTION,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_FAST_SWIM = registerPerk("parcool_fast_swim", () -> register("parcool_fast_swim", RegistrySkills.CONSTITUTION,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolFastSwimRequiredLevel),
                     HandlerResources.PARCOOL_FAST_SWIM_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_TRICK_JUMP =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_trick_jump", () -> register("parcool_trick_jump", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_TRICK_JUMP = registerPerk("parcool_trick_jump", () -> register("parcool_trick_jump", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolTrickJumpRequiredLevel),
                     HandlerResources.PARCOOL_TRICK_JUMP_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_VAULT =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_vault", () -> register("parcool_vault", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_VAULT = registerPerk("parcool_vault", () -> register("parcool_vault", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolVaultRequiredLevel),
                     HandlerResources.PARCOOL_VAULT_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_DIVE =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_dive", () -> register("parcool_dive", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_DIVE = registerPerk("parcool_dive", () -> register("parcool_dive", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolDiveRequiredLevel),
                     HandlerResources.PARCOOL_DIVE_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_WALL_JUMP =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_wall_jump", () -> register("parcool_wall_jump", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_WALL_JUMP = registerPerk("parcool_wall_jump", () -> register("parcool_wall_jump", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolWallJumpRequiredLevel),
                     HandlerResources.PARCOOL_WALL_JUMP_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_LONG_JUMP =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_long_jump", () -> register("parcool_long_jump", RegistrySkills.STRENGTH,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_LONG_JUMP = registerPerk("parcool_long_jump", () -> register("parcool_long_jump", RegistrySkills.STRENGTH,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolLongJumpRequiredLevel),
                     HandlerResources.PARCOOL_LONG_JUMP_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_BREAKFALL =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_breakfall", () -> register("parcool_breakfall", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_BREAKFALL = registerPerk("parcool_breakfall", () -> register("parcool_breakfall", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolBreakfallRequiredLevel),
                     HandlerResources.PARCOOL_BREAKFALL_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_SKYDIVE =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_skydive", () -> register("parcool_skydive", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_SKYDIVE = registerPerk("parcool_skydive", () -> register("parcool_skydive", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolSkydiveRequiredLevel),
                     HandlerResources.PARCOOL_SKYDIVE_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_DODGE =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_dodge", () -> register("parcool_dodge", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_DODGE = registerPerk("parcool_dodge", () -> register("parcool_dodge", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolDodgeRequiredLevel),
                     HandlerResources.PARCOOL_DODGE_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_WALL_RUN =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_wall_run", () -> register("parcool_wall_run", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_WALL_RUN = registerPerk("parcool_wall_run", () -> register("parcool_wall_run", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolWallRunRequiredLevel),
                     HandlerResources.PARCOOL_WALL_RUN_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_HORIZONTAL_WALL_RUN =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_horizontal_wall_run", () -> register("parcool_horizontal_wall_run", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_HORIZONTAL_WALL_RUN = registerPerk("parcool_horizontal_wall_run", () -> register("parcool_horizontal_wall_run", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolHorizontalWallRunRequiredLevel),
                     HandlerResources.PARCOOL_HORIZONTAL_WALL_RUN_PERK));
-    public static final DeferredHolder<Perk, Perk> PARCOOL_CASTAWAY =
-            !ParCoolPresence.isSkillTreeSupported()
-            ? null : registerPerk("parcool_castaway", () -> register("parcool_castaway", RegistrySkills.DEXTERITY,
+    public static final DeferredHolder<Perk, Perk> PARCOOL_CASTAWAY = registerPerk("parcool_castaway", () -> register("parcool_castaway", RegistrySkills.DEXTERITY,
                     ScaledRequirement.forConfiguredCap(HandlerCommonConfig.HANDLER.instance().parcoolCastawayRequiredLevel),
                     HandlerResources.PARCOOL_CASTAWAY_PERK));
 
@@ -4607,30 +4153,27 @@ public class RegistryPerks {
     }
 
 
+    /** ParCool's action perks have their own tree, so a pack may keep them out of the perk budget. */
+    public static boolean isBudgetExempt(Perk perk) {
+        return !HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget
+                && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(perk.getName());
+    }
+
     /**
      * How many perks the player is actually paying for.
      *
-     * <p><b>An id the registry cannot resolve does not count.</b> Saved data outlives a
-     * registration: a perk gated on an optional mod is dormant while that mod is absent, and a perk
-     * this release does not ship at all may still sit in a save written by one that did. Counting a
-     * rank the player cannot use — and cannot clear, because a dormant perk has no entry in the UI
-     * to switch off — charged them budget for nothing and could push them over their cap, which
-     * freezes perk activation until they respec.
-     *
-     * <p>So the count is over ids that resolve, which is the same set the UI shows and the same set
-     * the effects read. Removing the optional mod therefore returns the budget rather than
-     * confiscating it, and reinstalling it charges the budget again with the selection intact.
+     * <p><b>A perk that cannot work does not count.</b> That is an id nothing registers, a perk that
+     * is unavailable here and a perk that is still suspended after becoming available again. Charging
+     * for one would take budget for nothing and could push the player over their cap, which freezes
+     * perk activation until they respec. The count is therefore over the perks whose effects can run.
      */
     public static int countEnabledPerks(com.otectus.runicskills.common.capability.SkillCapability capability) {
-        boolean countParCool = HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget;
         int count = 0;
         for (Map.Entry<String, Integer> entry : capability.perkRank.entrySet()) {
             Integer rank = entry.getValue();
             if (rank == null || rank < 1) continue;
-            if (getPerk(entry.getKey()) == null) continue;
-            if (!countParCool && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(entry.getKey())) continue;
-            if ("pack_mule".equals(entry.getKey())
-                    && !com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()) continue;
+            Perk perk = getPerk(entry.getKey());
+            if (perk == null || capability.isPerkSuspended(perk) || isBudgetExempt(perk) || isDisabled(perk)) continue;
             count++;
         }
         return count;
@@ -4669,67 +4212,16 @@ public class RegistryPerks {
                 HandlerCommonConfig.HANDLER.instance().disabledPerks);
     }
 
+    /**
+     * Whether the perk can do nothing here, for any reason: see {@link Availability}. The name is
+     * from when a config list was the only reason.
+     */
     public static boolean isDisabled(Perk perk) {
-        if (perk == null) return false;
-        if ("pack_mule".equals(perk.getName())
-                && (!HandlerCommonConfig.HANDLER.instance().enablePackMule
-                        || !com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity())) {
-            return true;
-        }
-        // Perks of an integration this edition omits are dormant, as on a Forge install without the mod.
-        if (RunicSkills.MOD_ID.equals(perk.getMod())
-                && com.otectus.runicskills.integration.OmittedIntegrations.isOmitted(perk.getName())) return true;
-        if (RunicSkills.MOD_ID.equals(perk.getMod())
-                && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(perk.getName())) {
-            HandlerCommonConfig cfg = HandlerCommonConfig.HANDLER.instance();
-            if (!cfg.enableParCoolIntegration || !cfg.enableParCoolActionGating) {
-                return true;
-            }
-        }
-        if (RunicSkills.MOD_ID.equals(perk.getMod())) {
-            if ("tide_many_waters".equals(perk.getName()) && (!com.otectus.runicskills.integration.tide.TideManyWaters.available()
-                    || HandlerCommonConfig.HANDLER.instance().tideManyWatersPercent <= 0)) return true;
-            if ("ss_patient_temper".equals(perk.getName()) && (!com.otectus.runicskills.integration.simplyswords.SwordsWear.available()
-                    || HandlerCommonConfig.HANDLER.instance().ssPatientTemperPercent <= 0)) return true;
-            if ("ss_resonant_reading".equals(perk.getName()) && !com.otectus.runicskills.integration.simplyswords.SwordsInspection.available()) return true;
-            if ("tide_baitkeeper".equals(perk.getName()) && (!com.otectus.runicskills.integration.tide.TideBaitkeeper.available()
-                    || HandlerCommonConfig.HANDLER.instance().tideBaitkeeperPercent <= 0)) return true;
-            if ("tide_patient_hands".equals(perk.getName()) && (!com.otectus.runicskills.integration.tide.TideCatchBridge.available()
-                    || HandlerCommonConfig.HANDLER.instance().tidePatientHandsPercent <= 0)) return true;
-            if ("tide_careful_landing".equals(perk.getName()) && (!com.otectus.runicskills.integration.tide.TideCatchBridge.available()
-                    || HandlerCommonConfig.HANDLER.instance().tideCarefulLandingPercent <= 0)) return true;
-        }
-        if (RunicSkills.MOD_ID.equals(perk.getMod()) && "tide_measured_cast".equals(perk.getName())
-                && (!com.otectus.runicskills.integration.tide.TidePreparation.available()
-                || HandlerCommonConfig.HANDLER.instance().tideMeasuredCastPercent <= 0)) return true;
-        if (RunicSkills.MOD_ID.equals(perk.getMod()) && java.util.Set.of("sm_many_forms_one_hand", "sm_breach_reader", "sm_long_measure", "ss_returning_grip", "ss_gemguard", "ss_spellsteel_discipline", "ss_awake_and_ready", "ss_measured_steel", "sm_countergrip", "sm_measured_blows", "sm_couched_discipline", "sm_saddleward").contains(perk.getName())) {
-            if (!com.otectus.runicskills.integration.common.WeaponCombat.availability(perk.getName(), false).available()) return true;
-            if ("ss_measured_steel".equals(perk.getName()) && HandlerCommonConfig.HANDLER.instance().ssMeasuredSteelPercent <= 0) return true;
-            if ("sm_measured_blows".equals(perk.getName()) && HandlerCommonConfig.HANDLER.instance().smMeasuredBlowsPercent <= 0) return true;
-        }
-        if (RunicSkills.MOD_ID.equals(perk.getMod()) && "ss_relic_care".equals(perk.getName())
-                && (!com.otectus.runicskills.integration.common.RelicCare.available(perk.getName())
-                || HandlerCommonConfig.HANDLER.instance().ssRelicCarePercent <= 0)) return true;
-        if (RunicSkills.MOD_ID.equals(perk.getMod()) && "sm_relic_care".equals(perk.getName())
-                && (!com.otectus.runicskills.integration.common.RelicCare.available(perk.getName())
-                || HandlerCommonConfig.HANDLER.instance().smRelicCarePercent <= 0)) return true;
-        if ("runicskills".equals(perk.getMod()) && "sm_couched_discipline".equals(perk.getName()) && HandlerCommonConfig.HANDLER.instance().smCouchedDisciplinePercent <= 0) return true;
-        if ("runicskills".equals(perk.getMod()) && "tide_sure_line".equals(perk.getName())
-                && (!com.otectus.runicskills.integration.tide.TideNormalWindow.availability(false).available() || HandlerCommonConfig.HANDLER.instance().tideSureLineHundredths <= 0)) return true;
-        if ("runicskills".equals(perk.getMod()) && "tide_read_the_water".equals(perk.getName())
-                && !com.otectus.runicskills.integration.tide.TideJournal.availability(false, false).available()) return true;
-        if ("runicskills".equals(perk.getMod()) && "tide_field_naturalist".equals(perk.getName())
-                && !com.otectus.runicskills.integration.tide.TideJournal.availability(false, false).available()) return true;
-        // Scholar's entire effect is the enchantment-name gate, so with the gate off the perk has
-        // nothing left to do. Reporting it disabled here keeps it out of the selectable set instead
-        // of letting a player spend a point on a guaranteed no-op (HIGH-03). Matched by name rather
-        // than by identity against SCHOLAR.get() so this is safe before the registry is populated.
-        if ("scholar".equals(perk.getName())
-                && RunicSkills.MOD_ID.equals(perk.getMod())
-                && !HandlerCommonConfig.HANDLER.instance().enableScholarEnchantmentHiding) {
-            return true;
-        }
+        return perk != null && !Availability.of(perk).usable();
+    }
 
+    /** Whether the server's {@code disabledPerks} list names this perk. */
+    public static boolean isListedDisabled(Perk perk) {
         // Short-circuit on the empty list before touching the perk at all.
         //
         // This is called from Perk#isEnabled, which runs on the order of a hundred times per melee
@@ -4743,18 +4235,21 @@ public class RegistryPerks {
         return isDisabled(perk.getMod() + ":" + perk.getName());
     }
 
-    // UI visibility: a perk is hidden from player-facing lists only when it is disabled AND the
-    // hideDisabledPerks flag is on. Pack Mule stays visible while deferred by a foreign stack
-    // provider (as long as config has not disabled it) so players see why it is inactive and can
-    // still inspect or clear a retained rank.
+    /**
+     * Whether the skill tree leaves the perk out.
+     *
+     * <p>A perk the server switched off is an operator's choice and {@code hideDisabledPerks} decides.
+     * A perk whose requirements are not met here is left out regardless: showing it would offer
+     * something nobody on this server can have. Two exceptions explain themselves instead: a perk
+     * another installed mod has taken over, and, through {@link #isHiddenFromUi(Perk, SkillCapability)},
+     * a perk the player already selected.
+     */
     public static boolean isHiddenFromUi(Perk perk) {
-        if (!HandlerCommonConfig.HANDLER.instance().hideDisabledPerks) return false;
-        if (perk != null && "pack_mule".equals(perk.getName())
-                && HandlerCommonConfig.HANDLER.instance().enablePackMule
-                && !com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()
-                && !isDisabled(perk.getName()) && !isDisabled(perk.getMod() + ":" + perk.getName())) {
-            return false;
-        }
-        return isDisabled(perk);
+        return Availability.of(perk).hidden(HandlerCommonConfig.HANDLER.instance().hideDisabledPerks);
+    }
+
+    /** As {@link #isHiddenFromUi(Perk)}, but never hides what this player selected. */
+    public static boolean isHiddenFromUi(Perk perk, com.otectus.runicskills.common.capability.SkillCapability capability) {
+        return isHiddenFromUi(perk) && (capability == null || capability.getPerkRank(perk) < 1);
     }
 }

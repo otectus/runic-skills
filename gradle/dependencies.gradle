@@ -53,6 +53,10 @@ rootProject.ext.integrationPins = [
         [key: 'overgeared', coord: 'maven.modrinth:overgeared:U1jaXO19', version: 'neoforge-1.21.1-1.6.20', channel: 'release', file: 'overgeared-neoforge-1.21.1-1.6.20.jar'],
         [key: 'epic-samurais', coord: 'maven.modrinth:epic-samurais:k25W4oJ1', version: '0.1.4-1.21.1', channel: 'release', file: 'samurai_dynasty-0.1.4-1.21.1.jar'],
         [key: 'parcool', coord: 'maven.modrinth:parcool:kMBO0X7s', version: '4.0.2.0', channel: 'release', file: 'ParCool-1.21.1-4.0.2.0.jar'],
+        [key: 'parcool-v3', coord: 'curse.maven:parcool-482378:7760593', version: '3.4.3.3', channel: 'release', file: 'ParCool-1.21.1-3.4.3.3-NF.jar'],
+        [key: 'epic-fight', coord: 'maven.modrinth:epic-fight:1iMaJrgO', version: '21.18.0', channel: 'release', file: 'epic-fight-21.18.0-mc1.21.1-neoforge.jar'],
+        [key: 'epic-parcool', coord: 'curse.maven:official-epic-fight-x-parcool-1259252:10585806', version: '21.1.0', channel: 'release', file: 'epicparcool-21.1.0-mc1.21.1-neoforge.jar'],
+        [key: 'epic-parcool-v3', coord: 'curse.maven:official-epic-fight-x-parcool-1259252:7490217', version: '21.0.0', channel: 'release', file: 'epicparcool-21.0.0-neoforge.jar'],
         [key: 'morevanillatools', coord: 'maven.modrinth:morevanillatools:p88CQ9cg', version: '21.1.3', channel: 'release', file: 'MoreVanillaTools-21.1.3.jar'],
         [key: 'nichirin-dynasty', coord: 'maven.modrinth:nichirin-dynasty:acm9uk4h', version: '1.5', channel: 'release', file: 'nichirin_dynasty-1.5-neoforge-1.21.1.jar'],
         [key: 'timeless-and-classics-zero', coord: 'maven.modrinth:timeless-and-classics-zero:O2Pfsh6w', version: '1.2.0', channel: 'beta', file: 'tacz-neoforge-1.21.1-1.2.0.jar'],
@@ -161,6 +165,10 @@ def runtimeProfiles = [
         curios      : ['curios'],
         combat      : ['better-combat', 'playeranimator', 'cloth-config'],
         parcool     : ['parcool'],
+        parcoolV3   : ['parcool-v3'],
+        epicfight   : ['epic-fight'],
+        epicParcool : ['epic-fight', 'parcool', 'epic-parcool'],
+        epicFightParcoolV3: ['epic-fight', 'parcool-v3'],
         spartan     : ['spartan-weaponry-unofficial'],
         swords      : ['simply-swords', 'simplymore', 'architectury-api', 'fzzy-config', 'kotlin-for-forge', 'simply-tooltips'],
         tide        : ['tide', 'cloth-config'],
@@ -193,6 +201,10 @@ rootProject.ext.runtimeProfiles = runtimeProfiles
 
 // Profile tag used for the GameTest world directory, so each runtime combination has its own world.
 def activeProfiles = runtimeProfiles.keySet().findAll { profile(it) } as List
+def activeParcoolPins = activeProfiles.collectMany { runtimeProfiles[it] }.intersect(['parcool', 'parcool-v3']) as Set
+if (activeParcoolPins.size() > 1) {
+    throw new GradleException("Incompatible ParCool runtime profiles selected simultaneously (${activeProfiles.join(', ')}); ParCool 4.0.2.0 and 3.4.3.3-NF cannot share a runtime classpath.")
+}
 rootProject.ext.profileTag = activeProfiles.isEmpty() ? 'core' : activeProfiles.join('-')
 rootProject.ext.activeProfiles = activeProfiles
 if (!activeProfiles.isEmpty()) logger.lifecycle("Runic Skills runtime profiles: ${activeProfiles.join(', ')}")
@@ -222,7 +234,8 @@ rootProject.ext.optionalDependencies = [
         [modId: 'apprenticecodex',    range: '[1.0.1,)',               side: 'BOTH'],
         [modId: 'ftbquests',          range: '[2101.1.38,)',           side: 'BOTH'],
         [modId: 'bettercombat',       range: '[2.4.0+1.21.1,)',        side: 'BOTH'],
-        [modId: 'parcool',            range: '[4.0.2.0,)',             side: 'BOTH'],
+        [modId: 'epicfight',          range: '[21.14.0,)',             side: 'BOTH'],
+        [modId: 'parcool',            range: '[3.4.3.3,)',             side: 'BOTH'],
         [modId: 'tide',               range: '[2.1.1,)',               side: 'BOTH'],
         [modId: 'pointblank',         range: '[2.2.0,)',               side: 'BOTH'],
         [modId: 'tacz',               range: '[1.2.0,)',               side: 'BOTH'],
@@ -266,7 +279,7 @@ def compileAgainst = ['curios', 'yacl', 'kubejs', 'rhino', 'jei', 'customnpcs-un
                       'spartan-weaponry-unofficial', 'tide', 'timeless-and-classics-zero', 'vics-point-blank',
                       'scorched-guns-neoforged', 'cgm-unofficial', 'framework', 'ftb-quests', 'ftb-library',
                       'ftb-teams', 'architectury-api', 'minecolonies', 'structurize', 'blockui',
-                      'domum-ornamentum', 'legendary-tabs', 'parcool']
+                      'domum-ornamentum', 'legendary-tabs', 'parcool', 'epic-fight']
 rootProject.ext.compileAgainst = compileAgainst
 
 // MCA: Reputation API jar — vendored under libs/api/ and hash-pinned in gradle/sibling-apis.properties

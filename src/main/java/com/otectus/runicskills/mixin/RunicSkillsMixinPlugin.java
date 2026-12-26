@@ -133,7 +133,9 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             // saying so.
             case "MixSpellDispenserCastHelper" -> profiled(simple) && codexEnabled();
             case "MixParCoolParkourability", "MixParCoolActionCapabilities",
-                 "MixParCoolGuiHelper", "MixParCoolSettingScreen" -> applyParCool(simple);
+                 "MixParCoolGuiHelper", "MixParCoolSettingScreen" -> applyParCoolV4(simple);
+            case "MixParCoolV3Parkourability", "MixParCoolV3ActionInfo",
+                 "MixParCoolV3PlayerDamageHandler", "MixParCoolV3ActionStatePayload" -> applyParCoolV3(simple);
             // Four-mod hooks: the installed file must be the inspected artifact (version and SHA-256).
             // The lists live in HookProfiles so the status report attributes them to the same mod.
             // The T.O. companion branch of the Swords condition is gone with the T.O. integration (omitted).
@@ -161,7 +163,17 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             case "MixParCoolParkourability", "MixParCoolActionCapabilities",
                  "MixParCoolGuiHelper", "MixParCoolSettingScreen" ->
                     !isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)
-                            ? HookProfiles.Decision.ABSENT : HookProfiles.Decision.UNSUPPORTED_VERSION;
+                            ? HookProfiles.Decision.ABSENT
+                            : com.otectus.runicskills.integration.ParCoolPresence.isV3Supported()
+                            ? HookProfiles.Decision.DEFERRED
+                            : HookProfiles.Decision.UNSUPPORTED_VERSION;
+            case "MixParCoolV3Parkourability", "MixParCoolV3ActionInfo",
+                 "MixParCoolV3PlayerDamageHandler", "MixParCoolV3ActionStatePayload" ->
+                    !isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)
+                            ? HookProfiles.Decision.ABSENT
+                            : com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()
+                            ? HookProfiles.Decision.DEFERRED
+                            : HookProfiles.Decision.UNSUPPORTED_VERSION;
             default -> {
                 String mod = HookProfiles.ownerMod(simple).orElse(null);
                 if (mod == null) yield HookProfiles.Decision.ABSENT;
@@ -177,28 +189,61 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
                     stackDetail != null ? stackDetail : "stack representation";
             case "MixSpellDispenserCastHelper" -> "enableApprenticeCodexIntegration=" + codexEnabled();
             case "MixParCoolParkourability", "MixParCoolActionCapabilities",
-                 "MixParCoolGuiHelper", "MixParCoolSettingScreen" ->
+                 "MixParCoolGuiHelper", "MixParCoolSettingScreen",
+                 "MixParCoolV3Parkourability", "MixParCoolV3ActionInfo",
+                 "MixParCoolV3PlayerDamageHandler", "MixParCoolV3ActionStatePayload" ->
                     com.otectus.runicskills.integration.ParCoolCompatibilityStatus.mixinDecisions()
                             .getOrDefault(simple, apply ? "applied" : "skipped");
             default -> apply ? "decided by the plugin" : "verified artifact (IntegrationModule version and SHA-256) not installed";
         };
     }
 
-    private static boolean applyParCool(String simpleName) {
+    private static boolean applyParCoolV4(String simpleName) {
         if (!isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)) {
             com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
                     simpleName, "parcool is not installed");
+            profiled(simpleName);
+            return false;
+        }
+        boolean profileMatches = profiled(simpleName);
+        if (!profileMatches) {
+            String reason = com.otectus.runicskills.integration.ParCoolPresence.isV3Supported()
+                    ? "deferred to ParCool 3.4.3.3-NF profile"
+                    : "ParCool version mismatch (" + com.otectus.runicskills.integration.ParCoolPresence.detectedVersion() + ")";
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, reason);
             return false;
         }
         if (!com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()) {
-            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
-                    simpleName, "ParCool 4.x SkillTree API not present");
+            String reason = "ParCool 4.x signature verification failed: "
+                    + com.otectus.runicskills.integration.ParCoolPresence.verificationDetail();
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, reason);
+            HookProfiles.record(simpleName, HookProfiles.Decision.UNVERIFIED_ARTIFACT, reason);
             return false;
         }
-        if (!profiled(simpleName)) {
+        com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, "applied");
+        return true;
+    }
+
+    private static boolean applyParCoolV3(String simpleName) {
+        if (!isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)) {
             com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
-                    simpleName, "ParCool version mismatch ("
-                            + com.otectus.runicskills.integration.ParCoolPresence.detectedVersion() + ")");
+                    simpleName, "parcool is not installed");
+            profiled(simpleName);
+            return false;
+        }
+        boolean profileMatches = profiled(simpleName);
+        if (!profileMatches) {
+            String reason = com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()
+                    ? "deferred to ParCool 4.0.2.0 profile"
+                    : "ParCool version mismatch (" + com.otectus.runicskills.integration.ParCoolPresence.detectedVersion() + ")";
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, reason);
+            return false;
+        }
+        if (!com.otectus.runicskills.integration.ParCoolPresence.isV3Supported()) {
+            String reason = "ParCool 3.4.3.3-NF signature verification failed: "
+                    + com.otectus.runicskills.integration.ParCoolPresence.verificationDetail();
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, reason);
+            HookProfiles.record(simpleName, HookProfiles.Decision.UNVERIFIED_ARTIFACT, reason);
             return false;
         }
         com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, "applied");
@@ -240,6 +285,11 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         HookProfiles.recordMerged(mixinClassName, targetClassName);
+        if (mixinClassName.contains(".mixin.parcool.")) {
+            int dot = mixinClassName.lastIndexOf('.');
+            String simple = dot >= 0 ? mixinClassName.substring(dot + 1) : mixinClassName;
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinMerged(simple, true);
+        }
         if (mixinClassName.contains(".mixin.simplyswords.") || mixinClassName.endsWith(".MixAnvilMenu")) {
             com.otectus.runicskills.integration.simplyswords.SwordsHookVerification.record(mixinClassName, mixinInfo.getClassNode(0), targetClass);
         }

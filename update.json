@@ -1,12 +1,14 @@
 {
   "homepage": "https://github.com/otectus/runic-skills",
   "promos": {
-    "1.20.1-latest": "2.5.1",
-    "1.20.1-recommended": "2.5.1",
-    "1.21.1-latest": "2.5.1",
-    "1.21.1-recommended": "2.5.1"
+    "1.20.1-latest": "2.5.3",
+    "1.20.1-recommended": "2.5.3",
+    "1.21.1-latest": "2.5.3",
+    "1.21.1-recommended": "2.5.3"
   },
   "1.21.1": {
+    "2.5.3": "Fixes log spam: unresolvable title conditions are reported once instead of every ten seconds per player, and several integration fallbacks are logged once per cause. The Forge stack-wire log spam never affected this edition. Network protocol 23 adds feature availability sync. Update both clients and servers. See CHANGELOG.md.",
+    "2.5.2": "Adds ParCool 3.4.3.3-NF optional action gating and stamina passives alongside ParCool 4.0.2.0 Skill Tree takeover; adds Epic Fight (21.18.0) and Official Epic ParCool combat/movement interoperability (pre-stamina attack/skill/guard item gates, mid-swing swap backstop, multi-target sweep proc deduplication, DodgeSuccess -> Phantom Strike bridge, Titan's Grip two-handed support, single stamina pool arbitration); adds server-authoritative perkSwapCooldownTicks countdowns, tooltips, footer badge, budget-exempt cooldown/group parity fix, live /skillsreload clamping and 17-locale translations; classifies Dungeons And Combat scepters as spell foci and expands /skills integrations status|validate|dump|report diagnostics. Network protocol 22 + runicskills:stack_wire.",
     "2.5.1": "Full parity with Forge 2.5.1 plus unified stack-representation coexistence: FTB Quests linear unlock & completion refresh, Ars Nouveau Tier 1/2/3 Magic floors (1/12/22), Apothic Enchanting Lore table perks, ConvergencePerk#tryAward, Numismatic Overhaul Reforged Again (2.0.0/2.0.1) & Neoforged (4.0.0) coexistence with proportional Haggler coin discounts and second-customer reputation leak fix, verified delegation for Bigger Stacks 1.21.1-1.0.2, AllStacksInfinite 14.1.0.11, Bigstacks 2.0.0, Stackcraft 0.6.0, and Stack Size Tweaks 0.3.4+1.21, Upstack 1.0.1 baseline preservation, independent runicskills:count sidecar migration across provider transitions, durable unresolved recovery & /skills packmule retry, early runicskills:stack_wire handshake, MCA: Reputation 0.7.3 API v2 with custom/datapack ladder support, OreDetectorRenderer client teardown cleanup, and updated NeoForge CI. Network protocol 21.",
     "2.4.8": "Full parity with Forge 2.4.8 (including 2.4.7): Legendary Spellbooks Annihilation school affinity, keybind/imbued casting-implement item lock enforcement for Iron's Spellbooks, Godforged Trophy Hunter boss namespace, texture-based Runic Powers overview button and vanilla-styled nine-sliced PowersScreen redesign with responsive tabs and 17-locale narration, and typed block-gate overlay/tooltip display resolution. Network protocol 21 (unchanged from 2.4.6).",
     "2.4.6": "Full parity with Forge 2.4.6: Epic Knights modded-material evidence (MaterialEquivalence), ParCool! 4.x Skill Tree integration (22 action perks, 3 passives, equipment gates, non-stamina auto-hide), Deeper and Darker tiered locks & Ice and Fire family tiers, Iron's Spellbooks addon spellbook/staff/school coverage, Trophy Hunter & Culinary namespace expansions, OreDetectorRenderer throttle/enablement fix, StackDataRecovery hardening, and Mega Stacks overlap safeguards. Network protocol 21.",

@@ -9,7 +9,6 @@ import com.otectus.runicskills.config.snapshot.GameplayConfigSnapshot;
 import com.otectus.runicskills.handler.HandlerSkill;
 import com.otectus.runicskills.network.packet.client.ConfigSyncCP;
 import com.otectus.runicskills.network.packet.client.PerkGroupsSyncCP;
-import com.otectus.runicskills.registry.RegistryAttributes;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -66,12 +65,16 @@ public class SkillsReloadCommand {
         // until they relog.
         if (server != null) {
             ConfigSyncCP.sendToAllPlayers();
+            int configuredSwapTicks = com.otectus.runicskills.common.util.PerkSwapCooldownMath.clampConfiguredTicks(
+                    com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().perkSwapCooldownTicks);
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
                 com.otectus.runicskills.network.ServerNetworking.sendToPlayer(new com.otectus.runicskills.network.packet.client.IntegrationStatusCP(), sp);
                 PerkGroupsSyncCP.sendToPlayer(sp);
-                // Re-apply passive attribute modifiers so disabledPassives changes take effect
-                // immediately without requiring a relog.
-                RegistryAttributes.modifierAttributes(sp);
+                clampSwapCooldown(sp, configuredSwapTicks);
+                com.otectus.runicskills.network.packet.client.FeatureAvailabilityCP.sendToPlayer(sp);
+                // Suspends what the new settings switched off, restores what they switched on, and
+                // reapplies passive attributes, all without a relog.
+                com.otectus.runicskills.registry.availability.FeatureReconciler.refresh(sp);
                 com.otectus.runicskills.common.inventory.InventoryReconciliation.restore(sp);
                 if (com.otectus.runicskills.common.inventory.StackRepresentationProvider.decision().grantsPackMuleCapacity()) {
                     com.otectus.runicskills.common.inventory.InventoryReconciliation.normalize(sp, false);
@@ -80,5 +83,22 @@ public class SkillsReloadCommand {
             }
         }
 
+    }
+
+    /**
+     * Clamps {@code player}'s active {@code COOLDOWN_PERK_SWAP} to {@code configuredSwapTicks}
+     * (clearing it when reloaded to {@code 0}) and re-syncs capability state when changed.
+     */
+    public static boolean clampSwapCooldown(ServerPlayer player, int configuredSwapTicks) {
+        com.otectus.runicskills.common.capability.SkillCapability cap =
+                com.otectus.runicskills.common.capability.SkillCapability.get(player);
+        if (cap == null) return false;
+        int rawSwap = cap.getCooldown(com.otectus.runicskills.common.capability.SkillCapability.COOLDOWN_PERK_SWAP);
+        int clampedSwap = com.otectus.runicskills.common.util.PerkSwapCooldownMath.effectiveRemainingTicks(
+                rawSwap, configuredSwapTicks);
+        if (clampedSwap == rawSwap) return false;
+        cap.setCooldown(com.otectus.runicskills.common.capability.SkillCapability.COOLDOWN_PERK_SWAP, clampedSwap);
+        com.otectus.runicskills.network.packet.client.SyncSkillCapabilityCP.send(player);
+        return true;
     }
 }

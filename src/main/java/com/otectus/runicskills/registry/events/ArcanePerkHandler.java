@@ -78,14 +78,14 @@ public class ArcanePerkHandler {
         DamageSource source = event.getSource();
         double bonus = 0.0;
 
-        // Spell Amplifier — "all spell damage". Vanilla's word for spell damage is magic damage.
+        // Spell Amplifier — the damage of a spell mod's spells, or without one of vanilla magic, which
+        // for a player is a thrown potion.
         if (enabled(RegistryPerks.SPELL_AMPLIFIER, player)
-                && (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC))) {
+                && com.otectus.runicskills.common.combat.SpellDamage.countsFor(RegistryPerks.SPELL_AMPLIFIER, source)) {
             bonus += config.spellAmplifierPercent / 100.0;
         }
 
-        // Elemental Master — "elemental spell damage". Fire, ice and lightning are the elements
-        // vanilla models as damage types.
+        // Elemental Master — fire, ice and lightning, including the elemental schools of a spell mod.
         if (enabled(RegistryPerks.ELEMENTAL_MASTER, player) && isElemental(source)) {
             bonus += config.elementalMasterPercent / 100.0;
         }
@@ -230,10 +230,7 @@ public class ArcanePerkHandler {
     }
 
     private static boolean isElemental(DamageSource source) {
-        return source.is(DamageTypeTags.IS_FIRE)
-                || source.is(DamageTypeTags.IS_LIGHTNING)
-                || source.is(DamageTypeTags.IS_FREEZING)
-                || source.is(DamageTypes.FREEZE);
+        return source.is(com.otectus.runicskills.registry.RegistryTags.DamageTypes.ELEMENTAL);
     }
 
     /**

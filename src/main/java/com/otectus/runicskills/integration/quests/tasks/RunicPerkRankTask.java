@@ -48,7 +48,7 @@ public class RunicPerkRankTask extends AbstractRunicTask {
         SkillCapability cap = SkillCapability.get(player);
         Perk perk = RegistryPerks.getPerk(perkName);
         if (cap == null || perk == null) return 0L;
-        return cap.getPerkRank(perk) >= requiredRank ? 1L : 0L;
+        return perk.isEnabled(player) && cap.getPerkRank(perk) >= requiredRank ? 1L : 0L;
     }
 
     @Override

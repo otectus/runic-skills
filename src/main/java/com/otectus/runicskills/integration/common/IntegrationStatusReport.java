@@ -138,7 +138,8 @@ public final class IntegrationStatusReport {
                     "related project, not an integration target of this edition");
         }
         boolean versionVerified = !installed.isEmpty() && installed.entrySet().stream()
-                .allMatch(e -> e.getValue().equals(spec.verifiedVersions().get(e.getKey())));
+                .allMatch(e -> e.getValue().equals(spec.verifiedVersions().get(e.getKey()))
+                        || HookProfiles.isAnyVerifiedVersion(e.getKey(), e.getValue()));
         if (installed.isEmpty()) return new Entry(spec, State.ABSENT, installed, false, hooks, problems, "not installed");
         if (spec.configToggle() != null && !toggle(spec.configToggle())) {
             return new Entry(spec, State.DISABLED, installed, versionVerified, hooks, problems, spec.configToggle() + " = false");
@@ -160,6 +161,30 @@ public final class IntegrationStatusReport {
         if (!problems.isEmpty()) return new Entry(spec, State.FAILED_VERIFICATION, installed, versionVerified, hooks, problems, String.join("; ", problems));
         if (skippedForVersion) return new Entry(spec, State.UNSUPPORTED_VERSION, installed, false, hooks, problems,
                 "installed build differs from the verified " + spec.verifiedVersions() + "; its version-gated hooks stood down");
+        if (spec.mods().contains(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID) && spec.mods().size() == 1) {
+            var pcState = com.otectus.runicskills.integration.ParCoolCompatibilityStatus.effectiveState();
+            if (pcState == com.otectus.runicskills.integration.ParCoolCompatibilityStatus.State.FAILED) {
+                return new Entry(spec, State.FAILED_VERIFICATION, installed, versionVerified, hooks,
+                        List.of("ParCool postApply hook verification failed"),
+                        com.otectus.runicskills.integration.ParCoolCompatibilityStatus.describe());
+            }
+            if (pcState == com.otectus.runicskills.integration.ParCoolCompatibilityStatus.State.UNSUPPORTED_VERSION) {
+                return new Entry(spec, State.UNSUPPORTED_VERSION, installed, false, hooks, problems,
+                        com.otectus.runicskills.integration.ParCoolPresence.verificationDetail());
+            }
+        }
+        if ("epicfight".equals(spec.id())) {
+            var efState = com.otectus.runicskills.integration.EpicFightCompatibilityStatus.effectiveState();
+            if (efState == com.otectus.runicskills.integration.EpicFightCompatibilityStatus.State.FAILED) {
+                return new Entry(spec, State.FAILED_VERIFICATION, installed, versionVerified, hooks,
+                        List.of("Epic Fight adapter failed verification"),
+                        com.otectus.runicskills.integration.EpicFightCompatibilityStatus.describe());
+            }
+            if (efState == com.otectus.runicskills.integration.EpicFightCompatibilityStatus.State.UNSUPPORTED_VERSION) {
+                return new Entry(spec, State.UNSUPPORTED_VERSION, installed, false, hooks, problems,
+                        com.otectus.runicskills.integration.EpicFightPresence.verificationDetail());
+            }
+        }
         for (IntegrationModule module : IntegrationModule.values()) {
             if (module == IntegrationModule.TOM || !spec.mods().contains(module.modId)) continue;
             var state = IntegrationRuntime.check(module, IntegrationAvailability.Feature.PERKS,
@@ -229,6 +254,12 @@ public final class IntegrationStatusReport {
         }
         stackDetail.add("participants", participantsArr);
         root.add("stack_representation_detail", stackDetail);
+        JsonObject parcoolDetail = new JsonObject();
+        com.otectus.runicskills.integration.ParCoolCompatibilityStatus.capabilities().forEach(parcoolDetail::addProperty);
+        root.add("parcool_detail", parcoolDetail);
+        JsonObject epicFightDetail = new JsonObject();
+        com.otectus.runicskills.integration.EpicFightCompatibilityStatus.capabilities().forEach(epicFightDetail::addProperty);
+        root.add("epicfight_detail", epicFightDetail);
         Map<State, Integer> counts = new EnumMap<>(State.class);
         JsonArray rows = new JsonArray();
         for (Entry entry : entries) {

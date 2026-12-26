@@ -1,6 +1,6 @@
 # Moving a Forge 1.20.1 Runic Skills world to NeoForge 1.21.1
 
-For server operators and pack authors taking a world played with Runic Skills on Forge 1.20.1 (2.4.0
+For server operators and pack authors taking a world played with Runic Skills on Forge 1.20.1 (2.5.3
 or earlier) to the NeoForge 1.21.1 edition. The edition reads Forge-era saves; nothing has to be
 exported or converted by hand. What it cannot carry is listed in §3.
 
@@ -11,9 +11,10 @@ exported or converted by hand. What it cannot carry is listed in §3.
 2. Move the rest of the pack to Minecraft 1.21.1 and NeoForge first. Runic Skills declares
    NeoForge `[21.1.265,21.2)`. Each optional integration has its own verified build; see
    [`compat/neoforge-1.21.1.json`](../compat/neoforge-1.21.1.json) or the table in the README.
-3. Install `runicskills-<version>-neoforge-1.21.1.jar` on the server and on every client. The network
-   protocol is `21`; a client with another version, or without Runic Skills, is refused while it
-   connects, with NeoForge's channel-mismatch screen.
+3. Install `runicskills-2.5.3-neoforge-1.21.1.jar` on the server and on every client. The network
+   protocol is `23`, paired with the early `runicskills:stack_wire` configuration handshake; a client
+   with another version, a mismatched stack-count provider, or without Runic Skills is refused while
+   it connects, with NeoForge's channel-mismatch screen.
 
 ## 2. What happens on the first start
 
@@ -63,7 +64,7 @@ mixin's decision, so you can confirm the pack's integrations are `supported` bef
   `attributeslib`). An entry naming an id that no longer exists does nothing and is left in place;
   automatic gates rebuild themselves from the installed registries.
 * **Titan's Grip with Spartan's two-handed weapons.** The Spartan port has no two-handed trait;
-  Titan's Grip works through Better Combat.
+  Titan's Grip works through Better Combat (`2.4.0`) and Epic Fight (`21.18.0`).
 
 ## 4. Configuration
 

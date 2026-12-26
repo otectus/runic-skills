@@ -124,4 +124,30 @@ class ParCoolActionCatalogTest {
         assertTrue(ParCoolSkillTreeModel.isParCoolStaminaPassive("parcool_stamina_recovery"));
         assertFalse(ParCoolSkillTreeModel.isParCoolStaminaPassive("parcool_fast_run_speed"));
     }
+
+    @Test
+    void v3ActionMappingCoversTwentyOnePerksAndLeavesOnlyCastawayAndFastRunSpeedDormant() {
+        assertEquals(Set.of("parcool_castaway"), ParCoolSkillTreeModel.V3_UNAVAILABLE_PERK_IDS);
+        assertEquals(Set.of("parcool_fast_run_speed"), ParCoolSkillTreeModel.V3_UNAVAILABLE_PASSIVE_IDS);
+
+        Set<String> mappedPerkIds = new HashSet<>(ParCoolSkillTreeModel.V3_ACTION_CLASS_TO_PERK_ID.values());
+        assertEquals(21, mappedPerkIds.size(), "21 of 22 ParCool perks map to verified 3.4.3.3 actions");
+        assertFalse(mappedPerkIds.contains("parcool_castaway"));
+        for (ParCoolSkillTreeModel.Node node : ParCoolSkillTreeModel.all()) {
+            if ("parcool_castaway".equals(node.perkId())) {
+                assertFalse(ParCoolSkillTreeModel.isV3PerkSupported(node.perkId()));
+            } else {
+                assertTrue(ParCoolSkillTreeModel.isV3PerkSupported(node.perkId()),
+                        "Expected v3 support for " + node.perkId());
+                assertTrue(mappedPerkIds.contains(node.perkId()),
+                        "Missing v3 action mapping for " + node.perkId());
+            }
+        }
+        assertEquals("parcool_hang_down", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("HangDown"));
+        assertEquals("parcool_hang_down", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("JumpFromBar"));
+        assertEquals("parcool_trick_jump", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("Flipping"));
+        assertEquals("parcool_breakfall", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("Tap"));
+        assertEquals("parcool_breakfall", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("BreakfallReady"));
+        assertNull(ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("RideZipline"));
+    }
 }

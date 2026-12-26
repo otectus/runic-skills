@@ -7000,13 +7000,13 @@ public class HandlerCommonConfig {
     @Clamp(min = -1)
     public int masterSmithRequiredLevel = 24;
 
-    // ── ParCool! 4.x Skill Tree Integration (since 2.4.3) ──
-    @SerialEntry(comment = "Master toggle for ParCool 4.x Skill Tree integration. When true and ParCool 4.x is installed, ParCool's native Skill Tree UI and XP-unlocking are disabled and transferred to Runic Skills' perks, passives, and equipment locks. Read live; /skillsreload takes effect in both directions.")
+    // ── ParCool! 3.4.3.3-NF + 4.0.2.0 Integration (since 2.4.6; v3 added in 2.5.2) ──
+    @SerialEntry(comment = "Master toggle for ParCool integration (verified pins: 3.4.3.3-NF and 4.0.2.0). On ParCool 4.0.2.0, ParCool's native Skill Tree UI and XP-unlocking are disabled and transferred to Runic Skills. On ParCool 3.4.3.3-NF (which has no native Skill Tree), Runic Skills provides optional action gating and stamina passives. Read live; /skillsreload takes effect in both directions.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableParCoolIntegration = true;
 
-    @SerialEntry(comment = "When true, Runic Skills perks gate ParCool's 22 learnable Skill Tree actions. When false (with the integration on), ParCool's Skill Tree stays disabled, the ParCool action perks are disabled, and every learnable action is available without learning.")
+    @SerialEntry(comment = "When true, Runic Skills perks gate ParCool parkour actions (all 22 Skill Tree actions on 4.0.2.0; 21 actions on 3.4.3.3-NF with parcool_castaway dormant). When false (with the integration on), ParCool action perks stand down and actions are natively ungated.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableParCoolActionGating = true;
@@ -7030,6 +7030,17 @@ public class HandlerCommonConfig {
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean parcoolCompatibilityDiagnostics = true;
+
+    // ── Epic Fight Integration (since 2.5.2) ──
+    @SerialEntry(comment = "Master toggle for Epic Fight combat interoperability. When true and a compatible Epic Fight build is installed, Runic Skills enforces item locks on Epic Fight attacks/skills/guards before stamina spend, resolves offhand/swapped weapons on Epic Fight hits, deduplicates primary per-swing procs across multi-target sweeps, bridges DodgeSuccessEvent to Phantom Strike, and exposes Epic Fight two-handed weapons to Titan's Grip. Read live via /skillsreload.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean enableEpicFightIntegration = true;
+
+    @SerialEntry(comment = "Log Epic Fight integration status and ParCool/Epic ParCool coexistence details at startup and report them in /skills integrations status.")
+    @AutoGen(category = "common", group = "integrations")
+    @Boolean(formatter = Boolean.Formatter.ON_OFF)
+    public boolean epicFightCompatibilityDiagnostics = true;
 
     @SerialEntry(comment = "Dexterity level required for ParCool: Crawl (reference cap 32; 0 disables).")
     @AutoGen(category = "common", group = "integrations")

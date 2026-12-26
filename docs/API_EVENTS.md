@@ -1,6 +1,6 @@
-# Runic Skills — Public Event API
+# Runic Skills — Public Event API (NeoForge 1.21.1)
 
-Eight events live on the **Forge bus** (`MinecraftForge.EVENT_BUS`): seven `PlayerEvent` subclasses plus `BlockBreakCommittedEvent`, which extends `net.minecraftforge.eventbus.api.Event` directly rather than `PlayerEvent`. Subscribers can observe and (where applicable) cancel skill-level-ups, passive-level changes, perk toggles, title unlocks, Power procs, and committed block breaks, and observe respecs.
+Eight events live on the **NeoForge game event bus** (`NeoForge.EVENT_BUS`): seven `PlayerEvent` subclasses plus `BlockBreakCommittedEvent`, which extends `net.neoforged.bus.api.Event` directly rather than `PlayerEvent`. Cancellable events implement `net.neoforged.bus.api.ICancellableEvent`. Subscribers can observe and (where applicable) cancel skill-level-ups, passive-level changes, perk toggles, title unlocks, Power procs, and committed block breaks, and observe respecs.
 
 | Event | Cancelable | Fires from | Fields |
 |---|---|---|---|
@@ -11,7 +11,7 @@ Eight events live on the **Forge bus** (`MinecraftForge.EVENT_BUS`): seven `Play
 | [`TitleEarnedEvent`](../src/main/java/com/otectus/runicskills/event/TitleEarnedEvent.java) | ❌ | `Title.setRequirement` when `unlockTitle` flips false→true | `Title title` |
 | [`PowerProcEvent`](../src/main/java/com/otectus/runicskills/event/PowerProcEvent.java) | ❌ | `PowerDispatch.fireProc`, **after** the Power's behaviour has committed | `Power power`, `Entity target` (nullable), `Vec3 origin`, `int variant`, `int intensity`, `boolean critical`, `boolean ownerOnly` |
 | [`RespecEvent`](../src/main/java/com/otectus/runicskills/event/RespecEvent.java) | ❌ | `RespecCommand.respec`, **after** every skill is reset to 1, perk ranks and passives to 0 and Power slots and cooldowns cleared, and **before** the attribute pass and the client sync — so a subscriber that restores a grant (a class layer's starting levels and perks) is carried by the same sync. Since 2.4.0. | (none beyond the player) |
-| [`BlockBreakCommittedEvent`](../src/main/java/com/otectus/runicskills/common/actions/BlockBreakCommittedEvent.java) | ❌ | `ServerPlayerGameMode.destroyBlock` after the block is removed and `Block.playerDestroy` has run (loot is dropped); also from native area-harvest children in `ToolHarvestLogic.breakBlock` via the Tinkers' Construct integration | `ServerLevel level`, `BlockPos pos` (immutable), `BlockState state` (pre-removal), `ServerPlayer player`, `ItemStack tool` (copy, pre-damage) |
+| [`BlockBreakCommittedEvent`](../src/main/java/com/otectus/runicskills/common/actions/BlockBreakCommittedEvent.java) | ❌ | `ServerPlayerGameMode.destroyBlock` after the block is removed and `Block.playerDestroy` has run (loot is dropped) | `ServerLevel level`, `BlockPos pos` (immutable), `BlockState state` (pre-removal), `ServerPlayer player`, `ItemStack tool` (copy, pre-damage) |
 
 ## Cancellation semantics
 
@@ -25,14 +25,14 @@ When a `Pre` or level-up event is cancelled:
   it atomically, so the event now fires **once per accepted request**, with `oldLevel` and
   `newLevel` spanning the whole move. A subscriber counting events to count levels needs
   `newLevel - oldLevel` instead.
-- **`PerkToggleEvent.Pre`** — rank change and cooldown application are both skipped. A `SyncSkillCapabilityCP` resynchronizes the client to undo any optimistic UI state.
+- **`PerkToggleEvent.Pre`** — rank change and cooldown application are both skipped. A `SyncSkillCapabilityCP` resynchronizes the client to undo any optimistic UI state. Repeated no-op requests (`0 -> 0` or `1 -> 1`), negative/out-of-range rank requests, and reentrant toggles during an in-flight `Pre`/`Post` callback are rejected before firing `Pre`, guaranteeing exact once-only state transitions.
 
 Subscribers should treat cancellation as authoritative: don't queue follow-up packets from a cancelled handler.
 
 ## Example — Java mod subscriber
 
 ```java
-@Mod.EventBusSubscriber(modid = "myaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = "myaddon", bus = EventBusSubscriber.Bus.GAME)
 public class MyAddon {
     @SubscribeEvent
     public static void onSkillUp(SkillLevelUpEvent event) {
@@ -53,6 +53,15 @@ public class MyAddon {
 }
 ```
 
+## Addon Hooks (`2.4.0+`)
+
+Addon mods can also install O(1) static hooks during mod construction without Runic Skills depending on the addon (every hook fails open to stock configuration if it throws):
+
+- **`SkillCapHooks`** (`com.otectus.runicskills.common.progression.SkillCapHooks`): `skillCapBonus`, `globalCapBonus`, and `earnedLevelAdjust`.
+- **`ContentGateHooks`** (`com.otectus.runicskills.registry.ContentGateHooks`): `perkAvailable` and `powerAvailable`.
+- **`ProgressionHooks`** (`com.otectus.runicskills.common.progression.ProgressionHooks`): `serverLevelUpVeto`, `clientLevelUpVeto`, and `levelUpDiscount`.
+- **`ProgressionService.Cause.CLASS`**: class-layer grants bypassing the global cap (`event.cause === 'class'` in KubeJS).
+
 ## Example — KubeJS script (server_scripts/)
 
 Since 2.0.5, Runic Skills posts its own custom event to KubeJS server_scripts, where a cancellation is authoritative and charges no XP. See [`docs/KUBEJS.md`](KUBEJS.md) for the full reference:
@@ -66,92 +75,37 @@ RunicSkillsEvents.skillLevelUp(event => {
 })
 ```
 
-This is the supported KubeJS route. The old `ForgeEvents` bridge is not available in server_scripts.
+This is the supported KubeJS route.
 
 ## Advancement criteria (quest-pack integration)
 
-Three vanilla-style advancement criteria, registered on every install whether or not Tinker's
-Construct is present (`common/advancements/RunicCriteriaTriggers.java`, registered from
-`FMLCommonSetupEvent` via `enqueueWork` — `RunicSkills.java:220-222`). They are fired from the
-committed, once-per-take points inside the Tinkers' station bridge, never from a preview, a quote,
-or a hopper transfer, so a server without Tinkers' Construct registers all three and simply never
-fires them.
+Three vanilla-style advancement criteria remain registered on NeoForge 1.21.1 (`common/advancements/RunicCriteriaTriggers.java`) for datapack and world-upgrade compatibility, though they do not fire on this edition because Tinkers' Construct is omitted (`OmittedIntegrations.TINKERS`):
 
-| Criterion id | Fires when |
+| Criterion id | Purpose on Forge 1.20.1 (dormant on 1.21.1 NeoForge) |
 |---|---|
-| `runicskills:tinker_assembly` | A native Tinkers' tool is assembled at a station (`TConstructStationBridge.onStationCraft`, on `CraftOperationKind.ASSEMBLY`) |
-| `runicskills:tinker_paid_repair` | A native station repair actually restores durability, paid for with materials (same call site, on `CraftOperationKind.REPAIR` with `nativeRestored > 0`) |
-| `runicskills:great_work` | The Great Work Power's three distinct station operations (assembly, repair, cast) all complete inside its window (`TConstructPowerDispatcher.greatWorkStep`, on the Power proccing) |
-
-Each takes the same optional `item` condition as any vanilla `ItemPredicate` criterion:
-
-```json
-"criteria": {
-  "first_tool": {
-    "trigger": "runicskills:tinker_assembly",
-    "conditions": { "item": { "items": ["tconstruct:pickaxe"] } }
-  }
-}
-```
-
-This mod ships no advancement of its own against these criteria — they exist for a quest pack to
-build on. See [`KUBEJS.md`](KUBEJS.md#tinkers-construct-tinkering-events) for the KubeJS-side
-`tinkerOperationCheck` / `tinkerOperationCompleted` / `tinkerToolLevelChanged` events, which observe
-the same station operations from scripts rather than from advancement files.
+| `runicskills:tinker_assembly` | Native Tinkers' tool assembly at a station |
+| `runicskills:tinker_paid_repair` | Native paid station repair restoring durability |
+| `runicskills:great_work` | The Great Work Power completing its three distinct station operations |
 
 ## Stability commitment
 
-The first four events are public API since 1.2.0; `PowerProcEvent` since 2.0.1; `RespecEvent` since 2.4.0. The class signatures
-(fields, getters, `@Cancelable` status) won't change across minor versions. Field semantics (when the
-event fires, what mutation has happened) won't change without a `CHANGELOG` migration note. Removal
-would require a major version bump.
+The first four events are public API since 1.20.1 `1.2.0`; `PowerProcEvent` since `2.0.1`; `RespecEvent` since `2.4.0`. The class signatures (fields, getters, cancellability) won't change across minor versions. Field semantics (when the event fires, what mutation has happened) won't change without a `CHANGELOG` migration note. Removal would require a major version bump.
 
-**`PassiveLevelUpEvent`'s firing semantics did change in 2.0.0** — see the note above. It carried a
-`CHANGELOG` entry, which is what that commitment requires, but it is the kind of change to read for
-before upgrading a subscriber.
+**`PassiveLevelUpEvent`'s firing semantics did change in 2.0.0** — see the note above.
 
-If you need a new event surface that doesn't exist yet, open an issue at [github.com/otectus/runicskills/issues](https://github.com/otectus/runicskills/issues).
+If you need a new event surface that doesn't exist yet, open an issue at [github.com/otectus/runic-skills/issues](https://github.com/otectus/runic-skills/issues).
 
 ---
 
 ## Network protocol and packets
 
-The mod syncs gameplay state to clients via a versioned custom Forge network channel. Clients on a
-mismatched protocol version are refused at join with a clear error. The current protocol version is
-**13** (since 2.1.0); the version matrix in [`../README.md`](../README.md#version-matrix) lists
-which releases use which protocol.
+The NeoForge 1.21.1 edition syncs gameplay state to clients via typed NeoForge `CustomPacketPayload` channels (`RegisterPayloadHandlersEvent`, required). Clients without Runic Skills, on a mismatched protocol version, or using a mismatched stack-count provider are refused during configuration before play packets exchange. The current protocol version on **1.21.1 NeoForge** is **`23`** (since `2.5.3`, paired with the early `runicskills:stack_wire` configuration handshake); the version matrix in [`../README.md`](../README.md#version-matrix) lists which releases use which protocol.
 
-### Protocol 13 (2.1.0): Mining prediction
+### Protocol evolution (NeoForge 1.21.1 edition)
 
-`TConstructMiningCP` sends the server's temporary mining-speed bonus and its selected hotbar slot
-to that player. The client uses the bounded snapshot for block-breaking prediction; it cannot
-request or authorize a bonus. Protocol 12 peers are refused during channel negotiation.
-
-### Protocol 12 (2.0.7+): Workshop networking
-
-Three packets for Tinkers' Construct workshop focus, added in 2.0.7:
-
-| Packet | Direction | Purpose |
+| Version | Release | Added / Changed |
 |---|---|---|
-| `WorkshopFocusSP` | Client → Server | Player requests to focus a controller, associate a casting block, or release their focus |
-| `WorkshopStatusCP` | Server → Client | Server sends the player's current focus status (controller position, remaining time, bonus %, etc.), at most twice per second |
-| `StationQuoteCP` | Server → Client | Server sends a preview of what the player would receive from the station they are looking at, only when inputs or result change |
-
-**Validation rules for `WorkshopFocusSP` (server-side):**
-- Sender must be a real player and rate-limited (one per ~250ms).
-- The container ID must match the player's currently open menu.
-- The revision token must match the player's current focus token.
-- Only after token validation does the server check world state: distance (before chunk loads), chunk-loaded state (before Tinkers' type checks).
-- A packet that names a coordinate outside chunk-loaded space is refused without the server ever asking whether that chunk should exist.
-
-The two client-bound packets carry presentation data only — quotes and focus status — never authorization. Taking a crafted item or modifying a focus goes through the native menus and the server-authoritative control flow.
-
-### Protocol evolution
-
-| Version | Added | Removed | Changed |
-|---|---|---|---|
-| 13 | `TConstructMiningCP` | — | Temporary Tinkers' mining bonuses synchronized for client prediction |
-| 12 | `WorkshopFocusSP`, `WorkshopStatusCP`, `StationQuoteCP` | — | — |
-| 11 | `PowerOverridesSyncCP`, `PowerProcCP`, `PowerEquipSP` | — | `GameplayConfigCP` payload (1,133 fields generated instead of 128 hand-listed); `PassiveLevelUpSP`/`PassiveLevelDownSP` replaced by `AdjustPassiveSP` (batched, handles bulk clicks) |
-| 10 | (see 2.0.0 release) | `CommonConfigSyncCP`, `DynamicConfigSyncCP` | `SyncSkillCapabilityCP` (resource locations are now length-bounded instead of 32,767-character strings) |
-| 9 | — | — | `PassiveLevelUpSP`/`PassiveLevelDownSP` payloads (passive-level arrays moved from packed strings to length-prefixed varints) |
+| `23` | `2.5.3` | `FeatureAvailabilityCP` syncs feature availability from the server |
+| `22` | `2.5.2` | `ConfigSyncCP` adds Epic Fight interoperability config fields (`enableEpicFightIntegration`, `epicFightCompatibilityDiagnostics`); retains `runicskills:stack_wire` configuration handshake |
+| `21` | `2.4.6`–`2.5.1` | Adds live-synced ParCool integration fields (`2.4.6+`) and early `runicskills:stack_wire` configuration handshake (`2.4.9`/`2.5.1`) |
+| `20` | `2.4.1` | Initial NeoForge 1.21.1 typed-payload protocol (merges `GameplayConfigCP` into chunked `ConfigSyncCP`; omits Tinkers'/Immersive-only packets) |

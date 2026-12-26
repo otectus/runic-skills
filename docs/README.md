@@ -2,7 +2,7 @@
 
 ## NeoForge 1.21.1 edition
 
-This branch is the NeoForge 1.21.1 edition (2.4.9), a port of the Forge 1.20.1 line. Read these first:
+This branch is the NeoForge 1.21.1 edition (2.5.3), a native port brought to parity with the Forge 1.20.1 `2.5.3` release. Read these first:
 
 | Document | Answers |
 | --- | --- |

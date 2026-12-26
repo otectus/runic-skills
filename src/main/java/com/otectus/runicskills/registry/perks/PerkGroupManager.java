@@ -50,7 +50,8 @@ public final class PerkGroupManager {
             if (entry == null) continue;
             String path = entry.contains(":") ? entry.substring(entry.indexOf(':') + 1) : entry;
             var perk = RegistryPerks.getPerk(path);
-            if (perk != null && counted.add(perk.getMod() + ":" + perk.getName()) && capability.isPerkActive(perk)) count++;
+            if (perk != null && counted.add(perk.getMod() + ":" + perk.getName()) && capability.isPerkActive(perk)
+                    && !RegistryPerks.isDisabled(perk)) count++;
         }
         return count;
     }

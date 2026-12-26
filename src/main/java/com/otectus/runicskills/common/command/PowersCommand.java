@@ -63,7 +63,8 @@ public class PowersCommand {
             (ctx, builder) -> {
                 String input = builder.getRemaining().toLowerCase();
                 for (Power p : RegistryPowers.getCachedValues()) {
-                    if (p.getName().startsWith(input)) builder.suggest(p.getName());
+                    if (p.getName().startsWith(input)
+                            && com.otectus.runicskills.registry.powers.PowerAvailability.available(p)) builder.suggest(p.getName());
                 }
                 return builder.buildFuture();
             };
@@ -81,6 +82,9 @@ public class PowersCommand {
                         if (name.startsWith(input)) builder.suggest(name);
                     }
                 }
+                for (String name : cap.suspendedPowers) {
+                    if (name.startsWith(input)) builder.suggest(name);
+                }
                 return builder.buildFuture();
             };
 
@@ -95,14 +99,21 @@ public class PowersCommand {
                     .withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD), false);
             for (Power p : RegistryPowers.getByTier(tier)) {
                 boolean equipped = cap != null && cap.isPowerEquipped(p);
-                boolean disabled = RegistryPowers.isDisabled(p);
+                var availability = com.otectus.runicskills.registry.availability.Availability.of(p);
+                boolean disabled = !availability.usable();
+                boolean suspended = cap != null && cap.isPowerSuspended(p);
                 ChatFormatting color = disabled ? ChatFormatting.DARK_GRAY
                         : equipped ? ChatFormatting.GREEN
                         : ChatFormatting.GRAY;
                 MutableComponent line = Component.literal("  " + p.getName() + " ").withStyle(color)
                         .append(Component.translatable(p.getKey()).withStyle(color))
-                        .append(Component.literal(disabled ? " [disabled]" : equipped ? " [equipped]" : "")
-                                .withStyle(disabled ? ChatFormatting.RED : ChatFormatting.GREEN));
+                        .append(Component.literal(equipped ? " [equipped]" : suspended ? " [suspended]" : "")
+                                .withStyle(equipped ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+                if (!availability.isNative()) {
+                    line.append(Component.literal(disabled ? " [unavailable: " : " [standalone: ")
+                            .append(availability.describe()).append("]")
+                            .withStyle(disabled ? ChatFormatting.RED : ChatFormatting.DARK_AQUA));
+                }
                 ctx.getSource().sendSuccess(() -> line, false);
             }
         }
@@ -127,6 +138,7 @@ public class PowersCommand {
         printRow(ctx, "Marks", cap.equippedMarks);
         printRow(ctx, "Seals", cap.equippedSeals);
         printRow(ctx, "Crown", cap.equippedCrown.isEmpty() ? List.of() : List.of(cap.equippedCrown));
+        if (!cap.suspendedPowers.isEmpty()) printRow(ctx, "Suspended", cap.suspendedPowers);
 
         return Command.SINGLE_SUCCESS;
     }

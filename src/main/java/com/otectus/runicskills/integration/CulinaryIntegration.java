@@ -3,11 +3,10 @@ package com.otectus.runicskills.integration;
 import com.otectus.runicskills.common.util.CulinaryNamespaces;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
+import com.otectus.runicskills.registry.events.StandaloneFallbackHandler;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -108,25 +107,7 @@ public class CulinaryIntegration {
             }
         }
 
-        // NOURISHING_MEAL — a share of the meal's saturation again as bonus saturation. Saturation is
-        // capped at the current food level (vanilla rule), so this can never grant infinite buffer.
-        if (RegistryPerks.NOURISHING_MEAL != null && RegistryPerks.NOURISHING_MEAL.get().isEnabled(player)) {
-            // 1.21's saturation() is already nutrition x modifier x 2, the value computed here on 1.20.1.
-            float vanillaSaturation = food.saturation();
-            float bonus = vanillaSaturation * cfg.nourishingMealPercent / 100.0f;
-            if (bonus > 0) {
-                FoodData data = player.getFoodData();
-                data.setSaturation(Math.min(data.getSaturationLevel() + bonus, data.getFoodLevel()));
-            }
-        }
-
-        // COMFORT_FOOD — chance for a warm meal to clear one harmful effect.
-        if (RegistryPerks.COMFORT_FOOD != null && RegistryPerks.COMFORT_FOOD.get().isEnabled(player)
-                && player.getRandom().nextDouble() < cfg.comfortFoodPercent / 100.0) {
-            player.getActiveEffects().stream()
-                    .filter(e -> e.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
-                    .findFirst()
-                    .ifPresent(e -> player.removeEffect(e.getEffect()));
-        }
+        if (RegistryPerks.NOURISHING_MEAL.get().isEnabled(player)) StandaloneFallbackHandler.nourish(player, food);
+        if (RegistryPerks.COMFORT_FOOD.get().isEnabled(player)) StandaloneFallbackHandler.comfort(player);
     }
 }

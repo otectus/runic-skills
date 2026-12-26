@@ -52,9 +52,12 @@ public final class HookProfiles {
     public static final Profile PARCOOL = new Profile("parcool", "4.0.2.0",
             List.of("MixParCoolParkourability", "MixParCoolActionCapabilities",
                     "MixParCoolGuiHelper", "MixParCoolSettingScreen"));
+    public static final Profile PARCOOL_V3 = new Profile("parcool", "3.4.3.3",
+            List.of("MixParCoolV3Parkourability", "MixParCoolV3ActionInfo",
+                    "MixParCoolV3PlayerDamageHandler", "MixParCoolV3ActionStatePayload"));
 
     public static final List<Profile> ALL = List.of(APOTHEOSIS, APOTHIC_ENCHANTING, BETTER_COMBAT, ARS_NOUVEAU,
-            POINT_BLANK, IRONS_SPELLBOOKS, MINECOLONIES, APPRENTICES_CODEX, PARCOOL);
+            POINT_BLANK, IRONS_SPELLBOOKS, MINECOLONIES, APPRENTICES_CODEX, PARCOOL, PARCOOL_V3);
 
     /**
      * What the mixin plugin decided for one mixin. {@code APPLIED} means Mixin was told to apply it;
@@ -116,13 +119,36 @@ public final class HookProfiles {
                 .map(mod -> mod.getVersion().toString()).findFirst().orElse(null);
     }
 
+    /** Whether any verified hook profile for {@code modId} targets {@code installedVersion}. */
+    public static boolean isAnyVerifiedVersion(String modId, String installedVersion) {
+        if (modId == null || installedVersion == null) return false;
+        for (Profile p : ALL) {
+            if (modId.equals(p.modId()) && installedVersion.equals(p.version())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether {@code profile}'s target is installed at exactly the verified version, recording why not. */
     public static boolean applies(String mixinSimpleName, Profile profile) {
         String installed = installedVersion(profile.modId());
-        Decision decision = installed == null ? Decision.ABSENT
-                : profile.version().equals(installed) ? Decision.APPLIED : Decision.UNSUPPORTED_VERSION;
-        record(mixinSimpleName, decision, profile.modId() + " " + (installed == null ? "absent" : installed)
-                + (decision == Decision.UNSUPPORTED_VERSION ? " (verified: " + profile.version() + ")" : ""));
+        Decision decision;
+        String detail;
+        if (installed == null) {
+            decision = Decision.ABSENT;
+            detail = profile.modId() + " absent";
+        } else if (profile.version().equals(installed)) {
+            decision = Decision.APPLIED;
+            detail = profile.modId() + " " + installed;
+        } else if (isAnyVerifiedVersion(profile.modId(), installed)) {
+            decision = Decision.DEFERRED;
+            detail = profile.modId() + " " + installed + " (handled by sibling profile; this hook targets " + profile.version() + ")";
+        } else {
+            decision = Decision.UNSUPPORTED_VERSION;
+            detail = profile.modId() + " " + installed + " (verified: " + profile.version() + ")";
+        }
+        record(mixinSimpleName, decision, detail);
         return decision == Decision.APPLIED;
     }
 

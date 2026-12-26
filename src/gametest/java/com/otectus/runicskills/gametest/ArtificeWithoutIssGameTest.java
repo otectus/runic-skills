@@ -104,6 +104,14 @@ public class ArtificeWithoutIssGameTest {
         for (String id : TConstructPowers.ids()) {
             Power power = RegistryPowers.getPower(id);
             PowerEligibility.Result verdict = PowerEligibility.evaluateEquip(player, power);
+            if (!net.neoforged.fml.ModList.get().isLoaded("tconstruct")) {
+                // The dependency these name is Tinkers' and never Iron's.
+                if (verdict.reason() != PowerEligibility.Reason.MISSING_DEPENDENCY
+                        || !com.otectus.runicskills.registry.availability.Availability.of(power).detail().startsWith("Tinkers' Construct")) {
+                    throw new GameTestAssertException(id + " without Tinkers' reads " + verdict.reason());
+                }
+                continue;
+            }
             if (NOT_REGISTERED.contains(verdict.reason())) {
                 throw new GameTestAssertException(id + " was refused with " + verdict.reason()
                         + "; the twelve are implemented and registered, so that verdict is wrong"

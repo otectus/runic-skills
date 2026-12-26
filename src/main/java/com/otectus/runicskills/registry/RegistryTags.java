@@ -44,6 +44,9 @@ public class RegistryTags {
          */
         public static final TagKey<Item> KEYSTONE_ELIGIBLE = tag("keystone_eligible");
 
+        /** Cooked vanilla meals, for Nourishing Meal and Comfort Food when no culinary mod is present. */
+        public static final TagKey<Item> STANDALONE_MEALS = tag("standalone_meals");
+
         public static TagKey<Item> tag(String name) {
             return ItemTags.create(ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, name));
         }
@@ -73,6 +76,20 @@ public class RegistryTags {
          */
         public static final TagKey<net.minecraft.world.damagesource.DamageType> AFFECTED_BY_MAGIC_RESISTANCE =
                 tag("affected_by_magic_resistance");
+
+        /**
+         * Damage that a spell or vanilla magic deals. Vanilla files only potions, guardian beams and
+         * evoker fangs under magic; every spell mod registers types of its own, and none of them is in
+         * a shared tag. Separate from {@link #AFFECTED_BY_MAGIC_RESISTANCE}, because a spell mod
+         * already applies its own resistance to its own damage.
+         */
+        public static final TagKey<net.minecraft.world.damagesource.DamageType> SPELL = tag("spell_damage");
+
+        /** Fire, ice and lightning, whether from the world or from a spell. */
+        public static final TagKey<net.minecraft.world.damagesource.DamageType> ELEMENTAL = tag("elemental_damage");
+
+        /** Spells of the Eldritch school. Empty without a mod that adds one. */
+        public static final TagKey<net.minecraft.world.damagesource.DamageType> ELDRITCH = tag("eldritch_damage");
 
         public static TagKey<net.minecraft.world.damagesource.DamageType> tag(String name) {
             return TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,

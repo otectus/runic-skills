@@ -81,6 +81,8 @@ public class RegistryAttributes {
         com.otectus.runicskills.common.capability.SkillCapability skillCapability = com.otectus.runicskills.common.capability.SkillCapability.get(serverPlayer);
         if (skillCapability != null) {
             for (Passive passive : RegistryPassives.getCachedValues()) {
+                // Its mod is not installed. The attribute that would have carried the bonus is gone.
+                if (passive.attribute == null) continue;
                 removeInactiveDelegatedModifier(serverPlayer, passive);
                 boolean enabled = !RegistryPassives.isDisabled(passive);
                 // An empty levelsRequired array divided by zero and installed a NaN modifier,

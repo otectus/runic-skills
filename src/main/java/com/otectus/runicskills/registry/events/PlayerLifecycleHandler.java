@@ -17,6 +17,10 @@ import com.otectus.runicskills.network.packet.client.*;
 import com.otectus.runicskills.registry.*;
 import com.otectus.runicskills.registry.perks.PerkGroupsReloadListener;
 import com.otectus.runicskills.registry.powers.PowerOverridesReloadListener;
+import com.otectus.runicskills.registry.availability.FeatureReconciler;
+import com.otectus.runicskills.registry.availability.FeatureRequirements;
+import com.otectus.runicskills.registry.availability.FeatureRequirementsReloadListener;
+import com.otectus.runicskills.network.packet.client.FeatureAvailabilityCP;
 import com.otectus.runicskills.registry.title.Title;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -97,6 +101,9 @@ public class PlayerLifecycleHandler {
                 com.otectus.runicskills.network.ServerNetworking.sendToPlayer(new com.otectus.runicskills.network.packet.client.IntegrationStatusCP(), serverPlayer);
                 PerkGroupsSyncCP.sendToPlayer(serverPlayer);
                 PowerOverridesSyncCP.sendToPlayer(serverPlayer);
+                FeatureAvailabilityCP.sendToPlayer(serverPlayer);
+                // A save can hold perks and Powers whose mod was removed, or came back, since.
+                FeatureReconciler.refresh(serverPlayer);
                 // A Power cooldown that the save carried as remaining ticks becomes a deadline
                 // against the clock this session is running (§15.1). Done at login rather than at
                 // capability load because only here is the tick count the debt must be measured
@@ -222,6 +229,7 @@ public class PlayerLifecycleHandler {
         event.addListener(new PerkGroupsReloadListener());
         event.addListener(new com.otectus.runicskills.registry.skill.SkillVisualsReloadListener());
         event.addListener(new PowerOverridesReloadListener());
+        event.addListener(new FeatureRequirementsReloadListener());
         event.addListener(new com.otectus.runicskills.integration.common.IntegrationRulesReloadListener());
         // Master Researcher's recipe index is a snapshot of the recipe manager, and /reload
         // replaces every recipe in it. Nothing to prepare, so the listener is just the drop.
@@ -276,11 +284,14 @@ public class PlayerLifecycleHandler {
         // Tags, recipes and native material data are now committed. Rebuild once on the
         // server, then send that exact revision; clients never regenerate providers.
         com.otectus.runicskills.handler.HandlerSkill.getSkill();
+        // Tags are bound now, and a requirement may name one.
+        FeatureRequirements.invalidate();
         ConfigSyncCP.sendToAllPlayers();
         for (ServerPlayer player : event.getPlayerList().getPlayers()) {
             PerkGroupsSyncCP.sendToPlayer(player);
             PowerOverridesSyncCP.sendToPlayer(player);
-            SyncSkillCapabilityCP.send(player);
+            FeatureAvailabilityCP.sendToPlayer(player);
+            FeatureReconciler.refresh(player); // also sends the capability
         }
     }
 

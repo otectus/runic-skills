@@ -93,6 +93,7 @@ public class RunicSkills {
         com.otectus.runicskills.common.advancements.RunicCriteriaTriggers.load(eventBus);
 
         EventListeners.register(NeoForge.EVENT_BUS, new RegistryCommonEvents());
+        EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.StandaloneFallbackHandler());
         // The Powers system is split in two. The vanilla half touches no optional-mod types and is
         // always registered: without it, a pack running no magic mod had every cross-cutting Power
         // selectable and inert, and no handler at all to release per-player Power runtime state on
@@ -104,8 +105,8 @@ public class RunicSkills {
         EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.WeaponCasterPowerHandler());
         EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.UtilityPowerHandler());
         if (IronsSpellbooksIntegration.isModLoaded()) {
-            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.IronsSpellbooksPowerEventDispatcher());
-            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.registry.events.IronsSpellbooksSchoolPowerDispatcher());
+            registerIntegration("irons_spellbooks", com.otectus.runicskills.registry.events.IronsSpellbooksPowerEventDispatcher::new);
+            registerIntegration("irons_spellbooks", com.otectus.runicskills.registry.events.IronsSpellbooksSchoolPowerDispatcher::new);
         }
 
         // Integrations that import external mod APIs — loaded via Class.forName so the
@@ -136,7 +137,7 @@ public class RunicSkills {
         // mismatch (NoClassDefFoundError during class init) degrades only these ten attribute
         // perks instead of also killing affix-rarity and gem gating above.
         if (ApothicAttributesIntegration.isModLoaded())
-            tryLoadIntegration("apotheosis",   "com.otectus.runicskills.integration.ApothicAttributesPerksIntegration");
+            tryLoadIntegration("apothic_attributes", "com.otectus.runicskills.integration.ApothicAttributesPerksIntegration");
         // FTB Quests is the one genuine exception: its task types must be registered into FTB's
         // own registry during startup and there is no removal API, so this toggle is classified
         // RESTART_REQUIRED and reported as such by /skillsreload rather than pretending to be live.
@@ -160,16 +161,23 @@ public class RunicSkills {
         // bootstrap exists so the jp.aquafactory types the automation policy needs are resolved on
         // installations that have the mod and nowhere else.
         tryLoadIntegration("apprenticecodex",  "com.otectus.runicskills.integration.apprenticecodex.CodexBootstrap");
-        if (com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()) {
+        if (com.otectus.runicskills.integration.ParCoolPresence.isSupported()) {
             tryLoadIntegration(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID,
                     "com.otectus.runicskills.integration.parcool.ParCoolBootstrap");
         } else if (com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
             com.otectus.runicskills.integration.ParCoolCompatibilityStatus.publish(
                     com.otectus.runicskills.integration.ParCoolCompatibilityStatus.State.UNSUPPORTED_VERSION,
-                    "requires ParCool 4.x SkillTree API; ParCool 3.x is left untouched");
+                    com.otectus.runicskills.integration.ParCoolPresence.verificationDetail());
         }
         if (cfg.parcoolCompatibilityDiagnostics && com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
             LOGGER.info("[Runic Skills] ParCool: {}", com.otectus.runicskills.integration.ParCoolCompatibilityStatus.describe());
+        }
+        if (com.otectus.runicskills.integration.EpicFightPresence.isSupported()) {
+            tryLoadIntegration(com.otectus.runicskills.integration.EpicFightPresence.MOD_ID,
+                    "com.otectus.runicskills.integration.epicfight.EpicFightBootstrap");
+        }
+        if (cfg.epicFightCompatibilityDiagnostics && com.otectus.runicskills.integration.EpicFightPresence.isModLoaded()) {
+            LOGGER.info("[Runic Skills] Epic Fight: {}", com.otectus.runicskills.integration.EpicFightCompatibilityStatus.describe());
         }
         // Installs the ProgressionHooks vetoes that post RunicSkillsEvents.skillLevelUp. Reflective
         // for the usual reason, and because a KubeJS whose event API moved must degrade to "scripts
@@ -190,7 +198,7 @@ public class RunicSkills {
         // Integrations that use only Forge/MC APIs — safe for direct instantiation. Same rule as
         // above: presence decides registration, the toggle decides behaviour, checked live.
         if (SpartanIntegration.isAnyLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new SpartanIntegration());
+            registerIntegration("spartan_weaponry_unofficial", SpartanIntegration::new);
 
         // Titan's Grip's weapon test. Two mods can call a stack two-handed and they decide it from
         // unrelated data, so each contributes a source and common code asks TwoHandedWielding
@@ -202,24 +210,29 @@ public class RunicSkills {
         com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
                 BetterCombatPresence.MOD_ID,
                 "com.otectus.runicskills.integration.bettercombat.BetterCombatTwoHanded");
+        if (com.otectus.runicskills.integration.EpicFightPresence.isSupported()) {
+            com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
+                    com.otectus.runicskills.integration.EpicFightPresence.MOD_ID,
+                    "com.otectus.runicskills.integration.epicfight.EpicFightTwoHanded");
+        }
         if (IceAndFireIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new IceAndFireIntegration());
+            registerIntegration("iceandfire", IceAndFireIntegration::new);
         if (CataclysmIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new CataclysmIntegration());
+            registerIntegration("cataclysm", CataclysmIntegration::new);
         if (MowziesMobsIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new MowziesMobsIntegration());
+            registerIntegration("mowziesmobs", MowziesMobsIntegration::new);
         // Culinary layer (since 1.6.0): Farmer's Delight + addons + Let's Do series, detected by
         // registry namespace + FoodProperties. Replaces the farmersdelight-only FarmersDelightIntegration.
         if (CulinaryIntegration.isAnyLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new CulinaryIntegration());
+            registerIntegration("culinary", CulinaryIntegration::new);
         if (StarcatcherIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new StarcatcherIntegration());
+            registerIntegration("starcatcher", StarcatcherIntegration::new);
         if (OvergearedIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new OvergearedIntegration());
+            registerIntegration("overgeared", OvergearedIntegration::new);
         if (LocksIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new LocksIntegration());
-        if (com.otectus.runicskills.integration.SiegeMachinesIntegration.isModLoaded())
-            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.SiegeMachinesIntegration());
+            registerIntegration("locks", LocksIntegration::new);
+        if (SiegeMachinesIntegration.isModLoaded())
+            registerIntegration("siegemachines", SiegeMachinesIntegration::new);
 
         // L2Tabs 3 keeps tabs in a registry whose icon and order are synced data maps, so the Skills
         // tab is registered on both sides here; the client half (factories, strip) is set up from
@@ -237,20 +250,38 @@ public class RunicSkills {
         // whether operators are told in chat; see PlayerLifecycleHandler.
     }
 
+    /** Starts an integration class that names another mod's types, so it is only ever reached by name. */
     private static void tryLoadIntegration(String modId, String className) {
         if (!ModList.get().isLoaded(modId)) return;
+        startIntegration(modId, className, () -> Class.forName(className).getDeclaredConstructor().newInstance());
+    }
+
+    /** Starts an integration class that this class may name, because it uses NeoForge and Minecraft types only. */
+    private static void registerIntegration(String id, java.util.function.Supplier<Object> handler) {
+        startIntegration(id, id, handler::get);
+    }
+
+    /**
+     * One integration that cannot start must cost its own features and nothing else. Everything that
+     * depends on it is unavailable from here on, because {@code Availability} reads the record made here.
+     *
+     * <p>{@code LinkageError} rather than {@code NoClassDefFoundError}: a mod that changed a method or
+     * a superclass shows up as {@code NoSuchMethodError} or {@code IncompatibleClassChangeError}, and
+     * those used to stop the game from loading.
+     */
+    private static void startIntegration(String id, String what, java.util.concurrent.Callable<Object> start) {
         try {
-            Object instance = Class.forName(className).getDeclaredConstructor().newInstance();
             // An adapter that only installs hooks has no listener; NeoForge's bus would refuse it.
-            EventListeners.register(NeoForge.EVENT_BUS, instance);
-            com.otectus.runicskills.integration.common.IntegrationStatusReport.adapterLoaded(modId, className);
-            LOGGER.debug("Loaded integration {} for mod {}", className, modId);
-        } catch (Exception | NoClassDefFoundError e) {
-            com.otectus.runicskills.integration.common.IntegrationStatusReport.adapterFailed(modId, className, e);
+            EventListeners.register(NeoForge.EVENT_BUS, start.call());
+            com.otectus.runicskills.integration.common.IntegrationStatusReport.adapterLoaded(id, what);
+            LOGGER.debug("Loaded integration {} for mod {}", what, id);
+        } catch (Exception | LinkageError e) {
+            com.otectus.runicskills.registry.availability.IntegrationHealth.failed(id, e.toString());
+            com.otectus.runicskills.integration.common.IntegrationStatusReport.adapterFailed(id, what, e);
             // Pass the throwable (not e.getMessage()) so the stack trace is logged — NoClassDefFoundError
             // and NPE often have a null message, which otherwise produced "Failed to load integration …: null".
-            // This path only runs after ModList.isLoaded(modId) passed, so a failure here is a real problem.
-            LOGGER.warn("Failed to load integration {} for mod {}", className, modId, e);
+            // This path only runs when the mod is installed, so a failure here is a real problem.
+            LOGGER.warn("Failed to load integration {} for mod {}. Its perks and Powers are unavailable.", what, id, e);
         }
     }
 

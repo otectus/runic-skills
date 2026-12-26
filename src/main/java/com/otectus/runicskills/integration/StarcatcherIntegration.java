@@ -1,19 +1,14 @@
 package com.otectus.runicskills.integration;
 
 import com.otectus.runicskills.RunicSkills;
-import com.otectus.runicskills.common.util.DurationMath;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistryPerks;
+import com.otectus.runicskills.registry.events.StandaloneFallbackHandler;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -55,7 +50,6 @@ public class StarcatcherIntegration {
     private static final String MOD_ID = "starcatcher";
     private static final ResourceLocation TREASURE_TABLE =
             ResourceLocation.fromNamespaceAndPath(MOD_ID, "gameplay/fishing/treasure");
-    private static final String DAY_STAMP_TAG = "runicskills.catch_of_the_day";
 
     public static boolean isModLoaded() {
         return ModList.get().isLoaded(MOD_ID);
@@ -74,26 +68,13 @@ public class StarcatcherIntegration {
 
         // ANGLER_LUCK — one additive bonus roll of Starcatcher's treasure table. Conditional on a
         // legitimate catch, so Starcatcher's own biome/weather/daytime restrictions already applied.
-        if (RegistryPerks.ANGLER_LUCK != null && RegistryPerks.ANGLER_LUCK.get().isEnabled(player)
+        if (RegistryPerks.ANGLER_LUCK.get().isEnabled(player)
                 && player.getRandom().nextDouble() < cfg.anglerLuckPercent / 100.0) {
             rollBonusTreasure(level, player);
         }
 
-        // CATCH_OF_THE_DAY — first Starcatcher catch each Minecraft day grants a short Luck buff.
-        if (RegistryPerks.CATCH_OF_THE_DAY != null && RegistryPerks.CATCH_OF_THE_DAY.get().isEnabled(player)) {
-            long day = level.getDayTime() / 24000L;
-            if (player.getPersistentData().getLong(DAY_STAMP_TAG) != day + 1) { // +1 so day 0 != missing tag
-                player.getPersistentData().putLong(DAY_STAMP_TAG, day + 1);
-                player.addEffect(new MobEffectInstance(MobEffects.LUCK,
-                        DurationMath.secondsToTicks(Math.max(1, cfg.catchOfTheDayDuration)), 0));
-            }
-        }
-
-        // ANGLERS_INSIGHT — flat bonus XP per catch (feeds skill leveling without touching drops).
-        if (RegistryPerks.ANGLERS_INSIGHT != null && RegistryPerks.ANGLERS_INSIGHT.get().isEnabled(player)
-                && cfg.anglersInsightBoost > 0) {
-            player.giveExperiencePoints(cfg.anglersInsightBoost);
-        }
+        if (RegistryPerks.CATCH_OF_THE_DAY.get().isEnabled(player)) StandaloneFallbackHandler.catchOfTheDay(level, player);
+        if (RegistryPerks.ANGLERS_INSIGHT.get().isEnabled(player)) StandaloneFallbackHandler.anglersInsight(player);
     }
 
     private static boolean hasStarcatcherDrop(ItemFishedEvent event) {
@@ -122,14 +103,7 @@ public class StarcatcherIntegration {
                 RunicSkills.getLOGGER().debug("Angler's Luck: treasure table {} is missing; bonus roll skipped.", TREASURE_TABLE);
                 return;
             }
-            LootParams params = new LootParams.Builder(level)
-                    .withParameter(LootContextParams.ORIGIN, player.position())
-                    .withParameter(LootContextParams.TOOL, player.getMainHandItem())
-                    .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
-                    .create(LootContextParamSets.FISHING);
-            for (ItemStack stack : table.getRandomItems(params)) {
-                if (!stack.isEmpty()) player.getInventory().placeItemBackInInventory(stack);
-            }
+            StandaloneFallbackHandler.giveFishingLoot(level, player, table);
         } catch (Exception e) {
             // A datapack-broken treasure table must never take the catch down with it.
             RunicSkills.getLOGGER().debug("Angler's Luck bonus treasure roll failed: {}", e.toString());

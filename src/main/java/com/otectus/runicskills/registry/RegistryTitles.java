@@ -2,6 +2,7 @@ package com.otectus.runicskills.registry;
 
 import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.capability.SkillCapability;
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.config.models.TitleModel;
 import com.otectus.runicskills.handler.HandlerConditions;
 import com.otectus.runicskills.handler.HandlerTitlesConfig;
@@ -235,7 +236,7 @@ public class RegistryTitles {
                     // player join (which disconnects with "Invalid player data").
                     Title title = titleModel.getTitle();
                     if (title == null) {
-                        RunicSkills.getLOGGER().warn(
+                        LogOnce.warnOnce("title-unbound:" + titleModel.TitleId,
                                 "TitleModel '{}' has null backing Title in serverPlayerTitles; skipping (titleList desync).",
                                 titleModel.TitleId);
                         continue;

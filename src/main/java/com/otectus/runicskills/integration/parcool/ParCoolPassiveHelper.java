@@ -1,49 +1,56 @@
 package com.otectus.runicskills.integration.parcool;
 
 import com.alrex.parcool.api.ParCoolAttributes;
-import com.otectus.runicskills.RunicSkills;
-import com.otectus.runicskills.handler.HandlerCommonConfig;
-import com.otectus.runicskills.handler.HandlerResources;
-import com.otectus.runicskills.registry.RegistrySkills;
-import com.otectus.runicskills.registry.passive.Passive;
+import com.otectus.runicskills.integration.ParCoolPresence;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
- * Isolates ParCool attribute references for safe conditional passive registration.
- * Must ONLY be loaded when ParCool 4.x is present.
+ * Isolates ParCool attribute references for conditional passive registration across ParCool
+ * 3.4.3.3-NF and 4.0.2.0.
+ *
+ * <p>Direct references to v4's {@link ParCoolAttributes} live inside the lazy {@link V4} nested
+ * class so the JVM never resolves {@code ParCoolAttributes} when running against ParCool 3.4.3.3-NF,
+ * where {@code com.alrex.parcool.api.Attributes} registers {@code parcool:max_stamina} and
+ * {@code parcool:stamina_recovery}.
  */
 public final class ParCoolPassiveHelper {
 
     private ParCoolPassiveHelper() {
     }
 
-    public static Passive createMaxStaminaPassive() {
-        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "parcool_max_stamina");
-        return new Passive(key, RegistrySkills.ENDURANCE::get,
-                HandlerResources.create("textures/skill/endurance/passive_parcool_max_stamina.png"),
-                ParCoolAttributes.MAX_STAMINA,
-                "96a891fe-5919-418d-8205-f50464391562",
-                HandlerCommonConfig.HANDLER.instance().parcoolMaxStaminaValue,
-                HandlerCommonConfig.HANDLER.instance().parcoolMaxStaminaPassiveLevels);
+    public static Holder<Attribute> getMaxStamina() {
+        return ParCoolPresence.isSkillTreeSupported()
+                ? V4.maxStamina()
+                : DeferredHolder.create(Registries.ATTRIBUTE,
+                        ResourceLocation.fromNamespaceAndPath(ParCoolPresence.MOD_ID, "max_stamina"));
     }
 
-    public static Passive createStaminaRecoveryPassive() {
-        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "parcool_stamina_recovery");
-        return new Passive(key, RegistrySkills.CONSTITUTION::get,
-                HandlerResources.create("textures/skill/constitution/passive_parcool_stamina_recovery.png"),
-                ParCoolAttributes.STAMINA_RECOVERY,
-                "96a891fe-5919-418d-8205-f50464391563",
-                HandlerCommonConfig.HANDLER.instance().parcoolStaminaRecoveryValue,
-                HandlerCommonConfig.HANDLER.instance().parcoolStaminaRecoveryPassiveLevels);
+    public static Holder<Attribute> getStaminaRecovery() {
+        return ParCoolPresence.isSkillTreeSupported()
+                ? V4.staminaRecovery()
+                : DeferredHolder.create(Registries.ATTRIBUTE,
+                        ResourceLocation.fromNamespaceAndPath(ParCoolPresence.MOD_ID, "stamina_recovery"));
     }
 
-    public static Passive createFastRunSpeedPassive() {
-        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(RunicSkills.MOD_ID, "parcool_fast_run_speed");
-        return new Passive(key, RegistrySkills.DEXTERITY::get,
-                HandlerResources.create("textures/skill/dexterity/passive_parcool_fast_run_speed.png"),
-                ParCoolAttributes.FAST_RUN_SPEED,
-                "96a891fe-5919-418d-8205-f50464391564",
-                HandlerCommonConfig.HANDLER.instance().parcoolFastRunSpeedValue,
-                HandlerCommonConfig.HANDLER.instance().parcoolFastRunSpeedPassiveLevels);
+    public static Holder<Attribute> getFastRunSpeed() {
+        return V4.fastRunSpeed();
+    }
+
+    private static final class V4 {
+        static Holder<Attribute> maxStamina() {
+            return ParCoolAttributes.MAX_STAMINA;
+        }
+
+        static Holder<Attribute> staminaRecovery() {
+            return ParCoolAttributes.STAMINA_RECOVERY;
+        }
+
+        static Holder<Attribute> fastRunSpeed() {
+            return ParCoolAttributes.FAST_RUN_SPEED;
+        }
     }
 }

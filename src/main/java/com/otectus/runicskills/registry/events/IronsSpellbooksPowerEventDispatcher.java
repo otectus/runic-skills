@@ -212,6 +212,7 @@ public class IronsSpellbooksPowerEventDispatcher {
         // post-teleport window opened by onSpellTeleport is still active, halve mana cost.
         // Allowlist matches the doc's listed teleport spells.
         if (isEquipped(player, RegistryPowers.FOLDED_SPACE)
+                && com.otectus.runicskills.registry.availability.Availability.of(RegistryPowers.FOLDED_SPACE.get()).isNative()
                 && spellId != null
                 && FOLDED_SPACE_SPELL_IDS.contains(spellId)
                 && PowerRuntime.ProcWindows.active(player.getUUID(),
@@ -723,12 +724,52 @@ public class IronsSpellbooksPowerEventDispatcher {
         // doesn't expose a per-spell cooldown bypass on cast events, so we ship the cost
         // discount alone — the spec's intent (encouraging double-blink combo plays) lands
         // through the cost lever even without the CD lever.
-        if (isEquipped(player, RegistryPowers.FOLDED_SPACE)) {
+        if (isEquipped(player, RegistryPowers.FOLDED_SPACE)
+                && com.otectus.runicskills.registry.availability.Availability.of(RegistryPowers.FOLDED_SPACE.get()).isNative()) {
             Power p = RegistryPowers.FOLDED_SPACE.get();
             int dur = PowerOverridesManager.intValueOr(p, "window_ticks", 60);
             PowerRuntime.ProcWindows.open(player.getUUID(), p.getName(), now + dur);
             fireProc(player, p);
         }
+    }
+
+    /** Lingering Grace (Utility Mark), first half — a boon running out opens a window for the next spell. */
+    @SubscribeEvent
+    public void onBoonExpired(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Expired event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
+        var expired = event.getEffectInstance();
+        if (expired == null || !expired.getEffect().value().isBeneficial()) return;
+        if (!isEquipped(player, RegistryPowers.LINGERING_GRACE)) return;
+        Power p = RegistryPowers.LINGERING_GRACE.get();
+        PowerRuntime.ProcWindows.open(player.getUUID(), p.getName(),
+                player.level().getGameTime() + PowerOverridesManager.intValueOr(p, "window_ticks", 60));
+    }
+
+    /**
+     * Lingering Grace and Arcane Riposte (Weapon-Caster Seal) — both shorten the cooldown of the spell
+     * that was just cast, and Iron's asks for that number here, once, before it starts. Riposte only
+     * counts a spell cast from the weapon in hand, which is what its melee hit prepared.
+     */
+    @SubscribeEvent
+    public void onSpellCooldown(io.redspace.ironsspellbooks.api.events.SpellCooldownAddedEvent.Pre event) {
+        Player player = event.getEntity();
+        if (player == null || player.level().isClientSide() || event.getEffectiveCooldown() <= 0) return;
+        shortenCooldown(event, player, RegistryPowers.LINGERING_GRACE, "cooldown_refund", 0.25);
+        if (event.getCastSource() == io.redspace.ironsspellbooks.api.spells.CastSource.SWORD) {
+            shortenCooldown(event, player, RegistryPowers.ARCANE_RIPOSTE, "cooldown_reduction", 0.30);
+        }
+    }
+
+    private static void shortenCooldown(io.redspace.ironsspellbooks.api.events.SpellCooldownAddedEvent.Pre event,
+                                        Player player, net.neoforged.neoforge.registries.DeferredHolder<Power, Power> power,
+                                        String key, double defaultShare) {
+        if (!isEquipped(player, power)) return;
+        Power p = power.get();
+        if (!PowerRuntime.ProcWindows.active(player.getUUID(), p.getName(), player.level().getGameTime())) return;
+        PowerRuntime.ProcWindows.consume(player.getUUID(), p.getName());
+        double share = Math.max(0.0, Math.min(1.0, PowerOverridesManager.valueOr(p, key, defaultShare)));
+        event.setEffectiveCooldown((int) Math.round(event.getEffectiveCooldown() * (1.0 - share)));
+        fireProc(player, p);
     }
 
     /** Spell-id allowlist for Folded Space's cost discount. Match the doc's listed teleport spells. */

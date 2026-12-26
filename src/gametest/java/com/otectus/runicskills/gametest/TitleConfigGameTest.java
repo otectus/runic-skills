@@ -33,6 +33,26 @@ public class TitleConfigGameTest {
         helper.succeed();
     }
 
+    /** Titles are rescanned every 200 ticks per player, so an absent mod's content must not log each time. */
+    @GameTest(template = "empty")
+    public static void unresolvableConditionsAreReportedOnceAcrossRepeatedScans(GameTestHelper helper) {
+        var player = MockPlayers.connectedServerPlayer(helper, "TitleLogging");
+        for (String condition : List.of("Advancement/absent_mod:%s/equals/true", "ItemUsed/absent_mod:%s/greater/1",
+                "BlockMined/absent_mod:%s/greater/1", "Stat/absent_mod:%s/greater/1")) {
+            // Reports are deduplicated for the life of the server, so every run needs a fresh id.
+            String id = "gone_" + Long.toHexString(System.nanoTime());
+            TitleModel title = new TitleModel("test", List.of(condition.formatted(id)), false);
+            try (LogCapture log = new LogCapture()) {
+                for (int scan = 0; scan < 5; scan++) {
+                    helper.assertTrue(!title.CheckRequirements(player), "Unresolvable condition granted a title");
+                }
+                helper.assertTrue(log.containing(id).size() == 1,
+                        "Expected one report for " + condition + ", got " + log.containing(id));
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void malformedConditionsCannotCrashOrUnlockATitle(GameTestHelper helper) {
         Gson gson = new Gson();

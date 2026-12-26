@@ -75,7 +75,8 @@ public final class TwoHandedWielding {
             if (!(instance instanceof Source source)) return false;
             addSource(source);
             return true;
-        } catch (Exception | NoClassDefFoundError e) {
+        } catch (Exception | LinkageError e) {
+            com.otectus.runicskills.registry.availability.IntegrationHealth.failed(modId, e.toString());
             com.otectus.runicskills.RunicSkills.getLOGGER().warn(
                     "Failed to install two-handed weapon source {} for mod {}", fqcn, modId, e);
             return false;

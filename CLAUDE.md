@@ -2,7 +2,7 @@
 
 ## Orientation
 This branch is the NeoForge 1.21.1 edition, originally branched from the Forge 1.20.1 snapshot
-`2acc1a6` and brought to full parity with Forge `2.5.1`. `docs/NEOFORGE_1_21_1_PARITY.md` records what
+`2acc1a6` and brought to full parity with Forge `2.5.3`. `docs/NEOFORGE_1_21_1_PARITY.md` records what
 was kept, replaced and omitted; `compat/neoforge-1.21.1.json` lists every integration's status and
 exact artifacts. Registration inventory and package layout live in `MODMAP.md`; read it rather than
 crawling `src/` (its generated part predates the port in places).
@@ -10,10 +10,10 @@ crawling `src/` (its generated part predates the port in places).
 ## Quick Reference
 - **Mod ID**: `runicskills`
 - **Package**: `com.otectus.runicskills`
-- **Version**: 2.5.1
+- **Version**: 2.5.3
 - **MC**: 1.21.1 | **NeoForge**: 21.1.265 | **Java**: 21
 - **Build**: ModDevGradle 2.0.148, Gradle 9.2.1, Parchment 2024.11.17 (versions in `gradle.properties`)
-- **Network protocol**: `21` (`ServerNetworking.PROTOCOL_VERSION`)
+- **Network protocol**: `23` (`ServerNetworking.PROTOCOL_VERSION`)
 
 ## Build
 Use `/home/otectus/Projects/.mcmod-tools/gradlew-quiet.sh <dir> <task>`.
@@ -32,7 +32,7 @@ Use `/home/otectus/Projects/.mcmod-tools/gradlew-quiet.sh <dir> <task>`.
 ## Project Structure
 ```
 src/main/java/com/otectus/runicskills/
-  ├── mixin/           — Mixins (83 total: 5 client, 78 common)
+  ├── mixin/           — Mixins (87 total: 5 client, 82 common)
   ├── integration/common/ — HookProfiles (verified builds per mixin), MixinAudit, IntegrationStatusReport
   ├── integration/OmittedIntegrations.java — the families this edition omits, and why
   ├── common/migration/ — LegacyForgeImport (Forge 1.20.1 saves), LegacyItemData (1.20.1 item data)
@@ -70,7 +70,7 @@ This naming is internal — the player-facing UI uses "Skills" and "Perks"
 ## Conventions
 - Registration: DeferredRegister on the mod bus; gameplay listeners on `NeoForge.EVENT_BUS`
 - Player data: the `runicskills:skills` attachment (`RegistryCapabilities`)
-- Networking: typed payloads registered in `ServerNetworking` (protocol 21)
+- Networking: typed payloads registered in `ServerNetworking` (protocol 23)
 - Config: server-safe `ConfigHolder<T>` POJO + JSON5 storage; YACL UI is a client-only adapter (`client/config/YaclConfigUiBuilder`) reached via reflection from `ConfigHolder.generateGui()`
 - Mixins: declared in `runicskills.mixins.json`; MixinExtras comes from NeoForge. Selectors carry full
   Mojang descriptors and `require = 1`.
@@ -85,7 +85,7 @@ file disagree. The Forge line's removals and additions, with reasons, are in
 
 Client (5): GunItem, InventoryScreen, ParCoolGuiHelper, ParCoolSettingScreen, PlayerRenderer
 
-Common (78): AbstractArrowAccess, AbstractContainerMenu, AbstractFurnaceBlockEntity, AbstractMagicProjectile, AbstractMinecart, AnvilMenu, ApothEnchantmentMenu, ArsSpellPayment, BrewingStandBlockEntity, CraftingMenu, CreativeSlotCodec, CreeperHeadProjectile, DamageStages, DispenserBlock, EnchantmentMenu, EntityLegacyImport, ExperienceOrb, GemMomentum, GemWearContext, GrindstoneMenu, HopperBlockEntity, Inventory, InvWrapper, ItemEnchantments, ItemStack, ItemStackMaxDamage, LivingEntity, LivingEntityAccess, ManualGemEffect, ManualWeaponInput, MimicryTimeline, MimicryTransition, NativeGemEffect, NativeGemHealing, NativeGemSummon, NativeShieldDisable, PackMuleDrops, PackMuleMenu, PackMulePacketListener, ParCoolActionCapabilities, ParCoolParkourability, PassiveGemEffect, PathingStuckHandler, Player, PlayerAction, PlayerDamageStages, PlayerOffhandSlot, PlayerWeaponWear, PotionItem, PowderSnowBlock, PrimaryWeaponHit, ReforgingResultSlot, ReleasedWeapon, ResultSlot, ReturnedWeaponPickup, SalvagingMenu, ServerPlayerGameMode, ShulkerBullet, Slot, SpellDispenserCastHelper, SuspiciousStewItem, SwordMiningWear, SwordOrdinaryWear, ThrownPotion, TideBaitContents, TideBaitLifecycle, TideCastLifecycle, TideFishingHook, TideFishingRodItem, TideNormalWindow, TideSpeciesRoll, TideSpeciesWeight, TrueInvisibilityEffect, Villager, WallOfFireEntityAccess, WeaponActivation, WeaponKeyInput, WeaponManaPayment
+Common (82): AbstractArrowAccess, AbstractContainerMenu, AbstractFurnaceBlockEntity, AbstractMagicProjectile, AbstractMinecart, AnvilMenu, ApothEnchantmentMenu, ArsSpellPayment, BrewingStandBlockEntity, CraftingMenu, CreativeSlotCodec, CreeperHeadProjectile, DamageStages, DispenserBlock, EnchantmentMenu, EntityLegacyImport, ExperienceOrb, GemMomentum, GemWearContext, GrindstoneMenu, HopperBlockEntity, Inventory, InvWrapper, ItemEnchantments, ItemStack, ItemStackMaxDamage, LivingEntity, LivingEntityAccess, ManualGemEffect, ManualWeaponInput, MimicryTimeline, MimicryTransition, NativeGemEffect, NativeGemHealing, NativeGemSummon, NativeShieldDisable, PackMuleDrops, PackMuleMenu, PackMulePacketListener, ParCoolActionCapabilities, ParCoolParkourability, ParCoolV3ActionInfo, ParCoolV3ActionStatePayload, ParCoolV3Parkourability, ParCoolV3PlayerDamageHandler, PassiveGemEffect, PathingStuckHandler, Player, PlayerAction, PlayerDamageStages, PlayerOffhandSlot, PlayerWeaponWear, PotionItem, PowderSnowBlock, PrimaryWeaponHit, ReforgingResultSlot, ReleasedWeapon, ResultSlot, ReturnedWeaponPickup, SalvagingMenu, ServerPlayerGameMode, ShulkerBullet, Slot, SpellDispenserCastHelper, SuspiciousStewItem, SwordMiningWear, SwordOrdinaryWear, ThrownPotion, TideBaitContents, TideBaitLifecycle, TideCastLifecycle, TideFishingHook, TideFishingRodItem, TideNormalWindow, TideSpeciesRoll, TideSpeciesWeight, TrueInvisibilityEffect, Villager, WallOfFireEntityAccess, WeaponActivation, WeaponKeyInput, WeaponManaPayment
 
 ## Documentation
 [`docs/README.md`](docs/README.md) is the index: which documents are current, which are historical

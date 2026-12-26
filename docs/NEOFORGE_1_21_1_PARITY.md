@@ -2,7 +2,7 @@
 
 What the NeoForge 1.21.1 edition keeps, replaces and omits relative to the Forge 1.20.1 line, item by
 item. Originally branched from the Forge working tree at 2.4.0 (`2acc1a6`) and brought to parity with
-Forge 1.20.1 `2.4.9`. The edition's own version and toolchain pins live in `gradle.properties`; the exact
+Forge 1.20.1 `2.5.3`. The edition's own version and toolchain pins live in `gradle.properties`; the exact
 third-party artifacts are in [`compat/neoforge-1.21.1.json`](../compat/neoforge-1.21.1.json), which
 `checkCompatManifest` regenerates and compares on every `check`. Test results are in
 [`VALIDATION_NEOFORGE_1_21_1.md`](VALIDATION_NEOFORGE_1_21_1.md).
@@ -17,12 +17,12 @@ third-party artifacts are in [`compat/neoforge-1.21.1.json`](../compat/neoforge-
 | Production names | SRG, with a refmap | Mojang names; no refmap is produced or read |
 | MixinExtras | 0.4.0, shipped jar-in-jar | provided by NeoForge; nothing is bundled |
 | Artifacts | `runicskills-<v>.jar` (jar-in-jar) and `-slim` | one jar, `runicskills-<v>-neoforge-1.21.1.jar` |
-| Network protocol | `19` (SimpleChannel) -> `20` (ParCool on Forge) | `21` (typed payloads, required channel, includes ParCool) |
+| Network protocol | `22` (SimpleChannel + `runicskills:stack_wire`) | `23` (typed payloads, required channel + `runicskills:stack_wire`) |
 
 ## 2. Content
 
 Compared by identifier, not by count, between `src/main/java/com/otectus/runicskills/registry` in both
-trees (aligned at Forge `2.4.9`):
+trees (aligned at Forge `2.5.3`):
 
 | Content | Forge | NeoForge | Difference |
 | --- | --- | --- | --- |
@@ -30,7 +30,8 @@ trees (aligned at Forge `2.4.9`):
 | Perk ids registered through `registerPerk` | 549 | 549 | none (527 + 22 conditional ParCool) |
 | Power constants | 115 | 115 | none (identical set) |
 | Passives | 41 | 41 | none (38 + 3 conditional ParCool) |
-| `en_us` language keys | 2,773 | 2,774 | NeoForge adds `power.runicskills.denied.omitted_integration`; both include `message.runicskills.pack_mule.unresolved` and the 6 `2.4.9` deferral/status/retry keys |
+| Titles | 84 (79 unconditional + 5 Immersive) | 79 active unconditional | Immersive titles omitted on 1.21.1 (Forge `2.5.1+` adds `master_brewer` for `immersive_brewing`) |
+| `en_us` language keys | 2,791 | 2,790 | Forge adds `title.runicskills.master_brewer` and its description; NeoForge adds `power.runicskills.denied.omitted_integration`; both include all 16 `2.5.2` perk-swap-cooldown & Epic Fight keys across all 17 locales |
 
 Registration conditions are unchanged: a perk that the Forge line registered only while its mod was
 present is registered here under the same condition. Content owned by an omitted integration (§9)
@@ -46,7 +47,7 @@ equipped, and report `OMITTED_INTEGRATION`. Their saved ranks survive a load and
 | Player progression | capability `runicskills:skills` (`LazySkillCapability`, `ForgeCaps`) | attachment type `runicskills:skills` (`RegistryCapabilities`), serialized by the same `SkillCapability` reader and writer |
 | Death clone | `PlayerEvent.Clone` after `reviveCaps()` | the attachment does not opt into `copyOnDeath`; `PlayerLifecycleHandler.onPlayerClone` copies on death only, NeoForge copies on the End return (`SkillAttachmentClonePolicyTest`, `PlayerLifecycleGameTest`) |
 | Forge saves | — | `LegacyForgeImport` (via `MixEntityLegacyImport`) imports `ForgeCaps["runicskills:skills"]` and Runic-owned `ForgeData` keys once, never over a NeoForge record (§4) |
-| Networking | `SimpleChannel`, protocol 20 | `RegisterPayloadHandlersEvent`, registrar version `21`; a client without the channel, or with another version, is refused during configuration |
+| Networking | `SimpleChannel`, protocol 22 + `runicskills:stack_wire` | `RegisterPayloadHandlersEvent`, registrar version `23` + `runicskills:stack_wire`; a client without the channel, with another version, or with a mismatched stack provider is refused during configuration |
 | Item data | NBT under `tag` | data components; another mod's components are read and written through their own codecs (`ForeignComponents`) |
 | Attribute modifiers | UUID identity | `ResourceLocation` identity (`runicskills:<feature>`). Attribute migration v3 removes the UUID modifiers Minecraft's fixer turned into `minecraft:<uuid>` ids |
 | Enchantments | registry objects | data-driven `Holder<Enchantment>` |
@@ -243,6 +244,10 @@ against the pinned jars.
 | `parcool.MixParCoolActionCapabilities` | common | ActionCapabilities | kept: ActionCapabilities | parcool 4.0.2.0 |
 | `parcool.MixParCoolClientProxy` / `MixParCoolGuiHelper` | client | ClientProxy | **replaced**: GuiHelper — ParCool 1.21.1 replaced `ClientProxy` with static methods on `GuiHelper`. | parcool 4.0.2.0 |
 | `parcool.MixParCoolSettingScreen` | client | ParCoolSettingScreen | kept: ParCoolSettingScreen (targets `ModConfigSpec$BooleanValue`) | parcool 4.0.2.0 |
+| `parcool.MixParCoolV3ActionInfo` | common | ActionInfo | kept: ActionInfo (`ParCoolV3ActionInfoOwner`) | parcool 3.4.3.3-NF (`DEFERRED` on 4.0.2.0) |
+| `parcool.MixParCoolV3ActionStatePayload` | common | ActionStatePayload (`SyncActionStateMessage` on Forge) | adapted: `ActionStatePayload` (`Entry.Type.Start` vs `Finish`) | parcool 3.4.3.3-NF (`DEFERRED` on 4.0.2.0) |
+| `parcool.MixParCoolV3Parkourability` | common | Parkourability | kept: Parkourability (owner binding + `HideInBlock`/`FastRun`) | parcool 3.4.3.3-NF (`DEFERRED` on 4.0.2.0) |
+| `parcool.MixParCoolV3PlayerDamageHandler` | common | PlayerDamageHandler | kept: PlayerDamageHandler (`Dodge` i-frame + `Breakfall`/`Tap`) | parcool 3.4.3.3-NF (`DEFERRED` on 4.0.2.0) |
 
 ## 8. Integrations
 
@@ -267,5 +272,8 @@ make Tinkers available). The Tinkering aptitude and its perks are core content a
 
 Changed identities: Apothic Attributes is `apothic_attributes` (was `attributeslib`); Spartan Weaponry is
 the community port `spartan_weaponry_unofficial`, which has no two-handed trait, so Titan's Grip is
-served by Better Combat; Better Combat 2.4.0 reads the entity-interaction-range attribute itself, so
-the reach mixin is retired.
+served by Better Combat (`2.4.0`) and Epic Fight (`21.18.0`); Better Combat 2.4.0 reads the
+entity-interaction-range attribute itself, so the reach mixin is retired. Epic Fight (`21.18.0`) uses
+its native NeoForge event bus (`yesman.epicfight.api.neoevent.playerpatch.*`) with Official Epic
+ParCool (`21.1.0`) coexistence, and ParCool supports both `3.4.3.3-NF` and `4.0.2.0` via ASM-verified
+profile selection.

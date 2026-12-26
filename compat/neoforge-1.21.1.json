@@ -3,10 +3,10 @@
     "edition": "neoforge-1.21.1",
     "mod": {
         "id": "runicskills",
-        "version": "2.5.1",
+        "version": "2.5.3",
         "minecraft": "1.21.1",
         "neoforge": "21.1.265",
-        "protocol": "21"
+        "protocol": "23"
     },
     "declaredOptionalDependencies": {
         "kubejs": "[2101.7.2-build.381,)",
@@ -21,7 +21,8 @@
         "apprenticecodex": "[1.0.1,)",
         "ftbquests": "[2101.1.38,)",
         "bettercombat": "[2.4.0+1.21.1,)",
-        "parcool": "[4.0.2.0,)",
+        "epicfight": "[21.14.0,)",
+        "parcool": "[3.4.3.3,)",
         "tide": "[2.1.1,)",
         "pointblank": "[2.2.0,)",
         "tacz": "[1.2.0,)",
@@ -71,6 +72,21 @@
         ],
         "parcool": [
             "parcool"
+        ],
+        "parcoolV3": [
+            "parcool-v3"
+        ],
+        "epicfight": [
+            "epic-fight"
+        ],
+        "epicParcool": [
+            "epic-fight",
+            "parcool",
+            "epic-parcool"
+        ],
+        "epicFightParcoolV3": [
+            "epic-fight",
+            "parcool-v3"
         ],
         "spartan": [
             "spartan-weaponry-unofficial"
@@ -558,6 +574,31 @@
             "notes": "Titan's Grip off-hand reveal. Better Combat 2.x reads the entity-interaction-range attribute itself, so the 1.20.1 reach mixin is retired."
         },
         {
+            "id": "epicfight",
+            "name": "Epic Fight",
+            "status": "supported",
+            "kind": "api",
+            "mods": [
+                "epicfight"
+            ],
+            "verifiedVersions": {
+                "epicfight": "21.18.0"
+            },
+            "artifacts": [
+                "epic-fight"
+            ],
+            "requiredLibraries": [
+                
+            ],
+            "relatedArtifacts": [
+                "epic-parcool",
+                "epic-parcool-v3"
+            ],
+            "configToggle": "enableEpicFightIntegration",
+            "runtimeProfile": "epicfight",
+            "notes": "Server-authoritative attack/skill item gates via SkillCastEvent & ComboAttackEvent, EpicFightDamageSource#getUsedItem weapon resolution, multi-target sweep primary-proc deduplication, DodgeSuccessEvent -> Phantom Strike bridge, Titan's Grip TwoHandedWielding source, and single-pool stamina coexistence with ParCool (including Official Epic ParCool 21.1.0)."
+        },
+        {
             "id": "parcool",
             "name": "ParCool!",
             "status": "supported",
@@ -575,11 +616,13 @@
                 
             ],
             "relatedArtifacts": [
-                
+                "parcool-v3",
+                "epic-parcool",
+                "epic-parcool-v3"
             ],
             "configToggle": "enableParCoolIntegration",
             "runtimeProfile": "parcool",
-            "notes": "Transfers ParCool 4.x Skill Tree actions to 22 Runic Skills perks + 3 passives and gates ParCool parkour gear."
+            "notes": "Version-selected adapter: transfers ParCool 4.0.2.0 Skill Tree actions to 22 Runic Skills perks + 3 passives + 3 typed gear locks, and provides Runic optional parkour action gating (21/22 perks + 2/3 stamina passives; parcool_castaway & parcool_fast_run_speed dormant with 4->3->4 rank retention) on ParCool 3.4.3.3-NF."
         },
         {
             "id": "simplyswords",
@@ -2943,6 +2986,41 @@
             "sha256": "833f351fff7f295f9c416cdc8692b4b7521119555f47ccb4ddf91c5739f08fef",
             "sha512": "25ad50cc6202564145eb72ad6f7ef86dd289b8f5b24bf034856664b46a484e7142a4a37af705b0add7e5df8edfa22be44daccce1da3b6488b39ae8a034462cb3"
         },
+        "epic-fight": {
+            "coordinate": "maven.modrinth:epic-fight:1iMaJrgO",
+            "channel": "release",
+            "upstreamFile": "epic-fight-21.18.0-mc1.21.1-neoforge.jar",
+            "pinnedVersion": "21.18.0",
+            "file": "epic-fight-1iMaJrgO.jar",
+            "size": 9094263,
+            "mods": [
+                {
+                    "modId": "epicfight",
+                    "version": "21.18.0"
+                }
+            ],
+            "dependencies": [
+                {
+                    "owner": "epicfight",
+                    "modId": "neoforge",
+                    "type": "required",
+                    "range": "[21.1.219,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicfight",
+                    "modId": "minecraft",
+                    "type": "required",
+                    "range": "[1.21.1]",
+                    "side": "BOTH"
+                }
+            ],
+            "nested": [
+                
+            ],
+            "sha256": "b6437157657c6f2b1152acd5ea002b2324960156f6e55e157ff6aa53fe2578dd",
+            "sha512": "e6da10522b969c71958614869a47db5852f42b08c3bad51288ff14773cc538eadd934657a08f6ccce4a534888ed7f094438d48a1d4e8836491d758be3fea7ed5"
+        },
         "epic-knights-addon": {
             "coordinate": "maven.modrinth:epic-knights-addon:ZLkRGFj6",
             "channel": "release",
@@ -3124,6 +3202,104 @@
             ],
             "sha256": "4ee72a5d58f926f0d34a0c6add8a011b27e3a150f45da3212feeb0c02fcab09b",
             "sha512": "919f421c39b0d23ea0b80fcc87e1ce07ae5fbbf060919c7c7456eb0f00aa8487130e9a2512a8d160f6a694bd3b7616b11df494cae44e09e98f69d0fa5fc645fe"
+        },
+        "epic-parcool": {
+            "coordinate": "curse.maven:official-epic-fight-x-parcool-1259252:10585806",
+            "channel": "release",
+            "upstreamFile": "epicparcool-21.1.0-mc1.21.1-neoforge.jar",
+            "pinnedVersion": "21.1.0",
+            "file": "official-epic-fight-x-parcool-1259252-10585806.jar",
+            "size": 401240,
+            "mods": [
+                {
+                    "modId": "epicparcool",
+                    "version": "21.1.0"
+                }
+            ],
+            "dependencies": [
+                {
+                    "owner": "epicparcool",
+                    "modId": "neoforge",
+                    "type": "required",
+                    "range": "[21.1.248,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicparcool",
+                    "modId": "minecraft",
+                    "type": "required",
+                    "range": "[1.21.1]",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicparcool",
+                    "modId": "epicfight",
+                    "type": "required",
+                    "range": "[21.18.0,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicparcool",
+                    "modId": "parcool",
+                    "type": "required",
+                    "range": "[4.0.2.0,)",
+                    "side": "BOTH"
+                }
+            ],
+            "nested": [
+                
+            ],
+            "sha256": "9c568902094862d1f15c4c7f6271915876d6b1b4aa22816a08326c6edcf6a6f2",
+            "sha512": "9267b400246d3b6febf26e65e13071c83a811a47a4cf867d58a3f0d118b4ca51b7e585825452a1c88dbb2eb5c5ecbcc474aca45ceb85f317066e1eeb3b010ff0"
+        },
+        "epic-parcool-v3": {
+            "coordinate": "curse.maven:official-epic-fight-x-parcool-1259252:7490217",
+            "channel": "release",
+            "upstreamFile": "epicparcool-21.0.0-neoforge.jar",
+            "pinnedVersion": "21.0.0",
+            "file": "official-epic-fight-x-parcool-1259252-7490217.jar",
+            "size": 387088,
+            "mods": [
+                {
+                    "modId": "epicparcool",
+                    "version": "21.0.0"
+                }
+            ],
+            "dependencies": [
+                {
+                    "owner": "epicparcool",
+                    "modId": "neoforge",
+                    "type": "required",
+                    "range": "[21.1.180,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicparcool",
+                    "modId": "minecraft",
+                    "type": "required",
+                    "range": "[1.21.1]",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicparcool",
+                    "modId": "epicfight",
+                    "type": "required",
+                    "range": "[21.14.4,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "epicparcool",
+                    "modId": "parcool",
+                    "type": "required",
+                    "range": "[3.4.2.0,)",
+                    "side": "BOTH"
+                }
+            ],
+            "nested": [
+                
+            ],
+            "sha256": "cb8cd4f6d95f2a0b6e82beab117e36aa1933bdc4693d686395ccd4640e02929d",
+            "sha512": "dac4c032bf2d7f35a954856563420d3e6c41583653ad4a45e99441dcff2f307b443b55473143f43416f30a45fb25df0d5b8adbe9b0965a393c5b5c6497c7f6d0"
         },
         "epic-samurais": {
             "coordinate": "maven.modrinth:epic-samurais:k25W4oJ1",
@@ -5538,6 +5714,62 @@
             ],
             "sha256": "82363025dff28359d740c19457b37ce80fd142a1ebc75df96cd85e2dc12c05ef",
             "sha512": "9616bfac6f6385dbb4de46a2db1d0220911cf066559f10aa89b8391412dae9a15faa505626198981233dafd4dd7a37845003143b94eb618ca15643ea33b4fc9b"
+        },
+        "parcool-v3": {
+            "coordinate": "curse.maven:parcool-482378:7760593",
+            "channel": "release",
+            "upstreamFile": "ParCool-1.21.1-3.4.3.3-NF.jar",
+            "pinnedVersion": "3.4.3.3",
+            "file": "parcool-482378-7760593.jar",
+            "size": 1146864,
+            "mods": [
+                {
+                    "modId": "parcool",
+                    "version": "3.4.3.3"
+                }
+            ],
+            "dependencies": [
+                {
+                    "owner": "parcool",
+                    "modId": "neoforge",
+                    "type": "required",
+                    "range": "${neo_forge_version}",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "parcool",
+                    "modId": "minecraft",
+                    "type": "required",
+                    "range": "${minecraft_version_range}",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "parcool",
+                    "modId": "paraglider",
+                    "type": "optional",
+                    "range": "[21.1.3,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "parcool",
+                    "modId": "shouldersurfing",
+                    "type": "optional",
+                    "range": "[1.21.1-4.11.0,)",
+                    "side": "BOTH"
+                },
+                {
+                    "owner": "parcool",
+                    "modId": "betterthirdperson",
+                    "type": "optional",
+                    "range": "[1.9.0,)",
+                    "side": "BOTH"
+                }
+            ],
+            "nested": [
+                
+            ],
+            "sha256": "023774b63cbacf9f17ea6404a212ec2e4e4f9777f1b7bbaea8fbb62f3f0463db",
+            "sha512": "eeccbd5eae38fcf8ca92ee85d46c1a84477f2fe9fcd25565452fad53e75e5f59ecd71da827ae6da50cc1a5acc5f4289bb46038d885aaed91b51f43e3deada0e6"
         },
         "patchouli": {
             "coordinate": "maven.modrinth:patchouli:BIogJv2D",

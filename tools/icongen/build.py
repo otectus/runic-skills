@@ -49,7 +49,7 @@ def catalogue():
         raise ValueError(errors)
     for kind, filename, manifest_name, registry, pattern in (
         ('perk', 'specs.tsv', 'perks_manifest.json', 'RegistryPerks.java', r'registerPerk\("(\w+)"'),
-        ('passive', 'specs_passives.tsv', 'passives_manifest.json', 'RegistryPassives.java', r'registerPassive\("(\w+)"'),
+        ('passive', 'specs_passives.tsv', 'passives_manifest.json', 'RegistryPassives.java', r'(?:registerPassive\(|integrated\(\w+, )"(\w+)"'),
     ):
         authored = specs(filename, 7)
         manifest = {p['id']: p for p in json.loads((HERE / manifest_name).read_text(encoding='utf-8'))}

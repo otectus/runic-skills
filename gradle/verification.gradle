@@ -592,6 +592,7 @@ tasks.register('checkSidedImports') {
                 'com.sfiomn.legendarytabs'           : ['client/integration/'],
                 'noppes.npcs'                        : ['client/integration/'],
                 'com.alrex.parcool'                  : ['integration/parcool/', 'mixin/parcool/'],
+                'yesman.epicfight'                   : ['integration/epicfight/', 'mixin/epicfight/'],
                 'slimeknights'                       : [],
                 'com.otectus.immersive'              : [],
                 'com.gametechbc.traveloptics'        : [],

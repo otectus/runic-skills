@@ -2,6 +2,7 @@ package com.otectus.runicskills.integration;
 
 import com.mojang.logging.LogUtils;
 import com.otectus.runicskills.common.progression.ProgressionService;
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.registry.RegistrySkills;
 import com.otectus.runicskills.registry.skill.Skill;
@@ -133,7 +134,8 @@ public class McaReputationIntegration implements ReputationFacade.Provider {
             }
             return best;
         } catch (Throwable t) {
-            LOGGER.debug("MCA: Reputation best-tier lookup failed; treating as the bottom tier.", t);
+            LogOnce.debugOnce("mca-reputation:best-tier",
+                    "MCA: Reputation best-tier lookup failed; treating as the bottom tier.", t);
             return ReputationFacade.ABSENT_TIER_INDEX;
         }
     }
@@ -149,7 +151,8 @@ public class McaReputationIntegration implements ReputationFacade.Provider {
                     .map(community -> tierIndex(server, player.getUUID(), community))
                     .orElse(ReputationFacade.ABSENT_TIER_INDEX);
         } catch (Throwable t) {
-            LOGGER.debug("MCA: Reputation nearest-village lookup failed; treating as the bottom tier.", t);
+            LogOnce.debugOnce("mca-reputation:nearest-village",
+                    "MCA: Reputation nearest-village lookup failed; treating as the bottom tier.", t);
             return ReputationFacade.ABSENT_TIER_INDEX;
         }
     }

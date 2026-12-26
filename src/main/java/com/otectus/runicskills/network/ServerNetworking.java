@@ -46,8 +46,12 @@ import javax.annotation.Nullable;
  * sending; serverbound payloads carry intents with bounded strings, far below their limit.
  */
 public final class ServerNetworking {
-    /** Revision 21: adds the ParCool 4.x skill tree perks and passives (2.4.3+). See the class comment for what changed. */
-    private static final String PROTOCOL_VERSION = "21";
+    /**
+     * Revision 22 added the Epic Fight combat interoperability configuration fields (2.5.2). Revision
+     * 23 adds {@link FeatureAvailabilityCP}, the server's answer for every perk, passive and Power
+     * that is not simply available (2.5.3).
+     */
+    private static final String PROTOCOL_VERSION = "23";
 
     /** Encoded bytes a single clientbound payload may use, with headroom under NeoForge's 1 MiB. */
     public static final int CLIENTBOUND_BUDGET_BYTES = 1_000_000;
@@ -100,6 +104,7 @@ public final class ServerNetworking {
         toClient(registrar, SkillVisualsSyncCP.TYPE, SkillVisualsSyncCP.STREAM_CODEC);
         // Per-entity presentation: the perk state of a player somebody else's client is drawing.
         toClient(registrar, TitansGripSyncCP.TYPE, TitansGripSyncCP.STREAM_CODEC);
+        toClient(registrar, FeatureAvailabilityCP.TYPE, FeatureAvailabilityCP.STREAM_CODEC);
 
         // Serverbound. Each carries an intent; the server validates and decides.
         registrar.playToServer(InspectStackSP.TYPE, InspectStackSP.STREAM_CODEC, InspectStackSP::handle);

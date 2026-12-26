@@ -189,6 +189,9 @@ test {
     // MDG runs the tests in a game directory under build/; the source-scanning tests read the
     // repository through this property (see the test helper support.ProjectRoot).
     systemProperty 'runicskills.projectRoot', projectDir.absolutePath
+    // Rewrites the generated half of docs/FEATURE_AVAILABILITY.md instead of comparing it.
+    systemProperty 'runicskills.updateFeatureMatrix', project.findProperty('updateFeatureMatrix') ?: 'false'
+    inputs.file 'docs/FEATURE_AVAILABILITY.md'
     testLogging {
         events "failed"
         exceptionFormat "full"

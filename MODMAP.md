@@ -39,7 +39,7 @@ com.otectus.runicskills.client.vfx                   6 files
 com.otectus.runicskills.common.actions               5 files
 com.otectus.runicskills.common.advancements          2 files
 com.otectus.runicskills.common.capability            2 files
-com.otectus.runicskills.common.combat                9 files
+com.otectus.runicskills.common.combat                10 files
 com.otectus.runicskills.common.command               13 files
 com.otectus.runicskills.common.command.arguments     2 files
 com.otectus.runicskills.common.crafting              14 files
@@ -54,7 +54,7 @@ com.otectus.runicskills.common.powers                6 files
 com.otectus.runicskills.common.progression           4 files
 com.otectus.runicskills.common.rules                 3 files
 com.otectus.runicskills.common.scripting             1 file
-com.otectus.runicskills.common.util                  33 files
+com.otectus.runicskills.common.util                  34 files
 com.otectus.runicskills.common.workshop              2 files
 com.otectus.runicskills.config                       4 files
 com.otectus.runicskills.config.conditions            16 files
@@ -64,17 +64,18 @@ com.otectus.runicskills.config.snapshot              4 files
 com.otectus.runicskills.config.storage               4 files
 com.otectus.runicskills.event                        6 files
 com.otectus.runicskills.handler                      9 files
-com.otectus.runicskills.integration                  48 files
+com.otectus.runicskills.integration                  50 files
 com.otectus.runicskills.integration.apotheosis       1 file
 com.otectus.runicskills.integration.apprenticecodex  2 files
 com.otectus.runicskills.integration.bettercombat     1 file
 com.otectus.runicskills.integration.common           20 files
+com.otectus.runicskills.integration.epicfight        2 files
 com.otectus.runicskills.integration.immersive        1 file
 com.otectus.runicskills.integration.irons            2 files
 com.otectus.runicskills.integration.l2tabs           1 file
 com.otectus.runicskills.integration.lock             34 files
 com.otectus.runicskills.integration.lock.auto        14 files
-com.otectus.runicskills.integration.parcool          3 files
+com.otectus.runicskills.integration.parcool          5 files
 com.otectus.runicskills.integration.quests           3 files
 com.otectus.runicskills.integration.quests.tasks     7 files
 com.otectus.runicskills.integration.simplyswords     11 files
@@ -84,7 +85,7 @@ com.otectus.runicskills.kubejs                       2 files
 com.otectus.runicskills.kubejs.events                6 files
 com.otectus.runicskills.mixin                        51 files
 com.otectus.runicskills.mixin.apprenticecodex        1 file
-com.otectus.runicskills.mixin.parcool                4 files
+com.otectus.runicskills.mixin.parcool                8 files
 com.otectus.runicskills.mixin.simplyswords           20 files
 com.otectus.runicskills.mixin.tide                   8 files
 com.otectus.runicskills.network                      3 files
@@ -225,7 +226,11 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 
 
+
+
 ## Current focus
+
+NeoForge 1.21.1 edition (2.5.2): full parity with Forge `2.5.2` — ParCool `3.4.3.3-NF` + `4.0.2.0` ASM-verified adapters, Epic Fight `21.18.0` + Official Epic ParCool `21.1.0` combat/stamina interoperability, `perkSwapCooldownTicks` UI/overlay feedback & budget-exempt parity fix across 17 locales, and Dungeons And Combat spell-focus classification. Protocol 22 + `runicskills:stack_wire`.
 
 NeoForge 1.21.1 edition (2.4.1): the port of the Forge line at 2.4.0 and its unreleased work. What it keeps,
 replaces and omits is in `docs/NEOFORGE_1_21_1_PARITY.md`; test evidence in `docs/VALIDATION_NEOFORGE_1_21_1.md`.
@@ -259,6 +264,7 @@ baseline. `gradle.properties` holds this edition's versions. Added by the port:
 
 ## Decisions
 
+- **2.5.2 parity (2.5.1 → 2.5.2):** Added ASM-verified ParCool `3.4.3.3-NF` adapter (`HookProfiles.PARCOOL_V3` with `Decision.DEFERRED` sibling isolation) alongside `4.0.2.0`, Epic Fight `21.18.0` (`yesman.epicfight.api.neoevent.playerpatch.*`) + Official Epic ParCool `21.1.0` coexistence, `TogglePerkSP` budget-exempt cooldown/group parity fix + UI countdown feedback across 17 locales, and `RoleClassifier` spell-focus precedence (`PROTOCOL_VERSION = 22`).
 - **2.4.8 parity (2.4.6 → 2.4.8):** Brought NeoForge 1.21.1 to full parity with Forge 1.20.1 `2.4.8`
   (typed block display resolution for overlays and `BlockItem` tooltips, texture-based `PowersIconButton`
   and vanilla-styled nine-sliced `PowersScreen` with responsive compact tabs and 17-locale narration,

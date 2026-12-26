@@ -80,6 +80,7 @@ public class RespecCommand {
             capability.equippedMarks.clear();
             capability.equippedSeals.clear();
             capability.equippedCrown = "";
+            capability.suspendedPowers.clear();
             capability.powerWindows.clear();
 
             // Residue that used to survive a "full reset": in-flight perk cooldowns (including the

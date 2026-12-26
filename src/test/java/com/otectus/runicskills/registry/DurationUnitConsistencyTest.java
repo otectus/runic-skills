@@ -34,10 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class DurationUnitConsistencyTest {
 
-    /** {@code new Value(ValueType.X, HandlerCommonConfig.HANDLER.instance().fieldName)}. */
+    /** {@code new Value(ValueType.X, HandlerCommonConfig.HANDLER.instance().fieldName)}. A field multiplied there has another unit. */
     private static Pattern valueOfType(String type) {
         return Pattern.compile("ValueType\\." + type
-                + ",\\s*HandlerCommonConfig\\.HANDLER\\.instance\\(\\)\\.(\\w+)");
+                + ",\\s*HandlerCommonConfig\\.HANDLER\\.instance\\(\\)\\.(\\w++)(?!\\s*\\*)");
     }
 
     /** The declaration site is also the exempt site: it is where the unit is chosen, not applied. */

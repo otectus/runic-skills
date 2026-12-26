@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.5.3] - 2026-12-26 — Log spam fixes
+
+### Fixed
+- **Title condition errors every ten seconds per player.** A title that referred to an advancement, item, block, stat or skill missing from the server logged an error on every title check. Each is now logged once per session. The title still cannot be earned until the missing content exists.
+- **Other repeating warnings.** Failures reading a crafting adjustment, an equipment adapter, Iron's Spells spell metadata, the Apprentice's Codex dispenser policy or MCA: Reputation standing are now logged once per cause instead of on every craft, cast or check.
+
+### Compatibility
+- The stack-wire log spam fixed in the Forge 1.20.1 build never affected this edition: NeoForge compares channel versions only while a client is connecting.
+- Network protocol **23** adds feature availability sync. Update both clients and servers to 2.5.3. Stack-wire signatures, saves and settings are unchanged.
+
+## [2.5.2] - 2026-12-25 — ParCool 3.4.3.3-NF & Epic Fight Interoperability, Perk Swap Cooldown Feedback, Dungeons And Combat Focus Classification & Diagnostics
+
+Completes movement and combat interoperability on top of the `2.5.1` stabilization baseline across both loaders: adds verified **ParCool `3.4.3.3-NF`** action gating alongside existing **ParCool `4.0.2.0`** Skill Tree takeover, integrates **Epic Fight (`21.18.0`)** and **Official Epic ParCool** coexistence, delivers clear UI/overlay countdown feedback and parity fixes for **`perkSwapCooldownTicks`**, refines **`RoleClassifier`** for `SwordItem`-based spell scepters, and translates all 16 new UI/config keys across all 17 locales. Network protocol bumps from **`21` to `22`** (retaining `runicskills:stack_wire`). Existing worlds, progression IDs, `2.5.1` stack/recovery guarantees, and `OmittedIntegrations` remain preserved.
+
+### Added & Changed
+- **Version-Selected ParCool `3.4.3.3-NF` + `4.0.2.0` Adapter (`ParCoolPresence`, `ParCoolCompatibilityStatus`, `ParCoolV3ActionBridge`, `ParCoolV3PassiveHelper`, `MixParCoolV3*`, `ParCoolLockProvider`, `HookProfiles`, `RunicSkillsMixinPlugin`):**
+  - Distinguishes `ABSENT`, `V3_VERIFIED` (`3.4.3.3`), `V4_VERIFIED` (`4.0.2.0`), and `UNSUPPORTED` via pure ASM archive descriptor checks before mixin selection, records `HookProfiles.Decision.DEFERRED` for the inactive sibling profile, and verifies merged injectors in `postApply` (`MixinAudit`).
+  - Maps `21/22` Runic `parcool_*` perks onto ParCool `3.4.3.3-NF` actions via `ActionInfo.can` plus server-authoritative `Dodge` (`LivingIncomingDamageEvent`), `Breakfall`/`Tap` (`LivingFallEvent`), `HideInBlock`, `FastRun`, and `ActionStatePayload` (`Entry.Type.Start` vs `Finish`) filtering.
+  - Keeps `parcool_castaway` and `parcool_fast_run_speed` explicitly dormant on `3.4.3.3-NF` with explanatory tooltips and `4 -> 3 -> 4` saved rank retention; binds `parcool_max_stamina` and `parcool_stamina_recovery` to `parcool:max_stamina` and `parcool:stamina_recovery` with automatic stand-down under Hunger, Infinite, or Epic Fight stamina modes; routes `ParCoolLockProvider` through `TypedGateProvider`.
+- **Epic Fight (`21.18.0`) Combat & Coexistence Adapter (`EpicFightPresence`, `EpicFightCompatibilityStatus`, `EpicFightBootstrap`, `EpicFightTwoHanded`, `ForeignCombatHooks`, `CombatEventHandler`, `PerkEffectsHandler`, `WeaponCasterPowerHandler`):**
+  - Subscribes to `yesman.epicfight.api.neoevent.playerpatch.{SkillCastEvent, ComboAttackEvent, DodgeSuccessEvent, AttackPhaseEndEvent, AttackEndEvent}` to enforce `SkillCapability.canUseItem(..., LockAction...)` and Apotheosis affix rarity gates on mainhand, dual-wield offhand, and guard implements before animation or stamina spend, backed by `EpicFightDamageSource#getUsedItem()` + mid-swing hotbar-swap checks at damage time.
+  - Deduplicates primary per-swing procs (*Limit Breaker*, *Cleave*, *Chain Lightning Strike*, *Arcane Riposte*, *Imbued Rhythm* step) once per attack phase across multi-target sweeps, bridges `DodgeSuccessEvent` to *Phantom Strike*, registers `EpicFightTwoHanded` (`CapabilityItem#canBePlacedOffhand()`) for *Titan's Grip*, and coordinates single stamina-pool ownership with ParCool / Official Epic ParCool.
+- **Perk Swap Cooldown Feedback & Parity Fix (`PerkSwapCooldownMath`, `TogglePerkSP`, `SkillsReloadCommand`, `RunicSkillsClient`, `PerkTooltip`, `RunicSkillsScreen`):**
+  - Fixed `TogglePerkSP` bypassing `PerkGroupManager` and `COOLDOWN_PERK_SWAP` for budget-exempt ParCool perks (budget exemption is not group or swap-cooldown exemption), enforced exact once-only `PerkToggleEvent.Pre`/`Post` state transitions, and clamped active `COOLDOWN_PERK_SWAP` timers live on `/skillsreload`.
+  - Added server-authoritative rate-limited denial notices (`NoticeOverlayCP`), smooth unpaused client cooldown ticking, `PerkTooltip` countdown/group/class/dormancy lines, `RunicSkillsScreen` rank-0 dimming and detail-footer countdown badge, and 17-locale translations (zero new fallback debt).
+- **Spell-Focus Precedence & Diagnostics (`RoleClassifier`, `spell_focus.json`, `IntegrationsCommand`, `IntegrationStatusReport`):**
+  - Ranked `auto_gate/spell_focus` ahead of `SwordItem`/`AxeItem`/`DiggerItem` in `RoleClassifier` and added the 5 `dungeons_and_combat` spell scepters/foci to singular `data/runicskills/tags/item/auto_gate/spell_focus.json`.
+  - Added granular `parcool` and `epicfight` capability evidence to `/skills integrations status|validate|dump|report` (`parcool_detail` and `epicfight_detail` in `debug/runicskills-integration-status.json`) and pinned verified artifacts in `compat/neoforge-1.21.1.json`.
+
 ## [2.5.1] - 2026-12-23 — Stack Representation Coexistence, Numismatic & Progression Parity, Recovery Hardening, MCA: Reputation 0.7.3 & Client Leak Fix
 
 Brings the NeoForge 1.21.1 edition to full feature, stack-compatibility, recovery, currency, MCA: Reputation `0.7.3` API v2, and CI parity with Forge 1.20.1 `2.5.1`. Network protocol **21** adds an early configuration handshake (`runicskills:stack_wire`) so mismatched stack providers fail fast before play-phase packets exchange. Existing worlds, player progression, and deliberately omitted families (`OmittedIntegrations`) remain preserved.

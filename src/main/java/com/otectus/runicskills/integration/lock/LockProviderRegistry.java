@@ -337,6 +337,6 @@ public final class LockProviderRegistry {
         // The Forge line registers the Immersive series' station and hand-tool providers here. This
         // edition omits that integration (OmittedIntegrations.IMMERSIVE): the Immersive mods have no
         // NeoForge 1.21.1 release, so there is nothing for those rules to match.
-        register(new ParCoolLockProvider());
+        registerTypedProvider(new ParCoolLockProvider());
     }
 }

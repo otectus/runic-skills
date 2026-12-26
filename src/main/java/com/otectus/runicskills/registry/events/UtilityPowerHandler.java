@@ -111,32 +111,6 @@ public class UtilityPowerHandler {
         if (any) PowerDispatch.fireProc(player, power);
     }
 
-    /**
-     * Lingering Grace — a boon running out leaves something behind.
-     *
-     * <p>The spec refunds part of the next spell's cooldown when a self-buff expires. The vanilla
-     * equivalent of "your abilities come back sooner" is this mod's own Power cooldowns, so the
-     * refund lands on the Utility Powers the player has equipped. Deliberately not a longer
-     * duration on the next effect: §5.6 rejected exactly that as a disguised stat buff.
-     */
-    @SubscribeEvent
-    public void onEffectExpired(MobEffectEvent.Expired event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        if (player.level().isClientSide()) return;
-
-        MobEffectInstance expired = event.getEffectInstance();
-        if (expired == null || expired.getEffect().value().getCategory() != MobEffectCategory.BENEFICIAL) return;
-        if (!PowerDispatch.isEquipped(player, RegistryPowers.LINGERING_GRACE)) return;
-
-        Power power = RegistryPowers.LINGERING_GRACE.get();
-        double refund = PowerOverridesManager.valueOr(power, "cooldown_refund", 0.25);
-        int shortened = com.otectus.runicskills.common.powers.PowerCooldownDebt.reduceRemaining(
-                player,
-                WeaponCasterPowerHandler.equippedPowerNamesInSchool(player, PowerSchool.UTILITY),
-                refund, player.level().getGameTime());
-        if (shortened > 0) PowerDispatch.fireProc(player, power);
-    }
-
     // ── Seals ───────────────────────────────────────────────────────────────────────────────
 
     /**

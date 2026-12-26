@@ -63,6 +63,21 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 public class ApotheosisIntegration {
 
+    public ApotheosisIntegration() {
+        com.otectus.runicskills.common.combat.ForeignCombatHooks.installExtraStackGate((player, stack, notify) -> {
+            if (!isActive() || player == null || player.isCreative() || player instanceof FakePlayer) {
+                return true;
+            }
+            if (canPlayerUseAffixItem(player, stack)) {
+                return true;
+            }
+            if (notify && player instanceof ServerPlayer serverPlayer) {
+                SkillOverlayCP.send(serverPlayer, ResourceLocation.fromNamespaceAndPath("apotheosis", "affix_item").toString());
+            }
+            return false;
+        });
+    }
+
     /**
      * Whether this integration should do anything right now: Apotheosis is installed
      * <em>and</em> {@code enableApotheosisIntegration} is on in the configuration in force.

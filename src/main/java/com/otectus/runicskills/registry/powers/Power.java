@@ -97,8 +97,10 @@ public class Power {
         return "power." + key.toLanguageKey();
     }
 
+    /** The description of what the Power does on this server, which differs when it runs standalone. */
     public String getDescriptionKey() {
-        return getKey() + ".description";
+        String key = getKey() + ".description";
+        return com.otectus.runicskills.registry.availability.Availability.of(this).isFallback() ? key + ".fallback" : key;
     }
 
     public ResourceLocation getTexture() {

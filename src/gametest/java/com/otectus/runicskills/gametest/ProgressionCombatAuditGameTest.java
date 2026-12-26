@@ -5,6 +5,7 @@ import com.otectus.runicskills.common.powers.PowerRuntime;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.network.packet.common.SkillLevelUpSP;
 import com.otectus.runicskills.registry.*;
+import com.otectus.runicskills.registry.availability.Availability;
 import com.otectus.runicskills.registry.events.CombatEventHandler;
 import com.otectus.runicskills.registry.events.VanillaPowerEventDispatcher;
 import com.otectus.runicskills.registry.powers.Power;
@@ -229,8 +230,12 @@ public class ProgressionCombatAuditGameTest {
                 new ThrownEnderpearl(helper.getLevel(), player), 5, null));
         var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3),
                 item -> item.getItem().is(Items.ENDER_PEARL));
-        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1,
-                "full inventory lost the committed pearl refund");
+        // The refund is the standalone form. With Iron's Spells the Power halves a teleport spell's
+        // mana instead, and must not do both.
+        int refunded = drops.stream().mapToInt(drop -> drop.getItem().getCount()).sum();
+        int expected = Availability.of(RegistryPowers.FOLDED_SPACE.get()).isFallback() ? 1 : 0;
+        helper.assertTrue(refunded == expected,
+                "full inventory: " + refunded + " pearls refunded, expected " + expected);
         drops.forEach(ItemEntity::discard);
         handler.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
         helper.succeed();
