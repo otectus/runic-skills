@@ -230,7 +230,9 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
             case "MixToolLevellingUtil"      -> applyAddon(simple, "tinkerslevellingaddon");
             case "MixToolEnergyUtil"         -> applyAddon(simple, "etstlib");
             case "MixParCoolParkourability", "MixParCoolActionCapabilities",
-                 "MixParCoolClientProxy", "MixParCoolSettingScreen" -> applyParCool(simple);
+                 "MixParCoolClientProxy", "MixParCoolSettingScreen" -> applyParCoolV4(simple);
+            case "MixParCoolV3Parkourability", "MixParCoolV3ActionInfo",
+                 "MixParCoolV3PlayerDamageHandler", "MixParCoolV3SyncActionState" -> applyParCoolV3(simple);
             default                          -> true;
         };
     }
@@ -303,15 +305,38 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
         return applyTconstruct(simpleName);
     }
 
-    private static boolean applyParCool(String simpleName) {
+    private static boolean applyParCoolV4(String simpleName) {
         if (!isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)) {
             com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
                     simpleName, "parcool is not installed");
             return false;
         }
-        if (!com.otectus.runicskills.integration.ParCoolPresence.isSkillTreeSupported()) {
+        var profile = com.otectus.runicskills.integration.ParCoolPresence.profile();
+        if (profile != com.otectus.runicskills.integration.ParCoolPresence.Profile.V4_VERIFIED) {
             com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
-                    simpleName, "ParCool 4.x SkillTree API not present");
+                    simpleName, profile == com.otectus.runicskills.integration.ParCoolPresence.Profile.V3_VERIFIED
+                            ? "deferred to ParCool 3.4.3.3 profile"
+                            : "ParCool 4.0.2.0 verified profile not matched ("
+                                    + com.otectus.runicskills.integration.ParCoolPresence.verificationDetail() + ")");
+            return false;
+        }
+        com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, APPLIED);
+        return true;
+    }
+
+    private static boolean applyParCoolV3(String simpleName) {
+        if (!isModPresent(com.otectus.runicskills.integration.ParCoolPresence.MOD_ID)) {
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
+                    simpleName, "parcool is not installed");
+            return false;
+        }
+        var profile = com.otectus.runicskills.integration.ParCoolPresence.profile();
+        if (profile != com.otectus.runicskills.integration.ParCoolPresence.Profile.V3_VERIFIED) {
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(
+                    simpleName, profile == com.otectus.runicskills.integration.ParCoolPresence.Profile.V4_VERIFIED
+                            ? "deferred to ParCool 4.0.2.0 profile"
+                            : "ParCool 3.4.3.3 verified profile not matched ("
+                                    + com.otectus.runicskills.integration.ParCoolPresence.verificationDetail() + ")");
             return false;
         }
         com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinDecision(simpleName, APPLIED);
@@ -350,6 +375,11 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.contains(".mixin.tconstruct.")) {
             TConstructHookLedger.recordTarget(mixinClassName, mixinInfo.getClassNode(0), targetClass);
+        }
+        if (mixinClassName.contains(".mixin.parcool.")) {
+            boolean verified = targetClass != null && targetClass.methods != null
+                    && targetClass.methods.stream().anyMatch(m -> m.name != null && m.name.contains("runicskills$"));
+            com.otectus.runicskills.integration.ParCoolCompatibilityStatus.recordMixinMerged(simple, verified);
         }
     }
 

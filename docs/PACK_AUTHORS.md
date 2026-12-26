@@ -13,13 +13,15 @@ This guide covers every datapack schema, tag, loot modifier, config-list syntax,
 | :--- | :--- | :---: |
 | **`runicskills/gates/*.json`** | Action-scoped typed gate rules (`GateRulesLoader`) | Yes |
 | **`runicskills/tconstruct_rules/*.json`** | Tinkers' Construct material/definition rules & craft reward policy (`TConstructRulesLoader`) | Yes |
+| **`runicskills/integrations/*.json`** | Four-mod diagnostic/integration rule documents (`IntegrationRulesReloadListener`, `64 KiB` max/file) | Yes |
 | **`runicskills/recycling/*.json`** | Grindstone salvage rules (`RecyclingRuleLoader`) | Yes (per-file skip if absent) |
-| **`runicskills/skill_visuals/*.json`** | Static icon & background overrides per skill (`SkillVisualsReloadListener`) | Synced via `SkillVisualsSyncCP` |
-| **`powers/*.json`** | Power tier/school/requirement/budget/status overrides (`PowerOverridesReloadListener`) | Synced via `PowerOverridesSyncCP` |
+| **`runicskills/skill_visuals/*.json`** | Static icon & background overrides per skill (`SkillVisualsReloadListener`, `128` files / `64 KiB` max) | Yes (synced via `SkillVisualsSyncCP`) |
+| **`perk_groups/*.json`** | Mutual-exclusion / capped perk groups (`PerkGroupsReloadListener`, `256 KiB` max) | Yes (synced via `PerkGroupsSyncCP`) |
+| **`powers/*.json`** | Power `required_skill_level`, `icd_ticks`, and `values` overrides (`PowerOverridesReloadListener`) | Per-file (synced via `PowerOverridesSyncCP`) |
 | **`tags/items/...`, `tags/blocks/...`, `tags/damage_type/...`, `tags/worldgen/structure/...`** *(1.20.1)* | Auto-gate exclusions, workstations, tool eligibility, magic resistance, guard bypass, dungeons | Standard MC tags |
 
 > [!IMPORTANT]
-> **1.21.1 NeoForge Datapack Path Differences**: Vanilla-aligned folders drop the plural `s` in MC 1.21 (`tags/item/...`, `tags/block/...`, `recipe/...`, `loot_table/...`), and Forge global loot modifiers move to `data/neoforge/loot_modifiers/global_loot_modifiers.json`. Runic Skills' own custom folders (`data/<ns>/runicskills/gates/`, `data/<ns>/runicskills/recycling/`, `data/<ns>/runicskills/skill_visuals/`, `data/<ns>/powers/`) keep the same paths.
+> **1.21.1 NeoForge Datapack Path Differences**: Vanilla-aligned folders drop the plural `s` in MC 1.21 (`tags/item/...`, `tags/block/...`, `recipe/...`, `loot_table/...`), and Forge global loot modifiers move to `data/neoforge/loot_modifiers/global_loot_modifiers.json`. Runic Skills' own custom folders (`data/<ns>/runicskills/gates/`, `data/<ns>/runicskills/recycling/`, `data/<ns>/runicskills/skill_visuals/`, `data/<ns>/perk_groups/`, `data/<ns>/powers/`) keep the same paths.
 
 ---
 
@@ -60,7 +62,7 @@ Allows fine-grained `USE`, `ATTACK`, `EQUIP`, `CRAFT`, `TAKE`, `MINE`, `CAST`, `
 }
 ```
 
-- **`target.kind`**: `"item"`, `"block"`, or `"spell"`.
+- **`target.kind`**: `"item"`, `"block"`, `"entity"`, or `"spell"`.
 - **`result.type`**: `"requirements"`, `"allow"` *(explicit permission—never leave `skills` empty to mean allow)*, or `"exclude_from_inference"` *(stops Universal Automatic Gates without bypassing manual rules)*.
 - **`result.scaling`**: `"absolute"` (literal), `"reference_32"` (scales proportionally from `skillMaxLevel = 32`), or `"native_cap_relative"`.
 
@@ -126,17 +128,58 @@ Built-in rules cover `anvil`, `blast_furnace`, `chipped_anvil`, `crafting_table`
 
 ## Skill Visual Overrides (`data/<ns>/runicskills/skill_visuals/*.json`)
 
-Override any skill's UI art server-wide (`SkillVisuals` record with nullable `overviewIcon`, `detailIcon`, `background`, synced to clients via `SkillVisualsSyncCP`):
+Override any skill's UI art server-wide (`SkillVisualsReloadListener`, atomic reload, synced to clients via `SkillVisualsSyncCP`). Unknown fields reject the reload and retain the previous snapshot (limits: `128` files, `64 KiB` per document, `256` characters per resource ID):
 
 ```json
 {
-  "overviewIcon": "mypack:textures/gui/skills/magic_overview.png",
-  "detailIcon": "mypack:textures/gui/skills/magic_detail.png",
+  "skill": "magic",
+  "overview_icon": "mypack:textures/gui/skills/magic_overview.png",
+  "detail_icon": "mypack:textures/gui/skills/magic_detail.png",
   "background": "mypack:textures/gui/skills/magic_bg.png"
 }
 ```
 
-*(Note: overriding `overviewIcon` / `detailIcon` replaces the default progressive art with a single static texture; to customize 4-tier progressive art, override `runicskills:textures/skill/<name>/locked_*.png` via a Resource Pack. For reskinning the redesigned `2.4.7` Runic Powers button and menu atlas, see [Powers UI Sprites](POWERS_UI_SPRITES.md).)*
+- **`skill`** *(required)*: lowercase skill ID (`strength`, `constitution`, `dexterity`, `endurance`, `intelligence`, `building`, `wisdom`, `magic`, `fortune`, `tinkering`).
+- **`overview_icon`**, **`detail_icon`**, **`background`** *(optional / nullable)*: `namespace:path` texture IDs shipped in a client resource pack (bare paths default to `runicskills:`). Overriding `overview_icon` / `detail_icon` replaces the default progressive art with a single static texture; to customize 4-tier progressive art, override `runicskills:textures/skill/<name>/locked_*.png` via a Resource Pack. For reskinning the redesigned `2.4.7+` Runic Powers button and menu atlas, see [Powers UI Sprites](POWERS_UI_SPRITES.md).
+
+---
+
+## Perk Groups (`data/<ns>/perk_groups/*.json`) & Power Overrides (`data/<ns>/powers/*.json`)
+
+### Mutual-Exclusion Perk Groups (`data/<ns>/perk_groups/*.json`)
+
+Limit how many perks from a group may be active simultaneously (`PerkGroupsReloadListener`, atomic reload, `256 KiB` max/document, synced via `PerkGroupsSyncCP`). Note that budget-exempt ParCool perks still obey `perk_groups`:
+
+```json
+{
+  "max_active": 1,
+  "perks": ["berserker", "runicskills:diamond_skin"],
+  "message": "mypack.perk_group.berserker_or_diamond_skin"
+}
+```
+
+- **`max_active`** *(required, int `>= 1`)*: maximum simultaneously active perks from `perks`.
+- **`perks`** *(required, non-empty string array)*: bare perk paths (`"berserker"`) or full IDs (`"runicskills:diamond_skin"`).
+- **`message`** *(optional string)*: translation key or message shown when activation is blocked by the group.
+
+### Power Overrides (`data/<ns>/powers/*.json`)
+
+Tune any registered Power's governing skill level requirement, internal cooldown, or numeric effect parameters (`PowerOverridesReloadListener`, synced via `PowerOverridesSyncCP`; files whose `namespace:path` does not match a registered Power are ignored):
+
+```json
+{
+  "required_skill_level": 18,
+  "icd_ticks": 120,
+  "values": {
+    "damage_bonus": 0.25,
+    "duration_ticks": 100
+  }
+}
+```
+
+- **`required_skill_level`** *(optional int `0..1000`)*: overrides the governing skill requirement.
+- **`icd_ticks`** *(optional int `0..1728000`)*: overrides the internal cooldown in ticks.
+- **`values`** *(optional object of string -> number)*: overrides named numeric parameters read by the Power's dispatcher.
 
 ---
 
@@ -145,7 +188,7 @@ Override any skill's UI art server-wide (`SkillVisuals` record with nullable `ov
 | Registry / Tag Path (`data/runicskills/tags/...`) | Purpose |
 | :--- | :--- |
 | `items/auto_gate/excluded` | Items skipped by Universal Automatic Gates (`AutoGateEngine`) |
-| `items/auto_gate/spell_focus` *(1.21.1: `item/auto_gate/spell_focus`)* | Additional items recognized by inference as spell focuses; ships 8 optional entries: `darkermagic:sculk_rod`, `ironsbotany:livingwood_staff`, `ironsbotany:dreamwood_scepter`, `ironsbotany:gaia_spirit_wand`, `gtbcs_geomancy_plus:the_stonecaller`, `wind_spellbooks:wind_staff`, `alshanex_familiars:bard_harp`, `illageandspillage:spellbound_book` |
+| `items/auto_gate/spell_focus` *(1.21.1: `item/auto_gate/spell_focus`)* | Additional items recognized by inference as spell focuses (outranking generic `SwordItem`/`AxeItem`/`DiggerItem` inheritance in `RoleClassifier`); ships 13 optional entries: `darkermagic:sculk_rod`, `ironsbotany:livingwood_staff`, `ironsbotany:dreamwood_scepter`, `ironsbotany:gaia_spirit_wand`, `gtbcs_geomancy_plus:the_stonecaller`, `wind_spellbooks:wind_staff`, `alshanex_familiars:bard_harp`, `illageandspillage:spellbound_book`, `dungeons_and_combat:pyromancer_scepter`, `dungeons_and_combat:sanguine_scepter`, `dungeons_and_combat:fairy_scepter`, `dungeons_and_combat:scepter_of_compensation`, `dungeons_and_combat:corroding_flame` |
 | `blocks/auto_gate/workstation` | Blocks eligible for `INTERACT_BLOCK` workstation inference (`18` vanilla blocks built-in) |
 | `blocks/auto_gate/excluded` | Blocks excluded from Universal Automatic Gates |
 | `items/keystone_eligible` | Tools allowed to receive the Tinkers' Station `runicskills:keystone` +1 upgrade slot (`#tconstruct:modifiable/bonus_slots`) |
@@ -161,14 +204,16 @@ Override any skill's UI art server-wide (`SkillVisuals` record with nullable `ov
 
 ### Custom Config Formats (`config/RunicSkills/`)
 
-- **`runicskills.lockItems.json5` (`lockItemList`)**: `<modid>:<item>#<skill>:<level>;<skill2>:<level>[<droppable>]`, e.g. `minecraft:totem_of_undying#constitution:16;magic:12<droppable>`.
-- **`runicskills.convergence-items.json5` (`convergenceItemList`)**: `<input_mod>:<input_item>#<result_mod>:<result_item>`.
-- **`runicskills.titles.json5` (`requiredCondition`)**: 4-segment rule `<Type>/<Variable>/<Comparator>/<Expected>` (case-insensitive comparators: `EQUALS`, `GREATER`, `LESS`, `GREATER_OR_EQUAL`, `LESS_OR_EQUAL`), e.g.:
+- **`runicskills.lockItems.json5` (`lockItemList`)**: JSON array of `LockItem` objects with `Item`, `Skills: [{ Skill, Level }]`, optional `Allow: true`, and optional `Source` (snake_case alternates `item`, `skills`, `skill`, `level`, `allow`, `source` also accepted). Example:
+  ```json5
+  { "Item": "minecraft:totem_of_undying", "Skills": [{ "Skill": "Constitution", "Level": 16 }, { "Skill": "Magic", "Level": 12 }] }
+  ```
+- **`runicskills.convergence-items.json5` (`convergenceItemList`)**: string entries `<input_mod>:<input_item>#<result_mod>:<result_item>`.
+- **`runicskills.titles.json5` (`titleList`)**: JSON array of `TitleModel` objects with `TitleId` (alt `title_id`), `Conditions` (alt `conditions`), `Default` (alt `default`), and `HideRequirements` (alt `hide_requirements`). Each condition string uses the 4-segment rule `<Type>/<Variable>/<Comparator>/<Expected>` (case-insensitive comparators: `EQUALS`, `GREATER`, `LESS`, `GREATER_OR_EQUAL`, `LESS_OR_EQUAL`), e.g.:
   - `Skill/building/GREATER_OR_EQUAL/10`
   - `Advancement/minecraft:story/mine_stone/equals/true`
-  - `Special/dimension/equals/pack:realms/deep`
-  - Supported condition types: `Skill`, `GlobalLevel`, `Stat`, `Advancement`, `Dimension`, `EntityKilled`, `EntityKilledBy`, `BlockMined`, `ItemCrafted`, `ItemUsed`, `ItemBroken`, `ItemPickedUp`, `ItemDropped`, and `StandingTier` (MCA: Reputation).
-- **`powers/*.json`**: Overrides registered Power metadata/tiers/limits server-side (`PowerOverridesReloadListener`), synchronized to clients cleanly within `PowerOverrideLimits`.
+  - `Special/dimension/equals/minecraft:the_nether`
+  - Supported condition types (`HandlerConditions`): `Skill`, `GlobalLevel`, `Stat`, `Advancement`, `Special` *(dimension checks)*, `EntityKilled`, `EntityKilledBy`, `BlockMined`, `ItemCrafted`, `ItemUsed`, `ItemBroken`, `ItemPickedUp`, `ItemDropped`, and `StandingTier` (alias `standing_tier`, MCA: Reputation).
 
 ### FTB Quests Integration (`runicskills:*` Task Types)
 
@@ -193,5 +238,5 @@ When FTB Quests is installed, Runic Skills registers 6 reactive quest task types
 
 - **KubeJS & Java APIs**: See [KubeJS Integration](KUBEJS.md) and [Java API & Forge Events](API_EVENTS.md) for server/startup script recipes, locks, and custom Java integrations.
 - **Disabling Content Without Breaking Saves**: Prefer setting `<perk>RequiredLevel = -1` or adding entries to `disabledPerks` / `disabledPowers` / `disabledPassives` in `runicskills.common.json5`. Existing player NBT IDs stay valid and dormant instead of missing on login.
-- **Upgrading 1.20.1 Forge -> 1.21.1 NeoForge**: Worlds migrate automatically via `LegacyForgeImport`; see [Compatibility & Ports](COMPATIBILITY.md#1211-neoforge-port-notes-248).
+- **Upgrading 1.20.1 Forge -> 1.21.1 NeoForge**: Worlds migrate automatically via `LegacyForgeImport`; see [Compatibility & Ports](COMPATIBILITY.md#1211-neoforge-port-notes-252).
 - **Removing the Mod**: Player skills, passives, perks, Powers, and titles are stored inside Runic Skills' capability/attachment data; extended Pack Mule stacks should be normalized with `/skills packmule normalize` before uninstalling on `1.20.1` if items above vanilla stack size remain in inventories.

@@ -65,6 +65,7 @@ public class HandlerLockItemsConfig {
             new LockItem("minecraft:loom", new LockItem.Skill("building", 8), new LockItem.Skill("intelligence", 8)),
             new LockItem("minecraft:name_tag", new LockItem.Skill("intelligence", 10)),
             new LockItem("minecraft:fishing_rod", new LockItem.Skill("fortune", 4)),
+            new LockItem("handson_fishing:rod", new LockItem.Skill("fortune", 4)),
             new LockItem("minecraft:bone_meal", new LockItem.Skill("fortune", 12)),
             new LockItem("minecraft:shears", new LockItem.Skill("building", 4)),
             new LockItem("minecraft:lead", new LockItem.Skill("intelligence", 4)),

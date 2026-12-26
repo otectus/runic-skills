@@ -109,7 +109,11 @@
     "MixSuspiciousStewItem",
     "apprenticecodex.MixSpellDispenserCastHelper",
     "parcool.MixParCoolParkourability",
-    "parcool.MixParCoolActionCapabilities"
+    "parcool.MixParCoolActionCapabilities",
+    "parcool.MixParCoolV3Parkourability",
+    "parcool.MixParCoolV3ActionInfo",
+    "parcool.MixParCoolV3PlayerDamageHandler",
+    "parcool.MixParCoolV3SyncActionState"
   ],
   "injectors": {
     "defaultRequire": 1

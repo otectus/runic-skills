@@ -138,7 +138,7 @@ def sheet(items, scale):
 def check_registry(entries):
     registry = ROOT / 'src/main/java/com/otectus/runicskills/registry'
     for kind, pattern in [('perk', r'registerPerk\("(\w+)"'),
-                          ('passive', r'registerPassive\("(\w+)"'),
+                          ('passive', r'(?:registerPassive\(|integrated\(\w+, )"(\w+)"'),
                           ('skill', r'SKILLS.register\("(\w+)"'),
                           ('power', None)]:
         if kind == 'power':

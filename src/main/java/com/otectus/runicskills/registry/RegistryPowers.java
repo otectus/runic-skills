@@ -4,8 +4,8 @@ import com.otectus.runicskills.RunicSkills;
 import com.otectus.runicskills.common.util.DisabledContentMatcher;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.handler.HandlerResources;
-import com.otectus.runicskills.integration.IronsSpellbooksIntegration;
 import com.otectus.runicskills.integration.tconstruct.TConstructPowers;
+import com.otectus.runicskills.registry.availability.Availability;
 import com.otectus.runicskills.registry.powers.Power;
 import com.otectus.runicskills.registry.powers.PowerEligibility;
 import com.otectus.runicskills.registry.powers.PowerSchool;
@@ -84,17 +84,12 @@ public class RegistryPowers {
 
     // ── Helpers ─────────────────────────────────────────────────────────────────────
 
-    private static boolean issLoaded() {
-        return IronsSpellbooksIntegration.isModLoaded();
-    }
-
-    /** Builds an ISS-school Power. Returns null (skipping registration) if ISS isn't loaded. */
+    /** Builds an ISS-school Power. Registered on every install; {@code FeatureManifest} says what it needs. */
     private static RegistryObject<Power> issPower(String path,
                                                    PowerTier tier,
                                                    ResourceLocation school,
                                                    Supplier<Skill> governingSkill,
                                                    int icdTicks) {
-        if (!issLoaded()) return null;
         return registerPower(path, () -> Power.ofIss(path, tier, school, governingSkill, lvlFor(tier),
                 powerIcon(path), icdTicks));
     }
@@ -388,17 +383,12 @@ public class RegistryPowers {
     }
 
     /**
-     * UI visibility.
-     *
-     * <p>Two separate reasons to hide a row, deliberately kept apart. A <em>disabled</em> Power is
-     * one this server turned off, and {@code hideDisabledPowers} decides whether the player sees it
-     * greyed out or not at all — an operator's presentation choice. An <em>inert</em> Power is one
-     * that has never had any behaviour, and it is hidden unconditionally: showing it greyed out
-     * would still be showing a player something they might reasonably wait for.
+     * Whether the Powers screen leaves the Power out. A Power the server switched off follows
+     * {@code hideDisabledPowers}. One that cannot work here, or never had any behaviour, is left out
+     * regardless. The screen still shows a Power this player has suspended.
      */
     public static boolean isHiddenFromUi(Power power) {
-        if (power == null) return false;
-        if (!com.otectus.runicskills.registry.content.ContentStatusIndex.isSelectable(power)) return true;
-        return HandlerCommonConfig.HANDLER.instance().hideDisabledPowers && isDisabled(power);
+        return power != null
+                && Availability.of(power).hidden(HandlerCommonConfig.HANDLER.instance().hideDisabledPowers);
     }
 }

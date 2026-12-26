@@ -1,6 +1,6 @@
 # Getting Started with Runic Skills
 
-Runic Skills adds a server-authoritative RPG progression layer to Minecraft with **10 skills**, **41 permanent passive attributes**, **up to 549 toggleable perks** (scaled to your installed mods), **115 equippable Powers** across three tiers, **83 earnable titles**, and **automatic progression gates** for gear, workstations, and spells.
+Runic Skills adds a server-authoritative RPG progression layer to Minecraft with **10 skills**, **41 permanent passive attributes**, **up to 549 toggleable perks** (scaled to your installed mods), **115 equippable Powers** across three tiers, **up to 84 earnable titles** (`79` unconditional + `5` conditional Immersive titles on 1.20.1 Forge; `79` active unconditional titles on 1.21.1 NeoForge), and **automatic progression gates** for gear, workstations, and spells.
 
 > [!NOTE]
 > Every level, passive point, perk toggle, Power slot, and item lock is validated and stored on the server. When you join a multiplayer server or open a LAN world, the server automatically syncs its skill caps, perk costs, lock rules, and Power limits to your client.
@@ -11,8 +11,8 @@ Runic Skills adds a server-authoritative RPG progression layer to Minecraft with
 
 | Platform / Target | Mod Version | Minecraft | Loader Version | Java | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1.20.1 Forge** (Primary) | `2.4.9` | `1.20.1` | Forge `[47,)` (built on `47.4.23`) | Java 17 | Full feature set (549 perks, 41 passives, 115 Powers, redesigned Powers UI, unified stack coexistence & Numismatic/Bigger Stacks/Mega Stacks/ASI delegation, Tinker Station layout/JEI exclusion, `2.4.9` spell/enchant/convergence & quest fixes) |
-| **1.21.1 NeoForge** (Companion Port) | `2.4.9` | `1.21.1` | NeoForge `21.1.265`+ | Java 21 | Core + ported integrations (`549` perks, `41` passives, `115` Powers, ParCool `4.0.2.0`, redesigned Powers UI, full `2.4.9` parity including unified stack coexistence, Numismatic/Upstack/Bigger Stacks/Bigstacks/Stackcraft/ASI/SST support, FTB/Ars/Apotheosis/Convergence parity; see [Compatibility & Ports](COMPATIBILITY.md)) |
+| **1.20.1 Forge** (Primary) | `2.5.3` | `1.20.1` | Forge `47.3.0+` (`[47,)`, built on `47.4.23`) | Java 17 | Full feature set (`549` perks, `41` passives, `115` Powers, `84` titles, native `16×16` pixel-art icons, ParCool `3.4.3.3` & `4.0.2.0`, Epic Fight `20.15.5` & Official Epic ParCool, perk swap cooldown UI feedback, unified stack coexistence, protocol `22` + `runicskills:stack_wire`) |
+| **1.21.1 NeoForge** (Companion Port) | `2.5.3` | `1.21.1` | NeoForge `21.1.265+` (`[21.1.265,21.2)`) | Java 21 | Core + ported integrations (`549` perks, `41` passives, `115` Powers, `79` active titles, ParCool `3.4.3.3-NF` & `4.0.2.0`, Epic Fight `21.18.0` & Official Epic ParCool `21.1.0`, perk swap cooldown UI feedback, unified stack coexistence, protocol `23` + `runicskills:stack_wire`; see [Compatibility & Ports](COMPATIBILITY.md)) |
 
 ### Optional & Supporting Mods
 
@@ -20,12 +20,12 @@ Runic Skills requires only Forge/NeoForge and vanilla Minecraft to run (`314` un
 
 | Mod | Side | Role |
 | :--- | :--- | :--- |
-| **YetAnotherConfigLib (YACL)** (`3.5.0+`) | Client (optional) | Powers the in-game transactional config editor; server configs still work cleanly from `.json5` files without it |
-| **Just Enough Items (JEI)** | Client (optional) | Displays item lock status and supports inventory tab integration |
+| **YetAnotherConfigLib (YACL)** (`3.5.0+` Forge / `3.8.2+` NeoForge) | Client (optional) | Powers the in-game transactional config editor; server configs still work cleanly from `.json5` files without it |
+| **Just Enough Items (JEI)** | Client (optional) | Displays item lock status and supports inventory tab / Tinker Station panel exclusion |
 | **Curios API** | Both (optional) | Enforces locks on Curios slots (rings, amulets, spellbooks, jewelry) and supports curio perks |
-| **KubeJS** (`2001.6.5+` / `2101.7.2`) | Both (optional) | Custom JS events, item lock registration, and progression scripting (see [KubeJS Integration](KUBEJS.md)) |
+| **KubeJS** (`2001.6.5+` Forge / `2101.7.2+` NeoForge) | Both (optional) | Server/client progression events (`RunicSkillsEvents.skillLevelUp` and Tinkers' station events) with advancement-based gating (see [KubeJS Integration](KUBEJS.md)) |
 | **FTB Quests** | Both (optional) | Adds 6 Runic Skills quest task types (skill level, global level, perk rank, passive level, title unlocked/selected; linear unlock gating & completion refresh in `2.4.9+`) |
-| **Content & Magic Mods** | Both (optional) | Iron's Spells 'n Spellbooks, Ars Nouveau, Apotheosis & Apothic Attributes, ParCool 4.x, Tinkers' Construct + 6 add-ons, Immersive Smithing/Tanning/Jewelry/Enchanting/Apotheosis, Simply Swords/More, Tide, T.O. Magic 'n Extras, and more (see [Mod Integrations](INTEGRATIONS.md)) |
+| **Content & Magic Mods** | Both (optional) | Iron's Spells 'n Spellbooks, Ars Nouveau, Apotheosis & Apothic Attributes, ParCool `3.4.3.3` & `4.0.2.0`, Epic Fight & Official Epic ParCool, Tinkers' Construct + 6 add-ons, Immersive Smithing/Tanning/Jewelry/Enchanting/Apotheosis/Brewing, Simply Swords/More, Tide, T.O. Magic 'n Extras, and more (see [Mod Integrations](INTEGRATIONS.md)) |
 
 ---
 
@@ -60,7 +60,7 @@ Runic Skills adds a tab to your vanilla Inventory screen (shown with the `Leveli
    Hold **`Shift`** while hovering over iron, diamond, modded weapons, spellbooks, or workstations to see exact `Use`, `Attack`, `Equip`, `Craft`, `Take`, or `Mine` requirements. Remember that by default, **you can still craft, store, and pick up higher-tier items**—gates stop you from swinging, equipping, or operating gated gear and workstations until you qualify.
 
 5. **Toggle your first Perks (`~lvl 4–12`).**
-   Unlike Passives, **Perks cost no extra XP** once you reach their required skill level: click any unlocked Perk to toggle it on or off. Watch out if your modpack enables a server perk budget (`maxActivePerks` or `perksPerGlobalLevel`), in which case only a limited number of Perks can stay active simultaneously.
+   Unlike Passives, **Perks cost no extra XP** once you reach their required skill level: click any unlocked Perk to toggle it on or off. Watch out if your modpack enables a server perk budget (`maxActivePerks` or `perksPerGlobalLevel`), in which case only a limited number of Perks can stay active simultaneously, or a swap cooldown (`perkSwapCooldownTicks`), which displays a live countdown in perk tooltips and the Skills detail footer while still letting you disable or upgrade active perks.
 
 6. **Pick a Title and unlock your first Power (`lvl 13+`).**
    Open the Titles view inside the Skills screen (`Y`) to swap away from `Rookie` once you hit level 16 milestones or defeat bosses. Once your primary skill reaches **level `13`** (40% of the default cap `32`) and you play with an eligible Power domain (such as Iron's Spells, Tinkers' Construct, Immersive crafting, Simply Swords, Tide, or cross-cutting combat/utility Powers), click the **Runic Powers icon button** (`PowersIconButton`, top-right of the Skills overview screen `Y`) — or bind `key.runicskills.open_powers` — to open Runic Powers and equip your first **Tier 1 Mark** (operators can also inspect/equip Powers via `/powers view|list|equip|unequip`).
@@ -70,7 +70,7 @@ Runic Skills adds a tab to your vanilla Inventory screen (shown with the `Leveli
 ## Next Steps
 
 - [Skills, Perks & Passives](SKILLS_AND_PROGRESSION.md) — Complete breakdown of all 10 skills, XP cost formula, global caps, all 41 passives, and notable perks.
-- [Powers & Titles](POWERS_AND_TITLES.md) — Power Point budgets, Marks/Seals/Crowns across every domain, implementation status, and all 83 titles.
+- [Powers & Titles](POWERS_AND_TITLES.md) — Power Point budgets, Marks/Seals/Crowns across every domain, implementation status, and up to 84 earnable titles.
 - [Equipment & Progression Gates](EQUIPMENT_GATES.md) — How action-scoped locks, tooltips, and Universal Automatic Gates decide what you can use.
-- [Mod Integrations](INTEGRATIONS.md) — Deep guide to Tinkers' Construct, Immersive craft stations, Iron's Spells, Ars Nouveau, Apotheosis, ParCool 4.x, and more.
+- [Mod Integrations](INTEGRATIONS.md) — Deep guide to Tinkers' Construct, Immersive craft stations, Iron's Spells, Ars Nouveau, Apotheosis, ParCool `3.4.3.3` & `4.0.2.0`, Epic Fight, and more.
 - [FAQ & Troubleshooting](FAQ.md) — Answers to common leveling, Pack Mule, lock, and modpack questions.

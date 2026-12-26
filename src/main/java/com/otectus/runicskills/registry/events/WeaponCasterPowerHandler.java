@@ -1,6 +1,5 @@
 package com.otectus.runicskills.registry.events;
 
-import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.common.combat.DamageContext;
 import com.otectus.runicskills.common.combat.DamageMath;
 import com.otectus.runicskills.common.powers.PowerRuntime;
@@ -8,13 +7,10 @@ import com.otectus.runicskills.registry.RegistryPowers;
 import com.otectus.runicskills.registry.powers.Power;
 import com.otectus.runicskills.registry.powers.PowerDispatch;
 import com.otectus.runicskills.registry.powers.PowerOverridesManager;
-import com.otectus.runicskills.registry.powers.PowerSchool;
-import com.otectus.runicskills.registry.powers.PowerTier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
@@ -23,8 +19,6 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -98,14 +92,14 @@ public class WeaponCasterPowerHandler {
             PowerRuntime.ProcWindows.open(player.getUUID(), power.getName(), now + window);
         }
 
-        // Arcane Riposte — fighting in melee brings this category's own abilities back sooner.
-        if (PowerDispatch.isEquipped(player, RegistryPowers.ARCANE_RIPOSTE)) {
+        // Arcane Riposte — a melee hit opens the window; IronsSpellbooksPowerEventDispatcher spends it
+        // on the cooldown of the next spell cast from the weapon.
+        if (PowerDispatch.isEquipped(player, RegistryPowers.ARCANE_RIPOSTE)
+                && com.otectus.runicskills.common.combat.ForeignCombatHooks.claimPrimarySwingEffect(
+                        player, event.getSource(), "power:arcane_riposte")) {
             Power power = RegistryPowers.ARCANE_RIPOSTE.get();
-            double share = PowerOverridesManager.valueOr(power, "cooldown_reduction", 0.30);
-            int shortened = com.otectus.runicskills.common.powers.PowerCooldownDebt.reduceRemaining(
-                player, equippedPowerNamesInSchool(player, PowerSchool.WEAPON_CASTER),
-                    share, now);
-            if (shortened > 0) PowerDispatch.fireProc(player, power);
+            PowerRuntime.ProcWindows.open(player.getUUID(), power.getName(),
+                    now + PowerOverridesManager.intValueOr(power, "window_ticks", 60));
         }
 
         applyRhythm(event, player, Action.MELEE, now);
@@ -202,39 +196,29 @@ public class WeaponCasterPowerHandler {
         int resetTicks = PowerOverridesManager.intValueOr(power, "reset_ticks", 100);
 
         Rhythm rhythm = RHYTHM.computeIfAbsent(player.getUUID(), k -> new Rhythm());
-        if (now - rhythm.lastAt > resetTicks) {
-            rhythm.alternations = 0;
-            rhythm.last = null;
+        boolean stepCounter = action == Action.RANGED
+                || com.otectus.runicskills.common.combat.ForeignCombatHooks.claimPrimarySwingEffect(
+                        player, event.getSource(), "power:imbued_rhythm_step");
+        if (stepCounter) {
+            if (now - rhythm.lastAt > resetTicks) {
+                rhythm.alternations = 0;
+                rhythm.last = null;
+            }
+            if (rhythm.last != null && rhythm.last != action) {
+                rhythm.alternations = Math.min(1024, rhythm.alternations + 1);
+            } else if (rhythm.last == action) {
+                rhythm.alternations = 0;
+            }
+            rhythm.last = action;
+            rhythm.lastAt = now;
         }
-        if (rhythm.last != null && rhythm.last != action) {
-            rhythm.alternations = Math.min(1024, rhythm.alternations + 1);
-        } else if (rhythm.last == action) {
-            rhythm.alternations = 0;
-        }
-        rhythm.last = action;
-        rhythm.lastAt = now;
 
         double bonus = Math.min(cap, rhythm.alternations * perStep);
         if (bonus > 0) {
             event.setAmount(DamageMath.safeAmount(event.getAmount(), (float) (event.getAmount() * (1.0 + bonus))));
-            PowerDispatch.fireProc(player, power);
-        }
-    }
-
-    // ── helpers ─────────────────────────────────────────────────────────────────────────────
-
-    /** Names of the player's equipped Powers belonging to one school or category. */
-    static List<String> equippedPowerNamesInSchool(Player player,
-                                                   net.minecraft.resources.ResourceLocation school) {
-        SkillCapability capability = SkillCapability.get(player);
-        List<String> names = new ArrayList<>();
-        if (capability == null) return names;
-        for (PowerTier tier : PowerTier.values()) {
-            for (String id : capability.getEquippedPowers(tier)) {
-                Power power = RegistryPowers.getPower(id);
-                if (power != null && school.equals(power.getSchoolId())) names.add(id);
+            if (stepCounter) {
+                PowerDispatch.fireProc(player, power);
             }
         }
-        return names;
     }
 }

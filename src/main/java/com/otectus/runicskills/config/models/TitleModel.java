@@ -2,6 +2,7 @@ package com.otectus.runicskills.config.models;
 
 import com.google.gson.annotations.SerializedName;
 import com.otectus.runicskills.RunicSkills;
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.config.conditions.ConditionImpl;
 import com.otectus.runicskills.config.conditions.IntegerConditionImpl;
 import com.otectus.runicskills.handler.HandlerConditions;
@@ -182,7 +183,10 @@ public class TitleModel {
                     passedConditions++;
                 }
             } catch (Exception e) {
-                RunicSkills.getLOGGER().error(">> Error! Title {} failed to evaluate condition '{}/{}': {}",
+                // Once per condition: this scan repeats every 200 ticks for every player.
+                LogOnce.errorOnce("title-evaluate:" + TitleId + ":" + condition.parts().variable()
+                                + ":" + condition.parts().expected(),
+                        ">> Error! Title {} failed to evaluate condition '{}/{}': {}",
                         TitleId, condition.parts().variable(), condition.parts().expected(), e.getMessage());
             }
         }

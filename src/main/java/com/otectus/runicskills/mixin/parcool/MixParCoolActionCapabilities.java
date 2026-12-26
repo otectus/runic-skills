@@ -21,9 +21,7 @@ public abstract class MixParCoolActionCapabilities {
             method = "unlock(Lnet/minecraft/server/level/ServerPlayer;Lcom/alrex/parcool/api/action/ActionEntry;)V",
             at = @At("HEAD"),
             cancellable = true,
-            remap = false,
-            require = 0,
-            expect = 1
+            remap = false
     )
     private void runicskills$blockNativeXpUnlock(ServerPlayer player, ActionEntry<?> action, CallbackInfo ci) {
         if (ParCoolActionBridge.isSkillTreeDisabled()) {

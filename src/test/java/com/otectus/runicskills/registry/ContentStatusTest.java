@@ -164,7 +164,7 @@ class ContentStatusTest {
     void theStatusTableIsActuallyEnforced() throws IOException {
         String eligibility =
                 read("src/main/java/com/otectus/runicskills/registry/powers/PowerEligibility.java");
-        String availability = read("src/main/java/com/otectus/runicskills/registry/powers/PowerAvailability.java");
+        String availability = read("src/main/java/com/otectus/runicskills/registry/availability/Availability.java");
         assertTrue(eligibility.contains("PowerAvailability.reason(power)")
                         && eligibility.contains("PowerAvailability.available(equipped)")
                         && availability.contains("ContentStatusIndex.isSelectable(power)"),
@@ -173,7 +173,7 @@ class ContentStatusTest {
                 "PowerEligibility no longer reports an inert denial reason");
 
         String registry = read("src/main/java/com/otectus/runicskills/registry/RegistryPowers.java");
-        assertTrue(registry.contains("ContentStatusIndex.isSelectable"),
+        assertTrue(registry.contains("Availability.of(power).hidden("),
                 "RegistryPowers.isHiddenFromUi no longer hides inert Powers");
     }
 }

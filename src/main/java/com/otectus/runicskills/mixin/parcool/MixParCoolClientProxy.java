@@ -24,9 +24,7 @@ public abstract class MixParCoolClientProxy {
             method = "openSkillTreeGui(Lnet/minecraft/world/entity/player/Player;)V",
             at = @At("HEAD"),
             cancellable = true,
-            remap = false,
-            require = 0,
-            expect = 1
+            remap = false
     )
     private void runicskills$redirectSkillTreeGuiToSettings(Player player, CallbackInfo ci) {
         if (ParCoolActionBridge.isSkillTreeDisabled()) {

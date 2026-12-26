@@ -44,7 +44,7 @@ public final class PowerEligibility {
         ELIGIBLE,
         /** The saved id does not resolve — an addon was removed, or the save predates a rename. */
         UNKNOWN_POWER,
-        /** Listed in {@code disabledPowers}. */
+        /** Switched off by the server: {@code disabledPowers}, an integration switch or a datapack. */
         DISABLED_BY_CONFIG,
         /** The Power's required mod is not installed. */
         MISSING_DEPENDENCY,
@@ -97,6 +97,11 @@ public final class PowerEligibility {
         /** Localised explanation for tooltips and command feedback. */
         public Component describe(Power power) {
             String key = "power.runicskills.denied." + reason.name().toLowerCase(java.util.Locale.ROOT);
+            // Names the mod, the switch or the pack that is responsible, where the reason alone cannot.
+            if (power != null) {
+                var availability = com.otectus.runicskills.registry.availability.Availability.of(power);
+                if (!availability.usable()) return availability.describe();
+            }
             return switch (reason) {
                 case ELIGIBLE -> Component.translatable("power.runicskills.denied.eligible");
                 case GOVERNING_SKILL_TOO_LOW, SECONDARY_SKILL_TOO_LOW, TOTAL_SKILL_TOO_LOW,
@@ -354,6 +359,11 @@ public final class PowerEligibility {
      * <p>Matched on the school id rather than on a hand-written table, so an addon school works
      * with no code change — the same reasoning {@code PowerSchool} already documents. A Mark has no
      * prerequisite.
+     *
+     * <p>A school can lose every Power of the required tier when a mod is missing or the server
+     * switched them off. Nothing could satisfy that link, so the next lower tier that still has a
+     * Power takes its place. A school with none below has no prerequisite left to ask for. The level,
+     * total and point gates are unaffected, so this never makes a Power cheaper to qualify for.
      */
     private static boolean hasPrerequisite(Player player, SkillCapability capability, Power power) {
         PowerTier required = switch (power.getTier()) {
@@ -366,12 +376,24 @@ public final class PowerEligibility {
         ResourceLocation school = power.getSchoolId();
         if (school == null) return true;
 
-        List<String> candidates = capability.getEquippedPowers(required);
-        for (String id : candidates) {
-            Power other = RegistryPowers.getPower(id);
-            // An unresolvable id cannot prove a prerequisite: the school it belonged to is unknown.
-            if (other != null && other.getTier() == required && school.equals(other.getSchoolId())
-                    && evaluateActive(player, other).eligible()) return true;
+        while (true) {
+            List<String> candidates = capability.getEquippedPowers(required);
+            for (String id : candidates) {
+                Power other = RegistryPowers.getPower(id);
+                // An unresolvable id cannot prove a prerequisite: the school it belonged to is unknown.
+                if (other != null && other.getTier() == required && school.equals(other.getSchoolId())
+                        && evaluateActive(player, other).eligible()) return true;
+            }
+            if (schoolOffers(school, required)) return false;
+            if (required == PowerTier.MARK) return true;
+            required = PowerTier.MARK;
+        }
+    }
+
+    /** Whether any Power of this school and tier can work on this server. */
+    private static boolean schoolOffers(ResourceLocation school, PowerTier tier) {
+        for (Power candidate : RegistryPowers.getCachedValues()) {
+            if (candidate.getTier() == tier && school.equals(candidate.getSchoolId()) && PowerAvailability.available(candidate)) return true;
         }
         return false;
     }

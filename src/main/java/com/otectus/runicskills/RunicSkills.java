@@ -83,6 +83,7 @@ public class RunicSkills {
         RegistryLootModifiers.load(eventBus);
 
         MinecraftForge.EVENT_BUS.register(new RegistryCommonEvents());
+        MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.StandaloneFallbackHandler());
         // The Powers system is split in two. The vanilla half touches no optional-mod types and is
         // always registered: without it, a pack running no magic mod had every cross-cutting Power
         // selectable and inert, and no handler at all to release per-player Power runtime state on
@@ -94,8 +95,8 @@ public class RunicSkills {
         MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.WeaponCasterPowerHandler());
         MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.UtilityPowerHandler());
         if (IronsSpellbooksIntegration.isModLoaded()) {
-            MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.IronsSpellbooksPowerEventDispatcher());
-            MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.registry.events.IronsSpellbooksSchoolPowerDispatcher());
+            registerIntegration("irons_spellbooks", com.otectus.runicskills.registry.events.IronsSpellbooksPowerEventDispatcher::new);
+            registerIntegration("irons_spellbooks", com.otectus.runicskills.registry.events.IronsSpellbooksSchoolPowerDispatcher::new);
         }
 
         // Integrations that import external mod APIs — loaded via Class.forName so the
@@ -126,7 +127,7 @@ public class RunicSkills {
         // mismatch (NoClassDefFoundError during class init) degrades only these ten attribute
         // perks instead of also killing affix-rarity and gem gating above.
         if (ApothicAttributesIntegration.isModLoaded())
-            tryLoadIntegration("apotheosis",   "com.otectus.runicskills.integration.ApothicAttributesPerksIntegration");
+            tryLoadIntegration("attributeslib", "com.otectus.runicskills.integration.ApothicAttributesPerksIntegration");
         // FTB Quests is the one genuine exception: its task types must be registered into FTB's
         // own registry during startup and there is no removal API, so this toggle is classified
         // RESTART_REQUIRED and reported as such by /skillsreload rather than pretending to be live.
@@ -165,15 +166,22 @@ public class RunicSkills {
                 LOGGER.info("[Runic Skills] Immersive: {}", line);
             }
         }
-        if (ParCoolPresence.isSkillTreeSupported()) {
+        if (ParCoolPresence.isSupported()) {
             tryLoadIntegration(ParCoolPresence.MOD_ID, "com.otectus.runicskills.integration.parcool.ParCoolBootstrap");
         } else if (ParCoolPresence.isModLoaded()) {
             ParCoolCompatibilityStatus.publish(
                     ParCoolCompatibilityStatus.State.UNSUPPORTED_VERSION,
-                    "requires ParCool 4.x SkillTree API; ParCool 3.x is left untouched");
+                    ParCoolPresence.verificationDetail());
         }
         if (cfg.parcoolCompatibilityDiagnostics && ParCoolPresence.isModLoaded()) {
             LOGGER.info("[Runic Skills] ParCool: {}", ParCoolCompatibilityStatus.describe());
+        }
+        if (EpicFightPresence.isSupported()) {
+            tryLoadIntegration(EpicFightPresence.MOD_ID,
+                    "com.otectus.runicskills.integration.epicfight.EpicFightBootstrap");
+        }
+        if (cfg.epicFightCompatibilityDiagnostics && EpicFightPresence.isModLoaded()) {
+            LOGGER.info("[Runic Skills] Epic Fight: {}", EpicFightCompatibilityStatus.describe());
         }
         // Installs the ProgressionHooks vetoes that post RunicSkillsEvents.skillLevelUp. Reflective
         // for the usual reason, and because a KubeJS whose event API moved must degrade to "scripts
@@ -194,7 +202,7 @@ public class RunicSkills {
         // Integrations that use only Forge/MC APIs — safe for direct instantiation. Same rule as
         // above: presence decides registration, the toggle decides behaviour, checked live.
         if (SpartanIntegration.isAnyLoaded())
-            MinecraftForge.EVENT_BUS.register(new SpartanIntegration());
+            registerIntegration("spartanweaponry", SpartanIntegration::new);
 
         // Titan's Grip's weapon test. Two mods can call a stack two-handed and they decide it from
         // unrelated data, so each contributes a source and common code asks TwoHandedWielding
@@ -204,27 +212,32 @@ public class RunicSkills {
         com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
                 BetterCombatPresence.MOD_ID,
                 "com.otectus.runicskills.integration.bettercombat.BetterCombatTwoHanded");
+        if (EpicFightPresence.isSupported()) {
+            com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
+                    EpicFightPresence.MOD_ID,
+                    "com.otectus.runicskills.integration.epicfight.EpicFightTwoHanded");
+        }
         com.otectus.runicskills.common.combat.TwoHandedWielding.installSource(
                 "spartanweaponry",
                 "com.otectus.runicskills.integration.spartanweaponry.SpartanTwoHanded");
         if (IceAndFireIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new IceAndFireIntegration());
+            registerIntegration("iceandfire", IceAndFireIntegration::new);
         if (CataclysmIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new CataclysmIntegration());
+            registerIntegration("cataclysm", CataclysmIntegration::new);
         if (MowziesMobsIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new MowziesMobsIntegration());
+            registerIntegration("mowziesmobs", MowziesMobsIntegration::new);
         // Culinary layer (since 1.6.0): Farmer's Delight + addons + Let's Do series, detected by
         // registry namespace + FoodProperties. Replaces the farmersdelight-only FarmersDelightIntegration.
         if (CulinaryIntegration.isAnyLoaded())
-            MinecraftForge.EVENT_BUS.register(new CulinaryIntegration());
+            registerIntegration("culinary", CulinaryIntegration::new);
         if (StarcatcherIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new StarcatcherIntegration());
+            registerIntegration("starcatcher", StarcatcherIntegration::new);
         if (OvergearedIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new OvergearedIntegration());
+            registerIntegration("overgeared", OvergearedIntegration::new);
         if (LocksIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new LocksIntegration());
-        if (com.otectus.runicskills.integration.SiegeMachinesIntegration.isModLoaded())
-            MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.SiegeMachinesIntegration());
+            registerIntegration("locks", LocksIntegration::new);
+        if (SiegeMachinesIntegration.isModLoaded())
+            registerIntegration("siegemachines", SiegeMachinesIntegration::new);
 
         ServerNetworking.init();
 
@@ -237,17 +250,35 @@ public class RunicSkills {
         // whether operators are told in chat; see PlayerLifecycleHandler.
     }
 
+    /** Starts an integration class that names another mod's types, so it is only ever reached by name. */
     private static void tryLoadIntegration(String modId, String className) {
         if (!ModList.get().isLoaded(modId)) return;
+        startIntegration(modId, className, () -> Class.forName(className).getDeclaredConstructor().newInstance());
+    }
+
+    /** Starts an integration class that this class may name, because it uses Forge and Minecraft types only. */
+    private static void registerIntegration(String id, java.util.function.Supplier<Object> handler) {
+        startIntegration(id, id, handler::get);
+    }
+
+    /**
+     * One integration that cannot start must cost its own features and nothing else. Everything that
+     * depends on it is unavailable from here on, because {@code Availability} reads the record made here.
+     *
+     * <p>{@code LinkageError} rather than {@code NoClassDefFoundError}: a mod that changed a method or
+     * a superclass shows up as {@code NoSuchMethodError} or {@code IncompatibleClassChangeError}, and
+     * those used to stop the game from loading.
+     */
+    private static void startIntegration(String id, String what, java.util.concurrent.Callable<Object> start) {
         try {
-            Object instance = Class.forName(className).getDeclaredConstructor().newInstance();
-            MinecraftForge.EVENT_BUS.register(instance);
-            LOGGER.debug("Loaded integration {} for mod {}", className, modId);
-        } catch (Exception | NoClassDefFoundError e) {
+            MinecraftForge.EVENT_BUS.register(start.call());
+            LOGGER.debug("Loaded integration {} for mod {}", what, id);
+        } catch (Exception | LinkageError e) {
+            com.otectus.runicskills.registry.availability.IntegrationHealth.failed(id, e.toString());
             // Pass the throwable (not e.getMessage()) so the stack trace is logged — NoClassDefFoundError
             // and NPE often have a null message, which otherwise produced "Failed to load integration …: null".
-            // This path only runs after ModList.isLoaded(modId) passed, so a failure here is a real problem.
-            LOGGER.warn("Failed to load integration {} for mod {}", className, modId, e);
+            // This path only runs when the mod is installed, so a failure here is a real problem.
+            LOGGER.warn("Failed to load integration {} for mod {}. Its perks and Powers are unavailable.", what, id, e);
         }
     }
 

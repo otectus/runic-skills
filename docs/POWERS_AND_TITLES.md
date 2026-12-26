@@ -1,6 +1,6 @@
 # Powers & Titles
 
-Runic Skills gives high-investment builds two prestige progression layers on top of standard Perks and Passives: **115 equippable Powers** organized into Marks, Seals, and Crowns, and **83 earnable Titles** displayed in chat and player nametags.
+Runic Skills gives high-investment builds two prestige progression layers on top of standard Perks and Passives: **115 equippable Powers** organized into Marks, Seals, and Crowns, and **up to 84 earnable Titles** (`79` unconditional + `5` conditional Immersive titles on 1.20.1 Forge; `79` active unconditional titles on 1.21.1 NeoForge) displayed in chat and player nametags.
 
 ---
 
@@ -10,7 +10,7 @@ Equip Powers through the **Runic Powers** overview button (`PowersIconButton`, t
 
 ![Redesigned three-column Runic Powers loadout screen organizing Marks, Seals, and Crowns](/screenshots/docs/runic-skills/runic-powers-three-tier-loadout.webp "Spend Power Points in the redesigned three-tier Mark, Seal, and Crown loadout matrix.")
 
-On `1.20.1` Forge (`2.4.7+`) and `1.21.1` NeoForge (`2.4.8`), the Runic Powers menu (`PowersScreen`) uses a vanilla-styled pixel-art interface:
+On `1.20.1` Forge (`2.4.7+`, current `2.5.3`) and `1.21.1` NeoForge (`2.4.8+`, current `2.5.3`), the Runic Powers menu (`PowersScreen`) uses a vanilla-styled pixel-art interface:
 - Centered nine-sliced light-gray container (`powers_menu.png`) with three recessed tier wells (**Runic Mark**, **Runic Seal**, **Runic Crown**) showing live `used/max` slot counters and clickable/draggable scrollbars.
 - `18×18` recessed emblem slots, dark-socketed school color inlays, textured `ProcPulse` activation frames, and non-color state markers (`✓` equipped, padlock unavailable, `⊘` disabled, `!` content status).
 - Responsive layout that automatically switches to three vanilla top tabs above one wider list on narrow viewports while preserving independent per-tier scroll offsets and keyboard focus across server syncs, resize, and arrow-key scrolling.
@@ -38,7 +38,7 @@ A player has **9 total Power slots** across 3 tiers. By default (`powerEnforcePo
 | Domain / Mod Requirement | Marks | Seals | Crowns | Total | Governing Theme |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Iron's Spells: 9 Magic Schools** (`irons_spellbooks`) | `18` | `18` | `9` | `45` | Fire, Ice, Lightning, Holy, Ender, Blood, Evocation, Nature, Eldritch (5 Powers per school: 2 Marks, 2 Seals, 1 Crown) |
-| **Cross-Cutting Combat & Utility** (`irons_spellbooks` + hybrid combat) | `12` | `12` | `6` | `30` | 6 categories × 5 Powers: Projectile, Channeling, Summon, Mobility, Weapon Caster, Utility |
+| **Cross-Cutting Combat & Utility** (`27` standalone; `3` spell-only Crowns need `irons_spellbooks`) | `12` | `12` | `6` | `30` | 6 categories × 5 Powers: Projectile, Channeling, Summon, Mobility, Weapon Caster, Utility (`the_long_note`, `warmages_covenant`, and `the_still_mind` require Iron's Spells; the other `27` work in any pack) |
 | **Tinkering Artifice** (`tconstruct`) | `4` | `4` | `4` | `12` | Smeltery focus, heat/molten workflows, composite tools, Tinkers combat & repair |
 | **Immersive Artisan** (`immersive_*`) | `3` | `1` | `0` | `4` | `ims_quenching_breath` (Mark, Tinkering), `imt_tanners_rhythm` (Mark, Tinkering), `imj_lapidary_trance` (Mark, Fortune), `ime_runebinders_focus` (Seal, Magic) |
 | **Weapon Mastery** (`simplyswords` / `simplymore`) | `6` | `4` | `2` | `12` | *Returning Steel*, *Awakened Arsenal*, *Seal of the Interval*, *Seal of Gemguard*, *Resonant Breath*, *Mark of the Draw*, *Measured Reach*, *Broken Guard*, *Hold the Breach*, *The Changing Arsenal*, *Reversal*, *First Pass* |
@@ -73,9 +73,9 @@ Runic Skills refuses to let players unknowingly burn a scarce slot on an empty s
 
 ---
 
-## Titles System (`83` Total)
+## Titles System (`84` Total on 1.20.1 Forge / `79` Active on 1.21.1 NeoForge)
 
-Earnable **Titles** display in your chat prefix (`displayTitlesAsPrefix = true` by default) and support searchable browsing in the Titles menu (`Open Skills [Y] -> Titles`). Unlocking a new Title plays the `runicskills:gain_title` sound effect. You can change `Administrator` or custom titles with [`/titles`](COMMANDS.md#titles-player-title-set-truefalse), or customize/disable entries in `config/RunicSkills/runicskills.titles.json5`.
+Earnable **Titles** display as a name prefix (`displayTitlesAsPrefix = true` by default — composed in `NameFormat` without overwriting your vanilla custom name) and support searchable browsing in the Titles menu (`Open Skills [Y] -> Titles`). Unlocking a new Title plays the `runicskills:gain_title` sound effect. You can grant or revoke titles with [`/titles`](COMMANDS.md#titles-player-title-set-truefalse), or customize entries (including per-title `HideRequirements`) in `config/RunicSkills/runicskills.titles.json5`.
 
 ![Titles showcase modal displaying earned skill mastery titles and passive nameplate effects](/screenshots/docs/runic-skills/unlockable-skill-titles-menu.webp "Earn prestigious Titles by hitting cumulative global levels and specialist milestones.")
 
@@ -84,7 +84,7 @@ Earnable **Titles** display in your chat prefix (`displayTitlesAsPrefix = true` 
 | ID | Display Name | Unlock Condition |
 | :--- | :--- | :--- |
 | `titleless` | **Titleless** | Always available — hides your title prefix from other players |
-| `rookie` | **Rookie** | Always unlocked on joining the world (`alwaysOwned`) |
+| `rookie` | **Rookie** | Always unlocked on joining the world (`Default: true`) |
 | `administrator` | **Administrator** | Server OP / Admin status (revocable via `/titles` or losing admin permissions) |
 
 ### Single-Skill Mastery Titles (`18`)
@@ -134,18 +134,19 @@ Every original/core stat progression awards a **Level 16** and **Level 32** titl
 
 | Category | Title ID (`Display Name`) — Requirement |
 | :--- | :--- |
-| **Vanilla & Bosses** | `mob_killer` (**Mob Killer**) — `100` mobs; `mob_killer_great` (**Great Mob Killer**) — `1,000` mobs; `mob_killer_master` (**Master Mob Killer**) — `10,000` mobs; `player_killer` (**PlayerKiller**) — `100` players; `villain` (**Villain**) — `100` Villagers; `hero` (**Hero**) — Win `10` Raids; `warden_slayer` (**Warden Slayer**) — Slay a Warden; `wither_lord` (**Wither Lord**) — Slay `5` Withers; `dragon_slayer` (**DragonSlayer**) — Kill `10` Ender Dragons |
+| **Vanilla & Bosses** | `mob_killer` (**Mob Killer**) — `100` mobs; `mob_killer_great` (**Great Mob Killer**) — `1,000` mobs; `mob_killer_master` (**Master Mob Killer**) — `10,000` mobs; `player_killer` (**PlayerKiller**) — `100` players; `villain` (**Villain**) — `100` Villagers; `hero` (**Hero**) — Win `100` Raids; `warden_slayer` (**Warden Slayer**) — Slay a Warden; `wither_lord` (**Wither Lord**) — Slay `5` Withers; `dragon_slayer` (**DragonSlayer**) — Kill `10` Ender Dragons |
 | **Modded Bosses & Dragons** | `fire_dragon_slayer` (**Fire Dragon Slayer**), `ice_dragon_slayer` (**Ice Dragon Slayer**), `lightning_dragon_slayer` (**Lightning Dragon Slayer**), `gorgon_slayer` (**Gorgon Slayer**), `hydra_slayer` (**Hydra Slayer**), `serpent_slayer` (**Serpent Slayer**); `abyssal_champion` (**Abyssal Champion** — The Leviathan), `ancient_slayer` (**Ancient Slayer** — Netherite Monstrosity), `infernal_lord` (**Infernal Lord** — Ignis), `void_warden` (**Void Warden** — Ender Guardian), `lich_bane` (**Lich Bane** — Night Lich), `obelisk_breaker` (**Obelisk Breaker** — Obsidilith), `ironbane` (**Ironbane** — Ferrous Wroughtnaut) |
-| **Gathering & Crafting** | `fisherman` / `fisherman_great` / `fisherman_master` — Fish `100` / `1,000` / `10,000` times; `enchanter` / `enchanter_great` / `enchanter_master` — Enchant `100` / `1,000` / `10,000` items; `spelunker` (**Spelunker**) — Mine `16` Ancient Debris |
-| **Travel & Survival** | `traveler_nether` (**Infernal Traveler**) — Visit the Nether; `traveler_end` (**End Traveler**) — Visit the End; `survivor` (**Survivor**) — Survive `100` days alive without sleeping; `businessman` (**Dealer Maker**) — Trade `100` times with Villagers; `driver_boat` (**Boat Driver**), `driver_cart` (**Cart Driver**), `rider_horse` (**Horse Rider**), `rider_pig` (**Pig Rider**), `rider_strider` (**Strider Rider**) — Travel `10k` blocks on each mount/vehicle |
+| **Gathering & Crafting** | `fisherman` / `fisherman_great` / `fisherman_master` — Fish `100` / `1,000` / `10,000` times; `enchanter` / `enchanter_great` / `enchanter_master` — Enchant `10` / `100` / `1,000` items; `spelunker` (**Spelunker**) — Mine `16` Ancient Debris |
+| **Travel & Survival** | `traveler_nether` (**Infernal Traveler**) — Visit the Nether *(requirements hidden by default)*; `traveler_end` (**End Traveler**) — Visit the End *(requirements hidden by default)*; `survivor` (**Survivor**) — Survive `100` Minecraft days without dying (`2,400,000` ticks `time_since_death`); `businessman` (**Dealer Maker**) — Trade `100` times with Villagers; `driver_boat` (**Boat Driver**), `driver_cart` (**Cart Driver**), `rider_horse` (**Horse Rider**), `rider_pig` (**Pig Rider**), `rider_strider` (**Strider Rider**) — Travel `10k` blocks on each mount/vehicle |
 
-### Conditional Immersive Crafting Titles (`4`)
+### Conditional Immersive Titles (`5` on 1.20.1 Forge)
 
-Registered automatically when the matching Immersive mod is installed:
+Registered automatically on **1.20.1 Forge** when the matching Immersive mod is installed *(the Immersive series is omitted on 1.21.1 NeoForge)*:
 
 | ID | Display Name | Required Mod | Unlock Condition |
 | :--- | :--- | :--- | :--- |
-| `master_smith` | **Master Smith** | Immersive Smithing | *Master Smith* advancement + **Tinkering `16`** |
-| `master_tanner` | **Master Tanner** | Immersive Tanning | *Master Tanner* advancement + **Tinkering `16`** |
-| `master_jeweler` | **Master Jeweler** | Immersive Jewelry | *Masterwork* advancement + **Fortune `16`** |
-| `runebinder` | **Runebinder** | Immersive Enchanting | *Perfect Binding* advancement + **Magic `16`** |
+| `master_smith` | **Master Smith** | Immersive Smithing (`immersive_smithing`) | `immersive_smithing:master_smith` advancement + **Tinkering `16`** |
+| `master_tanner` | **Master Tanner** | Immersive Tanning (`immersive_tanning`) | `immersive_tanning:master_tanner` advancement + **Tinkering `16`** |
+| `master_jeweler` | **Master Jeweler** | Immersive Jewelry (`immersive_jewelry`) | `immersive_jewelry:masterwork` advancement + **Fortune `16`** |
+| `runebinder` | **Runebinder** | Immersive Enchanting (`immersive_enchanting`) | `immersive_enchanting:perfect_binding` advancement + **Magic `16`** |
+| `master_brewer` | **Master Brewer** | Immersive Brewing (`immersive_brewing`) | `immersive_brewing:masterwork_batch` advancement + **Wisdom `16`** *(added in `2.5.1`/`2.5.2`)* |

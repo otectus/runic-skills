@@ -4,7 +4,11 @@ Runic Skills posts progression events to KubeJS server and client scripts, so yo
 
 ## Supported versions
 
-KubeJS 2001.6.5-build.14 and later. Compiled against build.14; tested with build.14 through build.26.
+- **Minecraft 1.20.1 (Forge):** KubeJS `2001.6.5-build.14` and later (compiled against `build.14`; tested through `build.26`).
+- **Minecraft 1.21.1 (NeoForge):** KubeJS `2101.7.2-build.381` and later (with Rhino `2101.2.7-build.85+`). Event group names, bindings (`ValueType`, `Skill`), and fields are identical across both loaders; note the hyphenated reload command below.
+
+> [!NOTE]
+> The KubeJS plugin registers the `ValueType` and `Skill` bindings and the `RunicSkillsEvents` event group (`skillLevelUp`, `tinkerOperationCheck`, `tinkerOperationCompleted`, `tinkerToolLevelChanged`). It does **not** register custom skills/perks/passives or item locks — manage equipment locks in `config/RunicSkills/runicskills.lockItems.json5`, via `/registeritem`, or with datapack rules under `data/<ns>/runicskills/gates/*.json` (see [Pack Authors & Datapacks](PACK_AUTHORS.md)).
 
 ## server_scripts vs client_scripts
 
@@ -178,7 +182,10 @@ The `respec` cause is reserved in the enum (nothing constructs it yet), so scrip
 
 ## Reloading scripts
 
-Apply script changes with `/kubejs reload server_scripts` in-game. Expect the output to report 0 errors; if there are errors, check `logs/kubejs/server.log` for the syntax error or runtime failure.
+- **1.20.1 Forge (KubeJS 6 / `2001`):** `/kubejs reload server_scripts`
+- **1.21.1 NeoForge (KubeJS 7 / `2101`):** `/kubejs reload server-scripts` *(hyphenated)*
+
+Expect the output to report 0 errors; if there are errors, check `logs/kubejs/server.log` for the syntax error or runtime failure.
 
 ## ProbeJS
 
@@ -188,7 +195,8 @@ Run `/probejs dump` to generate type stubs for your IDE. The `RunicSkillsEvents.
 
 Three more events, posted only on the server, observing native Tinker Station operations (assembly,
 repair, part swap, modify, and the Keystone service). They register whether or not Tinkers'
-Construct is installed — a server without it simply never posts them.
+Construct is installed (including on **1.21.1 NeoForge**, where Tinkers' Construct is omitted) — a
+server without Tinkers' Construct simply never posts them, so shared pack scripts load cleanly.
 
 **`tinkerOperationCheck`** fires after a valid native operation is known and **before** this mod
 consumes, pays, or services anything for it. `event.deny('reason')` refuses the Runic half only — a
@@ -272,4 +280,4 @@ The old example used `ForgeEvents.onEvent` through `ForgeEvents` (a KubeJS class
 `ServerEvents.forge` is the Forge event bridge (for vanilla Forge events). Runic Skills events go through `RunicSkillsEvents` instead.
 
 **"Works in client_scripts but not server_scripts"**
-Your KubeJS version is older than 2001.6.5-build.14, the KubeJS plugin failed to load (check startup log for plugin errors or README.md startup output), or there is a syntax error in your script. Verify the version in `mods list`, check `logs/kubejs/server.log` for messages, and run `/probejs dump` to confirm the event is visible.
+Your KubeJS version is older than `2001.6.5-build.14` (1.20.1 Forge) or `2101.7.2-build.381` (1.21.1 NeoForge), the KubeJS plugin failed to load (check startup log for plugin errors or README.md startup output), or there is a syntax error in your script. Verify the version in `mods list`, check `logs/kubejs/server.log` for messages, and run `/probejs dump` to confirm the event is visible.

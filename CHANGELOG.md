@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.5.3] - 2026-12-26 — Log spam fixes
+
+### Fixed
+- **Stack-wire log spam every five seconds.** With debug logging on, a server wrote `stack-wire negotiation rejected absent/vanilla peer` every five seconds, even with nobody connected. Forge asks every channel whether it is required each time it refreshes the server status, and Runic Skills logged each of those questions as a refused connection. They are now answered without logging.
+- **Repeated mismatch warnings on the multiplayer screen.** A listed server running a different Runic Skills version or different stack-size mods warned again on every refresh. Each mismatched version is now logged once per session.
+- **Title condition errors every ten seconds per player.** A title that referred to an advancement, item, block, stat or skill missing from the server logged an error on every title check. Each is now logged once per session. The title still cannot be earned until the missing content exists.
+- **Other repeating warnings.** Failures reading a crafting adjustment, an equipment adapter, Iron's Spells spell metadata, the Apprentice's Codex dispenser policy or MCA: Reputation standing are now logged once per cause instead of on every craft, cast or check.
+
+### Changed
+- Mismatch warnings now name the channel, both versions and what to change. A server still logs every client it refuses for a version mismatch.
+
+### Compatibility
+- Network protocol **22** adds feature availability sync. Update both clients and servers to 2.5.3. Stack-wire signatures, saves and settings are unchanged.
+
+## [2.5.2] - 2026-12-25 — ParCool 3.4.3.3 & Epic Fight interoperability, perk swap cooldown UI feedback, Dungeons And Combat scepter classification & granular diagnostics
+
+### Highlights
+- **ParCool `3.4.3.3` support alongside `4.0.2.0`:** Players on legacy ParCool `1.20.1-3.4.3.3` now get Runic-managed optional parkour action gating and stamina passives using the same `parcool_*` IDs and config switches, without regressing ParCool `4.0.2.0`'s native Skill Tree replacement.
+- **Epic Fight (`20.15.5`) & Official Epic ParCool interoperability:** Enforces item gates on Epic Fight attacks, weapon skills, and guards before stamina is spent, prevents multi-target sweeps from double-proccing primary combat effects, bridges Epic Fight dodges to *Phantom Strike*, connects two-handed Epic Fight weapons to *Titan's Grip*, and arbitrates a single stamina pool with ParCool.
+- **Clear perk swap cooldown feedback (`perkSwapCooldownTicks`):** Shows remaining swap cooldowns in perk tooltips, the Skills detail footer, and rate-limited over-GUI denial notices while keeping rank-ups and disables unblocked.
+
+### Added & Changed
+- **Version-selected ParCool `3.4.3.3` + `4.0.2.0` adapter (`ParCoolPresence`, `ParCoolCompatibilityStatus`, `ParCoolV3ActionBridge`, `ParCoolV3PassiveHelper`, `MixParCoolV3*`, `ParCoolLockProvider`, `RunicSkillsMixinPlugin`):**
+  - Resolves `ABSENT`, `V3_VERIFIED` (`3.4.3.3`), `V4_VERIFIED` (`4.0.2.0`), or `UNSUPPORTED` from archive bytecode signatures via ASM before mixin transformation and verifies merged injectors in `postApply`, leaving unverified ParCool builds natively untouched.
+  - Maps `21/22` Runic `parcool_*` perks onto ParCool `3.4.3.3` actions (including `JumpFromBar` -> `parcool_hang_down`, `Flipping` -> `parcool_trick_jump`, `Tap` -> `parcool_breakfall`, `ClingToCliff` -> `parcool_wall_jump`, `QuickTurn` -> `parcool_wall_run`, and `SkyDive` -> `parcool_skydive`) via `ActionInfo.can` plus server-authoritative `Dodge` i-frame, `Breakfall`/`Tap` fall-damage, `HideInBlock`, `FastRun`, and `SyncActionStateMessage` (`Start` vs `Finish`) filtering.
+  - Keeps `parcool_castaway` (introduced in ParCool `4.0`) and `parcool_fast_run_speed` (no per-player attribute in `3.4.3.3`) explicitly dormant with explanatory tooltips and `4 -> 3 -> 4` saved rank retention; binds `parcool_max_stamina` and `parcool_stamina_recovery` to `parcool:max_stamina` and `parcool:stamina_recovery` with automatic stand-down when Hunger, Infinite, or Epic Fight stamina is active; routes `ParCoolLockProvider` through `TypedGateProvider`.
+- **Epic Fight combat & coexistence adapter (`EpicFightPresence`, `EpicFightCompatibilityStatus`, `EpicFightBootstrap`, `EpicFightTwoHanded`, `ForeignCombatHooks`, `CombatEventHandler`, `PerkEffectsHandler`, `WeaponCasterPowerHandler`):**
+  - Validates `SkillCapability.canUseItem(..., LockAction...)` and Apotheosis affix rarity gates on mainhand, dual-wield offhand, and guard implements in `SKILL_CAST_EVENT` and `BASIC_ATTACK_EVENT` before animation or stamina consumption, plus a damage-time backstop reading `EpicFightDamageSource#getUsedItem()` and current mainhand to block mid-swing hotbar swaps.
+  - Deduplicates primary per-swing procs (*Limit Breaker*, *Cleave*, *Chain Lightning Strike*, *Arcane Riposte*, *Imbued Rhythm* step) once per Epic Fight attack phase across multi-target sweeps while scaling committed per-target damage once; bridges `DODGE_SUCCESS_EVENT` to open *Phantom Strike*; registers `EpicFightTwoHanded` (`CapabilityItem#canBePlacedOffhand()`) for *Titan's Grip*; adds `enableEpicFightIntegration` and `epicFightCompatibilityDiagnostics` (live via `/skillsreload`).
+- **Perk swap cooldown & progression UI feedback (`PerkSwapCooldownMath`, `TogglePerkSP`, `SkillsReloadCommand`, `RunicSkillsClient`, `PerkTooltip`, `RunicSkillsScreen`):**
+  - Displays localized server-authoritative remaining seconds and configured swap intervals in `PerkTooltip`, renders a compact countdown badge in the `RunicSkillsScreen` detail footer, dims unspent rank-0 perks while blocked by swap cooldown or mutual-exclusion perk groups (leaving active perks undimmed for rank-up or disable), ticks local cooldown display smoothly on unpaused client ticks without extra packets, clamps active `COOLDOWN_PERK_SWAP` timers immediately on `/skillsreload`, enforces exact once-only `PerkToggleEvent.Pre`/`Post` state transitions, and translates all 16 new UI/overlay/YACL keys across all 17 shipped locales with zero new fallback debt.
+- **Dungeons And Combat spell foci & granular integration diagnostics (`RoleClassifier`, `spell_focus.json`, `IntegrationsCommand`):**
+  - Ranked `auto_gate/spell_focus` ahead of generic `SwordItem`/`AxeItem`/`DiggerItem` inheritance in `RoleClassifier` and added optional `spell_focus.json` entries for `dungeons_and_combat:pyromancer_scepter`, `sanguine_scepter`, `fairy_scepter`, `scepter_of_compensation`, and `corroding_flame` so caster scepters gate on Magic + Intelligence rather than Strength melee.
+  - Expanded `/skills integrations status`, `validate`, and `dump` with granular `parcool` and `epicfight` profile, hook-verification, action/passive availability, and stamina-ownership fields.
+- **Network protocol bumped from `20` to `21`** (syncing `enableEpicFightIntegration` and `epicFightCompatibilityDiagnostics` alongside the `2.5.1` `runicskills:stack_wire` handshake). Saved progression IDs and all `2.5.1` stack/recovery/economy/quest fixes remain fully compatible.
+
 ## [2.5.1] - 2026-12-23 — Pixel-art icon redesign, Numismatic & stack coexistence, recovery hardening, Tinker Station layout, MCA: Reputation 0.7.3 & client leak fixes
 
 - **Redesigned skill, perk, passive, Power, and interface icons in native `16×16` pixel art.** Refreshed the icon set across `assets/runicskills/textures/` and re-pinned `tools/icongen/catalogue.json`.

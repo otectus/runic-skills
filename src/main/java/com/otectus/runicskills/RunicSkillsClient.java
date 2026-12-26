@@ -62,6 +62,7 @@ public class RunicSkillsClient {
             com.otectus.runicskills.client.tooltip.StackRequirementTooltip.clear();
             com.otectus.runicskills.network.packet.client.ConfigSyncCP.clearPending();
             com.otectus.runicskills.integration.common.IntegrationRuntime.disconnect();
+            com.otectus.runicskills.registry.availability.Availability.disconnect();
             com.otectus.runicskills.registry.skill.SkillVisualsManager.clearClient();
             com.otectus.runicskills.client.core.SkillVisualAssets.clear();
             // Proc presentation is per-session too: coalescing keys reference entity ids from the
@@ -71,6 +72,18 @@ public class RunicSkillsClient {
             // The workshop panel is per-session too: a focus, a token and a quote all belong to
             // the server that issued them.
             com.otectus.runicskills.client.integration.tconstruct.TinkerStationPanel.reset();
+        }
+
+        @SubscribeEvent
+        public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+            if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+            if (RunicSkillsClient.client.player == null || RunicSkillsClient.client.level == null) return;
+            if (RunicSkillsClient.client.isPaused()) return;
+            com.otectus.runicskills.common.capability.SkillCapability local =
+                    com.otectus.runicskills.common.capability.SkillCapability.getLocal();
+            if (local != null) {
+                local.tickCooldowns();
+            }
         }
 
         @SubscribeEvent

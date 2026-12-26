@@ -95,11 +95,13 @@ public class ParCoolIntegrationGameTest {
         boolean prev = enableSkillTree.get();
         try {
             enableSkillTree.set(false);
+            enableSkillTree.save();
             ServerPlayer player = MockPlayers.connectedServerPlayer(helper, "parcool_tree_off");
             assertAllLearnable(Parkourability.get(player), "ParCool enable_skill_tree=false");
             helper.succeed();
         } finally {
             enableSkillTree.set(prev);
+            enableSkillTree.save();
         }
     }
 

@@ -40,7 +40,7 @@ com.otectus.runicskills.client.vfx                   6 files
 com.otectus.runicskills.common.actions               5 files
 com.otectus.runicskills.common.advancements          2 files
 com.otectus.runicskills.common.capability            3 files
-com.otectus.runicskills.common.combat                6 files
+com.otectus.runicskills.common.combat                7 files
 com.otectus.runicskills.common.command               13 files
 com.otectus.runicskills.common.command.arguments     2 files
 com.otectus.runicskills.common.crafting              14 files
@@ -54,7 +54,7 @@ com.otectus.runicskills.common.powers                6 files
 com.otectus.runicskills.common.progression           4 files
 com.otectus.runicskills.common.rules                 3 files
 com.otectus.runicskills.common.scripting             1 file
-com.otectus.runicskills.common.util                  26 files
+com.otectus.runicskills.common.util                  27 files
 com.otectus.runicskills.common.workshop              2 files
 com.otectus.runicskills.config                       4 files
 com.otectus.runicskills.config.conditions            16 files
@@ -64,10 +64,11 @@ com.otectus.runicskills.config.snapshot              4 files
 com.otectus.runicskills.config.storage               4 files
 com.otectus.runicskills.event                        6 files
 com.otectus.runicskills.handler                      9 files
-com.otectus.runicskills.integration                  49 files
+com.otectus.runicskills.integration                  51 files
 com.otectus.runicskills.integration.apprenticecodex  2 files
 com.otectus.runicskills.integration.bettercombat     1 file
 com.otectus.runicskills.integration.common           17 files
+com.otectus.runicskills.integration.epicfight        2 files
 com.otectus.runicskills.integration.immersive        5 files
 com.otectus.runicskills.integration.immersive.apotheosis 2 files
 com.otectus.runicskills.integration.immersive.enchanting 3 files
@@ -77,7 +78,7 @@ com.otectus.runicskills.integration.immersive.tanning 4 files
 com.otectus.runicskills.integration.irons            2 files
 com.otectus.runicskills.integration.lock             36 files
 com.otectus.runicskills.integration.lock.auto        14 files
-com.otectus.runicskills.integration.parcool          3 files
+com.otectus.runicskills.integration.parcool          5 files
 com.otectus.runicskills.integration.quests           3 files
 com.otectus.runicskills.integration.quests.tasks     7 files
 com.otectus.runicskills.integration.simplyswords     11 files
@@ -90,7 +91,7 @@ com.otectus.runicskills.kubejs                       2 files
 com.otectus.runicskills.kubejs.events                6 files
 com.otectus.runicskills.mixin                        49 files
 com.otectus.runicskills.mixin.apprenticecodex        1 file
-com.otectus.runicskills.mixin.parcool                4 files
+com.otectus.runicskills.mixin.parcool                8 files
 com.otectus.runicskills.mixin.simplyswords           19 files
 com.otectus.runicskills.mixin.spartanweaponry        1 file
 com.otectus.runicskills.mixin.tconstruct             11 files
@@ -230,7 +231,13 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 
 
+
+
+
+
 ## Current focus
+
+2.5.2: Movement & Combat Interoperability — ParCool `3.4.3.3` ASM-verified action-gating & stamina adapter alongside ParCool `4.0.2.0` (`ParCoolPresence`, `ParCoolV3ActionBridge`, `ParCoolV3PassiveHelper`, 4 `MixParCoolV3*` `@Pseudo` mixins, `postApply` verification), Epic Fight `20.15.5` + Official Epic ParCool combat/movement bridge (`EpicFightPresence`, `EpicFightBootstrap`, `EpicFightTwoHanded`, `ForeignCombatHooks`), `perkSwapCooldownTicks` UI/overlay feedback & live `/skillsreload` clamping across 17 locales, and Dungeons And Combat spell-focus classification. Protocol 21 + `runicskills:stack_wire`.
 
 2.4.3: ParCool 4.x (`1.20.1-4.0.2.0`) Skill Tree integration (`ParCoolPresence`, `ParCoolSkillTreeModel`, `ParCoolActionCatalog`, `ParCoolBootstrap`, `ParCoolActionBridge`, `ParCoolPassiveHelper`, `ParCoolLockProvider`, 4 `@Pseudo` mixins). Protocol 20.
 
@@ -255,6 +262,7 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
   per-mod switch is read live. Perks are conditional on presence, Artisan Powers registered everywhere.
 - The Enchanting Lore perks run through `EnchantingLoreOutcome`, shared by the vanilla-table mixin and the ritual
   bridge, because Immersive Enchanting mirrors `clickMenuButton` instead of calling it.
+- ParCool 3.4.3.3 + 4.0.2.0 & Epic Fight 20.15.5 (2.5.2): `ParCoolPresence` verifies archive bytecode descriptors via ASM (`V3_VERIFIED`, `V4_VERIFIED`, `UNSUPPORTED`, `ABSENT`) so v3 and v4 mixins never collide and unverified builds stay natively untouched; `parcool_castaway` and `parcool_fast_run_speed` stay dormant on 3.4.3.3 with 4↔3 saved rank retention; `EpicFightBootstrap` enforces pre-stamina item gates and deduplicates primary per-swing procs via `ForeignCombatHooks`; ParCool stamina passives auto-stand-down whenever Epic Fight / Hunger / Infinite stamina owns the pool. Protocol 21.
 - ParCool 4.x (2.4.3): `ParCoolPresence` probes for `SkillTree.class` via archive lookup so ParCool 3.x is untouched. Four `@Pseudo` mixins disable ParCool's Skill Tree UI and XP-unlocking and delegate `Parkourability.learned` to Runic Skills' 22 perks (with prerequisite enforcement, cascading disable, and default perk-budget exemption), plus 3 attribute passives and `ParCoolLockProvider`. Every toggle is read live; protocol 20.
 
 ## Known issues

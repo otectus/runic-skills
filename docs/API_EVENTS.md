@@ -1,6 +1,6 @@
 # Runic Skills — Public Event API
 
-Eight events live on the **Forge bus** (`MinecraftForge.EVENT_BUS`): seven `PlayerEvent` subclasses plus `BlockBreakCommittedEvent`, which extends `net.minecraftforge.eventbus.api.Event` directly rather than `PlayerEvent`. Subscribers can observe and (where applicable) cancel skill-level-ups, passive-level changes, perk toggles, title unlocks, Power procs, and committed block breaks, and observe respecs.
+Eight events live on the gameplay event bus — **`MinecraftForge.EVENT_BUS`** on **1.20.1 Forge** and **`NeoForge.EVENT_BUS`** on **1.21.1 NeoForge**: seven `PlayerEvent` subclasses plus `BlockBreakCommittedEvent`, which extends `Event` directly (`net.minecraftforge.eventbus.api.Event` on Forge / `net.neoforged.bus.api.Event` on NeoForge). Cancellable events use `@Cancelable` on Forge and implement `net.neoforged.bus.api.ICancellableEvent` on NeoForge. Subscribers can observe and (where applicable) cancel skill-level-ups, passive-level changes, perk toggles, title unlocks, Power procs, and committed block breaks, and observe respecs.
 
 | Event | Cancelable | Fires from | Fields |
 |---|---|---|---|
@@ -25,11 +25,13 @@ When a `Pre` or level-up event is cancelled:
   it atomically, so the event now fires **once per accepted request**, with `oldLevel` and
   `newLevel` spanning the whole move. A subscriber counting events to count levels needs
   `newLevel - oldLevel` instead.
-- **`PerkToggleEvent.Pre`** — rank change and cooldown application are both skipped. A `SyncSkillCapabilityCP` resynchronizes the client to undo any optimistic UI state.
+- **`PerkToggleEvent.Pre`** — rank change and cooldown application are both skipped. A `SyncSkillCapabilityCP` resynchronizes the client to undo any optimistic UI state. Repeated no-op requests (`0 -> 0` or `1 -> 1`), negative/out-of-range rank requests, and reentrant toggles during an in-flight `Pre`/`Post` callback are rejected before firing `Pre`, guaranteeing exact once-only state transitions.
 
 Subscribers should treat cancellation as authoritative: don't queue follow-up packets from a cancelled handler.
 
 ## Example — Java mod subscriber
+
+On **1.20.1 Forge**:
 
 ```java
 @Mod.EventBusSubscriber(modid = "myaddon", bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -52,6 +54,17 @@ public class MyAddon {
     }
 }
 ```
+
+On **1.21.1 NeoForge**, replace the class annotation with `@EventBusSubscriber(modid = "myaddon", bus = EventBusSubscriber.Bus.GAME)` (using `net.neoforged.fml.common.EventBusSubscriber` and `net.neoforged.bus.api.SubscribeEvent`); event names, getters, and `event.setCanceled(true)` are identical.
+
+## Addon Hooks (`2.4.0+`)
+
+Addon mods (such as a class layer) can also install O(1) static hooks during mod construction without Runic Skills depending on the addon. Every hook fails open to stock configuration if it throws:
+
+- **`SkillCapHooks`** (`com.otectus.runicskills.common.progression.SkillCapHooks`): `skillCapBonus` (`ToIntBiFunction<Player, Skill>`), `globalCapBonus` (`ToIntFunction<Player>`), and `earnedLevelAdjust` (`ToIntFunction<Player>`) for per-player skill/global cap extensions and free-level budget exclusions.
+- **`ContentGateHooks`** (`com.otectus.runicskills.registry.ContentGateHooks`): `perkAvailable` (`BiPredicate<Player, Perk>`) and `powerAvailable` (`BiPredicate<Player, Power>`) for per-player perk/Power visibility and eligibility gating.
+- **`ProgressionHooks`** (`com.otectus.runicskills.common.progression.ProgressionHooks`): `serverLevelUpVeto`, `clientLevelUpVeto`, and `levelUpDiscount` (`ToDoubleBiFunction<Player, Skill>`, summed with perk discounts up to the 90% ceiling).
+- **`ProgressionService.Cause.CLASS`**: skill grants originating from a class layer (bypasses the global budget like `COMMAND` and surfaces as `event.cause === 'class'` in KubeJS).
 
 ## Example — KubeJS script (server_scripts/)
 
@@ -110,18 +123,22 @@ would require a major version bump.
 `CHANGELOG` entry, which is what that commitment requires, but it is the kind of change to read for
 before upgrading a subscriber.
 
-If you need a new event surface that doesn't exist yet, open an issue at [github.com/otectus/runicskills/issues](https://github.com/otectus/runicskills/issues).
+If you need a new event surface that doesn't exist yet, open an issue at [github.com/otectus/runic-skills/issues](https://github.com/otectus/runic-skills/issues).
 
 ---
 
 ## Network protocol and packets
 
-The mod syncs gameplay state to clients via a versioned custom network channel (`PROTOCOL_VERSION`). Clients on a mismatched protocol version are refused at join with a named error. The current protocol version is **`20`** on **1.20.1 Forge** (`2.4.3`–`2.4.9`) and **`21`** on **1.21.1 NeoForge** (`2.4.6`–`2.4.9`), paired in `2.4.9` with the early **`runicskills:stack_wire`** handshake channel on both loaders; the version matrix in [`../README.md`](../README.md#version-matrix) lists release mappings.
+The mod syncs gameplay state to clients via a versioned custom network channel (`PROTOCOL_VERSION`). Clients on a mismatched protocol version are refused at join with a named error. The current protocol version is **`22`** on **1.20.1 Forge** (`2.5.3`) and **`23`** on **1.21.1 NeoForge** (`2.5.3`), paired with the early **`runicskills:stack_wire`** handshake channel (`2.5.1+`) on both loaders; the version matrix in [`../README.md`](../README.md#version-matrix) lists release mappings.
 
-### Protocol 20 / 21 (`2.4.3`–`2.4.9` Forge / `2.4.6`–`2.4.9` NeoForge)
+### Protocol 21 / 22 (`2.5.2` Forge / `2.5.2` NeoForge)
 
-- **Protocol `20` (`2.4.3`–`2.4.9` Forge):** Expands `GameplayConfigCP` with live-synced ParCool 4.x Skill Tree integration flags and passives (`enableParCoolIntegration`, `enableParCoolActionGating`, `parcoolEnforceSkillTreePrerequisites`, `parcoolPerksCountTowardBudget`, `enableParCoolLockItems`, stamina/speed passives). Protocol `20` remains unchanged across `2.4.3`–`2.4.9`.
-- **Protocol `21` (`2.4.6`–`2.4.9` NeoForge):** Updates NeoForge's typed `CustomPacketPayload` sync payloads to include ParCool 4.x Skill Tree integration configuration fields; `2.4.9` adds the early `runicskills:stack_wire` configuration handshake on both loaders.
+- **Protocol `21` (`2.5.2` Forge) & Protocol `22` (`2.5.2` NeoForge):** Expands the `GameplayConfigSnapshot` schema (`GameplayConfigCP`) with `enableEpicFightIntegration` and `epicFightCompatibilityDiagnostics`, while retaining existing `SyncSkillCapabilityCP` `perkCooldowns` transport for `perkSwapCooldownTicks` countdowns and the early `runicskills:stack_wire` stack-representation handshake introduced in `2.5.1`.
+
+### Protocol 20 / 21 (`2.4.3`–`2.5.1` Forge / `2.4.6`–`2.5.1` NeoForge)
+
+- **Protocol `20` (`2.4.3`–`2.5.1` Forge):** Expands `GameplayConfigCP` with live-synced ParCool 4.x Skill Tree integration flags and passives (`enableParCoolIntegration`, `enableParCoolActionGating`, `parcoolEnforceSkillTreePrerequisites`, `parcoolPerksCountTowardBudget`, `enableParCoolLockItems`, stamina/speed passives). `2.5.1` adds the early `runicskills:stack_wire` handshake channel alongside protocol `20`.
+- **Protocol `21` (`2.4.6`–`2.5.1` NeoForge):** Updates NeoForge's typed `CustomPacketPayload` sync payloads to include ParCool 4.x Skill Tree integration configuration fields; `2.5.1` (and the `2.4.9` CurseForge build) adds the early `runicskills:stack_wire` configuration handshake.
 
 ### Protocol 13 (2.1.0): Mining prediction
 
@@ -152,8 +169,9 @@ The two client-bound packets carry presentation data only — quotes and focus s
 
 | Version | Release | Added / Changed |
 |---|---|---|
-| `21` | `2.4.6`–`2.4.9` (NeoForge) | Typed NeoForge `CustomPacketPayload` config sync adds ParCool 4.x Skill Tree fields (`2.4.9` adds `runicskills:stack_wire` handshake) |
-| `20` | `2.4.3`–`2.4.9` (Forge) | `GameplayConfigCP` gains live-synced ParCool 4.x Skill Tree integration settings |
+| `22` | `2.5.2` (NeoForge) | Typed NeoForge `CustomPacketPayload` config sync adds Epic Fight interoperability fields (`enableEpicFightIntegration`, `epicFightCompatibilityDiagnostics`) |
+| `21` | `2.5.2` (Forge) / `2.4.6`–`2.5.1` (NeoForge) | Forge `2.5.2` adds Epic Fight config sync fields; NeoForge `2.4.6`–`2.5.1` added ParCool 4.x fields (`2.5.1` added `runicskills:stack_wire` handshake) |
+| `20` | `2.4.3`–`2.5.1` (Forge) | `GameplayConfigCP` gains live-synced ParCool Skill Tree integration settings (`2.5.1` added `runicskills:stack_wire` handshake) |
 | `19` | `2.3.0`–`2.4.2` | Synced configuration gains Immersive Crafting Suite toggles and tunables |
 | `18` | `2.2.1`–`2.2.2` | `ConfigSyncCP` atomically carries action-scoped gate rules and independent legacy fallbacks |
 | `17` | `2.2.1` (internal) | `LockAction` gains `CAST` and block actions (`StackRequirementsCP` ordinal bump); adds `TitansGripSyncCP` |

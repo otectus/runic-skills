@@ -145,6 +145,14 @@ configurations {
         canBeConsumed = false
         transitive = false
     }
+    // ParCool 1.20.1-3.4.3.3 raw artifact, for checkMixinRemapping and nothing else.
+    // MixParCoolV3* target classes that exist only on the 3.4.3.3 line while main compiles
+    // against 4.0.2.0, so the lint resolves v3 selectors here without putting two ParCool jars
+    // on any compile or runtime classpath.
+    parcoolV3Lint {
+        canBeConsumed = false
+        transitive = false
+    }
 }
 
 minecraft {
@@ -266,12 +274,23 @@ minecraft {
                     "${project.findProperty('codexProfile') == 'true' ? 'codex-' : ''}" +
                     "${project.findProperty('spartanProfile') == 'true' ? 'spartan-' : ''}" +
                     "${project.findProperty('parcoolProfile') == 'true' ? 'parcool-' : ''}" +
+                    "${project.findProperty('parcoolV3Profile') == 'true' ? 'parcoolv3-' : ''}" +
+                    "${project.findProperty('epicFightProfile') == 'true' ? 'epicfight-' : ''}" +
+                    "${project.findProperty('epicParcoolProfile') != null ? 'epicparcool-' + project.findProperty('epicParcoolProfile') + '-' : ''}" +
                     "${project.findProperty('scgunsProfile') == 'true' ? 'scguns-' + (project.findProperty('scgunsFile') ?: '5630448') + '-' : ''}" +
                     "${project.findProperty('cgmProfile') == 'true' ? 'cgm-' + (project.findProperty('cgmFile') ?: '5212457') + '-' : ''}" +
                     "${project.findProperty('biggerStacksProfile') == 'true' ? 'biggerstacks-' : ''}" +
                     "${project.findProperty('immersiveProfile') == 'true' ? 'immersive-' + ((project.findProperty('immersiveMods') ?: 'all').toString().replace(',', '_')) + '-' : ''}${addons}"
             if (project.findProperty('biggerStacksProfile') == 'true') {
                 property 'runicskills.expectedProfileMod', 'biggerstacks'
+            }
+            def expectedMods = []
+            if (project.findProperty('parcoolProfile') == 'true') expectedMods << 'parcool:4.0.2.0'
+            if (project.findProperty('parcoolV3Profile') == 'true') expectedMods << 'parcool:3.4.3.3'
+            if (project.findProperty('epicFightProfile') == 'true') expectedMods << 'epicfight'
+            if (project.findProperty('epicParcoolProfile') != null) expectedMods << 'epicparcool'
+            if (!expectedMods.isEmpty()) {
+                property 'runicskills.expectedMovementCombatMods', expectedMods.join(',')
             }
             args '--world', "gametest-${profile.replaceAll('[^a-zA-Z0-9_-]', '_')}"
         }
@@ -416,6 +435,13 @@ dependencies {
     def ironsRuntime = project.findProperty('ironsProfile') == 'true' || codexRuntime
     def arsRuntime = runtimeAddonSlugs.contains('ars')
     def parcoolRuntime = project.findProperty('parcoolProfile') == 'true'
+    def parcoolV3Runtime = project.findProperty('parcoolV3Profile') == 'true'
+    if (parcoolRuntime && parcoolV3Runtime) {
+        throw new GradleException("Choose either -PparcoolProfile=true (4.0.2.0) or -PparcoolV3Profile=true (3.4.3.3), never both")
+    }
+    def epicFightRuntime = project.findProperty('epicFightProfile') == 'true'
+    def epicFightVersionProp = (project.findProperty('epicFightModrinth') ?: 'IZROQFu7').toString()
+    def epicParcoolProp = project.findProperty('epicParcoolProfile')?.toString()
 
     minecraft 'net.minecraftforge:forge:' + minecraft_version + '-' + forge_version
 
@@ -480,12 +506,34 @@ dependencies {
         runtimeOnly fg.deobf("maven.modrinth:spartan-weaponry:4U6gwadt")
     }
 
-    // ParCool! 1.20.1-4.0.2.0 (SkillTree v4). Compile-only: all com.alrex imports are confined to
-    // integration/parcool/, mixin/parcool/, and gametest/parcool/, and ParCoolPresence probes for
-    // SkillTree.class at runtime so ParCool 3.x and absent installs degrade cleanly.
+    // ParCool! 1.20.1-4.0.2.0 (SkillTree v4) compile pin, plus opt-in runtime profiles for
+    // 4.0.2.0 (-PparcoolProfile=true) and 3.4.3.3 (-PparcoolV3Profile=true, resolved through
+    // CurseMaven so ForgeGradle's shared deobf configuration never collides two versions of one
+    // Modrinth module). All com.alrex imports stay confined to integration/parcool/, mixin/parcool/,
+    // and gametest/parcool/.
     compileOnly fg.deobf("maven.modrinth:parcool:MaD724Ko")
+    parcoolV3Lint "maven.modrinth:parcool:uEY441aP"
     if (parcoolRuntime) {
         runtimeOnly fg.deobf("maven.modrinth:parcool:MaD724Ko")
+    }
+    if (parcoolV3Runtime) {
+        runtimeOnly fg.deobf("curse.maven:parcool-482378:7760589")
+    }
+
+    // Epic Fight 20.15.5 (IZROQFu7) compile pin, plus opt-in runtime (-PepicFightProfile=true)
+    // and Official Epic ParCool (-PepicParcoolProfile=20.13.0 or 20.12.0.1).
+    compileOnly fg.deobf("maven.modrinth:epic-fight:${epicFightVersionProp}")
+    if (epicFightRuntime) {
+        runtimeOnly fg.deobf("maven.modrinth:epic-fight:${epicFightVersionProp}")
+    }
+    if (epicParcoolProp != null && !epicParcoolProp.isEmpty()) {
+        if (!epicFightRuntime || (!parcoolRuntime && !parcoolV3Runtime)) {
+            throw new GradleException("-PepicParcoolProfile requires -PepicFightProfile=true and either -PparcoolProfile=true or -PparcoolV3Profile=true")
+        }
+        def epicParcoolFile = epicParcoolProp == '20.13.0' ? '10585803'
+                : epicParcoolProp == '20.12.0.1' ? '6870242'
+                : epicParcoolProp
+        runtimeOnly fg.deobf("curse.maven:official-epic-fight-x-parcool-1259252:${epicParcoolFile}")
     }
 
     // Compile against the lowest supported public API even when a companion selects a newer
@@ -493,7 +541,7 @@ dependencies {
     // to raise this too or FML aborts mod loading before a single gametest runs; the compile pin
     // deliberately stays at the lowest supported API.
     compileOnly(fg.deobf("top.theillusivec4.curios:curios-forge:5.9.1+1.20.1:api"))
-    runtimeOnly fg.deobf(arsRuntime || ironsRuntime || parcoolRuntime
+    runtimeOnly fg.deobf(arsRuntime || ironsRuntime || parcoolRuntime || parcoolV3Runtime
             ? "maven.modrinth:curios:5.14.1+1.20.1"
             : "top.theillusivec4.curios:curios-forge:5.9.1+1.20.1")
 
@@ -897,6 +945,9 @@ dependencies {
 // place; these tests deliberately avoid Minecraft/Forge types so they run without game bootstrap.
 test {
     useJUnitPlatform()
+    // Rewrites the generated half of docs/FEATURE_AVAILABILITY.md instead of comparing it.
+    systemProperty 'runicskills.updateFeatureMatrix', project.findProperty('updateFeatureMatrix') ?: 'false'
+    inputs.file 'docs/FEATURE_AVAILABILITY.md'
     testLogging {
         events "passed", "skipped", "failed"
     }
@@ -1133,6 +1184,16 @@ tasks.register('checkSidedImports') {
     def gametestParcoolAllowlist = [
             'src/gametest/java/com/otectus/runicskills/gametest/parcool',
     ].collect { file(it).canonicalPath }
+    def epicfightForbidden = [
+            ~/^\s*import\s+yesman\.epicfight\..*/,
+    ]
+    def epicfightAllowlist = [
+            'src/main/java/com/otectus/runicskills/integration/epicfight',
+            'src/main/java/com/otectus/runicskills/mixin/epicfight',
+    ].collect { file(it).canonicalPath }
+    def gametestEpicfightAllowlist = [
+            'src/gametest/java/com/otectus/runicskills/gametest/epicfight',
+    ].collect { file(it).canonicalPath }
     // The Immersive series, on the same terms, one package per mod: integration/immersive/<mod>/ is
     // reached only through tryLoadIntegration and gametest/immersive/<mod>/ only through
     // ImmersiveGameTests, so a com.otectus.immersive<mod> import anywhere else would fail every
@@ -1172,6 +1233,7 @@ tasks.register('checkSidedImports') {
         def codexViolations = []
         def spartanViolations = []
         def parcoolViolations = []
+        def epicfightViolations = []
         def immersiveViolations = []
         javaRoot.eachFileRecurse { f ->
             if (!f.isFile() || !f.name.endsWith('.java')) return
@@ -1184,6 +1246,7 @@ tasks.register('checkSidedImports') {
             def isCodex = codexAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isSpartan = spartanAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isParcool = parcoolAllowlist.any { path == it || path.startsWith(it + File.separator) }
+            def isEpicfight = epicfightAllowlist.any { path == it || path.startsWith(it + File.separator) }
             f.eachLine { line, n ->
                 if (!isClient && forbidden.any { line ==~ it }) {
                     violations << "${f.path}:${n}: ${line.trim()}"
@@ -1206,6 +1269,9 @@ tasks.register('checkSidedImports') {
                 if (!isParcool && parcoolForbidden.any { line ==~ it }) {
                     parcoolViolations << "${f.path}:${n}: ${line.trim()}"
                 }
+                if (!isEpicfight && epicfightForbidden.any { line ==~ it }) {
+                    epicfightViolations << "${f.path}:${n}: ${line.trim()}"
+                }
                 immersiveForbidden.each { name, pattern ->
                     def allowed = immersiveAllowlist[name].any { path == it || path.startsWith(it + File.separator) }
                     if (!allowed && line ==~ pattern) immersiveViolations << "${f.path}:${n}: ${line.trim()}"
@@ -1220,6 +1286,7 @@ tasks.register('checkSidedImports') {
             def isGametestCodex = gametestCodexAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isGametestSpartan = gametestSpartanAllowlist.any { path == it || path.startsWith(it + File.separator) }
             def isGametestParcool = gametestParcoolAllowlist.any { path == it || path.startsWith(it + File.separator) }
+            def isGametestEpicfight = gametestEpicfightAllowlist.any { path == it || path.startsWith(it + File.separator) }
             f.eachLine { line, n ->
                 if (!isGametestTconstruct && tconstructForbidden.any { line ==~ it }) {
                     tconstructViolations << "${f.path}:${n}: ${line.trim()}"
@@ -1235,6 +1302,9 @@ tasks.register('checkSidedImports') {
                 }
                 if (!isGametestParcool && parcoolForbidden.any { line ==~ it }) {
                     parcoolViolations << "${f.path}:${n}: ${line.trim()}"
+                }
+                if (!isGametestEpicfight && epicfightForbidden.any { line ==~ it }) {
+                    epicfightViolations << "${f.path}:${n}: ${line.trim()}"
                 }
                 immersiveForbidden.each { name, pattern ->
                     def allowed = gametestImmersiveAllowlist[name].any { path == it || path.startsWith(it + File.separator) }
@@ -1287,6 +1357,12 @@ tasks.register('checkSidedImports') {
                     "ParCool imports outside integration/parcool/, mixin/parcool/ or\n" +
                             "gametest/parcool/ (they would break every install that does not have ParCool):\n  " +
                             parcoolViolations.join('\n  '))
+        }
+        if (!epicfightViolations.isEmpty()) {
+            throw new GradleException(
+                    "Epic Fight imports outside integration/epicfight/, mixin/epicfight/ or\n" +
+                            "gametest/epicfight/ (they would break every install that does not have Epic Fight):\n  " +
+                            epicfightViolations.join('\n  '))
         }
         if (!immersiveViolations.isEmpty()) {
             throw new GradleException(
@@ -1837,7 +1913,10 @@ tasks.register('checkMixinRemapping') {
     // The second Tinkers' line. A selector that resolves against neither artifact is a violation
     // as before; one that resolves against this artifact alone is a 3.12-only hook, which the
     // plugin offers only on that profile (TConstructProfile.allowsMixin).
-    def betaArtifacts = { configurations.tconstructBetaLint.files.findAll { it.name ==~ /(?i)^TConstruct-.*\.jar$/ } }
+    def betaArtifacts = {
+        configurations.tconstructBetaLint.files.findAll { it.name ==~ /(?i)^TConstruct-.*\.jar$/ } +
+                configurations.parcoolV3Lint.files.findAll { it.name ==~ /(?i)^parcool-.*\.jar$/ }
+    }
 
     // Configuration-time inputs so the task is up-to-date aware.
     inputs.dir mixinRoot

@@ -95,7 +95,8 @@ public final class CraftResultTransformer {
             try {
                 adjustment.apply(player, inputs, recipe, result);
             } catch (RuntimeException e) {
-                com.otectus.runicskills.RunicSkills.getLOGGER().warn(
+                com.otectus.runicskills.common.util.LogOnce.warnOnce(
+                        "craft-grid-adjustment:" + adjustment.getClass().getName(),
                         "[Runic Skills] a crafting result adjustment threw; the result is unchanged", e);
             }
         }

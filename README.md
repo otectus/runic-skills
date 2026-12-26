@@ -1,8 +1,8 @@
 # Runic Skills
 
-An RPG-style progression mod for Minecraft 1.20.1 Forge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
+An RPG-style progression mod for **Minecraft 1.20.1 (Forge)** and **Minecraft 1.21.1 (NeoForge)** (companion edition in [`neoforge-1.21.1/`](neoforge-1.21.1/README.md)). Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-Current development: **2.5.1**, with 549 perks, 41 passives and 115 Powers across the full optional catalogue.
+Current release: **2.5.3** (Forge 1.20.1, protocol `22`, Java 17; companion NeoForge 1.21.1, protocol `23`, Java 21), with **549** perks, **41** passives, **115** Powers, and up to **84** earnable titles (`79` unconditional + `5` conditional Immersive titles on 1.20.1 Forge; `79` active unconditional titles on 1.21.1 NeoForge) across the full optional catalogue.
 See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_STARTED.md) for full player and pack-maker guides, including [Skills & Progression](docs/SKILLS_AND_PROGRESSION.md), [Powers & Titles](docs/POWERS_AND_TITLES.md), [Equipment & Automatic Gates](docs/EQUIPMENT_GATES.md), [Mod Integrations](docs/INTEGRATIONS.md), and [Compatibility & 1.21.1 NeoForge Ports](docs/COMPATIBILITY.md).
 
 ## Documentation
@@ -11,6 +11,10 @@ See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_S
 - **Gameplay guides**: [Skills, Perks & Passives](docs/SKILLS_AND_PROGRESSION.md) · [Powers & Titles](docs/POWERS_AND_TITLES.md) · [Equipment & Progression Gates](docs/EQUIPMENT_GATES.md) · [Mod Integrations](docs/INTEGRATIONS.md)
 - **Server & pack makers**: [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility & Ports](docs/COMPATIBILITY.md) · [Pack Authors & Datapacks](docs/PACK_AUTHORS.md) · [Java API & Events](docs/API_EVENTS.md) · [KubeJS Integration](docs/KUBEJS.md)
 2.2.2 carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+
+**2.5.3:** stops debug-log spam: routine server status refreshes no longer log a stack-wire rejection every five seconds, and unresolvable title conditions are reported once instead of every ten seconds per player. Protocol `22` requires updating both clients and servers.
+
+**2.5.2:** adds **ParCool `3.4.3.3`** optional action gating and stamina passives alongside **ParCool `4.0.2.0`** Skill Tree takeover (`parcool_castaway` and `parcool_fast_run_speed` kept cleanly dormant on `3.4.3.3` with `4 -> 3 -> 4` saved rank retention); integrates **Epic Fight** (`20.15.5`) and **Official Epic ParCool** coexistence (pre-stamina attack/skill/guard item gates, mid-swing swap backstop, multi-target sweep primary-proc deduplication, `DodgeSuccess` -> *Phantom Strike*, *Titan's Grip* two-handed support, and single stamina pool arbitration); adds localized `perkSwapCooldownTicks` tooltips, footer countdown badge, rate-limited notices, and live `/skillsreload` clamping across all 17 locales; classifies Dungeons And Combat scepters as spell foci; and expands `/skills integrations status|validate|dump`. Protocol **21** + `runicskills:stack_wire`.
 
 **2.5.1:** redesigns skill, perk, passive, Power and interface icons in native `16×16` pixel art; fixes the **Numismatic Overhaul** (`2.0.0`/`2.0.1`/`2.0.2`) startup crash with unified `StackRepresentationProvider` negotiation (Bigger Stacks `2026.06.17`, Mega Stacks `1.0.0`, Numismatic Overhaul `2.0.0`–`2.0.2`, AllStacksInfinite `14.3.0.11`) and early `runicskills:stack_wire` handshake; hardens Pack Mule recovery/migration/anti-duplication (`/skills packmule status|normalize|retry`, retained learned rank & budget exemption while deferred); fixes proportional Numismatic `Haggler` coin discounts & second-customer reputation leaks; fixes Tinkers' Station panel layout & JEI exclusion; updates **MCA: Reputation** integration to `0.7.3` with custom/datapack ladder support; fixes typed block-gate tooltip/datapack precedence, per-player skill cap clamping, and client teardown memory leaks in `OreDetectorRenderer` and `CustomNpcsTabsClientIntegration`. Protocol **20** + `runicskills:stack_wire`.
 
@@ -37,7 +41,7 @@ Nothing else changes: configs, saves and protocol 19 are as in 2.4.1.
 longbow) is gated like its vanilla equivalent instead of as level-12 gear; plus the gun-firing,
 Tinkers' Construct and other fixes in the changelog. Protocol 19, unchanged.
 
-**2.4.0:** hooks for the RunicClasses class layer class layer — per-player skill and global caps, perk and Power
+**2.4.0:** hooks for the RunicClasses class layer — per-player skill and global caps, perk and Power
 availability by class, the `class` level-up cause, a level-up discount hook and `RespecEvent`. Nothing
 changes unless an addon installs them. Protocol 19, unchanged.
 
@@ -61,9 +65,9 @@ a detached draft with visible failure and conflict handling. Progression presets
 skill reach its cap, and clients receive the server’s resolved equipment requirements.
 Use `/skills locks inspect`, `/skills locks audit`, and `/skills packmule status` for diagnostics.
 
-![Minecraft 1.20.1](https://img.shields.io/badge/Minecraft-1.20.1-62B47A)
-![Forge 47.3.0+](https://img.shields.io/badge/Forge-47.3.0%2B-1E2D3C)
-![Java 17](https://img.shields.io/badge/Java-17-F89820)
+![Minecraft 1.20.1 & 1.21.1](https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1-62B47A)
+![Forge 47.3.0+ | NeoForge 21.1.265+](https://img.shields.io/badge/Loaders-Forge%2047.3.0%2B%20%7C%20NeoForge%2021.1.265%2B-1E2D3C)
+![Java 17 / 21](https://img.shields.io/badge/Java-17%20%2F%2021-F89820)
 ![License Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)
 
 Forked from JustLevelingFork in v0.9.0, rebranded and reworked as Runic Skills in v0.9.1. First stable 1.0.0 release shipped the consolidated 0.9.x feature set (item-lock master toggle, perk/passive kill switches, perk-group datapacks) plus the tooltip-matches-enforcement fix. The magic tree grew across the 1.0.x and 1.2.x line — 78+ perks across Iron's Spells 'n Spellbooks (46), Apotheosis + Apothic Attributes (12), Ars Nouveau (11), and cross-mod synergies that activate only when multiple source mods are installed together. **1.1.0 ships the dedicated-server safety refactor** (YACL is now genuinely optional on servers — pre-1.1.0 the README claimed this but the code crashed at boot), the L2Tabs class-load fix, and a triage of CurseForge user reports including the `/globallimit` command bug and the Scholar/enchantment-hiding side effect. **1.2.0** introduces a public Forge event API (`SkillLevelUpEvent`, `PassiveLevelUpEvent`, `PerkToggleEvent.Pre`/`Post`, `TitleEarnedEvent`) so external Java mods and KubeJS scripts can hook level changes without reflection, plus four deferred-backlog perks (Apothic Apprentice, Gem-Threaded Armor, Spellsocket, Resonant Affixes), per-integration master-toggle booleans, tooltip word-wrap at GUI scale 4, named-layer HUD overlays so resource packs can relocate them, and bulk-level passives via Shift/Ctrl/Alt-click. **1.3.0** ships two data-driven features authors have been asking for: a custom-skill-visuals datapack layer (override per-skill overview/detail/background art via `data/<ns>/runicskills/skill_visuals/*.json` with full `namespace:path` ResourceLocation support) and an FTB Quests integration that registers six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) wired through an isolated quest bridge so the mod boots cleanly without FTB Quests installed; KubeJS perk/passive helpers also accept arbitrary `namespace:path` texture ids now. **1.5.0** trims the perk roster to match the target Runecraft pack — **all Botania, Blood Magic, and Enigmatic Legacy perks (and their integrations / lock providers) have been removed** — and fully wires Apotheosis: the APOTHEOSIS_WISDOM enchantment-cap perk is live, and socketing a gem now requires a Fortune level scaled by the gem's rarity (config toggle `apothEnableGemRarityGating`, default on). See [`CHANGELOG.md`](CHANGELOG.md) for the full breakdown.
@@ -98,9 +102,9 @@ Runic Skills adds an unobtrusive, vanilla-respecting progression layer on top of
 - **Perks** — discrete, toggleable abilities you unlock at specific skill levels (some with multi-rank tiers — e.g. *Haggler I/II/III* for progressively deeper villager discounts).
 - **Passives** — permanent stat modifiers you spend skill points into, e.g. +Attack Damage, +Max Health, +Mana Regen, +Armor Toughness.
 
-On top of the skill system sits a **titles** subsystem: ~50 earnable prefixes with configurable requirements (kill the Ender Dragon 10 times, mine a Netherite Block, craft 100 Totems) that players can pick to display above their name.
+On top of the skill system sits a **titles** subsystem: up to **84** earnable prefixes on 1.20.1 Forge (`79` unconditional + `5` conditional Immersive titles; `79` active unconditional titles on 1.21.1 NeoForge) with configurable requirements (kill the Ender Dragon 10 times, mine 16 Ancient Debris, win 100 Raids) that players can pick to display above their name.
 
-The mod is designed to feel flexible in custom modpacks — almost every number lives in a YACL-backed config, condition types can be registered by other mods, and titles, perk groups and skill artwork are datapack-driven.
+The mod is designed to feel flexible in custom modpacks — almost every number lives in a `ConfigHolder`/YACL-backed JSON5 config (`config/RunicSkills/`), condition types can be registered by other mods, and gate rules, perk groups, Power overrides, recycling rules, and skill artwork are datapack-driven.
 
 ---
 
@@ -132,7 +136,7 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 
 - **Perks** range from vanilla-friendly (Haggler, Scholar, Wormhole Storage) to heavily mod-integrated (Spell Echo for Irons Spellbooks, Glyph Mastery for Ars Nouveau, Ricochet for firearm mods). Most are toggleable from the skills screen so you can disable any perk you don't want active.
 - **Passives** appear in the skill detail page — spend skill levels on them up to tier caps you unlock with skill level. Attribute additions come from the vanilla or Apothic Attributes registries, so they stack correctly with other gear and mods.
-- **Titles** are earned, not chosen. Hide or reveal their unlock requirements via the `titlesHideRequirements` config. Each title is a translation key so modpack makers can reskin them freely without touching code.
+- **Titles** are earned, not chosen. Hide or reveal an individual title's unlock requirements via its `HideRequirements` field in `config/RunicSkills/runicskills.titles.json5`. Each title is a translation key so modpack makers can reskin them freely without touching code.
 
 ---
 
@@ -147,9 +151,10 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 ## Installation
 
 ### Players
-1. Install **Minecraft Forge 47.3.0+** for Minecraft **1.20.1**.
-2. Drop the built `runicskills-2.5.1.jar` into your `mods/` folder. Published builds are available from [releases](https://github.com/otectus/runic-skills/releases).
-3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** version 3.5.0+ — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
+1. **Minecraft 1.20.1 (Forge):** Install **Minecraft Forge 47.3.0+** (built against `47.4.23`, Java 17) and drop `runicskills-2.5.3.jar` into `mods/`.
+   **Minecraft 1.21.1 (NeoForge):** Install **NeoForge 21.1.265+** (`[21.1.265,21.2)`, Java 21) and drop `runicskills-2.5.3-neoforge-1.21.1.jar` into `mods/`. See [`neoforge-1.21.1/README.md`](neoforge-1.21.1/README.md) and [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for NeoForge-specific notes and Forge-to-NeoForge world migration.
+2. Published builds are available on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/runic-skills) and [GitHub Releases](https://github.com/otectus/runic-skills/releases).
+3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** (`3.5.0+` on Forge 1.20.1 / `3.8.2+` on NeoForge 1.21.1) — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
 4. Optionally install any of the supported integration mods (see below) — Runic Skills auto-detects them and enables relevant perks/passives/lock-items.
 
 For **Tinkers' Construct 3.11.2.166 with Tinkers' Jewelry 1.2.0**, use **Mantle 1.11.113**.
@@ -162,16 +167,14 @@ service stay dormant there until that line is verified. `/skills tinkers compat`
 
 No client-side-only nor server-side-only variants; one jar on both sides.
 
-For supported Forge 1.20.1 mod versions and companion requirements, see
+For supported Forge 1.20.1 and NeoForge 1.21.1 mod versions and companion requirements, see
 [Mod Integrations](docs/INTEGRATIONS.md) and
-[Compatibility & Ports](docs/COMPATIBILITY.md). The development build
-updates L2 Tabs, Starcatcher 3 and the optional Iron's/T.O. profile, and repairs the data errors
-that prevented world loading. The report distinguishes tested behavior from remaining upstream gaps.
+[Compatibility & Ports](docs/COMPATIBILITY.md).
 
 ### Server operators
 - Drop the same jar on the dedicated server. YACL is **not** required server-side (1.1.0+; pre-1.1.0 the mod required YACL on the server even though the docs said otherwise).
-- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=20`). Old clients fail fast instead of desyncing.
-- Optional ops-only commands in `/skills`, `/titles`, `/globallimit` (see [Commands](#commands)).
+- Syncs skill, perk, passive, title state and skill artwork to clients via a versioned custom Forge network channel (`PROTOCOL_VERSION=22` on 1.20.1 Forge; typed NeoForge payloads at protocol `23` on 1.21.1 NeoForge), paired with the early `runicskills:stack_wire` stack-representation handshake. Old clients or mismatched stack providers fail fast instead of desyncing.
+- Optional ops-only commands in `/skills`, `/titles`, `/globallimit`, `/powers`, `/registeritem`, `/skillsreload`, `/updateskilllevel` (see [Commands](#commands) and [`docs/COMMANDS.md`](docs/COMMANDS.md)).
 
 ---
 
@@ -203,10 +206,15 @@ Runic Skills detects installed mods at runtime and enables matching content with
 | **Legendary Tabs** (Sfiomn) | Registers a native `TabBase` for the Legendary Tabs sidebar (priority configurable) |
 | **CustomNPCs** | Skills tab joins CustomNPCs' inventory tab strip |
 | **Apprentice's Codex** (`0.9.7.1`) | Codex books, spellguns, swingcast weapons and devices are gated on the same terms as the rest of the catalogue; the spell dispenser's autonomous casting follows `codexAutomationGatePolicy` — see the [Apprentice's Codex integration](docs/INTEGRATIONS.md) |
-| **Bigger Stacks** (`1.20.1-2026.06.17`) | Runic Skills hands the stack-count representation over instead of installing a second one. Pack Mule capacity is deferred while that provider is active; `/skills locks representation` says which provider owns counts and why — see the [compatibility guide](docs/COMPATIBILITY.md) |
-| **Mega Stacks** (`1.0.0`, via Sinytra Connector) | Runic Skills detects `megastacks` early at startup and delegates NBT counts, packet counts (`megastacks:count`), creative-slot limits, and Pack Mule capacity to it, while preserving durability, locks, and drop recovery — see the [compatibility guide](docs/COMPATIBILITY.md) |
-| **Immersive Smithing / Tanning / Jewelry / Enchanting / Apotheosis** (since 2.3.0; siblings `1.1.0`) | Each optional and switchable live. Station gates (operating only), tool tier gates, a stack-aware rule on finished jewelry (form, metal, stone; never the grade), CRAFT gates inside the forge, leatherworker's bench and jeweler's bench, Magic gates on ritual offers by power band; Tinker's Touch, Weapon Smith, Tool Smith and quench experience on station-made gear; the Enchanting Lore perks on rituals; nineteen perks, four Artisan Powers and four titles — see the [Immersive integration](docs/INTEGRATIONS.md) |
-| **FTB Quests** (since 1.3.0) | Six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) — see the [FTB Quests integration](#ftb-quests-integration) section |
+| **ParCool (`3.4.3.3` & `4.0.2.0`)** | ASM-verified version-selected adapter: `4.0.2.0` transfers ParCool's 22-action Skill Tree, 3 passives, and gear locks; `3.4.3.3` adds optional gating for 21/22 actions and 2 stamina passives (`parcool_castaway` and `parcool_fast_run_speed` kept dormant with `4 <-> 3` rank retention), auto-standing down stamina passives under Hunger, Infinite, or Epic Fight stamina |
+| **Epic Fight (`20.15.5` Forge / `21.18.0` NeoForge) & Official Epic ParCool** | Enforces Runic item locks and Apotheosis rarity gates on attacks, weapon skills, dual-wield offhand swings, and guards before stamina is spent; deduplicates primary combat procs across multi-target sweeps; bridges `DodgeSuccess` to *Phantom Strike* and two-handed weapons to *Titan's Grip*; coordinates a single stamina pool with ParCool |
+| **Numismatic Overhaul (`2.0.0`–`2.0.2` Forge; `2.0.0`/`2.0.1`/`4.0.0` NeoForge) & Stack-Size Mods** | Unified `StackRepresentationProvider` negotiation + early `runicskills:stack_wire` handshake cleanly delegates to **Numismatic Overhaul**, **Bigger Stacks (`2026.06.17`)**, **Mega Stacks (`1.0.0`)**, and **AllStacksInfinite (`14.3.0.11`)** on Forge 1.20.1 (and Bigger Stacks, AllStacksInfinite, Bigstacks, Stackcraft, Stack Size Tweaks, Numismatic Overhaul, and Upstack on NeoForge 1.21.1) while retaining learned Pack Mule ranks off-budget and applying proportional `Haggler` coin discounts without leaking discounts to subsequent customers |
+| **Tinkers' Construct (`3.11.2.166` / `3.12.x`) + 6 add-ons** *(1.20.1 Forge)* | Composite tool & material gating, 16 Tinkers' perks + 14 add-on perks, 12 Artifice Powers, Workshop Focus, Keystone bonus upgrade slot, and JEI-aware `TinkerStationPanel` layout |
+| **Simply Swords, Simply More, T.O. Magic 'n Extras, Tide `2.x`** | Four-mod catalogue: 32 perks and 24 Powers (`12` Weapon Mastery, `6` Aquamancy, `6` Angling) with `auto`/`observe`/`off` modes |
+| **Immersive Smithing / Tanning / Jewelry / Enchanting / Apotheosis (`1.1.0`) + Brewing** *(1.20.1 Forge)* | Each optional and switchable live. Station gates (operating only), tool tier gates, stack-aware jewelry gates, CRAFT gates inside stations, Magic gates on ritual offers by power band; Tinker's Touch, Weapon Smith, Tool Smith, quench XP, Enchanting Lore perks on rituals, and `Convergence` on Smithing/Jewelry; 19 perks, 4 Artisan Powers, and 5 titles (including *Master Brewer* for `immersive_brewing`) |
+| **MCA: Reputation (`0.7.3`)** | Resolves nearby communities (`resolveCommunity`) and custom/datapack reputation ladders (`getSnapshot`) for `StandingTier` title conditions and optional tier skill grants |
+| **Dungeons And Combat** | Classifies the 5 spell scepters/foci (`pyromancer_scepter`, `sanguine_scepter`, `fairy_scepter`, `scepter_of_compensation`, `corroding_flame`) under `#runicskills:auto_gate/spell_focus` so they gate on Magic + Intelligence |
+| **FTB Quests** (since 1.3.0) | Six native task types (`skill_level`, `global_level`, `perk_rank`, `passive_level`, `title_unlocked`, `title_selected`) with linear unlock gating and quest-completion refresh — see the [FTB Quests integration](#ftb-quests-integration) section |
 
 If you're a mod author and want Runic Skills to integrate with your mod, open an issue or a PR — each integration is a single Java class with an `isModLoaded()` gate, see [`src/main/java/com/otectus/runicskills/integration/`](src/main/java/com/otectus/runicskills/integration/).
 
@@ -214,30 +222,38 @@ If you're a mod author and want Runic Skills to integrate with your mod, open an
 
 ## Commands
 
-All `/skills*` operator commands require OP level 2.
+Every root command is also mirrored under `/runicskills <command>`. See [`docs/COMMANDS.md`](docs/COMMANDS.md) for the complete argument and permission reference.
 
-| Command | Effect |
-|---|---|
-| `/skills <player> <skill> <level>` | Set a player's skill to a specific level. |
-| `/skills <player> <skill> add <amount>` | Add (or subtract, with negative) to a player's skill. |
-| `/listskills <player>` | Dump all ten skill levels for a player. |
-| `/skillsreload` | Re-read the datapack-side config (lock items, titles, conditions) without a server restart. |
-| `/respec [player]` | Full progression reset: **every skill back to level 1**, all passives, perks and Powers cleared, perk cooldowns and Power runtime state dropped. With no argument it resets the caller and needs no permission — lowering a perk budget can otherwise strand a whole playerbase behind an operator. Naming another player requires permission level 2. |
-| `/registeritem <item-id>` | Register an item as level-gated at runtime (persisted to config on reload). |
-| `/globallimit <cap>` | Set the global-level cap. |
-| `/titles <player> <title> set true\|false` | Grant or revoke a title. |
+| Command | Perm | Effect |
+|---|---|---|
+| `/skills <player> <skill> get\|set\|add\|subtract <level>` | OP `2` | Read or modify a player's skill level (`<level> >= 1`). |
+| `/skills locks inspect [block\|spell\|action]` | `0` | Inspect held-item, targeted-block, or spell gate decisions. |
+| `/skills locks representation` | `0` | Inspect active stack-count owner, participants, verified hooks, bounds, and `runicskills:stack_wire` signature. |
+| `/skills locks explain\|coverage\|preview\|apply-preview\|audit` | OP `2` | Explain winning gate layers, preview/freeze automatic gates, or export `debug/runicskills-locks.json`. |
+| `/skills packmule status\|normalize\|retry [player]` | `0` (`2` for others) | Inspect Pack Mule rank/deferral, normalize oversized stacks, or retry unresolved recovery entries. |
+| `/skills integrations status\|inspect hand` | `0` | View active/disabled/omitted integrations (`validate`, `dump`, `explain`, and NeoForge `report` require OP `2`). |
+| `/listskills <player>` | OP `2` | Dump all ten skill levels and combined global level for a player. |
+| `/skillsreload` | OP `2` | Re-read all `config/RunicSkills/*.json5` configs, rebuild locks/auto-gates, clamp active `perkSwapCooldownTicks` timers, and sync clients live. |
+| `/respec [player]` | `0` self / OP `2` other | Full progression reset: every skill back to `1`, all passives, perks, Powers, and cooldowns cleared. |
+| `/registeritem <skill> <level>` | OP `2` (player) | Add, update, or remove (`0`) a requirement on the held main-hand item in `runicskills.lockItems.json5` and reload live. |
+| `/globallimit <cap>` | OP `2` | Set `playersMaxGlobalLevel` (`32..99999`). |
+| `/updateskilllevel <level>` | Console / Cmd Block | Set `skillMaxLevel` (`2..1000`); console or command block only. |
+| `/titles <player> <title> set true\|false` | OP `2` | Grant or revoke a title. |
+| `/powers list [mark\|seal\|crown]\|view\|equip\|unequip` | OP `2` | Inspect and manage Tiered Powers. |
 
 ---
 
 ## Configuration
 
-Configuration surfaces (all under `config/RunicSkills/`):
+Configuration surfaces (all five live under `config/RunicSkills/`):
 
-1. **Common config** (`config/RunicSkills/runicskills.common.json5`) — YACL-managed, editable via **Mods → Runic Skills → Config**. Covers skill max-level, XP costs, UI overlays, per-integration toggles, the disabled perk/passive/power lists (and their optional hide-from-UI flags), and the `enableItemLocks` master toggle.
-2. **Lock-item list** (`config/RunicSkills/runicskills.lockItems.json5`) — the per-item skill requirements. Edited directly in the file or with `/registeritem`; **not** shown in the YACL screen.
-3. **Client config** (`config/runicskills-client.toml`) — Forge config spec. Covers rendering toggles (critical-roll overlay, lucky-drop overlay, perk mod-name display), sort orders, and the Legendary Tabs priority.
+1. **Common config** (`config/RunicSkills/runicskills.common.json5`) — `ConfigHolder`/YACL-managed, editable via **Mods → Runic Skills → Config**. Covers skill max-level, XP costs, perk budgets, `perkSwapCooldownTicks`, per-integration toggles, disabled/hidden perk/passive/power lists, and the `enableItemLocks` / `enableAutoGates` toggles.
+2. **Lock-item list** (`config/RunicSkills/runicskills.lockItems.json5`) — per-item `LockItem` JSON objects (`Item`, `Skills`, optional `Allow`, optional `Source`). Edited directly in the file or with `/registeritem <skill> <level>`; **not** shown in the YACL screen.
+3. **Titles config** (`config/RunicSkills/runicskills.titles.json5`) — `titleList` of `TitleModel` objects (`TitleId`, `Conditions`, `Default`, `HideRequirements`).
+4. **Convergence items** (`config/RunicSkills/runicskills.convergence-items.json5`) — `convergenceItemList` for Fortune's *Convergence* perk.
+5. **Client config** (`config/RunicSkills/runicskills-client.toml`) — Forge `ForgeConfigSpec` / NeoForge `ModConfigSpec`. Covers HUD overlays, sort orders, Powers VFX & accessibility settings, inventory tab placement, and Legendary Tabs / CustomNPCs tab options.
 
-Title definitions and their conditions live as datapack JSON under `data/runicskills/titles/*.json`. After editing any config file in-world, apply it with `/skillsreload` (no restart needed) — this re-reads every config file and re-syncs to clients.
+After editing any `.json5` config file in-world, apply it with `/skillsreload` (no restart needed) — this re-reads every config file, clamps active swap cooldowns, and re-syncs to clients. Datapacks (`data/<ns>/runicskills/gates/`, `tconstruct_rules/`, `recycling/`, `skill_visuals/`, `perk_groups/`, `powers/`) reload via `/reload`. See [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) and [`docs/PACK_AUTHORS.md`](docs/PACK_AUTHORS.md).
 
 ### Disabling vs. hiding perks, passives & powers
 
@@ -329,6 +345,8 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Forge | Java | Network protocol | FTB Quests Forge (optional) |
 |---|---|---|---|---|---|
+| 2.5.3 | 1.20.1 | 47.3.0+ | 17 | 22 | `[2001.4,2002.0)` |
+| 2.5.2 | 1.20.1 | 47.3.0+ | 17 | 21 | `[2001.4,2002.0)` |
 | 2.5.1 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
 | 2.4.9 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
 | 2.4.8 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |
@@ -417,15 +435,18 @@ compile-only; JEI discovers the integration when installed, and the mirrors neve
 
 ## Scripting hooks and the public Forge event API
 
-Since **1.2.0**, Runic Skills fires four public `PlayerEvent`-subclass events on `MinecraftForge.EVENT_BUS` that external Java mods can subscribe to. Since **2.0.5**, KubeJS `server_scripts` can also gate skill progression. The full reference is in [`docs/API_EVENTS.md`](docs/API_EVENTS.md) and [`docs/KUBEJS.md`](docs/KUBEJS.md); a summary:
+Since **1.2.0**, Runic Skills fires public events on `MinecraftForge.EVENT_BUS` (1.20.1 Forge) / `NeoForge.EVENT_BUS` (1.21.1 NeoForge) that external Java mods can subscribe to (`8` public events total as of 2.4.0+). Since **2.0.5**, KubeJS `server_scripts` can also gate skill progression. The full reference is in [`docs/API_EVENTS.md`](docs/API_EVENTS.md) and [`docs/KUBEJS.md`](docs/KUBEJS.md); a summary:
 
 | Event | Cancelable | Fires from |
 |---|---|---|
-| `SkillLevelUpEvent` | ✅ | `SkillLevelUpSP.handle`, after validation, before XP consumption |
-| `PassiveLevelUpEvent` | ✅ | `PassiveLevelUpSP.handle` and `PassiveLevelDownSP.handle` |
+| `SkillLevelUpEvent` | ✅ | `ProgressionService.setSkillLevel`, after clamping, before mutation |
+| `PassiveLevelUpEvent` | ✅ | `AdjustPassiveSP.handle`, once per accepted batch |
 | `PerkToggleEvent.Pre` | ✅ | `TogglePerkSP.handle`, after built-in validation, before state mutation |
 | `PerkToggleEvent.Post` | ❌ | `TogglePerkSP.handle`, after state mutation |
 | `TitleEarnedEvent` | ❌ | `Title.setRequirement` when a title unlocks for a player |
+| `PowerProcEvent` | ❌ | `PowerDispatch.fireProc`, after a Power commits |
+| `RespecEvent` | ❌ | `RespecCommand.respec`, after reset and before sync |
+| `BlockBreakCommittedEvent` | ❌ | `ServerPlayerGameMode.destroyBlock` / Tinkers' area harvest |
 
 **KubeJS server script (new in 2.0.5):**
 ```js
@@ -456,7 +477,7 @@ datapack-driven, and every number is configurable.
 
 ## Server / multiplayer notes
 
-- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=20`, paired with the early `runicskills:stack_wire` handshake channel so clients and servers with mismatched stack-count wire providers are refused before gameplay packets exchange. Running a mixed-version or mismatched stack-provider server is not supported.
+- **Protocol version** — the custom Forge network channel uses `PROTOCOL_VERSION=22`, paired with the early `runicskills:stack_wire` handshake channel so clients and servers with mismatched stack-count wire providers are refused before gameplay packets exchange. Running a mixed-version or mismatched stack-provider server is not supported.
 - **Config sync** — the server is authoritative for the common config. On join, the server pushes its values to each client; the local `runicskills.common.json5` on the client is read for display defaults only.
 - **Title display** — titles are composed as a name prefix in `PlayerEvent.NameFormat`. **Nothing writes to a player's vanilla custom name**, so a nickname, chat, team or tab-list mod keeps ownership of the name and its styling; a name written by a pre-2.0.0 version is cleared once on login. `titlesUseCustomName` is deprecated and ignored — the conflict it existed to work around can no longer occur. Turn the prefix off entirely with `displayTitlesAsPrefix=false`.
 
@@ -468,19 +489,11 @@ The mod keeps a tracked record of Power implementation status and refuses to let
 you spend a scarce slot on it unknowingly. The full list is in
 [`docs/POWERS_AND_TITLES.md`](docs/POWERS_AND_TITLES.md); the shape of it:
 
-- **0 Powers are `INERT`.** All nineteen Iron's Spells school Powers now have dispatchers and are FULL
-  status; eighteen ship as designed, only `reforge_the_shadow` substitutes a simpler lever. See
-  [`docs/POWERS_AND_TITLES.md`](docs/POWERS_AND_TITLES.md) for the complete status table.
-- **9 Powers are `APPROXIMATE`.** Each ships a documented substitution for part of its design, is
-  badged in the Powers panel, and **has had its tooltip rewritten to describe the lever that
-  actually ships**. An approximation you are told about is a design decision; one you are not told
-  about is a bug.
+- **0 Powers are `INERT`.** All `115` Powers have dispatchers (`105` `FULL`, `10` `APPROXIMATE`). All nineteen previously unimplemented Iron's Spells school Powers now execute via `IronsSpellbooksSchoolPowerDispatcher`. See [`docs/POWERS_AND_TITLES.md`](docs/POWERS_AND_TITLES.md) for the complete status table.
+- **10 Powers are `APPROXIMATE`.** Each ships a documented substitution for part of its design (due to upstream Iron's Spells `3.16.3` API limits), is badged in the Powers panel, and **has had its tooltip rewritten to describe the lever that actually ships**. An approximation you are told about is a design decision; one you are not told about is a bug.
 - **Perks: none.** That backlog is closed and `PerkEffectCoverageTest` fails the build if it reopens.
-- **Content gated on an absent mod** is resolved from the runtime mod list and hidden, never
-  advertised as available.
-- **Non-English locales are roughly a quarter translated.** Minecraft falls back to English for the
-  rest, so nothing renders as a raw key, but the breadth of the `lang/` directory overstates the
-  coverage. `checkLangParity` keeps the gap declared rather than silent.
+- **Content gated on an absent mod** is resolved from the runtime mod list and hidden, never advertised as available.
+- **Non-English locales are partially translated (`593` of `2,791` keys on Forge 1.20.1 / `592` of `2,790` on NeoForge 1.21.1 across 16 locales — ~21%).** Minecraft falls back to English for the rest, so nothing renders as a raw key, and `checkLangParity` keeps the gap declared rather than silent.
 
 ## Reporting bugs
 

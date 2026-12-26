@@ -32,7 +32,7 @@ All Runic Skills configuration files live in the **`config/RunicSkills/`** subdi
 | `maxActivePerks` | `int` (`0..256`) | `0` | Flat maximum simultaneously active perks (`0` = unlimited) |
 | `perksPerGlobalLevel` | `float` (`0.0..16.0`) | `0.0` | Scaled active-perk cap: `floor(earnedGlobalLevel * perksPerGlobalLevel)` |
 | `maxPerkBudgetCap` | `int` (`0..256`) | `0` | Hard ceiling on the `perksPerGlobalLevel`-derived cap (`0` = uncapped) |
-| `perkSwapCooldownTicks` | `int` (`0..72000`) | `0` | Cooldown in ticks (`20 = 1s`) between enabling perks (`off -> on`) |
+| `perkSwapCooldownTicks` | `int` (`0..72000`) | `0` | Cooldown in ticks (`20 = 1s`, e.g. `1200 = 60s`) between enabling unspent perks (`0 -> 1+`). Rank-ups (`1 -> 2`) and disables (`>= 1 -> 0`) always bypass swap cooldown, rejected/canceled toggles never start it, budget-exempt ParCool perks still obey it, remaining seconds render in tooltips/detail footer/denial notices, and `/skillsreload` clamps active timers immediately |
 | `disabledPerks` | `List<String>` | `[]` | Registry IDs or bare paths (`"berserker"`) to disable |
 | `disabledPassives` | `List<String>` | `[]` | Passive registry paths to disable (removes modifiers on login/reload without deleting saved levels) |
 | `disabledPowers` | `List<String>` | `[]` | Power IDs/paths to disable |
@@ -100,26 +100,85 @@ Every passive also has:
 | **Apotheosis & Apothic** | `enableApotheosisIntegration` (`true`), `apothEnableAffixRarityGating` (`true`), `apothEnableGemRarityGating` (`true`), `apothEnableGemBonusSlot` (`false`), `apothicDelegateCritDamage`/`MiningSpeed`/`ArrowDamage` (`true`) | `apothRarityUncommonLevel` (`4`), `Rare` (`10`), `Epic` (`18`), `Mythic` (`26`), `Ancient` (`32`), `apothEnchantingScalePerLevel` (`0.5`), `apothGemBonusSlotThreshold` (`28`), `socketVirtuosoBonus` (`1`), `apothicApprenticeBonus` (`2`), `gemThreadedArmorPerSocket` (`0.5`), `runicSalvagerProbability` (`4`, modifier `2.0`), `gemAttunementProbability` (`6`) |
 | **Tinkers' Construct** *(1.20.1)* | `enableTConstructIntegration` (`true`), `Perks` (`true`), `Powers` (`true`), `LockItems` (`true`), `tconstructAllowAutomationRewards` (`false`), plus per-addon toggles (`enableTcIntegrationsIntegration`, `TinkersLevelling`, `TinkersDelight`, `TinkersAdvanced`, `TinkersThinking`, `TinkersJewelry`) | `tconstructRepairBonusCap` (`0.5`), `tconstructWorkshopFocusSeconds` (`60`), `Radius` (`16`), `tconstructWorkshopBonusCap` (`0.25`), `tconstructNewDamageBonusCap` (`0.30`), `Mining` (`0.25`), `ActionSpeed` (`0.20`), `WearAvoidance` (`0.25`), `DamageReduction` (`0.25`), `ResourceDiscount` (`0.25`) |
 | **Immersive Suite** *(1.20.1)* | `enableImmersiveSmithingIntegration` / `Tanning` / `Enchanting` / `Jewelry` / `Apotheosis` (`true`), `enableImmersivePerks` / `Powers` / `LockItems` (`true`), `immersiveCraftGates` (`true`), `immersiveRitualTierGates` (`true`) | `immersiveLevelMultiplier` (`1.0`), `immersiveRitualBand0..5MagicLevel` (`0, 0, 6, 12, 18, 24`), `immersiveSmithingExperience` (`6`), `imsTrueTemperPoints` (`5`), `imsSecondHeatPercent` (`25`), `imeThriftyRitualPercent` (`50`), `imeAttunedHandsPercentPerRank` (`6`) |
-| **ParCool 4.x** | `enableParCoolIntegration` (`true`), `ActionGating` (`true`), `parcoolEnforceSkillTreePrerequisites` (`true`), `parcoolPerksCountTowardBudget` (`false`), `enableParCoolLockItems` (`true`) | `parcoolMaxStaminaValue` (`1600.0`), `parcoolStaminaRecoveryValue` (`8.0`), `parcoolFastRunSpeedValue` (`0.016`); stamina passives auto-disable and hide when ParCool uses `parcool:hunger` or `parcool:none` |
+| **ParCool (`3.4.3.3` & `4.0.2.0`)** | `enableParCoolIntegration` (`true`), `enableParCoolActionGating` (`true`), `parcoolEnforceSkillTreePrerequisites` (`true`), `parcoolPerksCountTowardBudget` (`false`), `enableParCoolLockItems` (`true`), `parcoolCompatibilityDiagnostics` (`true`) | `parcoolMaxStaminaValue` (`1600.0`), `parcoolStaminaRecoveryValue` (`8.0`), `parcoolFastRunSpeedValue` (`0.016`, `4.0.2.0` only); stamina passives auto-disable and hide when ParCool uses Hunger, None/Infinite, or Epic Fight stamina |
+| **Epic Fight (`20.15.5` / `21.18.0`)** | `enableEpicFightIntegration` (`true`), `epicFightCompatibilityDiagnostics` (`true`) | Uses existing `enableItemLocks` / `apothEnableAffixRarityGating` for pre-stamina attack/skill/guard gates; delegates Epic Fight stamina, stun, and skillbooks upstream |
 | **Four-Mod Suite** | `<mod>IntegrationMode` (`"auto"` \| `"observe"` \| `"off"`), `AutomaticEquipmentGates` (`true`), `Perks` (`true`), `Powers` (`true`) for `simplySwords`, `simplyMore`, `tom`, `tide` | `tomAquaAttunementPercent` (`5`), `tideManyWatersPercent` (`10`), `tideSureLineHundredths` (`2`), `ssMeasuredSteelPercent` (`5`), `smCouchedDisciplinePercent` (`15`), `ssRelicCarePercent` (`10`) |
-| **Arsenal / World Mods** | `enableSpartanIntegration`, `IceAndFire`, `Jewelcraft`, `Culinary`, `culinaryEnableFoodEffectBoost`, `Starcatcher`, `Overgeared`, `FTBQuests`, `McaReputation` (`true`) + per-mod `*EnableLockItems` | `spartanLevelMultiplier` / `iceFire` / `locks` / `samurai` / `moreVanilla` / `jewelcraft` (`1.0`), `spartanMasteryBonusPerLevel` (`0.01`), `locksmithProbability` (`4`), `CooldownMinutes` (`20`), `anglerLuckPercent` (`7`), `mcaReputationTierSkillLevels` (`1`), `trophyHunterBossNamespaces` (`["apotheosis", "cataclysm", "iceandfire", "mowziesmobs", "saintsdragons", "bosses_of_mass_destruction", "block_factorys_bosses", "legendary_monsters", "callfromthedepth_", "deeperdarker", "godforged"]`) |
+| **Arsenal / World Mods** | `enableSpartanIntegration`, `IceAndFire`, `Jewelcraft`, `Culinary`, `culinaryEnableFoodEffectBoost`, `Starcatcher`, `Overgeared`, `FTBQuests`, `McaReputation` (`true`) + per-mod `*EnableLockItems` | `spartanLevelMultiplier` / `iceFire` / `locks` / `samurai` / `moreVanilla` / `jewelcraft` (`1.0`), `spartanMasteryBonusPerLevel` (`0.01`), `locksmithProbability` (`4`), `CooldownMinutes` (`20`), `anglerLuckPercent` (`7`), `mcaReputationTierSkillLevels` (`1`), `trophyHunterBossNamespaces` (`11` defaults on Forge 1.20.1: `["apotheosis", "cataclysm", "iceandfire", "mowziesmobs", "saintsdragons", "bosses_of_mass_destruction", "block_factorys_bosses", "legendary_monsters", "callfromthedepth_", "deeperdarker", "godforged"]`; `10` defaults on NeoForge 1.21.1, omitting `"saintsdragons"`) |
+
+---
+
+## Practical Interoperability Recipes (`runicskills.common.json5`)
+
+- **Enable Runic parkour gating on legacy ParCool `3.4.3.3` (or `4.0.2.0`) without consuming combat perk slots *(default)*:**
+  ```json5
+  "enableParCoolIntegration": true,
+  "enableParCoolActionGating": true,
+  "parcoolEnforceSkillTreePrerequisites": true,
+  "parcoolPerksCountTowardBudget": false
+  ```
+- **Keep ParCool stamina passives/gear gates active while letting players use all parkour moves freely without unlocking perks:**
+  ```json5
+  "enableParCoolIntegration": true,
+  "enableParCoolActionGating": false
+  ```
+- **Epic Fight + ParCool shared stamina mode:** When ParCool is configured to consume Epic Fight stamina (`stamina_type = "epicfight:epicfight"` on `4.0.2.0` or `EPIC_FIGHT` on `3.4.3.3`), leave `enableEpicFightIntegration = true` and `enableParCoolIntegration = true`; Runic automatically stands down `parcool_max_stamina` and `parcool_stamina_recovery` so only Epic Fight's single stamina pool is used.
+- **Require a 60-second cooldown between equipping new perks (while allowing instant disables and multi-rank upgrades):**
+  ```json5
+  "perkSwapCooldownTicks": 1200
+  ```
+  Run `/skillsreload` after editing to update or clear active swap timers across online players immediately.
 
 ---
 
 ## Custom List Config Files (`config/RunicSkills/*.json5`)
 
-- **`runicskills.lockItems.json5`**: Holds `lockItemList` strings (`modid:item#skill:level;skill2:level<droppable>`). Append `<droppable>` if you only want to prevent held/used actions without locking drops. Manage interactively using `/registeritem <skill> <level>`.
-- **`runicskills.convergence-items.json5`**: Holds `convergenceItemList` entries formatted `input_mod:input_item#result_mod:result_item` for the Fortune **Convergence** crafting bonus (grants 1 result item cleanly).
-- **`runicskills.titles.json5`**: Holds JSON title definitions with `id`, `nameKey`, `descKey`, `alwaysOwned`, `removable`, `requiredCondition` (`Type/Variable/Comparator/Expected`, such as `Skill/strength/GREATER_OR_EQUAL/16` or `Advancement/mod:path/equals/true`), and enable flags.
+- **`runicskills.lockItems.json5`**: Holds `lockItemList`, a JSON array of `LockItem` objects (`Item`, `Skills: [{ Skill, Level }]`, optional `Allow: true`, optional `Source`; snake_case keys `item`/`skills`/`skill`/`level`/`allow`/`source` are also accepted for legacy compatibility). Example:
+  ```json5
+  {
+    "lockItemList": [
+      {
+        "Item": "minecraft:totem_of_undying",
+        "Skills": [
+          { "Skill": "Constitution", "Level": 16 },
+          { "Skill": "Magic", "Level": 12 }
+        ]
+      }
+    ]
+  }
+  ```
+  Manage entries interactively in-game using `/registeritem <skill> <level>` (or `/registeritem <skill> 0` to drop a requirement), or author action-scoped rules in `data/<ns>/runicskills/gates/*.json`.
+- **`runicskills.convergence-items.json5`**: Holds `convergenceItemList` string entries formatted `input_mod:input_item#result_mod:result_item` for the Fortune **Convergence** crafting bonus (grants 1 result item cleanly).
+- **`runicskills.titles.json5`**: Holds `titleList`, a JSON array of `TitleModel` objects with `TitleId` (alt `title_id`), `Conditions` (alt `conditions` — list of `<Type>/<Variable>/<Comparator>/<Expected>` strings such as `skill/Strength/greater_or_equal/16`, `advancement/mod:path/equals/true`, or `special/dimension/equals/minecraft:the_nether`), `Default` (alt `default`, boolean), and `HideRequirements` (alt `hide_requirements`, boolean).
 
 ---
 
 ## Client Preferences (`config/RunicSkills/runicskills-client.toml`)
 
-Controls HUD visibility, tab positioning, sorting, and VFX intensity on each player's client:
+Controls HUD overlays, sorting, Powers VFX/accessibility, and inventory tab positioning locally on each player's client (`ForgeConfigSpec` on 1.20.1 Forge / `ModConfigSpec` on 1.21.1 NeoForge):
 
 ![Runic Skills client configuration overlay customizing HUD position, alerts, and notifications](/screenshots/docs/runic-skills/client-config-settings-screen.webp "Personalize HUD XP overlays and toast alerts safely from the client menu.")
 
-- **Inventory Tabs**: `inventoryTabsEnabled`, `inventoryTabsAnchor`, `inventoryTabsOffsetX`, `inventoryTabsOffsetY`, `inventoryTabsDragToMove`, `inventoryTabsAvoidRecipeBook`, `inventoryTabsAvoidEffects`, `legendaryTabsPriority`.
-- **Skills UI Sorting & Labels**: `showPerkModName`, `showTitleModName`, `sortPassive`, `sortPerk`.
-- **Powers VFX & Feedback**: `highContrastRunes`, `powerParticleMultiplier`, `powerVfxQuality`, `powerProcSounds`, `powerHudFeedback`.
+| Section | Key | Type / Valid Values | Default | Effect |
+| :--- | :--- | :--- | :---: | :--- |
+| `[general]` | `showCriticalRollPerkOverlay` | `boolean` | `true` | Show the critical-roll perk trigger overlay |
+| `[general]` | `showLuckyDropPerkOverlay` | `boolean` | `true` | Show the lucky-drop perk trigger overlay |
+| `[general]` | `showPerkModName` | `boolean` | `false` | Display the owning mod name on perk tooltips |
+| `[general]` | `showTitleModName` | `boolean` | `false` | Display the owning mod name on title tooltips |
+| `[general]` | `sortPassive` | `ByName` \| `ByReverseName` | `ByName` | Default sort order in the Passives list |
+| `[general]` | `sortPerk` | `ByName` \| `ByReverseName` \| `ByLevel` | `ByLevel` | Default sort order in the Perks list |
+| `[general]` | `legendaryTabsPriority` | `int` (`0..10000`) | `15` | Skills tab priority inside Legendary Tabs (`15` places it immediately after Inventory `10`) |
+| `[powers]` | `powerVfxQuality` | `"OFF"` \| `"REDUCED"` \| `"FULL"` | `"FULL"` | World particle density for Power procs (`OFF` disables particles; `REDUCED` uses ~40%) |
+| `[powers]` | `powerHudFeedback` | `boolean` | `true` | Show hotbar proc cards (up to 3 simultaneous; repeats increment a counter) |
+| `[powers]` | `powerProcSounds` | `boolean` | `true` | Play short proc sounds (concurrency-capped) |
+| `[powers]` | `powerScreenShake` | `boolean` | `false` | Allow camera shake on Power procs *(off by default for accessibility)* |
+| `[powers]` | `powerFlashes` | `boolean` | `false` | Allow full-screen flashes on high-tier procs *(off by default for photosensitivity)* |
+| `[powers]` | `highContrastRunes` | `boolean` | `false` | Render proc runes in white on a dark backing instead of school colors |
+| `[powers]` | `powerParticleMultiplier` | `double` (`0.0..2.0`) | `1.0` | Scales proc particle counts (subject to hard manager caps) |
+| `[tabs]` | `inventoryTabsEnabled` | `boolean` | `true` | Draw Runic Skills' built-in inventory tab strip (auto-suppressed when L2Tabs, Legendary Tabs, or CustomNPCs draws it) |
+| `[tabs]` | `inventoryTabsAnchor` | `"AUTO"` \| `"TOP_LEFT"` \| `"TOP_RIGHT"` \| `"LEFT"` \| `"RIGHT"` \| `"BOTTOM_LEFT"` \| `"BOTTOM_RIGHT"` | `"AUTO"` | Anchor edge for the built-in tab strip (`AUTO` avoids overlaps dynamically) |
+| `[tabs]` | `inventoryTabsOffsetX` | `int` (`-500..500`) | `0` | Horizontal pixel nudge from resolved anchor (updated by Shift-drag) |
+| `[tabs]` | `inventoryTabsOffsetY` | `int` (`-500..500`) | `0` | Vertical pixel nudge from resolved anchor (reset by Shift-right-click) |
+| `[tabs]` | `inventoryTabsAvoidRecipeBook` | `boolean` | `true` | Let `AUTO` avoid the open recipe book |
+| `[tabs]` | `inventoryTabsAvoidEffects` | `boolean` | `true` | Let `AUTO` avoid the active potion effects panel |
+| `[tabs]` | `inventoryTabsDragToMove` | `boolean` | `true` | Allow Shift-drag repositioning and Shift-right-click reset in inventory |
+| `[tabs]` | `customNpcsNativeTabs` | `boolean` | `true` | Place the Skills tab inside CustomNPCs' native tab strip when CustomNPCs is installed |

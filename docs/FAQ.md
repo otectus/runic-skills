@@ -13,12 +13,14 @@ Open the **Skills** menu (`Y` by default, or click the Leveling Book tab in your
 By default, individual skills cap at **`32`** (`skillMaxLevel`), while your **total combined level** across all 10 skills defaults to **`256`** (`playersMaxGlobalLevel` in `"custom"` mode). Maxing every skill to `32` requires `320`, so `256` intentionally encourages choosing a build. If your server wants every skill maxable, set `globalLevelCapMode = "sum_of_skill_caps"` in [`runicskills.common.json5`](CONFIGURATION.md) or run `/globallimit 320`.
 
 ### Why do some skills show fewer perks or passives than the full list?
-Of the **549 perks** and **41 passives** on both `1.20.1` Forge (`2.4.9`) and `1.21.1` NeoForge (`2.4.9`), **314 perks (`282` core + `32` four-mod unconditional) and 21 passives** register unconditionally, while the remaining **235 conditional perks and 20 conditional passives** appear automatically only when their companion mods (such as Iron's Spells, Ars Nouveau, Apotheosis, Tinkers' Construct, Immersive mods, or ParCool 4.x) are installed. Additionally:
+Of the **549 perks** and **41 passives** on both `1.20.1` Forge (`2.5.3`) and `1.21.1` NeoForge (`2.5.3`), **314 perks (`282` core + `32` four-mod unconditional) and 21 passives** register unconditionally, while the remaining **235 conditional perks and 20 conditional passives** appear automatically only when their companion mods (such as Iron's Spells, Ars Nouveau, Apotheosis, Tinkers' Construct, Immersive mods, or ParCool `3.4.3.3` / `4.0.2.0`) are installed. Additionally:
 - Perks that are disabled by a required sub-toggle (for example, `Scholar` when `enableScholarEnchantmentHiding = false`, or `Pack Mule` when `enablePackMule = false`) stay disabled rather than letting you waste a slot on a no-op.
+- On ParCool `3.4.3.3`, `parcool_castaway` and `parcool_fast_run_speed` stay dormant (preserving saved ranks for `4 <-> 3` migrations), and whenever ParCool uses Hunger, None/Infinite, or Epic Fight stamina, `parcool_max_stamina` and `parcool_stamina_recovery` automatically disable and hide.
 - If a pack sets `hideDisabledPerks = true` or `hideDisabledPowers = true`, disabled entries are hidden from menus entirely.
 
-### Why can't I enable another Perk? (Over perk budget)
-If your server sets `maxActivePerks > 0` or `perksPerGlobalLevel > 0`, and a config reload or skill-level adjustment leaves you with more active perks than your current cap allows, Runic Skills freezes **new** perk activations without wiping your saved progress. Disable extra perks (or have an admin run `/respec <player>`) until you are back within budget. *(Note: ParCool 4.x perks do not count toward this cap by default.)*
+### Why can't I enable another Perk? (Over perk budget or swap cooldown)
+- **Perk budget:** If your server sets `maxActivePerks > 0` or `perksPerGlobalLevel > 0`, and a config reload or skill-level adjustment leaves you with more active perks than your current cap allows, Runic Skills freezes **new** perk activations without wiping your saved progress. Disable extra perks or run `/respec` (available to all players at permission `0`, or `/respec <player>` for operators) until you are back within budget. *(Note: ParCool perks do not count toward this cap by default unless `parcoolPerksCountTowardBudget = true`.)*
+- **Perk swap cooldown (`perkSwapCooldownTicks`):** When a server configures a swap cooldown, unspent (rank `0`) perks dim during the timer and tooltips + the Skills detail footer display the live remaining countdown. Already active perks remain undimmed so you can still upgrade (`1 -> 2+`) or disable (`>= 1 -> 0`) them immediately. Budget-exempt ParCool perks still obey swap cooldowns and datapack `perk_groups`.
 
 ---
 
@@ -49,7 +51,7 @@ Check two things:
 No. Pack Mule only expands stacks (`128 / 192 / 256` across ranks I/II/III) for ordinary natural-64 non-damageable, non-container items in the player's own inventory (`packMuleExclusions` lets servers exclude additional IDs or tags, and the four exact Numismatic Overhaul currency IDs are always excluded). Moving an oversized stack into a vanilla chest or restricted container splits/preserves items cleanly.
 - On **Forge `1.20.1`**, Runic writes 32-bit integer `Count` NBT when `RUNIC` owns stack counts, and cleanly delegates (`EXTERNAL_DELEGATED`) to **Numismatic Overhaul `2.0.0`–`2.0.2`**, **Bigger Stacks `2026.06.17`**, **Mega Stacks `1.0.0`**, and **AllStacksInfinite `14.3.0.11`** so startup mixins never collide.
 - On **NeoForge `1.21.1`**, Runic writes counts `>99` via slot-entry `runicskills:count` sidecars, coexists under `RUNIC` with **Numismatic Overhaul `2.0.0`/`2.0.1`/`4.0.0`** and **Upstack `1.0.1`**, and cleanly delegates (`EXTERNAL_DELEGATED`) to **Bigger Stacks `1.21.1-1.0.2`**, **AllStacksInfinite `14.1.0.11`**, **Bigstacks `2.0.0`**, **Stackcraft `0.6.0`**, and **Stack Size Tweaks `0.3.4+1.21`** while keeping legacy `runicskills:count` sidecars readable across transitions.
-- When Pack Mule is deferred, your learned rank is preserved and exempt from perk budgets. Inspect the active provider with `/skills locks representation` and see [Compatibility & Ports](COMPATIBILITY.md#stack-representation--pack-mule-compatibility-249).
+- When Pack Mule is deferred, your learned rank is preserved and exempt from perk budgets. Inspect the active provider with `/skills locks representation` and see [Compatibility & Ports](COMPATIBILITY.md#stack-representation-pack-mule-compatibility-251).
 
 ### My inventory shows "Retained cargo" or unresolved recovery items after a config or mod change. What should I do?
 Run `/skills packmule status` to see your learned vs effective rank, active provider, and any pending recovery or unresolved entries. Make empty inventory space and run **`/skills packmule normalize`** to split oversized stacks back within your legal cap, or **`/skills packmule retry`** to re-deliver unresolved recovery records without losing items. Overflow beyond the `4096`-entry unresolved NBT cap is exported atomically to `debug/runicskills-stack-recovery/`.
@@ -66,13 +68,13 @@ Run `/skills packmule status` to see your learned vs effective rank, active prov
 The pack enabled `enableScholarEnchantmentHiding = true`. Level **Intelligence** and toggle on the **Scholar** perk to reveal enchantment names cleanly on tooltips.
 
 ### The game freezes/hangs on startup with Tinkers' Construct 3.11.2.166 and Tinkers' Jewelry 1.2.0!
-Use **Mantle `1.11.113`** instead of `1.11.97`. Older Mantle builds can deadlock during Forge's parallel mod initialization when paired with Tinkers' Jewelry `1.2.0`. See [Compatibility & Ports](COMPATIBILITY.md#companion-mod-compatibility--known-pins-1201-forge).
+Use **Mantle `1.11.113`** instead of `1.11.97`. Older Mantle builds can deadlock during Forge's parallel mod initialization when paired with Tinkers' Jewelry `1.2.0`. See [Compatibility & Ports](COMPATIBILITY.md#companion-mod-compatibility-known-pins-1201-forge-1211-neoforge).
 
 ### I can't find `config/runicskills-client.toml` in my `config/` folder!
 All five Runic Skills config files live inside the **`config/RunicSkills/`** subfolder (`config/RunicSkills/runicskills-client.toml`, `config/RunicSkills/runicskills.common.json5`, etc.), not directly at `config/`.
 
 ### Moving a 1.20.1 Forge world to 1.21.1 NeoForge: will player skills and Pack Mule stacks break?
-No—Runic Skills `2.4.9` on 1.21.1 NeoForge runs an automatic one-way **`LegacyForgeImport`** on login/load that translates old `ForgeCaps` skill/perk data, `runicskills:count` Pack Mule stacks above 99 (readable even after switching to a foreign stack provider), and UUID attribute modifiers. Any 1.20.1 mod families omitted on 1.21.1 (such as Tinkers' Construct or the Immersive suite) keep their saved progression dormant (`OMITTED_INTEGRATION`) rather than deleting player data.
+No—Runic Skills `2.5.3` on 1.21.1 NeoForge runs an automatic one-way **`LegacyForgeImport`** on login/load that translates old `ForgeCaps` skill/perk data, `runicskills:count` Pack Mule stacks above 99 (readable even after switching to a foreign stack provider), and UUID attribute modifiers. Any 1.20.1 mod families omitted on 1.21.1 (such as Tinkers' Construct or the Immersive suite) keep their saved progression dormant (`OMITTED_INTEGRATION`) rather than deleting player data.
 
 ---
 
@@ -80,7 +82,7 @@ No—Runic Skills `2.4.9` on 1.21.1 NeoForge runs an automatic one-way **`Legacy
 
 Before opening an issue or asking a pack maker for help, gather:
 
-1. **Minecraft, Loader & Mod versions** (e.g. `1.20.1 Forge 47.4.23, Runic Skills 2.4.9` or `1.21.1 NeoForge 21.1.265, Runic Skills 2.4.9`).
+1. **Minecraft, Loader & Mod versions** (e.g. `1.20.1 Forge 47.4.23, Runic Skills 2.5.3` or `1.21.1 NeoForge 21.1.265, Runic Skills 2.5.3`).
 2. **`/skills integrations status`** output (or `/skills integrations validate` / `dump` on 1.20.1; `/skills integrations report` on 1.21.1 NeoForge, which writes `debug/runicskills-integration-status.json`).
 3. **Lock/Gate audit output** if reporting an unexpected requirement:
    - `/skills locks explain <namespace:id>` (or `/skills locks inspect block` / `/skills locks inspect spell <id> [level]`)

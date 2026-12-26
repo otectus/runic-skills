@@ -32,16 +32,18 @@ Instead of one all-or-nothing item lock, Runic Skills tracks **10 distinct `Lock
 
 ## Gate Resolution & Precedence Order
 
-When multiple configurations, datapacks, or integrations speak about the same item, block, or spell for a given action, Runic Skills resolves them by strict layer precedence rather than load order:
+When multiple configurations, datapacks, or integrations speak about the same item, block, or spell for a given action, Runic Skills resolves them by strict **`GateSource`** layer precedence (lowest precedence number wins) rather than load order:
 
-1. **Pack Override** — Highest priority explicit rule override (`runicskills:override` / datapack rules using override precedence).
-2. **Legacy Item Lock Config** (`config_lock`) — Entries in `config/RunicSkills/runicskills.lockItems.json5` (or added via `/registeritem` / KubeJS). Note: legacy action-blind IDs cover ordinary item actions, whereas explicit `"allow"` rules in typed datapacks can carve out per-action exemptions without hiding underlying locks elsewhere.
-3. **Datapack Gate Rules** (`datapack`) — JSON rules in `data/<ns>/runicskills/gates/*.json` and `data/<ns>/runicskills/tconstruct_rules/*.json` (see [Pack Authors & Datapacks](PACK_AUTHORS.md)).
-4. **Integration Providers** (`integration`) — Dedicated adapters for Tinkers' Construct, Immersive workstations/jewelry, Iron's Spells books & spells, Ars Nouveau glyphs, Apotheosis affixes/gems, ParCool gear, Tide, Simply Swords/More, etc.
-5. **Universal Automatic Gates** (`inference`) — Inferred requirements generated for unconfigured modded content when `enableAutoGates = true`.
-6. **Built-in Vanilla Defaults** (`builtin_default`) — Reviewed baseline gates for vanilla tiers (diamond, netherite, anvil, enchanting table, etc.).
+1. **Native Stack Rules (`native_stack_rule`, precedence `1`)** — Explicit pack rules keyed on live stack context, such as `data/<ns>/runicskills/tconstruct_rules/*.json` matching modular tool parts, definitions, or material tiers.
+2. **Explicit Exact-ID Rules (`explicit_rule`, precedence `2`)** — Human-authored exact-ID overrides: operator-authored **`manual`** entries in `config/RunicSkills/runicskills.lockItems.json5` (or added via `/registeritem`) take highest priority within this tier, followed by typed datapack gate rules in `data/<ns>/runicskills/gates/*.json` (including explicit `"allow"` carve-outs per action).
+3. **Explicit Family / Tag Rules (`explicit_family`, precedence `3`)** — Pack-authored tag, family, or namespace rules.
+4. **Curated Profiles & Built-In Defaults (`curated_profile`, precedence `4`)** — Unmodified `built_in_default` baseline entries from `runicskills.lockItems.json5` (diamond, netherite, anvil, enchanting table, etc.) and reviewed curated profiles (such as the Iron's Spells spellbook table). Because unmodified defaults sit at `curated_profile`, datapack rules (`explicit_rule`) cleanly override built-in defaults while operator-authored `manual` entries stay highest.
+5. **Native Adapters (`native_adapter`, precedence `5`)** — Dedicated integration adapters reading live upstream metadata (Tinkers' Construct composite parts, Iron's Spells spell/book metadata, Immersive workstations/jewelry, Ars Nouveau glyphs, Apotheosis affixes/gems, ParCool gear, etc.).
+6. **Compatibility Generators (`compatibility_generator`, precedence `6`)** — Per-mod keyword and namespace lock providers.
+7. **Universal Automatic Gates (`inference`, precedence `7`)** — Inferred requirements generated for unconfigured modded content when `enableAutoGates = true`.
+8. **Unclaimed (`none`, precedence `8`)** — Nothing claimed the target; the action is allowed.
 
-Run [`/skills locks explain <target>`](COMMANDS.md#skills-locks) (while looking at a block with `/skills locks inspect block`, or checking a spell with `/skills locks inspect spell <id> [level]`) to inspect which exact layer won and why any alternatives were rejected.
+Run [`/skills locks explain <target>`](COMMANDS.md#skills-locks) (while looking at a block with `/skills locks inspect block`, or checking a spell with `/skills locks inspect spell <id> [level]`) to inspect which exact layer won and why any alternatives were rejected. Note also that `enableItemLocks` (and `apothEnableAffixRarityGating`) are enforced across Iron's Spells keybind/offhand/imbued casts (`CastSource.SWORD`, since `2.4.8`) and Epic Fight attacks, weapon skills, dual-wield offhand swings, and guards before stamina is consumed (since `2.5.2`).
 
 ---
 
@@ -79,7 +81,7 @@ Inference compares unknown items against Runic Skills' built-in calibration corp
 To exempt specific items, blocks, spells, or entire mods from automatic inference without affecting manual rules:
 
 - Config lists in `runicskills.common.json5`: `autoGateExcludedNamespaces`, `autoGateExcludedItems`, `autoGateExcludedBlocks`, `autoGateExcludedSpells`
-- Datapack tags: `#runicskills:auto_gate/excluded` (items and blocks)
+- Datapack tags: `#runicskills:auto_gate/excluded` (under `tags/items/` and `tags/blocks/` on 1.20.1 Forge; singular `tags/item/` and `tags/block/` on 1.21.1 NeoForge)
 - Typed gate rule result: `"type": "exclude_from_inference"` in `data/<ns>/runicskills/gates/*.json`
 
 ---

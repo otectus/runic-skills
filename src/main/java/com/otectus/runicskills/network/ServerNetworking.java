@@ -63,7 +63,10 @@ public class ServerNetworking {
     // 18: ConfigSyncCP atomically includes scoped enforcement rules and independent legacy fallbacks.
     // 19: the synced configuration gains the Immersive series settings (2.3.0).
     // 20: ParCool 4.x Skill Tree integration configuration fields.
-    private static final String PROTOCOL_VERSION = "20";
+    // 21: Epic Fight combat interoperability configuration fields (2.5.2).
+    // 22: FeatureAvailabilityCP, the server's answer for every perk, passive and Power that is not
+    // simply available (2.5.3).
+    private static final String PROTOCOL_VERSION = "22";
     public static SimpleChannel instance;
     /** Early handshake channel ensuring client and server agree on stack-count wire encoding before PLAY packets flow. */
     public static SimpleChannel stackWireChannel;
@@ -73,62 +76,13 @@ public class ServerNetworking {
         return PROTOCOL_VERSION;
     }
 
-    private static boolean acceptsStackWireVersion(String peerVersion) {
-        String local = com.otectus.runicskills.common.inventory.StackRepresentationProvider.wireProtocolSignature();
-        if (local.equals(peerVersion)) return true;
-        if (peerVersion != null
-                && (peerVersion.startsWith("ABSENT")
-                    || peerVersion.startsWith("ALLOWVANILLA"))) {
-            RunicSkills.getLOGGER().debug(
-                    "Runic Skills stack-wire negotiation rejected absent/vanilla peer ({}) — local wire signature is '{}'",
-                    peerVersion, local);
-            return false;
-        }
-        RunicSkills.getLOGGER().warn(
-                "Runic Skills stack-wire mismatch: local requires '{}', peer reports '{}'. "
-                        + "Refusing connection before incompatible item streams can be exchanged.",
-                local, peerVersion);
-        return false;
-    }
-
-    /**
-     * Channel-acceptance predicate (since 1.2.0). Wraps the previous {@code PROTOCOL_VERSION::equals}
-     * with a clear log on mismatch — Forge's player-facing disconnect message remains generic
-     * because the kick is initiated by Forge's negotiation layer, not our channel, but operators
-     * now have a server-log line with the exact required vs reported versions.
-     *
-     * <p>Since 1.2.2: prefix-matches the {@code NetworkRegistry.ABSENT} ("ABSENT 🤔") and
-     * {@code NetworkRegistry.ACCEPTVANILLA} ("ALLOWVANILLA 👍") sentinels that Forge passes
-     * during periodic channel-acceptance probes (LAN advertising, ping handlers) every
-     * ~5 seconds. The 1.2.1 fix used {@code .equals(...)} against the constants but didn't
-     * match at runtime — Forge 47.3.0's value evidently drifts from the open-source value
-     * (likely the trailing emoji), or the predicate receives a wrapped peerVersion. The
-     * textual prefix is invariant across Forge versions, so prefix-match is defensive.
-     * We still log a WARN when a real peer reports an actual mismatched version string.
-     */
-    private static boolean acceptsVersion(String peerVersion) {
-        if (PROTOCOL_VERSION.equals(peerVersion)) return true;
-        if (peerVersion != null
-                && (peerVersion.startsWith("ABSENT")
-                    || peerVersion.startsWith("ALLOWVANILLA"))) {
-            return false;
-        }
-        RunicSkills.getLOGGER().warn(
-            "Runic Skills network protocol mismatch: this side requires PROTOCOL_VERSION={}, peer reports {}. " +
-            "Update both client and server to the same Runic Skills release.",
-            PROTOCOL_VERSION, peerVersion
-        );
-        return false;
-    }
-
     public static void init() {
-        instance = NetworkRegistry.ChannelBuilder.named(new ResourceLocation(RunicSkills.MOD_ID, "network")).networkProtocolVersion(() -> PROTOCOL_VERSION).clientAcceptedVersions(ServerNetworking::acceptsVersion).serverAcceptedVersions(ServerNetworking::acceptsVersion).simpleChannel();
-        stackWireChannel = NetworkRegistry.ChannelBuilder
-                .named(new ResourceLocation(RunicSkills.MOD_ID, "stack_wire"))
-                .networkProtocolVersion(com.otectus.runicskills.common.inventory.StackRepresentationProvider::wireProtocolSignature)
-                .clientAcceptedVersions(ServerNetworking::acceptsStackWireVersion)
-                .serverAcceptedVersions(ServerNetworking::acceptsStackWireVersion)
-                .simpleChannel();
+        instance = requiredChannel("network", PROTOCOL_VERSION,
+                "Update both client and server to the same Runic Skills release.");
+        stackWireChannel = requiredChannel("stack_wire",
+                com.otectus.runicskills.common.inventory.StackRepresentationProvider.wireProtocolSignature(),
+                "The connection is refused before incompatible item streams can be exchanged; install the "
+                        + "same stack-size mods and versions on both sides.");
 
         instance.registerMessage(packetId++, ConfigSyncCP.class, ConfigSyncCP::toBytes, ConfigSyncCP::new, ConfigSyncCP::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         instance.registerMessage(packetId++, com.otectus.runicskills.network.packet.common.InspectStackSP.class, com.otectus.runicskills.network.packet.common.InspectStackSP::toBytes, com.otectus.runicskills.network.packet.common.InspectStackSP::new, com.otectus.runicskills.network.packet.common.InspectStackSP::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -176,6 +130,19 @@ public class ServerNetworking {
         // Per-entity presentation, like GuardStateCP above it: the perk state of a player somebody
         // else's client is drawing. See TitansGripSyncCP and common.combat.TitansGripSync.
         instance.registerMessage(packetId++, TitansGripSyncCP.class, TitansGripSyncCP::toBytes, TitansGripSyncCP::new, TitansGripSyncCP::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        instance.registerMessage(packetId++, FeatureAvailabilityCP.class, FeatureAvailabilityCP::toBytes, FeatureAvailabilityCP::new, FeatureAvailabilityCP::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** A channel both sides must have at exactly the same version. See {@link ChannelVersionPolicy}. */
+    private static SimpleChannel requiredChannel(String path, String version, String remedy) {
+        ResourceLocation name = new ResourceLocation(RunicSkills.MOD_ID, path);
+        ChannelVersionPolicy policy =
+                new ChannelVersionPolicy(name.toString(), version, remedy, RunicSkills.getLOGGER());
+        return NetworkRegistry.ChannelBuilder.named(name)
+                .networkProtocolVersion(policy::localVersion)
+                .clientAcceptedVersions(policy::acceptsServer)
+                .serverAcceptedVersions(policy::acceptsClient)
+                .simpleChannel();
     }
 
     public static void sendToServer(Object message) {

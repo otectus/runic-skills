@@ -124,7 +124,7 @@ public class HandlerTitlesConfig {
     /**
      * The Immersive series' craft titles (2.3.0), added only when the mod that awards the advancement is
      * installed. A boss-kill title for an absent mod simply never passes, but an advancement condition
-     * for an id the server does not know logs an error on every scan, so these are not shipped blind.
+     * for an id the server does not know is reported as an error, so these are not shipped blind.
      * Each asks for the mod's own mastery advancement and the aptitude the craft lives under.
      */
     static List<TitleModel> withImmersiveDefaults(List<TitleModel> defaults) {

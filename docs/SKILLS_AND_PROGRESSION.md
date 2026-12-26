@@ -12,7 +12,7 @@ Runic Skills organizes character growth into **10 core skills**, **41 permanent 
 | :--- | :--- | :---: | :---: | :--- |
 | `strength` | **Strength** | `STR` | 49 (24 core, 25 mod) | Melee damage, knockback, cleave, shield breaking, Pack Mule cargo stacking, armor pierce |
 | `constitution` | **Constitution** | `CON` | 46 (28 core, 18 mod) | Max health, regeneration, swim speed, culinary buffs, healing received, negative-effect duration reduction |
-| `dexterity` | **Dexterity** | `DEX` | 69 (35 core, 34 mod) | Movement speed, bows/crossbows/guns, stealth, Parkour (ParCool 4.x), dodge reflexes, throwing & polearms |
+| `dexterity` | **Dexterity** | `DEX` | 69 (35 core, 34 mod) | Movement speed, bows/crossbows/guns, stealth, Parkour (ParCool `3.4.3.3` & `4.0.2.0`), dodge reflexes, throwing & polearms |
 | `endurance` | **Endurance** | `END` | 59 (27 core, 32 mod) | Armor, toughness, dodge chance, elemental & spell warding, shield & guard synergies |
 | `intelligence` | **Intelligence** | `INT` | 42 (28 core, 14 mod) | Attack speed, entity reach, XP economy, brewing, mana pools/regen, Scholar enchantment lore |
 | `building` | **Building** | `BLD` | 35 (32 core, 3 mod) | Block reach, mining speed, Ore Detector outlines, farming/lumber/excavation utility |
@@ -22,7 +22,7 @@ Runic Skills organizes character growth into **10 core skills**, **41 permanent 
 | `tinkering` | **Tinkering** | `TKG` | 69 (33 core, 36 mod) | Crafting luck, repair efficiency, grindstone salvage, auto-repair, Tinkers' Construct workshops, Immersive crafting |
 
 > [!TIP]
-> On **1.21.1 NeoForge (`2.4.9`)**, the mod also registers all **549** perks, **41** passives, and **115** Powers (including **ParCool `4.0.2.0`**, the redesigned Powers UI, and full `2.4.9` parity), while omitted 1.20.1 mod families such as Tinkers' Construct, the Immersive Crafting Suite, and T.O. Magic 'n Extras stay safely dormant under `OMITTED_INTEGRATION`. See [Compatibility & Ports](COMPATIBILITY.md) for the exact loader differences.
+> On **1.21.1 NeoForge (`2.5.3`)**, the mod also registers all **549** perks, **41** passives, and **115** Powers (including **ParCool `3.4.3.3-NF` & `4.0.2.0`**, **Epic Fight `21.18.0`**, the redesigned Powers UI, and full `2.5.3` parity), while omitted 1.20.1 mod families such as Tinkers' Construct, the Immersive Crafting Suite, and T.O. Magic 'n Extras stay safely dormant under `OMITTED_INTEGRATION`. See [Compatibility & Ports](COMPATIBILITY.md) for the exact loader differences.
 
 ---
 
@@ -90,14 +90,14 @@ Passives are bought one tier at a time inside each skill's Passive list once you
 | **Strength** | `attack_knockback` | Attack Knockback | `8, 14, 20, 26, 32` | `+0.4` | Knockback strength |
 | **Constitution** | `max_health` | Max Health | `5, 8, 11, 14, 17, 20, 23, 26, 29, 32` | `+20.0` (`+10` hearts) | Permanent max HP |
 | **Constitution** | `knockback_resistance` | Knockback Resistance | `8, 14, 20, 26, 32` | `+0.5` | Knockback reduction |
-| **Constitution** | `swim_speed` | Swim Speed | `5, 8, 11, 14, 17, 20, 23, 26, 29, 32` | `+0.5` (`+50%`) | Uses Forge swim speed |
+| **Constitution** | `swim_speed` | Swim Speed | `5, 8, 11, 14, 17, 20, 23, 26, 29, 32` | `+0.5` (`+50%`) | Uses `ForgeMod.SWIM_SPEED` (`1.20.1`) / `NeoForgeMod.SWIM_SPEED` (`1.21.1`) |
 | **Dexterity** | `movement_speed` | Movement Speed | `8, 14, 20, 26, 32` | `+0.05` | Sprint/walk speed |
 | **Dexterity** | `projectile_damage` | Projectile Damage | `8, 14, 20, 26, 32` | `+5.0` | Delegates to Apothic `arrow_damage` when `apothicDelegateArrowDamage = true` |
 | **Endurance** | `armor` | Armor | `8, 14, 20, 26, 32` | `+4.0` | Base armor |
 | **Endurance** | `armor_toughness` | Armor Toughness | `8, 14, 20, 26, 32` | `+1.0` | Base toughness |
 | **Intelligence** | `attack_speed` | Attack Speed | `8, 14, 20, 26, 32` | `+0.4` | Melee swing recovery |
-| **Intelligence** | `entity_reach` | Entity Reach | `8, 14, 20, 26, 32` | `+1.0` block | Forge entity reach |
-| **Building** | `block_reach` | Block Reach | `8, 14, 20, 26, 32` | `+1.5` blocks | Forge block reach |
+| **Intelligence** | `entity_reach` | Entity Reach | `8, 14, 20, 26, 32` | `+1.0` block | `ForgeMod.ENTITY_REACH` (`1.20.1`) / vanilla `entity_interaction_range` (`1.21.1`) |
+| **Building** | `block_reach` | Block Reach | `8, 14, 20, 26, 32` | `+1.5` blocks | `ForgeMod.BLOCK_REACH` (`1.20.1`) / vanilla `block_interaction_range` (`1.21.1`) |
 | **Building** | `break_speed` | Break Speed | `8, 14, 20, 26, 32` | `+0.5` (`+50%`) | Delegates to Apothic `mining_speed` when `apothicDelegateMiningSpeed = true` |
 | **Wisdom** | `enchanting_power` | Enchanting Power | `5, 8, 11, 14, 17, 20, 23, 26, 29, 32` | `+5.0` | Bonus enchanting levels |
 | **Wisdom** | `xp_bonus` | XP Bonus | `5, 8, 11, 14, 17, 20, 23, 26, 29, 32` | `+0.25` (`+25%`) | Uses fractional carry bank |
@@ -130,11 +130,11 @@ Passives are bought one tier at a time inside each skill's Passive list once you
   - `cold_damage` (**Magic**, `8..32` step `6`, `+2.0`)
   - `fire_damage` (**Magic**, `5..32` step `3`, `+2.0`)
   - `crit_chance` (**Fortune**, `5..32` step `3`, `+0.10`)
-- **ParCool 4.x (3)**:
-  - `parcool_max_stamina` (**Endurance**, `2..32` step `2`, `+1600.0`)
-  - `parcool_stamina_recovery` (**Constitution**, `4..32` step `4`, `+8.0`)
-  - `parcool_fast_run_speed` (**Dexterity**, `4..32` step `4`, `+0.016`)
-  - *(Since `2.4.4`, when ParCool runs with `stamina_type = "parcool:hunger"` or `"parcool:none"`, `parcool_max_stamina` and `parcool_stamina_recovery` automatically disable and hide from the Skills UI while `parcool_fast_run_speed` stays active.)*
+- **ParCool `3.4.3.3` & `4.0.2.0` (2–3)**:
+  - `parcool_max_stamina` (**Endurance**, `2..32` step `2`, `+1600.0`) — active on both `3.4.3.3` and `4.0.2.0`
+  - `parcool_stamina_recovery` (**Constitution**, `4..32` step `4`, `+8.0`) — active on both `3.4.3.3` and `4.0.2.0`
+  - `parcool_fast_run_speed` (**Dexterity**, `4..32` step `4`, `+0.016`) — `4.0.2.0` only (dormant with retained levels on `3.4.3.3`, which has no per-player fast-run speed attribute)
+  - *(Whenever ParCool uses Hunger, None/Infinite, or Epic Fight stamina instead of its own stamina pool, `parcool_max_stamina` and `parcool_stamina_recovery` automatically disable and hide from the Skills UI while `parcool_fast_run_speed` stays active on `4.0.2.0`.)*
 
 ---
 
@@ -146,7 +146,7 @@ Passives are bought one tier at a time inside each skill's Passive list once you
 
 - **Free to toggle once unlocked**: As soon as a skill reaches a perk's `RequiredLevel`, clicking it activates or deactivates the effect without spending XP.
 - **No dead picks**: Every perk in the catalogue has an implemented runtime handler (`0` inert perks). If a prerequisite config toggle is turned off (for example, `Scholar` when `enableScholarEnchantmentHiding = false`, or `Aqua Attunement` without its T.O. companion), Runic Skills marks the perk disabled rather than letting you waste a slot on a no-op.
-- **Server budgets & swap cooldowns**: If a pack configures `maxActivePerks > 0` or `perksPerGlobalLevel > 0`, active perks share that budget (ParCool perks are excluded by default unless `parcoolPerksCountTowardBudget = true`). If a config reload puts you over budget, existing active perks remain functional, but new toggles lock until you run `/respec <player>` or disable extras. Servers may also enforce `perkSwapCooldownTicks` on `off -> on` transitions.
+- **Server budgets & swap cooldowns**: If a pack configures `maxActivePerks > 0` or `perksPerGlobalLevel > 0`, active perks share that budget (ParCool perks are excluded by default unless `parcoolPerksCountTowardBudget = true`). If a config reload puts you over budget, existing active perks remain functional, but new toggles lock until you run `/respec` (or an admin runs `/respec <player>`) or disable extras. Servers may also enforce `perkSwapCooldownTicks` on unspent `0 -> 1+` activations: unspent perks dim while blocked by swap cooldown or mutually exclusive `perk_groups`, tooltips and the Skills detail footer show the live countdown (plus rate-limited denial notices on click), rank-ups (`1 -> 2+`) and disables (`>= 1 -> 0`) always bypass the cooldown, budget-exempt ParCool perks still obey swap cooldowns and perk groups, and `/skillsreload` clamps active timers immediately.
 
 ### Multi-Rank Perks
 
@@ -162,9 +162,9 @@ Two perks scale across **3 sequential ranks** (`I`, `II`, `III`) instead of a si
 
 ![Strength skill perk tree displaying Brutal Blow, Knockback Guard, and unlocked perk ranks](/screenshots/docs/runic-skills/strength-aptitude-perks-tree.webp "Unlock specialized combat and utility Perks as each Aptitude climbs through milestone ranks.")
 
-- **Strength**: `Pack Mule`, `Berserker` (bonus attack below 30% HP), `One Handed`, `Fighting Spirit`, `Cleave` (splashes up to 6 targets within 3 blocks), `Vengeance` (`600` ticks after being hit), `Blade Storm` (`2+` targets in `80` ticks), `Armor Piercing` (`15%` bypass), `Trophy Hunter` (bonus damage vs elites `100+` HP or entities in `trophyHunterBossNamespaces`: `apotheosis`, `cataclysm`, `iceandfire`, `mowziesmobs`, `saintsdragons`, `bosses_of_mass_destruction`, `block_factorys_bosses`, `legendary_monsters`, `callfromthedepth_`, `deeperdarker`, `godforged`), `Looter` (extra boss drops).
+- **Strength**: `Pack Mule`, `Berserker` (bonus attack below 30% HP), `One Handed`, `Fighting Spirit`, `Cleave` (splashes up to 6 targets within 3 blocks), `Vengeance` (`600` ticks after being hit), `Blade Storm` (`2+` targets in `80` ticks), `Armor Piercing` (`15%` bypass), `Trophy Hunter` (bonus damage vs elites `100+` HP or entities in `trophyHunterBossNamespaces`: `apotheosis`, `cataclysm`, `iceandfire`, `mowziesmobs`, `saintsdragons` *(1.20.1 Forge only)*, `bosses_of_mass_destruction`, `block_factorys_bosses`, `legendary_monsters`, `callfromthedepth_`, `deeperdarker`, `godforged`), `Looter` (extra boss drops).
 - **Constitution**: `Athletics` (underwater breath), `Turtle Shield` (blocks Shulker levitation), `Lion Heart` (`-50%` negative effect duration), `Second Wind` (emergency regeneration below 25% HP), `Iron Stomach`, `Master Chef` & `Comfort Food` (culinary duration/cleansing), `Heart of the Healer` (healing received + overheal), `Ghostbound` (`+4` ghost HP with Apotheosis/corrupt health mechanics).
-- **Dexterity**: `Stealth Mastery` (lower mob detection range + bonus stealth arrow damage), `Quick Reposition` (Speed burst), `Eagle Eye` (ranged damage ramp from `10` to `40` blocks), `Arrow Recovery`, `Beast Tamer` (`1-in-4` instant tame), `Beastmaster` / gun perks (`TaCZ`, `CGM`, `Scorched Guns 2`), `Simply Swords/More` finesse (`Returning Grip`, `Long Measure`, `Countergrip`), plus all **22 ParCool 4.x parkour action unlocks**.
+- **Dexterity**: `Stealth Mastery` (lower mob detection range + bonus stealth arrow damage), `Quick Reposition` (Speed burst), `Eagle Eye` (ranged damage ramp from `10` to `40` blocks), `Arrow Recovery`, `Beast Tamer` (`1-in-4` instant tame), `Beastmaster` / gun perks (`TaCZ`, `CGM`, `Scorched Guns 2`), `Simply Swords/More` finesse (`Returning Grip`, `Long Measure`, `Countergrip`), plus the **ParCool** parkour action unlocks (`22/22` on `4.0.2.0`; `21/22` on `3.4.3.3` with `parcool_castaway` kept dormant).
 - **Endurance**: `Counter Attack` (`50%` retaliatory bonus within `3s`), `Diamond Skin` (permanent Resistance + sneak armor), `Snow Walker`, `Arcane Shield` & `Fire`/`Ice`/`Lightning Warded`, `Mana Bulwark` (redirects damage to Iron's Spells mana at `2:1` ratio), plus natural Fire resistance scaling (`0.8%` per END level up to `25%`).
 - **Intelligence**: `Wormhole Storage` (access Ender Chest from inventory), `Bookworm` & `Dimensional Scholar`, `Haggler` (`-20%` Villager trade costs), `Scholar` (if `enableScholarEnchantmentHiding = true`), `Locksmith` & `Safe Cracker` (chest/lockpick rewards & lock complexity bypass), `Reservoir` & `Wellspring` (Iron's Spells max mana/regen), `Patient Grinder` (Immersive Smithing).
 - **Building**: `Ore Detector` (client-rendered block outline), `Lucky Break` (supports `#runicskills:lucky_break_eligible` tools), terraforming perks using `#runicskills:dirt`, `#runicskills:obsidian`, and `#runicskills:paths`, `Precision Footing` (Tinkers' Construct mining speed).

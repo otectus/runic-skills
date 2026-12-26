@@ -345,6 +345,6 @@ public final class LockProviderRegistry {
         // names Immersive Jewelry's records and is registered by JewelryBootstrap when that mod is present.
         registerTypedProvider(new ImmersiveStationGateProvider());
         register(new ImmersiveToolLockProvider());
-        register(new ParCoolLockProvider());
+        registerTypedProvider(new ParCoolLockProvider());
     }
 }

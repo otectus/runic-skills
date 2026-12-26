@@ -129,16 +129,26 @@ public final class ParCoolActionCatalog {
     public static Perk missingPrerequisitePerk(@Nullable Player player, @Nullable Perk perk) {
         if (player == null || perk == null) return null;
         String missingId = ParCoolSkillTreeModel.missingPrerequisitePerkId(
-                id -> isPerkEnabledForPlayer(player, id), perk.getName());
+                id -> isUnavailable(id) || isPerkEnabledForPlayer(player, id), perk.getName());
         if (missingId == null) return null;
         Entry entry = BY_PERK_ID.get(missingId);
         return entry != null ? entry.perk() : RegistryPerks.getPerk(missingId);
     }
 
     public static boolean isActionUnlocked(@Nullable Player player, @Nullable Entry entry, boolean enforcePrerequisites) {
-        if (player == null || entry == null) return false;
+        if (player == null || entry == null || !isPerkEnabledForPlayer(player, entry.perkId())) return false;
         return ParCoolSkillTreeModel.isNodeChainActive(
-                id -> isPerkEnabledForPlayer(player, id), entry.perkId(), enforcePrerequisites);
+                id -> isUnavailable(id) || isPerkEnabledForPlayer(player, id), entry.perkId(), enforcePrerequisites);
+    }
+
+    /**
+     * A node nobody can activate here is stepped over, so it does not lock the branch behind it. The
+     * walk goes on to its own parent, so the nodes that do work are still required.
+     */
+    private static boolean isUnavailable(String perkId) {
+        Entry entry = BY_PERK_ID.get(perkId);
+        Perk perk = entry != null ? entry.perk() : RegistryPerks.getPerk(perkId);
+        return perk == null || RegistryPerks.isDisabled(perk);
     }
 
     /**
@@ -169,7 +179,7 @@ public final class ParCoolActionCatalog {
     public static Perk missingPrerequisiteInCapability(@Nullable SkillCapability capability, @Nullable Perk perk) {
         if (capability == null || perk == null || !prerequisitesEnforced()) return null;
         String missingId = ParCoolSkillTreeModel.missingPrerequisitePerkId(
-                id -> isPerkEnabledInCapability(capability, id), perk.getName());
+                id -> isUnavailable(id) || isPerkEnabledInCapability(capability, id), perk.getName());
         if (missingId == null) return null;
         Entry entry = BY_PERK_ID.get(missingId);
         return entry != null ? entry.perk() : RegistryPerks.getPerk(missingId);
@@ -184,7 +194,9 @@ public final class ParCoolActionCatalog {
     private static boolean isPerkEnabledInCapability(SkillCapability capability, String perkId) {
         Entry entry = BY_PERK_ID.get(perkId);
         Perk perk = entry != null ? entry.perk() : RegistryPerks.getPerk(perkId);
-        if (perk == null || perk.requiredLevel < 1 || RegistryPerks.isDisabled(perk)) return false;
+        if (perk == null || RegistryPerks.isDisabled(perk)) return false;
+        Player owner = capability.owner();
+        if (owner != null && !com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(owner, perk)) return false;
         return capability.getSkillLevel(perk.getSkill()) >= perk.requiredLevel && capability.isPerkActive(perk);
     }
 }

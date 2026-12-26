@@ -6,6 +6,8 @@ import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilitySta
 import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus.Capability;
 import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus.Status;
 import com.otectus.runicskills.registry.RegistryPerks;
+import com.otectus.runicskills.registry.availability.Availability;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
 import com.otectus.runicskills.registry.perks.Perk;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -20,7 +22,7 @@ import net.minecraftforge.registries.RegistryObject;
  * add-ons are installed and every one of these perks must be dormant — and again in the add-on
  * profiles, where the same assertions must still hold for whichever add-ons that profile leaves out.
  * That is why each case is written as an invariant rather than as an expected value: "the perk
- * exists exactly when its add-on does" and "the capability is ABSENT exactly when something it needs
+ * is usable only when its add-on is there" and "the capability is ABSENT exactly when something it needs
  * is missing" are true in every profile, and a test that only passed in one of them would stop
  * proving anything the moment the profile changed.
  *
@@ -35,9 +37,9 @@ public class TcAddonAbsenceGameTest {
 
     private static final String EMPTY = "empty";
 
-    /** A perk is registered exactly when the add-on that owns it is installed. */
+    /** A perk is unavailable for want of its add-on exactly when that add-on is not installed. */
     @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
-    public static void addonPerksExistOnlyWithTheirAddon(GameTestHelper helper) {
+    public static void addonPerksWorkOnlyWithTheirAddon(GameTestHelper helper) {
         expectPerk(RegistryPerks.TC_MANA_POLISHER, TcAddonPresence.TCINTEGRATIONS, "tc_mana_polisher");
         expectPerk(RegistryPerks.TC_SOURCE_TEMPERING, TcAddonPresence.TCINTEGRATIONS, "tc_source_tempering");
         expectPerk(RegistryPerks.TC_CLOCKWORK_ALTERNATION, TcAddonPresence.TCINTEGRATIONS,
@@ -174,13 +176,12 @@ public class TcAddonAbsenceGameTest {
     }
 
     private static void expectPerk(RegistryObject<Perk> perk, String modId, String id) {
-        boolean loaded = TcAddonPresence.isLoaded(modId);
-        if (loaded && perk == null) {
-            throw new GameTestAssertException(modId + " is installed but " + id + " is dormant");
-        }
-        if (!loaded && perk != null) {
-            throw new GameTestAssertException(modId + " is not installed but " + id
-                    + " was registered; an add-on perk must not exist without its add-on");
+        // Always registered, so a saved rank keeps resolving; usable only when its add-on is there.
+        FeatureAvailability availability = Availability.of(perk.get());
+        boolean addonMissing = availability.reason() == FeatureAvailability.Reason.MISSING_MOD;
+        if (TcAddonPresence.isLoaded(modId) == addonMissing || (addonMissing && availability.usable())) {
+            throw new GameTestAssertException(id + " is " + availability + " while " + modId + " loaded="
+                    + TcAddonPresence.isLoaded(modId));
         }
     }
 

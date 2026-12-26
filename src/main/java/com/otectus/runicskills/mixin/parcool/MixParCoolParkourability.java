@@ -21,9 +21,7 @@ public abstract class MixParCoolParkourability {
             method = "learned(Lcom/alrex/parcool/api/action/ActionEntry;)Z",
             at = @At("HEAD"),
             cancellable = true,
-            remap = false,
-            require = 0,
-            expect = 1
+            remap = false
     )
     private void runicskills$delegateLearnedToPerks(ActionEntry<?> actionEntry, CallbackInfoReturnable<Boolean> cir) {
         Boolean decision = ParCoolActionBridge.overrideLearned((Parkourability) (Object) this, actionEntry);

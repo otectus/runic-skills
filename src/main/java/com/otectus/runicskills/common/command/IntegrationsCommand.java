@@ -14,6 +14,7 @@ public final class IntegrationsCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("integrations")
                 .then(Commands.literal("status").executes(c -> status(c.getSource(), false)))
+                .then(FeaturesCommand.node())
                 .then(Commands.literal("validate").requires(s -> s.hasPermission(2)).executes(c -> status(c.getSource(), true)))
                 .then(Commands.literal("dump").requires(s -> s.hasPermission(2)).executes(c -> dump(c.getSource())))
                 .then(Commands.literal("explain").requires(s -> s.hasPermission(2))
@@ -113,6 +114,13 @@ public final class IntegrationsCommand {
             object.add("capability_evidence",capabilities); modules.add(module.id,object);
         }
         root.add("modules",modules);
+        var parcoolJson = new com.google.gson.JsonObject();
+        com.otectus.runicskills.integration.ParCoolCompatibilityStatus.capabilities().forEach(parcoolJson::addProperty);
+        root.add("parcool", parcoolJson);
+        var epicFightJson = new com.google.gson.JsonObject();
+        com.otectus.runicskills.integration.EpicFightCompatibilityStatus.capabilities().forEach(epicFightJson::addProperty);
+        root.add("epicfight", epicFightJson);
+        root.add("features", FeaturesCommand.report());
         root.addProperty("claim_exhaustions",com.otectus.runicskills.common.actions.RunicActionContext.exhaustedRoots());
         root.addProperty("full_specification_complete",false);
         // Fixed report location; no inventories, UUIDs, native item NBT or arbitrary output paths.
@@ -145,6 +153,18 @@ public final class IntegrationsCommand {
         if (com.otectus.runicskills.integration.ParCoolPresence.isModLoaded()) {
             source.sendSuccess(() -> Component.literal(
                     com.otectus.runicskills.integration.ParCoolCompatibilityStatus.describe()), false);
+            if (detailed) {
+                com.otectus.runicskills.integration.ParCoolCompatibilityStatus.capabilities().forEach((k, v) ->
+                        source.sendSuccess(() -> Component.literal("  parcool." + k + ": " + v), false));
+            }
+        }
+        if (com.otectus.runicskills.integration.EpicFightPresence.isModLoaded()) {
+            source.sendSuccess(() -> Component.literal(
+                    com.otectus.runicskills.integration.EpicFightCompatibilityStatus.describe()), false);
+            if (detailed) {
+                com.otectus.runicskills.integration.EpicFightCompatibilityStatus.capabilities().forEach((k, v) ->
+                        source.sendSuccess(() -> Component.literal("  epicfight." + k + ": " + v), false));
+            }
         }
         if (detailed) source.sendSuccess(() -> Component.literal("Action roots reaching their claim limit: "
                 + com.otectus.runicskills.common.actions.RunicActionContext.exhaustedRoots()), false);

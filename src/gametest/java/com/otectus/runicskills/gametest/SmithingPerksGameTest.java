@@ -398,6 +398,15 @@ public class SmithingPerksGameTest {
     /** And a non-runic item repaired by a Runic Engineer keeps exactly the enchantments it had. */
     @GameTest(template = EMPTY)
     public static void aNonRunicRepairGainsNoEnchantmentLevel(GameTestHelper helper) {
+        var availability = com.otectus.runicskills.registry.availability.Availability.of(RegistryPerks.RUNIC_ENGINEERING.get());
+        if (!availability.usable()) {
+            // No installed item is runic, so the perk itself is off sale and there is no repair to tell apart.
+            if (availability.reason() != com.otectus.runicskills.registry.availability.FeatureAvailability.Reason.CONTENT_MISSING) {
+                throw new GameTestAssertException("Runic Engineering is unavailable because of " + availability);
+            }
+            helper.succeed();
+            return;
+        }
         ServerPlayer player = MockPlayers.connectedServerPlayer(helper, "runic_engineering_off");
         enablePerk(player, RegistryPerks.RUNIC_ENGINEERING);
 

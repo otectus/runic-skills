@@ -4,6 +4,8 @@ import com.otectus.runicskills.client.core.Utils;
 import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.handler.HandlerConfigClient;
 import com.otectus.runicskills.registry.RegistryPerks;
+import com.otectus.runicskills.registry.availability.Availability;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
 import com.otectus.runicskills.registry.perks.Perk;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,7 +26,9 @@ public final class PerkTooltip {
         // for one they have unlocked but never switched on, and rendering a single red "Perk
         // Disabled" for both told a player at Tinkering 10 that a level-2 perk was unavailable —
         // the state that actually applied was "unspent", and nothing on the tooltip said so.
-        boolean unavailable = perk.requiredLevel < 1 || RegistryPerks.isDisabled(perk);
+        // A perk that cannot work on this server at all says so, and why, instead.
+        FeatureAvailability availability = Availability.of(perk);
+        boolean unavailable = !availability.usable();
         boolean perkActive = !unavailable && perk.canPerk();
         boolean levelMet = !unavailable && perk.getToggle();
         int playerLevel = localCap != null ? localCap.getSkillLevel(perk.getSkill()) : 0;
@@ -50,7 +54,8 @@ public final class PerkTooltip {
             statusKey = "tooltip.perk.description.on";
             statusColour = ChatFormatting.GREEN;
         } else if (unavailable) {
-            statusKey = "tooltip.perk.description.off";
+            statusKey = availability.reason() == FeatureAvailability.Reason.DISABLED_BY_CONFIG
+                    ? "tooltip.perk.description.off" : "tooltip.runicskills.feature.unavailable";
             statusColour = ChatFormatting.RED;
         } else if (levelMet) {
             // The case the player is overwhelmingly likely to be looking at: earned, not yet spent.
@@ -62,6 +67,25 @@ public final class PerkTooltip {
         }
         list.add(Component.translatable(statusKey).withStyle(statusColour));
 
+        if (unavailable && !packMuleDeferred && availability.reason() != FeatureAvailability.Reason.DISABLED_BY_CONFIG) {
+            list.add(availability.describe().withStyle(ChatFormatting.YELLOW));
+        }
+        if (learnedRank > 0 && !packMuleDeferred && (unavailable || localCap.isPerkSuspended(perk))) {
+            list.add(Component.translatable(unavailable ? "tooltip.runicskills.feature.kept"
+                    : "tooltip.runicskills.feature.resume").withStyle(ChatFormatting.GRAY));
+        }
+        if (availability.isFallback()) {
+            list.add(Component.translatable("tooltip.runicskills.feature.fallback", availability.describe())
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
+
+        var clientPlayer = net.minecraft.client.Minecraft.getInstance().player;
+        if (!unavailable && clientPlayer != null
+                && !com.otectus.runicskills.registry.ContentGateHooks.perkAvailable(clientPlayer, perk)) {
+            list.add(Component.translatable("tooltip.perk.class_restricted")
+                    .withStyle(ChatFormatting.RED));
+        }
+
         // ParCool tree prerequisite. Names the nearest missing ancestor, which is the perk the player
         // has to switch on next. The Shift view states the prerequisite in its requirement section,
         // so it is not repeated here.
@@ -72,13 +96,38 @@ public final class PerkTooltip {
                     Component.translatable(missingPrerequisite.getKey())).withStyle(ChatFormatting.RED));
         }
 
+        if (!unavailable && !perkActive && localCap != null) {
+            com.otectus.runicskills.registry.perks.PerkGroup blockingGroup =
+                    com.otectus.runicskills.registry.perks.PerkGroupManager.firstBlockingGroup(localCap, perk.getName());
+            if (blockingGroup != null) {
+                String msgKey = blockingGroup.messageKey();
+                if (msgKey != null && !msgKey.isBlank()) {
+                    list.add(Component.translatable(msgKey).withStyle(ChatFormatting.RED));
+                } else {
+                    list.add(Component.translatable("tooltip.perk.group_blocked", blockingGroup.maxActive())
+                            .withStyle(ChatFormatting.RED));
+                }
+            }
+            int configuredSwapTicks = com.otectus.runicskills.common.util.PerkSwapCooldownMath.clampConfiguredTicks(
+                    com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().perkSwapCooldownTicks);
+            int effectiveSwapTicks = com.otectus.runicskills.common.util.PerkSwapCooldownMath.effectiveRemainingTicks(
+                    localCap.getCooldown(SkillCapability.COOLDOWN_PERK_SWAP), configuredSwapTicks);
+            if (effectiveSwapTicks > 0) {
+                list.add(Component.translatable("tooltip.perk.swap_cooldown",
+                        com.otectus.runicskills.common.util.PerkSwapCooldownMath.remainingSecondsCeil(effectiveSwapTicks))
+                        .withStyle(ChatFormatting.GOLD));
+            } else if (configuredSwapTicks > 0 && Screen.hasShiftDown()) {
+                list.add(Component.translatable("tooltip.perk.swap_cooldown_configured",
+                        com.otectus.runicskills.common.util.PerkSwapCooldownMath.remainingSecondsCeil(configuredSwapTicks))
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+
         // Active-perk cap feedback. Only shown when a cap is actually in effect (flat maxActivePerks
         // and/or the scaled perksPerGlobalLevel, scaled by EARNED global level). effectivePerkCap
         // returns 0 when unlimited. Skipped for a ParCool action perk while those are exempt from
         // the budget: the server lets it activate at or over the cap, so a red count would lie.
-        boolean budgetExempt = !com.otectus.runicskills.handler.HandlerCommonConfig.HANDLER.instance().parcoolPerksCountTowardBudget
-                && com.otectus.runicskills.integration.ParCoolActionCatalog.isParCoolPerk(perk.getName());
-        if (localCap != null && !budgetExempt) {
+        if (localCap != null && !unavailable && !RegistryPerks.isBudgetExempt(perk)) {
             int effectiveCap = RegistryPerks.effectivePerkCap(localCap);
             if (effectiveCap > 0) {
                 int active = RegistryPerks.countEnabledPerks(localCap);
@@ -139,7 +188,7 @@ public final class PerkTooltip {
                 String parentPerkId = com.otectus.runicskills.integration.ParCoolActionCatalog.parentPerkId(perk.getName());
                 if (parentPerkId != null && com.otectus.runicskills.integration.ParCoolActionCatalog.prerequisitesEnforced()) {
                     Perk shown = missingPrerequisite != null ? missingPrerequisite : RegistryPerks.getPerk(parentPerkId);
-                    if (shown != null) {
+                    if (shown != null && (missingPrerequisite != null || !RegistryPerks.isDisabled(shown))) {
                         boolean prereqMet = missingPrerequisite == null;
                         list.add(Component.literal(" ").append(Component.translatable(
                                 prereqMet ? "tooltip.perk.parcool.prerequisite_met" : "tooltip.perk.parcool.prerequisite_required",

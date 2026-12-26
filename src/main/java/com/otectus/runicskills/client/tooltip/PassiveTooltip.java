@@ -28,7 +28,14 @@ public final class PassiveTooltip {
         List<Component> list = new ArrayList<>();
         list.add(Component.translatable("tooltip.passive.title").append(Component.translatable(passive.getKey())).withStyle(ChatFormatting.GREEN));
         list.add(Component.translatable("tooltip.passive.description.passive_level", effective, ranks).withStyle(ChatFormatting.GRAY));
-        if (effective < allocated) {
+        var availability = com.otectus.runicskills.registry.availability.Availability.of(passive);
+        if (!availability.usable()) {
+            list.add(availability.describe().withStyle(ChatFormatting.RED));
+            if (allocated > 0) {
+                list.add(Component.translatable("tooltip.runicskills.feature.kept_passive", allocated)
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+        } else if (effective < allocated) {
             list.add(Component.translatable("tooltip.passive.description.dormant", allocated)
                     .withStyle(ChatFormatting.YELLOW));
         }

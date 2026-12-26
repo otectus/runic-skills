@@ -23,9 +23,7 @@ public abstract class MixParCoolSettingScreen {
                     target = "Lnet/minecraftforge/common/ForgeConfigSpec$BooleanValue;get()Ljava/lang/Object;",
                     remap = false
             ),
-            remap = false,
-            require = 0,
-            expect = 1
+            remap = false
     )
     private Object runicskills$hideSkillTreeButton(ForgeConfigSpec.BooleanValue instance, Operation<Object> original) {
         if (ParCoolActionBridge.isSkillTreeDisabled()) {

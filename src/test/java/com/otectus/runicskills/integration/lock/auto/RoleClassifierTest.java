@@ -57,6 +57,16 @@ class RoleClassifierTest {
     }
 
     @Test
+    void aFocusTaggedSwordClassifiesAsASpellFocusRatherThanAMeleeWeapon() {
+        var scepter = classify(new RoleClassifier.ItemStructure("pyromancer_scepter", false, "",
+                false, false, true, false, false, false, false, false, true, 4.0, true));
+        assertEquals(ContentRole.SPELL_FOCUS, scepter.role(),
+                "a curated spell scepter extending SwordItem must gate as a spell focus, not melee");
+        assertEquals(0.9, scepter.roleConfidence(), 1e-9);
+        assertEquals("reviewed_tag", scepter.provenance());
+    }
+
+    @Test
     void anOrdinaryFishingRodIsUtilityBecauseStructureOutranksTheRodKeyword() {
         var rod = classify(new RoleClassifier.ItemStructure("fishing_rod", false, "", false, true,
                 false, false, false, false, false, false, false, 0, true));

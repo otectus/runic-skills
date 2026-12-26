@@ -378,12 +378,14 @@ public class VanillaPowerEventDispatcher {
             if (any) PowerDispatch.fireProc(player, power);
         }
 
-        // Folded Space — a second teleport soon after the first is cheaper. The spec halves a
-        // spell's mana cost; the vanilla equivalent of "cheaper" is not consuming the pearl.
+        // Folded Space — a second teleport soon after the first is cheaper. With Iron's Spells any
+        // teleport opens the window and its dispatcher halves the next teleport spell's mana. Without
+        // it, "cheaper" is getting the second pearl back.
         if (PowerDispatch.isEquipped(player, RegistryPowers.FOLDED_SPACE)) {
             Power power = RegistryPowers.FOLDED_SPACE.get();
+            boolean standalone = com.otectus.runicskills.registry.availability.Availability.of(power).isFallback();
             int window = PowerOverridesManager.intValueOr(power, "window_ticks", 60);
-            if (usedPearl && PowerRuntime.ProcWindows.active(player.getUUID(), power.getName(), now)) {
+            if (standalone && usedPearl && PowerRuntime.ProcWindows.active(player.getUUID(), power.getName(), now)) {
                 PowerRuntime.ProcWindows.consume(player.getUUID(), power.getName());
                 // Chorus fruit can prime the mobility window, but never consumed a pearl to
                 // refund. Vanilla's helper drops overflow instead of losing a full-inventory refund.

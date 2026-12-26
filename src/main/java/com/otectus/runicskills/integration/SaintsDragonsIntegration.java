@@ -6,7 +6,12 @@ import com.otectus.runicskills.registry.RegistryPerks;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -76,18 +81,24 @@ public class SaintsDragonsIntegration {
     }
 
     /**
-     * True if the item path looks like a draconic-anatomy weapon (fang, claw, horn,
-     * tooth, wing, scale). Intentionally a wide net so future Saints' Dragons weapon
-     * additions don't silently regress; can tighten to an allow-list after a first
-     * dev-client run enumerates real ids.
+     * True if {@code stack} is an actual Saints' Dragons melee weapon ({@code dragonlord_sword},
+     * {@code blood_tempest_katana}, {@code worldroot_sword}, {@code worldroot_axe}, or future
+     * {@link TieredItem} / {@link TridentItem} weapons), excluding raw drops, binders, armor,
+     * and consumables whose item paths contain dragon-anatomy nouns.
      */
     private static boolean isDraconicWeapon(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item instanceof SwordItem || item instanceof AxeItem || item instanceof TridentItem) {
+            return true;
+        }
+        if (!(item instanceof TieredItem)) {
+            return false;
+        }
         return IntegrationHelpers.itemPathContains(stack, "fang")
                 || IntegrationHelpers.itemPathContains(stack, "claw")
-                || IntegrationHelpers.itemPathContains(stack, "horn")
-                || IntegrationHelpers.itemPathContains(stack, "tooth")
-                || IntegrationHelpers.itemPathContains(stack, "wing")
-                || IntegrationHelpers.itemPathContains(stack, "scale")
+                || IntegrationHelpers.itemPathContains(stack, "blade")
+                || IntegrationHelpers.itemPathContains(stack, "spear")
+                || IntegrationHelpers.itemPathContains(stack, "halberd")
                 || IntegrationHelpers.itemPathContains(stack, "dragon");
     }
 }

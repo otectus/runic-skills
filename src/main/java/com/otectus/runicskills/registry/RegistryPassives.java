@@ -1,20 +1,19 @@
 package com.otectus.runicskills.registry;
 
 import com.otectus.runicskills.RunicSkills;
+import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.common.util.DisabledContentMatcher;
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.handler.HandlerResources;
-import com.otectus.runicskills.integration.ApothicAttributesIntegration;
 import com.otectus.runicskills.integration.ApothicPassiveHelper;
-import com.otectus.runicskills.integration.ArsNouveauIntegration;
 import com.otectus.runicskills.integration.ArsNouveauPassiveHelper;
-import com.otectus.runicskills.integration.IronsSpellbooksIntegration;
 import com.otectus.runicskills.integration.IronsSpellsPassiveHelper;
-import com.otectus.runicskills.integration.ParCoolActionCatalog;
 import com.otectus.runicskills.integration.ParCoolPresence;
 import com.otectus.runicskills.integration.ParCoolSkillTreeModel;
-import com.otectus.runicskills.integration.parcool.ParCoolActionBridge;
 import com.otectus.runicskills.integration.parcool.ParCoolPassiveHelper;
+import com.otectus.runicskills.registry.availability.Availability;
+import com.otectus.runicskills.registry.availability.Integration;
 import com.otectus.runicskills.registry.skill.Skill;
 import com.otectus.runicskills.registry.passive.Passive;
 import net.minecraft.core.Registry;
@@ -31,8 +30,11 @@ import net.minecraftforge.registries.RegistryObject;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+
+import static com.otectus.runicskills.registry.availability.Integration.*;
 
 
 public class RegistryPassives {
@@ -87,28 +89,45 @@ public class RegistryPassives {
 
     public static final RegistryObject<Passive> FORTUNE = registerPassive("fortune", () -> register("fortune", RegistrySkills.FORTUNE::get, HandlerResources.create("textures/skill/fortune/passive_luck.png"), Attributes.LUCK, "96a891fe-5919-418d-8205-f50464391514", HandlerCommonConfig.HANDLER.instance().luckValue, HandlerCommonConfig.HANDLER.instance().luckPassiveLevels));
 
-    // Iron's Spells 'n Spellbooks Integration - Conditional passives
-    public static final RegistryObject<Passive> SPELL_POWER = !IronsSpellbooksIntegration.isModLoaded() ? null : registerPassive("spell_power", IronsSpellsPassiveHelper::createSpellPowerPassive);
-    public static final RegistryObject<Passive> MAX_MANA = !IronsSpellbooksIntegration.isModLoaded() ? null : registerPassive("max_mana", IronsSpellsPassiveHelper::createMaxManaPassive);
-    public static final RegistryObject<Passive> CAST_TIME_REDUCTION = !IronsSpellbooksIntegration.isModLoaded() ? null : registerPassive("cast_time_reduction", IronsSpellsPassiveHelper::createCastTimeReductionPassive);
+    // Iron's Spells 'n Spellbooks Integration passives
+    public static final RegistryObject<Passive> SPELL_POWER = integrated(IRONS_SPELLBOOKS, "spell_power", RegistrySkills.MAGIC::get, "textures/skill/magic/passive_spell_power.png",
+            "96a891fe-5919-418d-8205-f50464391520", () -> IronsSpellsPassiveHelper.getSpellPower(), config -> config.ironsSpellPowerValue, config -> config.ironsSpellPowerPassiveLevels);
+    public static final RegistryObject<Passive> MAX_MANA = integrated(IRONS_SPELLBOOKS, "max_mana", RegistrySkills.INTELLIGENCE::get, "textures/skill/intelligence/passive_max_mana.png",
+            "96a891fe-5919-418d-8205-f50464391521", () -> IronsSpellsPassiveHelper.getMaxMana(), config -> config.ironsMaxManaValue, config -> config.ironsMaxManaPassiveLevels);
+    public static final RegistryObject<Passive> CAST_TIME_REDUCTION = integrated(IRONS_SPELLBOOKS, "cast_time_reduction", RegistrySkills.WISDOM::get, "textures/skill/wisdom/passive_cast_time_reduction.png",
+            "96a891fe-5919-418d-8205-f50464391522", () -> IronsSpellsPassiveHelper.getCastTimeReduction(), config -> config.ironsCastTimeReductionValue, config -> config.ironsCastTimeReductionPassiveLevels);
 
-    // Ars Nouveau Integration - Conditional passives
-    public static final RegistryObject<Passive> ARS_SPELL_DAMAGE = !ArsNouveauIntegration.isModLoaded() ? null : registerPassive("ars_spell_damage", ArsNouveauPassiveHelper::createArsSpellDamagePassive);
-    public static final RegistryObject<Passive> ARS_FLAT_MANA = !ArsNouveauIntegration.isModLoaded() ? null : registerPassive("ars_flat_mana", ArsNouveauPassiveHelper::createArsFlatManaPassive);
-    public static final RegistryObject<Passive> ARS_WARDING = !ArsNouveauIntegration.isModLoaded() ? null : registerPassive("ars_warding", ArsNouveauPassiveHelper::createArsWardingPassive);
+    // Ars Nouveau Integration passives
+    public static final RegistryObject<Passive> ARS_SPELL_DAMAGE = integrated(ARS_NOUVEAU, "ars_spell_damage", RegistrySkills.MAGIC::get, "textures/skill/magic/passive_ars_spell_damage.png",
+            "96a891fe-5919-418d-8205-f50464391530", () -> ArsNouveauPassiveHelper.getArsSpellDamage(), config -> config.arsSpellDamageBonusValue, config -> config.arsSpellDamageBonusPassiveLevels);
+    public static final RegistryObject<Passive> ARS_FLAT_MANA = integrated(ARS_NOUVEAU, "ars_flat_mana", RegistrySkills.INTELLIGENCE::get, "textures/skill/intelligence/passive_ars_mana.png",
+            "96a891fe-5919-418d-8205-f50464391531", () -> ArsNouveauPassiveHelper.getArsFlatMana(), config -> config.arsFlatManaBonusValue, config -> config.arsFlatManaBonusPassiveLevels);
+    public static final RegistryObject<Passive> ARS_WARDING = integrated(ARS_NOUVEAU, "ars_warding", RegistrySkills.ENDURANCE::get, "textures/skill/endurance/passive_ars_warding.png",
+            "96a891fe-5919-418d-8205-f50464391532", () -> ArsNouveauPassiveHelper.getArsWarding(), config -> config.arsWardingValue, config -> config.arsWardingPassiveLevels);
 
-    // Apothic Attributes Integration - Conditional passives
-    public static final RegistryObject<Passive> APOTHIC_LIFE_STEAL = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("life_steal", ApothicPassiveHelper::createLifeStealPassive);
-    public static final RegistryObject<Passive> APOTHIC_HEALING_RECEIVED = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("healing_received", ApothicPassiveHelper::createHealingReceivedPassive);
-    public static final RegistryObject<Passive> APOTHIC_DRAW_SPEED = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("draw_speed", ApothicPassiveHelper::createDrawSpeedPassive);
-    public static final RegistryObject<Passive> APOTHIC_DODGE_CHANCE = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("dodge_chance", ApothicPassiveHelper::createDodgeChancePassive);
-    public static final RegistryObject<Passive> APOTHIC_EXPERIENCE_GAINED = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("experience_gained", ApothicPassiveHelper::createExperienceGainedPassive);
-    public static final RegistryObject<Passive> APOTHIC_MINING_SPEED = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("mining_speed", ApothicPassiveHelper::createMiningSpeedPassive);
-    public static final RegistryObject<Passive> APOTHIC_COLD_DAMAGE = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("cold_damage", ApothicPassiveHelper::createColdDamagePassive);
-    public static final RegistryObject<Passive> APOTHIC_CRIT_CHANCE = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("crit_chance", ApothicPassiveHelper::createCritChancePassive);
-    public static final RegistryObject<Passive> APOTHIC_FIRE_DAMAGE = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("fire_damage", ApothicPassiveHelper::createFireDamagePassive);
-    public static final RegistryObject<Passive> APOTHIC_ARROW_VELOCITY = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("arrow_velocity", ApothicPassiveHelper::createArrowVelocityPassive);
-    public static final RegistryObject<Passive> APOTHIC_ARMOR_PIERCE = !ApothicAttributesIntegration.isModLoaded() ? null : registerPassive("armor_pierce", ApothicPassiveHelper::createArmorPiercePassive);
+    // Apothic Attributes Integration passives
+    public static final RegistryObject<Passive> APOTHIC_LIFE_STEAL = integrated(APOTHIC_ATTRIBUTES, "life_steal", RegistrySkills.STRENGTH::get, "textures/skill/strength/passive_life_steal.png",
+            "96a891fe-5919-418d-8205-f50464391530", () -> ApothicPassiveHelper.getLifeSteal(), config -> config.apothicLifeStealValue, config -> config.apothicLifeStealPassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_HEALING_RECEIVED = integrated(APOTHIC_ATTRIBUTES, "healing_received", RegistrySkills.CONSTITUTION::get, "textures/skill/constitution/passive_healing_received.png",
+            "96a891fe-5919-418d-8205-f50464391531", () -> ApothicPassiveHelper.getHealingReceived(), config -> config.apothicHealingReceivedValue, config -> config.apothicHealingReceivedPassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_DRAW_SPEED = integrated(APOTHIC_ATTRIBUTES, "draw_speed", RegistrySkills.DEXTERITY::get, "textures/skill/dexterity/passive_draw_speed.png",
+            "96a891fe-5919-418d-8205-f50464391532", () -> ApothicPassiveHelper.getDrawSpeed(), config -> config.apothicDrawSpeedValue, config -> config.apothicDrawSpeedPassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_DODGE_CHANCE = integrated(APOTHIC_ATTRIBUTES, "dodge_chance", RegistrySkills.ENDURANCE::get, "textures/skill/endurance/passive_dodge_chance.png",
+            "96a891fe-5919-418d-8205-f50464391533", () -> ApothicPassiveHelper.getDodgeChance(), config -> config.apothicDodgeChanceValue, config -> config.apothicDodgeChancePassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_EXPERIENCE_GAINED = integrated(APOTHIC_ATTRIBUTES, "experience_gained", RegistrySkills.INTELLIGENCE::get, "textures/skill/intelligence/passive_experience_gained.png",
+            "96a891fe-5919-418d-8205-f50464391534", () -> ApothicPassiveHelper.getExperienceGained(), config -> config.apothicExperienceGainedValue, config -> config.apothicExperienceGainedPassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_MINING_SPEED = integrated(APOTHIC_ATTRIBUTES, "mining_speed", RegistrySkills.BUILDING::get, "textures/skill/building/passive_mining_speed.png",
+            "96a891fe-5919-418d-8205-f50464391535", () -> ApothicPassiveHelper.getMiningSpeed(), config -> config.apothicMiningSpeedValue, config -> config.apothicMiningSpeedPassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_COLD_DAMAGE = integrated(APOTHIC_ATTRIBUTES, "cold_damage", RegistrySkills.MAGIC::get, "textures/skill/magic/passive_cold_damage.png",
+            "96a891fe-5919-418d-8205-f50464391536", () -> ApothicPassiveHelper.getColdDamage(), config -> config.apothicColdDamageValue, config -> config.apothicColdDamagePassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_CRIT_CHANCE = integrated(APOTHIC_ATTRIBUTES, "crit_chance", RegistrySkills.FORTUNE::get, "textures/skill/fortune/passive_crit_chance.png",
+            "96a891fe-5919-418d-8205-f50464391537", () -> ApothicPassiveHelper.getCritChance(), config -> config.apothicCritChanceValue, config -> config.apothicCritChancePassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_FIRE_DAMAGE = integrated(APOTHIC_ATTRIBUTES, "fire_damage", RegistrySkills.MAGIC::get, "textures/skill/magic/passive_fire_damage.png",
+            "96a891fe-5919-418d-8205-f50464391550", () -> ApothicPassiveHelper.getFireDamage(), config -> config.apothicFireDamageValue, config -> config.apothicFireDamagePassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_ARROW_VELOCITY = integrated(APOTHIC_ATTRIBUTES, "arrow_velocity", RegistrySkills.DEXTERITY::get, "textures/skill/dexterity/passive_arrow_velocity.png",
+            "96a891fe-5919-418d-8205-f50464391551", () -> ApothicPassiveHelper.getArrowVelocity(), config -> config.apothicArrowVelocityValue, config -> config.apothicArrowVelocityPassiveLevels);
+    public static final RegistryObject<Passive> APOTHIC_ARMOR_PIERCE = integrated(APOTHIC_ATTRIBUTES, "armor_pierce", RegistrySkills.STRENGTH::get, "textures/skill/strength/passive_armor_pierce.png",
+            "96a891fe-5919-418d-8205-f50464391552", () -> ApothicPassiveHelper.getArmorPierce(), config -> config.apothicArmorPierceValue, config -> config.apothicArmorPiercePassiveLevels);
 
     // Forge native attributes
     public static final RegistryObject<Passive> SWIM_SPEED = registerPassive("swim_speed", () -> register("swim_speed", RegistrySkills.CONSTITUTION::get, HandlerResources.create("textures/skill/constitution/passive_swim_speed.png"), ForgeMod.SWIM_SPEED.get(), "96a891fe-5919-418d-8205-f50464391553", HandlerCommonConfig.HANDLER.instance().swimSpeedValue, HandlerCommonConfig.HANDLER.instance().swimSpeedPassiveLevels));
@@ -117,16 +136,47 @@ public class RegistryPassives {
     public static final RegistryObject<Passive> REPAIR_EFFICIENCY = registerPassive("repair_efficiency", () -> register("repair_efficiency", RegistrySkills.TINKERING::get, HandlerResources.create("textures/skill/tinkering/passive_repair_efficiency.png"), RegistryAttributes.REPAIR_EFFICIENCY.get(), "96a891fe-5919-418d-8205-f50464391560", HandlerCommonConfig.HANDLER.instance().repairEfficiencyValue, HandlerCommonConfig.HANDLER.instance().repairEfficiencyPassiveLevels));
     public static final RegistryObject<Passive> CRAFTING_LUCK = registerPassive("crafting_luck", () -> register("crafting_luck", RegistrySkills.TINKERING::get, HandlerResources.create("textures/skill/tinkering/passive_crafting_luck.png"), RegistryAttributes.CRAFTING_LUCK.get(), "96a891fe-5919-418d-8205-f50464391561", HandlerCommonConfig.HANDLER.instance().craftingLuckValue, HandlerCommonConfig.HANDLER.instance().craftingLuckPassiveLevels));
 
-    // ParCool! 4.x Integration - Conditional passives
-    public static final RegistryObject<Passive> PARCOOL_MAX_STAMINA = !ParCoolPresence.isSkillTreeSupported() ? null : registerPassive("parcool_max_stamina", ParCoolPassiveHelper::createMaxStaminaPassive);
-    public static final RegistryObject<Passive> PARCOOL_STAMINA_RECOVERY = !ParCoolPresence.isSkillTreeSupported() ? null : registerPassive("parcool_stamina_recovery", ParCoolPassiveHelper::createStaminaRecoveryPassive);
-    public static final RegistryObject<Passive> PARCOOL_FAST_RUN_SPEED = !ParCoolPresence.isSkillTreeSupported() ? null : registerPassive("parcool_fast_run_speed", ParCoolPassiveHelper::createFastRunSpeedPassive);
+    // ParCool! 3.4.3.3 & 4.0.2.0 Integration passives
+    public static final RegistryObject<Passive> PARCOOL_MAX_STAMINA = integrated(PARCOOL, "parcool_max_stamina", RegistrySkills.ENDURANCE::get, "textures/skill/endurance/passive_parcool_max_stamina.png",
+            "96a891fe-5919-418d-8205-f50464391562", () -> ParCoolPassiveHelper.getMaxStamina(), config -> config.parcoolMaxStaminaValue, config -> config.parcoolMaxStaminaPassiveLevels);
+    public static final RegistryObject<Passive> PARCOOL_STAMINA_RECOVERY = integrated(PARCOOL, "parcool_stamina_recovery", RegistrySkills.CONSTITUTION::get, "textures/skill/constitution/passive_parcool_stamina_recovery.png",
+            "96a891fe-5919-418d-8205-f50464391563", () -> ParCoolPassiveHelper.getStaminaRecovery(), config -> config.parcoolStaminaRecoveryValue, config -> config.parcoolStaminaRecoveryPassiveLevels);
+    public static final RegistryObject<Passive> PARCOOL_FAST_RUN_SPEED = integrated(PARCOOL, "parcool_fast_run_speed", RegistrySkills.DEXTERITY::get, "textures/skill/dexterity/passive_parcool_fast_run_speed.png",
+            "96a891fe-5919-418d-8205-f50464391564", () -> ParCoolPassiveHelper.getFastRunSpeed(), config -> config.parcoolFastRunSpeedValue, config -> config.parcoolFastRunSpeedPassiveLevels);
 
     private static Passive register(String name, Supplier<Skill> skillSupplier, ResourceLocation texture, Attribute attribute, String attributeUuid, Object attributeValue, int... levelsRequired) {
         ResourceLocation key = new ResourceLocation(RunicSkills.MOD_ID, name);
         return new Passive(key, skillSupplier, texture, attribute, attributeUuid, attributeValue, levelsRequired);
     }
 
+
+    /**
+     * A passive whose attribute belongs to another mod. It is registered on every install, so its id
+     * and its saved level keep resolving; without the mod it has no attribute and {@link Availability}
+     * reports why. The attribute is only asked for when the mod is there to answer.
+     */
+    private static RegistryObject<Passive> integrated(Integration integration, String name, Supplier<Skill> skill,
+                                                      String texture, String attributeUuid, Supplier<Attribute> attribute,
+                                                      Function<HandlerCommonConfig, Object> value,
+                                                      Function<HandlerCommonConfig, int[]> levels) {
+        return registerPassive(name, () -> {
+            HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
+            return register(name, skill, HandlerResources.create(texture), attributeOf(integration, name, attribute),
+                    attributeUuid, value.apply(config), levels.apply(config));
+        });
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static Attribute attributeOf(Integration integration, String name, Supplier<Attribute> attribute) {
+        if (!integration.loadable()) return null;
+        try {
+            return attribute.get();
+        } catch (RuntimeException | LinkageError e) {
+            LogOnce.warnOnce("passive-attribute-" + name,
+                    "Passive " + name + " is unavailable: " + integration.displayName() + " does not provide its attribute (" + e + ").");
+            return null;
+        }
+    }
 
     /** Registers a passive and records how to rebuild it from the current configuration. */
     private static RegistryObject<Passive> registerPassive(String path, Supplier<Passive> factory) {
@@ -187,32 +237,38 @@ public class RegistryPassives {
                 HandlerCommonConfig.HANDLER.instance().disabledPassives);
     }
 
-    private static boolean isParCoolStaminaPassiveInactive(Passive passive) {
+    private static boolean isParCoolStaminaPassiveHiddenOnClient(Passive passive) {
         return passive != null
                 && RunicSkills.MOD_ID.equals(passive.getMod())
                 && ParCoolSkillTreeModel.isParCoolStaminaPassive(passive.getName())
-                && ParCoolPresence.isSkillTreeSupported()
-                && !ParCoolActionBridge.usesParCoolStamina();
+                && ParCoolPresence.isStaminaAttributesSupported()
+                && !ParCoolPresence.usesParCoolStaminaForUi();
     }
 
+    /** Whether the passive can do nothing here, for any reason: see {@link Availability}. */
     public static boolean isDisabled(Passive passive) {
-        if (passive == null) return false;
-        if (RunicSkills.MOD_ID.equals(passive.getMod())
-                && ParCoolActionCatalog.isParCoolPassive(passive.getName())
-                && !HandlerCommonConfig.HANDLER.instance().enableParCoolIntegration) {
-            return true;
-        }
-        if (isParCoolStaminaPassiveInactive(passive)) return true;
-        if (isDisabled(passive.getName())) return true;
-        return isDisabled(passive.getMod() + ":" + passive.getName());
+        return passive != null && !Availability.of(passive).usable();
     }
 
-    // UI visibility: hidden when disabled AND hideDisabledPassives is on, or when ParCool's
-    // active stamina mode does not use ParCool stamina/recovery attributes.
+    /** Whether the server's {@code disabledPassives} list names this passive. */
+    public static boolean isListedDisabled(Passive passive) {
+        List<String> disabled = HandlerCommonConfig.HANDLER.instance().disabledPassives;
+        if (disabled == null || disabled.isEmpty()) return false;
+        return isDisabled(passive.getName()) || isDisabled(passive.getMod() + ":" + passive.getName());
+    }
+
+    /**
+     * Whether the skill tree leaves the passive out. A passive the server switched off follows
+     * {@code hideDisabledPassives}; one that cannot work here is left out regardless, and so is a
+     * ParCool stamina passive while the client uses another stamina system.
+     */
     public static boolean isHiddenFromUi(Passive passive) {
-        return isParCoolStaminaPassiveInactive(passive)
-                || (HandlerCommonConfig.HANDLER.instance().hideDisabledPassives && isDisabled(passive));
+        return isParCoolStaminaPassiveHiddenOnClient(passive)
+                || Availability.of(passive).hidden(HandlerCommonConfig.HANDLER.instance().hideDisabledPassives);
+    }
+
+    /** As {@link #isHiddenFromUi(Passive)}, but never hides one this player has levels in. */
+    public static boolean isHiddenFromUi(Passive passive, SkillCapability capability) {
+        return isHiddenFromUi(passive) && (capability == null || capability.getPassiveLevel(passive) < 1);
     }
 }
-
-

@@ -57,18 +57,19 @@ public class ImmersiveFoundationGameTest {
     }
 
     @GameTest(template = EMPTY)
-    public static void perksExistExactlyWhenTheirModDoes(GameTestHelper helper) {
-        expectPerk(ImmersivePresence.SMITHING, RegistryPerks.IMS_TRUE_TEMPER != null, "ims_true_temper");
-        expectPerk(ImmersivePresence.TANNING, RegistryPerks.IMT_TIGHT_STITCH != null, "imt_tight_stitch");
-        expectPerk(ImmersivePresence.ENCHANTING, RegistryPerks.IME_ATTUNED_HANDS != null, "ime_attuned_hands");
-        expectPerk(ImmersivePresence.JEWELRY, RegistryPerks.IMJ_STEADY_SETTING != null, "imj_steady_setting");
-        expectPerk(ImmersivePresence.APOTHEOSIS, RegistryPerks.IMA_PRACTICED_HANDS != null, "ima_practiced_hands");
+    public static void perksAreAvailableExactlyWhenTheirModIs(GameTestHelper helper) {
+        expectPerk(ImmersivePresence.SMITHING, "ims_true_temper");
+        expectPerk(ImmersivePresence.TANNING, "imt_tight_stitch");
+        expectPerk(ImmersivePresence.ENCHANTING, "ime_attuned_hands");
+        expectPerk(ImmersivePresence.JEWELRY, "imj_steady_setting");
+        expectPerk(ImmersivePresence.APOTHEOSIS, "ima_practiced_hands");
         helper.succeed();
     }
 
-    private static void expectPerk(String modId, boolean registered, String id) {
-        if (registered != ImmersivePresence.isLoaded(modId)) {
-            throw new GameTestAssertException(id + " registered=" + registered + " but " + modId + " loaded=" + ImmersivePresence.isLoaded(modId));
+    private static void expectPerk(String modId, String id) {
+        boolean available = com.otectus.runicskills.registry.availability.Availability.of(RegistryPerks.getPerk(id)).usable();
+        if (available != ImmersivePresence.isLoaded(modId)) {
+            throw new GameTestAssertException(id + " available=" + available + " but " + modId + " loaded=" + ImmersivePresence.isLoaded(modId));
         }
     }
 
@@ -80,7 +81,7 @@ public class ImmersiveFoundationGameTest {
             ImmersivePowers.Definition definition = ImmersivePowers.definition(id);
             PowerEligibility.Reason reason = PowerAvailability.reason(power);
             boolean loaded = ImmersivePresence.isLoaded(definition.modId());
-            if (!loaded && reason != PowerEligibility.Reason.MISSING_CAPABILITY) {
+            if (!loaded && reason != PowerEligibility.Reason.MISSING_DEPENDENCY) {
                 throw new GameTestAssertException(id + " without " + definition.modId() + " reads " + reason);
             }
             if (loaded && reason != PowerEligibility.Reason.ELIGIBLE) {

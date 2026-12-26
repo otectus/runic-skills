@@ -439,8 +439,7 @@ public final class TConstructPowerDispatcher {
         }
 
         Power manyHands = of(RegistryPowers.TC_MANY_HANDS);
-        if (manyHands != null && !RegistryPowers.isDisabled(manyHands)
-                && TConstructPowers.unavailable(manyHands) == null) {
+        if (com.otectus.runicskills.registry.powers.PowerAvailability.available(manyHands)) {
             TConstructPowerState.Player state = TConstructPowerState.peek(player.getUUID());
             if (state != null && state.manyHandsBonusUntil > tick) {
                 share += TConstructPowers.value(manyHands, "repair_percent") / 100.0;

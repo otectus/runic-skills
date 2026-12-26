@@ -1,6 +1,7 @@
 package com.otectus.runicskills.integration.apprenticecodex;
 
 import com.mojang.authlib.GameProfile;
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.integration.IronsSpellbooksIntegration;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -158,8 +159,8 @@ public final class CodexAutomation {
             AUTOMATION_EXEMPT.incrementAndGet();
             return true;
         } catch (RuntimeException | LinkageError e) {
-            LOGGER.warn("The Apprentice's Codex automation policy could not be evaluated; the "
-                    + "device's own rules decide this execution", e);
+            LogOnce.warnOnce("codex-automation:policy",
+                    "The Apprentice's Codex automation policy could not be evaluated; the device's own rules decide this execution", e);
             return true;
         }
     }

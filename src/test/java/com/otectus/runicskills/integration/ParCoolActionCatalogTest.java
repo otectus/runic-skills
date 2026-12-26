@@ -124,4 +124,45 @@ class ParCoolActionCatalogTest {
         assertTrue(ParCoolSkillTreeModel.isParCoolStaminaPassive("parcool_stamina_recovery"));
         assertFalse(ParCoolSkillTreeModel.isParCoolStaminaPassive("parcool_fast_run_speed"));
     }
+
+    @Test
+    void v3ActionClassMappingCoversAllTwentyOneSupportedPerksAndLeavesCastawayDormant() {
+        // All 26 impl action classes shipped in ParCool 3.4.3.3 (Forge & NeoForge) are accounted for:
+        // 24 gated classes mapping onto 21 Runic perks + 2 explicitly ungated non-tree classes.
+        List<String> allV3ImplClasses = List.of(
+                "BreakfallReady", "CatLeap", "ChargeJump", "ClimbPoles", "ClimbUp",
+                "ClingToCliff", "Crawl", "Dive", "Dodge", "FastRun",
+                "FastSwim", "Flipping", "HangDown", "HideInBlock", "HorizontalWallRun",
+                "JumpFromBar", "QuickTurn", "RideZipline", "Roll", "SkyDive",
+                "Slide", "Tap", "Vault", "VerticalWallRun", "WallJump", "WallSlide"
+        );
+        Set<String> mappedPerkIds = new HashSet<>();
+        for (String simpleName : allV3ImplClasses) {
+            if (ParCoolSkillTreeModel.isV3UngatedActionClass(simpleName)) {
+                assertNull(ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName(simpleName),
+                        "Ungated v3 action must not also map to a perk: " + simpleName);
+            } else {
+                String perkId = ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName(simpleName);
+                assertNotNull(perkId, "Unmapped ParCool 3.4.3.3 action class: " + simpleName);
+                assertTrue(ParCoolSkillTreeModel.isV3PerkSupported(perkId));
+                mappedPerkIds.add(perkId);
+            }
+        }
+        assertEquals(21, mappedPerkIds.size(), "21 of the 22 Runic ParCool perks have verified 3.4.3.3 actions");
+        assertFalse(mappedPerkIds.contains("parcool_castaway"));
+        assertFalse(ParCoolSkillTreeModel.isV3PerkSupported("parcool_castaway"));
+
+        // Composite Breakfall & HangDown mappings
+        assertEquals("parcool_breakfall", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("BreakfallReady"));
+        assertEquals("parcool_breakfall", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("Roll"));
+        assertEquals("parcool_breakfall", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("Tap"));
+        assertEquals("parcool_hang_down", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("JumpFromBar"));
+        assertEquals("parcool_hang_on", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("ClingToCliff"));
+        assertEquals("parcool_long_jump", ParCoolSkillTreeModel.v3PerkIdForActionClassSimpleName("CatLeap"));
+
+        // Passives: 2 stamina passives supported on v3, fast_run_speed dormant
+        assertTrue(ParCoolSkillTreeModel.isV3PassiveSupported("parcool_max_stamina"));
+        assertTrue(ParCoolSkillTreeModel.isV3PassiveSupported("parcool_stamina_recovery"));
+        assertFalse(ParCoolSkillTreeModel.isV3PassiveSupported("parcool_fast_run_speed"));
+    }
 }

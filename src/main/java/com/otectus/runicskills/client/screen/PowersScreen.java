@@ -19,6 +19,8 @@ import com.otectus.runicskills.network.ServerNetworking;
 import com.otectus.runicskills.network.packet.common.PowerEquipSP;
 import com.otectus.runicskills.registry.ContentGateHooks;
 import com.otectus.runicskills.registry.RegistryPowers;
+import com.otectus.runicskills.registry.availability.Availability;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
 import com.otectus.runicskills.registry.content.ContentStatus;
 import com.otectus.runicskills.registry.content.ContentStatusIndex;
 import com.otectus.runicskills.registry.powers.Power;
@@ -84,6 +86,8 @@ public class PowersScreen extends Screen {
     private final List<TierTabButton> tabButtons = new ArrayList<>();
     private Button removeMissingButton;
     private FocusTarget pendingInitFocus;
+    private int displayedAvailability = -1;
+    private List<String> displayedSuspended = List.of();
 
     public PowersScreen() {
         this(null);
@@ -122,7 +126,7 @@ public class PowersScreen extends Screen {
         List<Power> out = new ArrayList<>(in);
         SkillCapability cap = SkillCapability.getLocal();
         out.removeIf(power -> RegistryPowers.isHiddenFromUi(power)
-                && (cap == null || !cap.isPowerEquipped(power)));
+                && (cap == null || !cap.isPowerEquipped(power) && !cap.isPowerSuspended(power)));
         out.removeIf(power -> !ContentGateHooks.powerAvailableLocally(power)
                 && (cap == null || !cap.isPowerEquipped(power)));
         return out;
@@ -182,6 +186,8 @@ public class PowersScreen extends Screen {
         this.displayedSelection = new PowerSelectionSnapshot(cap.equippedMarks, cap.equippedSeals, cap.equippedCrown,
                 HandlerCommonConfig.HANDLER.instance().disabledPowers,
                 HandlerCommonConfig.HANDLER.instance().hideDisabledPowers);
+        this.displayedAvailability = Availability.clientRevision();
+        this.displayedSuspended = List.copyOf(cap.suspendedPowers);
         this.missingEquipped = this.displayedSelection.missingIds(id -> RegistryPowers.getPower(id) != null);
 
         if (this.layout.compactMode()) {
@@ -225,17 +231,20 @@ public class PowersScreen extends Screen {
             Power power = pool.get(start + i);
             RowLayout row = PowersScreenLayout.rowLayout(col, i);
             boolean equipped = cap.isPowerEquipped(power);
-            boolean disabled = RegistryPowers.isDisabled(power);
+            boolean suspended = cap.isPowerSuspended(power);
+            boolean disabled = !Availability.of(power).usable();
             boolean unavailable = !equipped && !disabled && !isLocallyEligible(power);
             PowerActionButton btn = new PowerActionButton(
                     row.actionButtonRect(), power, col.tierIndex(), i, equipped, unavailable,
                     b -> {
                         SkillCapability current = SkillCapability.getLocal();
                         if (current != null) {
-                            sendEquip(power, !current.isPowerEquipped(power));
+                            // A suspended Power that cannot come back yet can still be given up.
+                            sendEquip(power, !current.isPowerEquipped(power)
+                                    && !(current.isPowerSuspended(power) && !Availability.of(power).usable()));
                         }
                     });
-            btn.active = !disabled || equipped;
+            btn.active = !disabled || equipped || suspended;
             this.actionButtons.add(btn);
             this.addRenderableWidget(btn);
         }
@@ -344,7 +353,8 @@ public class PowersScreen extends Screen {
             this.layout = PowersScreenLayout.compute(this.width, this.height, this.activeCompactTier.ordinal());
         }
 
-        if (this.displayedSelection == null || !this.displayedSelection.matches(
+        if (this.displayedSelection == null || this.displayedAvailability != Availability.clientRevision()
+                || !this.displayedSuspended.equals(cap.suspendedPowers) || !this.displayedSelection.matches(
                 cap.equippedMarks, cap.equippedSeals, cap.equippedCrown,
                 HandlerCommonConfig.HANDLER.instance().disabledPowers,
                 HandlerCommonConfig.HANDLER.instance().hideDisabledPowers)) {
@@ -495,7 +505,7 @@ public class PowersScreen extends Screen {
             Power power = pool.get(scrollOffset + i);
             RowLayout row = PowersScreenLayout.rowLayout(col, i);
             boolean equipped = cap.isPowerEquipped(power);
-            boolean disabled = RegistryPowers.isDisabled(power);
+            boolean disabled = !Availability.of(power).usable();
             boolean unavailable = !equipped && !disabled && !isLocallyEligible(power);
             boolean needsWarning = ContentStatusIndex.effective(power).needsUiLabel();
 
@@ -713,13 +723,19 @@ public class PowersScreen extends Screen {
                             requiredLevel)
                     .withStyle(ChatFormatting.YELLOW));
         }
-        if (RegistryPowers.isDisabled(p)) {
-            lines.add(Component.translatable("screen.runicskills.powers.disabled_in_config")
-                    .withStyle(ChatFormatting.RED));
-        }
-
         SkillCapability local = SkillCapability.getLocal();
-        if (Minecraft.getInstance().player != null && local != null && !local.isPowerEquipped(p)) {
+        FeatureAvailability availability = Availability.of(p);
+        if (!availability.usable()) {
+            lines.add(availability.describe().withStyle(ChatFormatting.RED));
+        } else if (availability.isFallback()) {
+            lines.add(Component.translatable("tooltip.runicskills.feature.fallback", availability.describe())
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        if (local != null && local.isPowerSuspended(p)) {
+            lines.add(Component.translatable(availability.usable() ? "tooltip.runicskills.feature.resume"
+                    : "tooltip.runicskills.feature.kept_power").withStyle(ChatFormatting.GRAY));
+        }
+        if (availability.usable() && Minecraft.getInstance().player != null && local != null && !local.isPowerEquipped(p)) {
             PowerEligibility.Result verdict =
                     PowerEligibility.evaluateEquip(Minecraft.getInstance().player, p);
             if (!verdict.eligible()) {
@@ -728,14 +744,12 @@ public class PowersScreen extends Screen {
             }
         }
         ContentStatus status = ContentStatusIndex.effective(p);
-        if (status.needsUiLabel()) {
+        if (availability.usable() && status.needsUiLabel()) {
             lines.add(Component.literal(""));
             lines.add(Component.translatable(status.labelKey())
                     .copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
             String explanation = status.labelKey() + ".tooltip";
-            if (status != ContentStatus.UNAVAILABLE_DEPENDENCY) {
-                lines.add(Component.translatable(explanation).copy().withStyle(ChatFormatting.DARK_GRAY));
-            }
+            lines.add(Component.translatable(explanation).copy().withStyle(ChatFormatting.DARK_GRAY));
         }
         g.renderComponentTooltip(this.font,
                 TooltipWrap.wrap(lines, Math.max(80, Math.min(280, this.width - 20))),

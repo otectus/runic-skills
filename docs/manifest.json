@@ -19,7 +19,7 @@
       "nav_title": "Getting Started",
       "section": "players",
       "order": 1,
-      "summary": "Overview of Runic Skills, supported Forge and NeoForge versions, controls, keybinds, and a step-by-step first 10 minutes guide."
+      "summary": "Overview of Runic Skills 2.5.3, supported Forge 1.20.1 and NeoForge 1.21.1 versions, controls, keybinds, and a step-by-step first 10 minutes guide."
     },
     {
       "file": "SKILLS_AND_PROGRESSION.md",
@@ -37,7 +37,7 @@
       "nav_title": "Powers & Titles",
       "section": "players",
       "order": 3,
-      "summary": "Guide to all 115 tiered Marks, Seals, and Crowns, Power Point budgets, implementation status notes, and all 83 earnable titles."
+      "summary": "Guide to all 115 tiered Marks, Seals, and Crowns, Power Point budgets, implementation status notes, and up to 84 earnable titles."
     },
     {
       "file": "EQUIPMENT_GATES.md",
@@ -55,7 +55,7 @@
       "nav_title": "Mod Integrations",
       "section": "players",
       "order": 5,
-      "summary": "Covers Tinkers' Construct, Immersive crafting, Iron's Spells, Ars Nouveau, Apotheosis, ParCool 4.x, Simply Swords, and Tide."
+      "summary": "Covers Tinkers' Construct, Immersive crafting, Iron's Spells, Ars Nouveau, Apotheosis, ParCool 3.4.3.3 & 4.0.2.0, Epic Fight, Simply Swords, and Tide."
     },
     {
       "file": "COMMANDS.md",
@@ -91,7 +91,7 @@
       "nav_title": "Pack Authors & Datapacks",
       "section": "pack-makers",
       "order": 9,
-      "summary": "Inline JSON schemas for typed gate rules, Tinkers rules, recycling, visuals, data tags, FTB Quests tasks, and catalog freezing."
+      "summary": "Inline JSON schemas for typed gate rules, Tinkers rules, perk groups, Power overrides, recycling, skill visuals, data tags, FTB Quests tasks, and catalog freezing."
     },
     {
       "file": "POWERS_UI_SPRITES.md",
@@ -109,7 +109,7 @@
       "nav_title": "Java API & Forge Events",
       "section": "pack-makers",
       "order": 11,
-      "summary": "Reference for Java modders using SkillLevelUpEvent, PerkToggleEvent, TitleEarnedEvent, and ProgressionService hooks."
+      "summary": "Reference for Java modders using SkillLevelUpEvent, PerkToggleEvent, TitleEarnedEvent, RespecEvent, Forge/NeoForge event buses, and ProgressionService hooks."
     },
     {
       "file": "KUBEJS.md",
@@ -118,7 +118,7 @@
       "nav_title": "KubeJS Integration",
       "section": "pack-makers",
       "order": 12,
-      "summary": "KubeJS scripting guide covering progression events, item lock overrides, capability queries, and safe reload workflows."
+      "summary": "KubeJS scripting guide covering RunicSkillsEvents progression and Tinkers' station events, advancement helpers, cancellation, and safe reload workflows."
     },
     {
       "file": "FAQ.md",

@@ -8,6 +8,11 @@
     { "id": "gtbcs_geomancy_plus:the_stonecaller", "required": false },
     { "id": "wind_spellbooks:wind_staff", "required": false },
     { "id": "alshanex_familiars:bard_harp", "required": false },
-    { "id": "illageandspillage:spellbound_book", "required": false }
+    { "id": "illageandspillage:spellbound_book", "required": false },
+    { "id": "dungeons_and_combat:pyromancer_scepter", "required": false },
+    { "id": "dungeons_and_combat:sanguine_scepter", "required": false },
+    { "id": "dungeons_and_combat:fairy_scepter", "required": false },
+    { "id": "dungeons_and_combat:scepter_of_compensation", "required": false },
+    { "id": "dungeons_and_combat:corroding_flame", "required": false }
   ]
 }

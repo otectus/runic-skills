@@ -3,6 +3,7 @@ package com.otectus.runicskills.registry.events;
 import com.otectus.runicskills.common.combat.CombatDiagnostics;
 import com.otectus.runicskills.common.capability.SkillCapability;
 import com.otectus.runicskills.common.combat.DamageContext;
+import com.otectus.runicskills.common.combat.SpellDamage;
 import com.otectus.runicskills.common.combat.DamageMath;
 import com.otectus.runicskills.common.crafting.CraftingExecutionGuard;
 import com.otectus.runicskills.common.durability.DurabilityPerkRules;
@@ -94,8 +95,14 @@ public class PerkEffectsHandler {
 
     /** Game time of each player's most recent incoming hit — drives BATTLE_RECOVERY / SAMURAI_RESOLVE. */
     private static final java.util.Map<java.util.UUID, Long> LAST_HURT_TICK = new java.util.concurrent.ConcurrentHashMap<>();
-    /** Game time of each player's most recent dodge (DODGE_ROLL/EVASION/SPELL_DODGE) — consumed by PHANTOM_STRIKE. */
+    /** Game time of each player's most recent dodge (DODGE_ROLL/EVASION/SPELL_DODGE/Epic Fight DodgeSuccessEvent) — consumed by PHANTOM_STRIKE. */
     private static final java.util.Map<java.util.UUID, Long> LAST_DODGE_TICK = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Records an external authoritative dodge (e.g. Epic Fight {@code DodgeSuccessEvent}) to open Phantom Strike's 40-tick window. */
+    public static void recordExternalDodge(Player player) {
+        if (player == null || player.level().isClientSide()) return;
+        LAST_DODGE_TICK.put(player.getUUID(), player.level().getGameTime());
+    }
     /** Game time of each player's most recent mob kill — drives BLOODLUST's attack-speed window. */
     private static final java.util.Map<java.util.UUID, Long> LAST_KILL_TICK = new java.util.concurrent.ConcurrentHashMap<>();
     /** Game time MYTHICAL_BERSERKER's bonus-damage window opened; it runs {@link #BERSERK_WINDOW} ticks. */
@@ -195,14 +202,12 @@ public class PerkEffectsHandler {
         new Reduce(RegistryPerks.REINFORCED_CONSTRUCTION, (p, s) -> s.is(DamageTypeTags.IS_EXPLOSION), c -> c.reinforcedConstructionPercent),
         new Reduce(RegistryPerks.ENDERIUM_RESILIENCE, (p, s) -> s.is(DamageTypes.MAGIC),          c -> c.enderiumResiliencePercent),
         new Reduce(RegistryPerks.RUNIC_WARD,       (p, s) -> s.is(DamageTypes.MAGIC),            c -> c.runicWardPercent),
-        new Reduce(RegistryPerks.SPELL_SHIELD,     (p, s) -> s.is(DamageTypes.MAGIC),            c -> c.spellShieldPercent),     // Ars spells deal magic dmg
+        new Reduce(RegistryPerks.SPELL_SHIELD,     (p, s) -> SpellDamage.fromNamespace(s, "ars_nouveau"), c -> c.spellShieldPercent),
         // "Magical projectiles": magic damage that arrived on something thrown or fired, which is
         // what a shield against them should stop — not a caster's direct touch, and not a mundane
         // arrow.
         new Reduce(RegistryPerks.MYSTIC_SHIELD,
-                (p, s) -> (s.is(DamageTypes.MAGIC) || s.is(DamageTypes.INDIRECT_MAGIC))
-                        && s.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile,
-                c -> c.mysticShieldPercent),
+                (p, s) -> SpellDamage.isProjectile(s), c -> c.mysticShieldPercent),
         // Poison has no damage type of its own — MobEffects.POISON deals plain magic damage with no
         // attacker. Requiring the victim to actually be poisoned is what separates it from every
         // other magic source, which the previous rule reduced indiscriminately.
@@ -210,7 +215,7 @@ public class PerkEffectsHandler {
                 (p, s) -> s.is(DamageTypes.MAGIC) && s.getEntity() == null && s.getDirectEntity() == null
                         && p.hasEffect(MobEffects.POISON),
                 c -> c.poisonResistancePercent),
-        new Reduce(RegistryPerks.DRAGONHIDE,       (p, s) -> s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypes.FREEZE), c -> c.dragonhidePercent),
+        new Reduce(RegistryPerks.DRAGONHIDE,       (p, s) -> (s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypes.FREEZE)) && wearingDragonsteel(p), c -> c.dragonhidePercent),
         new Reduce(RegistryPerks.DRACONIC_CONSTITUTION, (p, s) -> s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypes.FREEZE) || s.is(DamageTypes.LIGHTNING_BOLT) || s.is(DamageTypes.DRAGON_BREATH), c -> c.draconicConstitutionPercent),
         // ── dungeon-context reductions (RS10-004: implemented, not allowlisted) ──
         // Both describe a place, so both check it. The shipped runicskills:dungeons structure tag
@@ -233,7 +238,7 @@ public class PerkEffectsHandler {
         new Reduce(RegistryPerks.RUNE_MASTERY, (p, s) -> wearingRunicArmour(p), c -> c.runeMasteryPercent),
         // ── conditional reductions ──
         new Reduce(RegistryPerks.PAIN_SUPPRESSION, (p, s) -> s.getEntity() == null && s.getDirectEntity() == null, c -> c.painSuppressionPercent), // DoT/environmental
-        new Reduce(RegistryPerks.DRAGON_BREATH_SHIELD, (p, s) -> s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypes.DRAGON_BREATH), c -> c.dragonBreathShieldPercent)
+        new Reduce(RegistryPerks.DRAGON_BREATH_SHIELD, (p, s) -> isDragonBreath(s), c -> c.dragonBreathShieldPercent)
     );
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -251,7 +256,7 @@ public class PerkEffectsHandler {
         boolean dodged =
                (on(RegistryPerks.DODGE_ROLL, player) && meleeHit && player.getRandom().nextDouble() < c.dodgeRollPercent / 100.0)
             || (on(RegistryPerks.EVASION, player) && player.getArmorValue() < 15 && player.getRandom().nextDouble() < c.evasionPercent / 100.0)
-            || (on(RegistryPerks.SPELL_DODGE, player) && src.is(DamageTypes.MAGIC) && player.getRandom().nextDouble() < c.spellDodgePercent / 100.0);
+            || (on(RegistryPerks.SPELL_DODGE, player) && src.getEntity() != null && SpellDamage.countsFor(RegistryPerks.SPELL_DODGE, src) && player.getRandom().nextDouble() < c.spellDodgePercent / 100.0);
         if (dodged) {
             LAST_DODGE_TICK.put(player.getUUID(), player.level().getGameTime());
             event.setCanceled(true);
@@ -410,9 +415,9 @@ public class PerkEffectsHandler {
                 // armor (% perks scale equipment armor; flat perks add points/toughness)
                 new Attr(RegistryPerks.HEAVY_ARMOR_MASTERY, ARMOR, ADD, 1.0, c -> c.heavyArmorMasteryAmplifier, ALWAYS),
                 new Attr(RegistryPerks.TOUGHENED_HIDE, TOUGH, ADD, 1.0, c -> c.toughenedHideAmplifier, ALWAYS),
-                new Attr(RegistryPerks.DRAGON_SCALE_ARMOR, ARMOR, MUL, 0.01, c -> c.dragonScaleArmorPercent, ALWAYS),
-                new Attr(RegistryPerks.FANTASY_FORTITUDE, ARMOR, MUL, 0.01, c -> c.fantasyFortitudePercent, ALWAYS),
-                new Attr(RegistryPerks.MYRMEX_CARAPACE, ARMOR, MUL, 0.01, c -> c.myrmexCarapacePercent, ALWAYS),
+                new Attr(RegistryPerks.DRAGON_SCALE_ARMOR, ARMOR, MUL, 0.01, c -> c.dragonScaleArmorPercent, PerkEffectsHandler::wearingDragonScales),
+                new Attr(RegistryPerks.FANTASY_FORTITUDE, ARMOR, MUL, 0.01, c -> c.fantasyFortitudePercent, p -> wearing(p, "fantasy_armor", "")),
+                new Attr(RegistryPerks.MYRMEX_CARAPACE, ARMOR, MUL, 0.01, c -> c.myrmexCarapacePercent, p -> wearing(p, "iceandfire", "myrmex_")),
                 new Attr(RegistryPerks.ARMOR_SMITH, ARMOR, MUL, 0.01, c -> c.armorSmithPercent, ALWAYS),
                 // attack speed
                 new Attr(RegistryPerks.BLADE_DANCER, ATKSPD, MUL, 0.01, c -> c.bladeDancerPercent,
@@ -635,6 +640,52 @@ public class PerkEffectsHandler {
             if (isRunicItem(player.getItemBySlot(slot))) return true;
         }
         return false;
+    }
+
+    /** True while at least one worn armour piece belongs to {@code namespace} and starts with {@code prefix}. */
+    private static boolean wearing(Player player, String namespace, String prefix) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.ARMOR) continue;
+            ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(player.getItemBySlot(slot).getItem());
+            if (id != null && namespace.equals(id.getNamespace()) && id.getPath().startsWith(prefix)) return true;
+        }
+        return false;
+    }
+
+    private static boolean wearingDragonsteel(Player player) {
+        return wearing(player, "iceandfire", "dragonsteel_");
+    }
+
+    /** Ice and Fire names its scale armour after the dragon: {@code armor_red_helmet}. Its plain metals add {@code _metal}. */
+    private static boolean wearingDragonScales(Player player) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.ARMOR) continue;
+            ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(player.getItemBySlot(slot).getItem());
+            if (id != null && "iceandfire".equals(id.getNamespace()) && id.getPath().startsWith("armor_")
+                    && !id.getPath().contains("_metal_")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Breath, and not every flame: the vanilla breath type, or anything a dragon deals other than by
+     * biting. The Ender Dragon's cloud and fireball arrive as plain magic with the dragon as their
+     * source, which is why the damage type alone is not enough.
+     */
+    private static boolean isDragonBreath(DamageSource source) {
+        if (source.is(DamageTypes.DRAGON_BREATH)) return true;
+        net.minecraft.world.entity.Entity attacker = source.getEntity();
+        if (attacker == null || source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
+                || source.is(DamageTypes.THORNS)) return false;
+        return attacker instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+                || path(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(attacker.getType()), "dragon");
+    }
+
+    /** An axe, and with a weapon mod everything that mod calls two-handed. */
+    private static boolean isHeavyWeapon(ItemStack weapon) {
+        return weapon.getItem() instanceof AxeItem
+                || com.otectus.runicskills.common.combat.TwoHandedWielding.isTwoHanded(weapon)
+                && com.otectus.runicskills.registry.availability.Availability.isNative(RegistryPerks.BRUTAL_SWING);
     }
 
     /** True while the player stands inside the bounds of any generated structure. */
@@ -1145,7 +1196,8 @@ public class PerkEffectsHandler {
         DamageSource src = event.getSource();
         boolean melee = src.getDirectEntity() == player;
         boolean ranged = src.getDirectEntity() instanceof Projectile;
-        ResourceLocation held = heldId(player);
+        ItemStack attackingWeapon = com.otectus.runicskills.common.combat.ForeignCombatHooks.resolveAttackingStack(player, src);
+        ResourceLocation held = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(attackingWeapon.getItem());
         double bonus = 0.0; // additive fraction of damage
 
         if (melee) {
@@ -1162,7 +1214,7 @@ public class PerkEffectsHandler {
                 bonus += c.ambushPercent / 100.0;
             if (on(RegistryPerks.MOUNTED_COMBAT, player) && player.isPassenger()) bonus += c.mountedCombatPercent / 100.0;
             if (on(RegistryPerks.SIEGE_BREAKER, player) && isBoss(target)) bonus += c.siegeBreakerPercent / 100.0;
-            if (on(RegistryPerks.BRUTAL_SWING, player) && player.getMainHandItem().getItem() instanceof AxeItem) bonus += c.brutalSwingPercent / 100.0;
+            if (on(RegistryPerks.BRUTAL_SWING, player) && isHeavyWeapon(attackingWeapon)) bonus += c.brutalSwingPercent / 100.0;
             if (on(RegistryPerks.CATACLYSMS_WRATH, player) && ns(held, "cataclysm")) bonus += c.cataclysmsWrathPercent / 100.0;
             if (on(RegistryPerks.DRAGON_BONE_MASTERY, player) && (path(held, "dragon") || path(held, "bone"))) bonus += c.dragonBoneMasteryPercent / 100.0;
             if (on(RegistryPerks.POLEARM_MASTERY, player) && (path(held, "halberd") || path(held, "glaive") || path(held, "spear") || path(held, "lance") || path(held, "pike"))) bonus += c.polearmMasteryPercent / 100.0;
@@ -1180,15 +1232,15 @@ public class PerkEffectsHandler {
             // RUNECRAFTER — "Runic items gain bonus stats". The stat a weapon has is its damage,
             // and runic gear is identified the same way Runic Might identifies it: by the item's
             // own registry id, so runic-ore weapons from any mod qualify without an allow-list.
-            if (on(RegistryPerks.RUNECRAFTER, player) && isRunicItem(player.getMainHandItem()))
+            if (on(RegistryPerks.RUNECRAFTER, player) && isRunicItem(attackingWeapon))
                 bonus += c.runecrafterPercent / 100.0;
             // RUNIC_ENCHANTMENT — "Enchantments on runic gear are stronger", so it pays only for
             // what is actually enchanted onto the runic weapon and scales with how much of it
             // there is. Capped, because a heavily enchanted weapon must not compound without end.
-            if (on(RegistryPerks.RUNIC_ENCHANTMENT, player) && isRunicItem(player.getMainHandItem())) {
+            if (on(RegistryPerks.RUNIC_ENCHANTMENT, player) && isRunicItem(attackingWeapon)) {
                 int levels = 0;
                 for (int level : net.minecraft.world.item.enchantment.EnchantmentHelper
-                        .getEnchantments(player.getMainHandItem()).values()) {
+                        .getEnchantments(attackingWeapon).values()) {
                     levels += level;
                 }
                 if (levels > 0) {
@@ -1201,7 +1253,7 @@ public class PerkEffectsHandler {
             // MYSTIC_ATTUNEMENT — "All magical items gain effectiveness". A weapon's magic is its
             // enchantments, so carrying an enchanted one is what the perk rewards; an unenchanted
             // sword is not a magical item and gains nothing.
-            if (on(RegistryPerks.MYSTIC_ATTUNEMENT, player) && player.getMainHandItem().isEnchanted())
+            if (on(RegistryPerks.MYSTIC_ATTUNEMENT, player) && attackingWeapon.isEnchanted())
                 bonus += c.mysticAttunementPercent / 100.0;
         }
         // MYSTIC_ANALYSIS — "Identify enemy weaknesses for bonus type damage". Vanilla's own
@@ -1211,14 +1263,13 @@ public class PerkEffectsHandler {
         if (on(RegistryPerks.MYSTIC_ANALYSIS, player)
                 && target.getMobType() != net.minecraft.world.entity.MobType.UNDEFINED)
             bonus += c.mysticAnalysisPercent / 100.0;
-        if (src.is(DamageTypes.MAGIC)) {
-            if (on(RegistryPerks.ELDRITCH_POWER, player)) bonus += c.eldritchPowerPercent / 100.0;
-            // A "magic missile" is something magical that was fired, not any magical harm — the same
-            // distinction Mystic Shield draws on the defensive side.
-            if (on(RegistryPerks.ENCHANTED_MISSILES, player)
-                    && src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile)
-                bonus += c.enchantedMissilesPercent / 100.0;
-        }
+        if (on(RegistryPerks.ELDRITCH_POWER, player)
+                && src.is(com.otectus.runicskills.registry.RegistryTags.DamageTypes.ELDRITCH))
+            bonus += c.eldritchPowerPercent / 100.0;
+        // A "magic missile" is something magical that was fired, not any magical harm — the same
+        // distinction Mystic Shield draws on the defensive side.
+        if (on(RegistryPerks.ENCHANTED_MISSILES, player) && SpellDamage.isProjectile(src))
+            bonus += c.enchantedMissilesPercent / 100.0;
         // THORNS_MASTERY — amplify the thorns damage you reflect.
         if (src.is(DamageTypes.THORNS) && on(RegistryPerks.THORNS_MASTERY, player)) bonus += c.thornsMasteryPercent / 100.0;
         if (ranged) {
@@ -1251,6 +1302,8 @@ public class PerkEffectsHandler {
         // wrap in a DamageContext scope — the spawn itself is what has to be gated.
         if (melee && on(RegistryPerks.CHAIN_LIGHTNING_STRIKE, player)
                 && DamageContext.mayEmitSecondary()
+                && com.otectus.runicskills.common.combat.ForeignCombatHooks.claimPrimarySwingEffect(
+                        player, src, "chain_lightning_strike")
                 && player.getRandom().nextDouble() < c.chainLightningStrikePercent / 100.0
                 && target.level() instanceof ServerLevel sl) {
             LivingEntity near = sl.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(5.0),

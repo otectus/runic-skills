@@ -466,6 +466,29 @@ public class RunicSkillsScreen extends Screen {
         drawModToggleButton(guiGraphics, panelX, panelY, mouseX, mouseY);
         drawPassiveSortButton(guiGraphics, panelX, panelY, mouseX, mouseY);
         drawPerkSortButton(guiGraphics, panelX, panelY, mouseX, mouseY);
+        drawSwapCooldownFooterBadge(guiGraphics, panelX, panelY, mouseX, mouseY);
+    }
+
+    private void drawSwapCooldownFooterBadge(GuiGraphics guiGraphics, int panelX, int panelY, int mouseX, int mouseY) {
+        SkillCapability localCap = SkillCapability.getLocal();
+        if (localCap == null) return;
+        int configured = com.otectus.runicskills.common.util.PerkSwapCooldownMath.clampConfiguredTicks(
+                HandlerCommonConfig.HANDLER.instance().perkSwapCooldownTicks);
+        int remaining = com.otectus.runicskills.common.util.PerkSwapCooldownMath.effectiveRemainingTicks(
+                localCap.getCooldown(SkillCapability.COOLDOWN_PERK_SWAP), configured);
+        if (remaining <= 0) return;
+
+        int seconds = com.otectus.runicskills.common.util.PerkSwapCooldownMath.remainingSecondsCeil(remaining);
+        String badge = seconds >= 100 ? ((seconds + 59) / 60) + "m" : seconds + "s";
+        int badgeWidth = client.font.width(badge);
+        int badgeX = panelX + BACK_BUTTON_X - 3 - badgeWidth;
+        int badgeY = panelY + FOOTER_Y + 2;
+        guiGraphics.drawString(client.font, badge, badgeX, badgeY, 0xFFAA00, false);
+
+        if (new Area(badgeX - 1, panelY + FOOTER_Y, badgeWidth + 2, FOOTER_BUTTON_SIZE).contains(mouseX, mouseY)) {
+            this.hoveredContentTooltip = List.of(
+                    Component.translatable("tooltip.perk.swap_cooldown", seconds).withStyle(ChatFormatting.GOLD));
+        }
     }
 
     private void drawModToggleButton(GuiGraphics guiGraphics, int panelX, int panelY, int mouseX, int mouseY) {
@@ -574,11 +597,12 @@ public class RunicSkillsScreen extends Screen {
     }
 
     private void drawPassiveIcon(GuiGraphics guiGraphics, SkillCapability capability, Passive passive, IconLayout iconLayout, int mouseX, int mouseY) {
-        int maxState = passive.getLevel() == passive.getMaxLevel() ? 24 : 0;
+        boolean disabled = RegistryPassives.isDisabled(passive);
+        int maxState = !disabled && passive.getLevel() == passive.getMaxLevel() ? 24 : 0;
         guiGraphics.blit(passive.getTexture(), iconLayout.textureX(), iconLayout.textureY(), 0.0F, 0.0F, 16, 16, 16, 16);
         guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 0.0F, maxState, 24, 24, 72, 72);
 
-        int iconAddState = passive.getLevel() < passive.getMaxLevel()
+        int iconAddState = !disabled && passive.getLevel() < passive.getMaxLevel()
                 && capability.getSkillLevel(passive.getSkill()) >= passive.getNextLevelUp() ? 10 : 0;
         int iconLessState = passive.getLevel() > 0 ? 10 : 0;
 
@@ -586,7 +610,7 @@ public class RunicSkillsScreen extends Screen {
             if (iconLayout.decrementBounds().contains(mouseX, mouseY) && passive.getLevel() > 0) {
                 iconLessState = 20;
             }
-            if (iconLayout.incrementBounds().contains(mouseX, mouseY)
+            if (!disabled && iconLayout.incrementBounds().contains(mouseX, mouseY)
                     && passive.getLevel() < passive.getMaxLevel()
                     && capability.getSkillLevel(passive.getSkill()) >= passive.getNextLevelUp()) {
                 iconAddState = 20;
@@ -611,11 +635,23 @@ public class RunicSkillsScreen extends Screen {
 
     private void drawPerkIcon(GuiGraphics guiGraphics, SkillCapability capability, Perk perk, IconLayout iconLayout, int mouseX, int mouseY) {
         boolean disabled = RegistryPerks.isDisabled(perk);
+        // A suspended perk keeps its rank but is not switched on, so it is drawn like an unspent one.
+        int currentRank = capability.isPerkSuspended(perk) ? 0 : capability.getPerkRank(perk);
         int toggleState = (!disabled && perk.canPerk()) ? 24 : 0;
         guiGraphics.blit(perk.getTexture(), iconLayout.textureX(), iconLayout.textureY(), 0.0F, 0.0F, 16, 16, 16, 16);
         guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, toggleState, 24, 24, 72, 72);
 
-        if (disabled || !perk.getToggle() || com.otectus.runicskills.integration.ParCoolActionCatalog.isBlockedByPrerequisite(capability, perk)) {
+        int configuredSwap = com.otectus.runicskills.common.util.PerkSwapCooldownMath.clampConfiguredTicks(
+                HandlerCommonConfig.HANDLER.instance().perkSwapCooldownTicks);
+        boolean swapBlocked = currentRank == 0
+                && com.otectus.runicskills.common.util.PerkSwapCooldownMath.effectiveRemainingTicks(
+                        capability.getCooldown(SkillCapability.COOLDOWN_PERK_SWAP), configuredSwap) > 0;
+        boolean groupBlocked = currentRank == 0
+                && com.otectus.runicskills.registry.perks.PerkGroupManager.firstBlockingGroup(capability, perk.getName()) != null;
+
+        if (disabled || !perk.getToggle()
+                || com.otectus.runicskills.integration.ParCoolActionCatalog.isBlockedByPrerequisite(capability, perk)
+                || swapBlocked || groupBlocked) {
             guiGraphics.pose().pushPose();
             RenderSystem.enableBlend();
             guiGraphics.blit(HandlerResources.PERK_ICONS, iconLayout.frameX(), iconLayout.frameY(), 24.0F, 48.0F, 24, 24, 72, 72);
@@ -624,7 +660,6 @@ public class RunicSkillsScreen extends Screen {
         }
 
         if (perk.getMaxRank() > 1) {
-            int currentRank = capability.getPerkRank(perk);
             String rankText = currentRank > 0 ? Utils.intToRoman(currentRank) : "-";
             int textX = iconLayout.frameX() + 12 - client.font.width(rankText) / 2;
             guiGraphics.drawString(client.font, rankText, textX, iconLayout.frameY() + 17, currentRank > 0 ? 0xAA00FF : 0x888888, false);
@@ -744,11 +779,12 @@ public class RunicSkillsScreen extends Screen {
         List<Passive> passives = new ArrayList<>(skill.getPassives(skill));
         List<Perk> perks = new ArrayList<>(skill.getPerks(skill));
 
-        // Omit disabled content when the pack opts into hiding it. Filtering here (before chunking)
+        // Omit what nobody can have here, and what the server switched off if the pack hides that. What
+        // this player already owns stays, greyed out with the reason. Filtering here (before chunking)
         // keeps the render walk (drawDetail) and the click walk (handleDetailClick) — which both
         // re-walk detailState.visibleRows() by index — in agreement. Pagination re-clamps below.
-        passives.removeIf(RegistryPassives::isHiddenFromUi);
-        perks.removeIf(RegistryPerks::isHiddenFromUi);
+        passives.removeIf(passive -> RegistryPassives.isHiddenFromUi(passive, capability));
+        perks.removeIf(perk -> RegistryPerks.isHiddenFromUi(perk, capability));
         // Perks an addon restricts to other players (another class's perks, 2.4.0) are not part of
         // this player's tree at all, so they are removed before pagination like hidden ones.
         perks.removeIf(perk -> !ContentGateHooks.perkAvailable(client.player, perk));
@@ -1074,7 +1110,8 @@ public class RunicSkillsScreen extends Screen {
                         AdjustPassiveSP.send(passive, -bulkClickAmount(passive.getLevel()));
                         return true;
                     }
-                    if (iconLayout.incrementBounds().contains(mouseX, mouseY)
+                    if (!RegistryPassives.isDisabled(passive)
+                            && iconLayout.incrementBounds().contains(mouseX, mouseY)
                             && passive.getLevel() < passive.getMaxLevel()
                             && detailState.capability().getSkillLevel(passive.getSkill()) >= passive.getNextLevelUp()) {
                         Utils.playSound();
@@ -1087,6 +1124,7 @@ public class RunicSkillsScreen extends Screen {
                     }
                 } else if (item instanceof Perk perk && iconLayout.frameBounds().contains(mouseX, mouseY)) {
                     int currentRank = detailState.capability().getPerkRank(perk);
+                    boolean suspended = detailState.capability().isPerkSuspended(perk);
                     if (RegistryPerks.isDisabled(perk)) {
                         // A disabled or deferred perk cannot be enabled/ranked up, but a player who
                         // retains a learned rank can always click it to clear/disable that rank.
@@ -1106,7 +1144,10 @@ public class RunicSkillsScreen extends Screen {
                         return false;
                     }
                     Utils.playSound();
-                    if (perk.getMaxRank() <= 1) {
+                    if (suspended) {
+                        // Its mod is back but there was no room when it returned: ask for it again.
+                        TogglePerkSP.send(perk, currentRank);
+                    } else if (perk.getMaxRank() <= 1) {
                         TogglePerkSP.send(perk, currentRank == 0);
                     } else {
                         int nextRank = currentRank + 1;

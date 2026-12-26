@@ -750,6 +750,7 @@ public class HandlerSkill {
             // Miscellaneous tools & items
             "minecraft:name_tag#intelligence:10",
             "minecraft:fishing_rod#fortune:2",
+            "handson_fishing:rod#fortune:2",
             "minecraft:bone_meal#fortune:6",
             "minecraft:shears#building:4",
             "minecraft:lead#intelligence:4",

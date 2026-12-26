@@ -1,5 +1,6 @@
 package com.otectus.runicskills.integration.irons;
 
+import com.otectus.runicskills.common.util.LogOnce;
 import com.otectus.runicskills.integration.lock.IronsSpellGateMath;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -71,7 +72,8 @@ public final class IronsSpellGate {
             if (spell == null || spell == SpellRegistry.none()) return OptionalInt.empty();
             return requirement(spell, nativeLevel);
         } catch (RuntimeException | LinkageError e) {
-            LOGGER.warn("Could not read Iron's metadata for spell {}; the configured fallback decides",
+            LogOnce.warnOnce("irons-spell-metadata:" + spellId,
+                    "Could not read Iron's metadata for spell {}; the configured fallback decides",
                     spellId, e);
             return OptionalInt.empty();
         }

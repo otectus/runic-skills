@@ -66,6 +66,9 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
      */
     public static final int DATA_VERSION = 2;
 
+    /** More than every slot of every tier, so a full loadout can be suspended more than once over. */
+    private static final int MAX_SUSPENDED_POWERS = 64;
+
     private static final String KEY_DATA_VERSION = "dataVersion";
     private static final String KEY_ORPHANS = "runicskills:retained";
 
@@ -139,6 +142,22 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     public List<String> equippedSeals = new ArrayList<>();
     public String equippedCrown = "";
     /** powerId → absolute server game-time at which the Power becomes available again (ICDs). */
+    /**
+     * Perks the player selected that cannot run on this server at the moment: their integration is
+     * missing, broken or switched off. The rank stays in {@link #perkRank}, so nothing is lost and
+     * nothing needs refunding; a suspended perk is simply not active and costs no budget.
+     *
+     * <p>Stored, rather than derived from availability alone, for the way back. When the
+     * integration returns, a perk becomes active again only if the budget and its groups have room.
+     * Deriving it would let a player fill the freed slots and then have both sets active.
+     * Maintained by {@code FeatureReconciler}.
+     */
+    public java.util.Set<String> suspendedPerks = new java.util.TreeSet<>();
+    /**
+     * Powers taken out of their slot for the same reason, in the order they were equipped. The slot
+     * is free for another Power meanwhile; a suspended one returns when it works and a slot is free.
+     */
+    public List<String> suspendedPowers = new ArrayList<>();
     public Map<String, Long> powerCooldowns = new HashMap<>();
     /** powerId → absolute server game-time at which a buffered window/proc expires. */
     public Map<String, Long> powerWindows = new HashMap<>();
@@ -444,16 +463,34 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         this.passiveLevel.put(passive.getName(), Math.max(this.passiveLevel.get(passive.getName()) - subLvl, 0));
     }
 
+    /** The rank the player selected, whether or not the perk is suspended. See {@link #isPerkActive}. */
     public int getPerkRank(Perk perk) {
         return this.perkRank.getOrDefault(perk.getName(), 0);
     }
 
+    /** Selects a rank. A deliberate choice, so it also ends a suspension. */
     public void setPerkRank(Perk perk, int rank) {
         this.perkRank.put(perk.getName(), rank);
+        this.suspendedPerks.remove(perk.getName());
     }
 
+    /** Whether the perk is selected and not suspended. */
     public boolean isPerkActive(Perk perk) {
-        return getPerkRank(perk) >= 1;
+        return getPerkRank(perk) >= 1 && !isPerkSuspended(perk);
+    }
+
+    public boolean isPerkSuspended(Perk perk) {
+        return !this.suspendedPerks.isEmpty() && this.suspendedPerks.contains(perk.getName());
+    }
+
+    /** Takes a selected perk out of play without forgetting its rank. */
+    public boolean suspendPerk(Perk perk) {
+        return getPerkRank(perk) >= 1 && this.suspendedPerks.add(perk.getName());
+    }
+
+    /** Puts a suspended perk back in play. The caller checks availability, budget and groups. */
+    public boolean resumePerk(Perk perk) {
+        return this.suspendedPerks.remove(perk.getName());
     }
 
     // ── Powers ─────────────────────────────────────────────────────────────────
@@ -480,8 +517,40 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         };
     }
 
+    public boolean isPowerSuspended(Power power) {
+        return power != null && this.suspendedPowers.contains(power.getName());
+    }
+
+    /**
+     * Takes an equipped Power out of its slot and remembers it. Its open window and stored charge
+     * end, because they are effects of a Power that no longer runs; its cooldown stays, so leaving
+     * and returning cannot reset one.
+     */
+    public boolean suspendPower(Power power) {
+        if (!unequipPower(power)) return false;
+        this.powerWindows.remove(power.getName());
+        if (!this.suspendedPowers.contains(power.getName())) this.suspendedPowers.add(power.getName());
+        return true;
+    }
+
+    /** The same for an id nothing registers any more: the slot is freed and the id waits. */
+    public void suspendUnknownPower(String powerName) {
+        if (unequipUnknownPower(powerName) && !this.suspendedPowers.contains(powerName)) this.suspendedPowers.add(powerName);
+    }
+
+    /** Returns a suspended Power to a free slot of its tier; false when there is none. */
+    public boolean resumePower(Power power) {
+        return isPowerSuspended(power) && equipPower(power);
+    }
+
     /** Returns true if the slot was free and the power was added; false on duplicate or full. */
     public boolean equipPower(Power power) {
+        boolean equipped = placePower(power);
+        if (equipped) this.suspendedPowers.remove(power.getName());
+        return equipped;
+    }
+
+    private boolean placePower(Power power) {
         if (power == null) return false;
         String name = power.getName();
         switch (power.getTier()) {
@@ -519,6 +588,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
     public boolean unequipUnknownPower(String powerName) {
         if (powerName == null || powerName.isEmpty()) return false;
         clearAnglingCharge(powerName);
+        if (this.suspendedPowers.remove(powerName)) return true;
         if (this.equippedMarks.remove(powerName)) return true;
         if (this.equippedSeals.remove(powerName)) return true;
         if (this.equippedCrown.equals(powerName)) {
@@ -532,6 +602,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         if (power == null) return false;
         String name = power.getName();
         clearAnglingCharge(name);
+        if (this.suspendedPowers.remove(name)) return true;
         return switch (power.getTier()) {
             case MARK -> this.equippedMarks.remove(name);
             case SEAL -> this.equippedSeals.remove(name);
@@ -800,6 +871,8 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         for (String n : this.equippedSeals) sealsTag.add(StringTag.valueOf(n));
         nbt.put("power.equippedSeals", sealsTag);
         nbt.putString("power.equippedCrown", this.equippedCrown);
+        nbt.put("suspendedPerks", writeNames(this.suspendedPerks));
+        nbt.put("power.suspended", writeNames(this.suspendedPowers));
         CompoundTag powerCdTag = new CompoundTag();
         for (Map.Entry<String, Long> e : this.powerCooldowns.entrySet()) {
             powerCdTag.putLong(e.getKey(), e.getValue());
@@ -982,6 +1055,12 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         return skipped;
     }
 
+    private static ListTag writeNames(java.util.Collection<String> names) {
+        ListTag tag = new ListTag();
+        for (String name : names) tag.add(StringTag.valueOf(name));
+        return tag;
+    }
+
     private static void readPowerSlots(ListTag source, List<String> target, int maxSlots) {
         for (int i = 0; i < source.size() && target.size() < maxSlots; i++) {
             String name = source.getString(i);
@@ -1045,6 +1124,7 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
 
         java.util.Collections.addAll(consumed,
                 "perkCooldowns", "power.equippedMarks", "power.equippedSeals", "power.equippedCrown",
+                "suspendedPerks", "power.suspended",
                 "powerCooldowns", "powerCooldownDebt", "powerWindows", "playerTitle", "betterCombatEntityRange",
                 // Known, not orphaned: the retention pass writes back anything it does not
                 // recognise, and a compound this class both reads and rewrites must not also be
@@ -1091,6 +1171,16 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         }
         this.equippedCrown = nbt.contains("power.equippedCrown") ? nbt.getString("power.equippedCrown") : "";
         if (!this.equippedCrown.isEmpty() && !com.otectus.runicskills.common.util.PacketBounds.isContentIdValid(this.equippedCrown)) this.equippedCrown = "";
+        this.suspendedPerks.clear();
+        ListTag suspended = nbt.getList("suspendedPerks", Tag.TAG_STRING);
+        for (int i = 0; i < suspended.size(); i++) {
+            // Only a selected perk can be suspended; anything else in the list is stale.
+            if (this.perkRank.getOrDefault(suspended.getString(i), 0) >= 1) this.suspendedPerks.add(suspended.getString(i));
+        }
+        this.suspendedPowers.clear();
+        readPowerSlots(nbt.getList("power.suspended", Tag.TAG_STRING), this.suspendedPowers, MAX_SUSPENDED_POWERS);
+        this.suspendedPowers.removeIf(name -> this.equippedMarks.contains(name)
+                || this.equippedSeals.contains(name) || this.equippedCrown.equals(name));
         this.powerCooldowns.clear();
         if (nbt.contains("powerCooldowns", Tag.TAG_COMPOUND)) {
             CompoundTag cdTag = nbt.getCompound("powerCooldowns");
@@ -1152,6 +1242,8 @@ public class SkillCapability implements INBTSerializable<CompoundTag> {
         this.equippedMarks = new ArrayList<>(source.equippedMarks);
         this.equippedSeals = new ArrayList<>(source.equippedSeals);
         this.equippedCrown = source.equippedCrown;
+        this.suspendedPerks = new java.util.TreeSet<>(source.suspendedPerks);
+        this.suspendedPowers = new ArrayList<>(source.suspendedPowers);
         this.powerCooldowns = new HashMap<>(source.powerCooldowns);
         this.powerWindows = new HashMap<>(source.powerWindows);
         // §15.1: death, respec and a dimension change remove a Power's benefit and keep its debt.

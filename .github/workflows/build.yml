@@ -393,3 +393,70 @@ jobs:
           name: runicskills-jar-tinkers-${{ matrix.profile }}
           path: build/libs/*.jar
           retention-days: 7
+
+  gametest-server-movement-combat:
+    name: Movement & Combat GameTests (${{ matrix.profile }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: parcool-v4
+            gradle-args: -PparcoolProfile=true
+            expect-test: ParCoolIntegrationGameTest
+          - profile: parcool-v3
+            gradle-args: -PparcoolV3Profile=true
+            expect-test: ParCoolV3IntegrationGameTest
+          - profile: epicfight
+            gradle-args: -PepicFightProfile=true
+            expect-test: EpicFightIntegrationGameTest
+          - profile: triple-coexistence-v4
+            gradle-args: -PepicFightProfile=true -PparcoolProfile=true -PepicParcoolProfile=20.13.0
+            expect-test: EpicFightIntegrationGameTest
+          - profile: dual-coexistence-v3
+            gradle-args: -PepicFightProfile=true -PparcoolV3Profile=true
+            expect-test: ParCoolV3IntegrationGameTest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Cache Gradle caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Accept the Minecraft EULA for this run
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+
+      - name: Run Movement & Combat GameTests (${{ matrix.profile }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon runGameTestServer ${{ matrix.gradle-args }} 2>&1 | tee "gametest-movement-${{ matrix.profile }}.log"
+          if ! grep -qi "${{ matrix.expect-test }}" "gametest-movement-${{ matrix.profile }}.log" && ! grep -qE "All [0-9]+ required tests passed" "gametest-movement-${{ matrix.profile }}.log"; then
+            echo "::error::Expected movement/combat GameTest output was not observed for profile ${{ matrix.profile }}"
+            exit 1
+          fi
+
+      - name: Upload GameTest log
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gametest-movement-${{ matrix.profile }}-log
+          path: gametest-movement-${{ matrix.profile }}.log
+          retention-days: 7

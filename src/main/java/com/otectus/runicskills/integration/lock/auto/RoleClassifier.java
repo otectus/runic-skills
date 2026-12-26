@@ -109,14 +109,16 @@ public final class RoleClassifier {
         // answer must outrank the "rod" keyword that the legacy keyword generator had to blocklist
         // by hand for every mod that followed vanilla's naming.
         if (item.utility()) return new Classification(ContentRole.UTILITY, "", NATIVE, "native_type");
+        // Reviewed spell-focus tag outranks generic SwordItem/AxeItem/DiggerItem inheritance so
+        // caster scepters extending SwordItem (e.g. Dungeons And Combat scepters) classify as foci.
+        if (item.focusTagged()) {
+            return new Classification(ContentRole.SPELL_FOCUS, "", REVIEWED_TAG, "reviewed_tag");
+        }
         if (item.sword()) return new Classification(ContentRole.MELEE_WEAPON, "", NATIVE, "native_type");
         if (item.axe()) return new Classification(ContentRole.MELEE_WEAPON, "axe", NATIVE, "native_type");
         if (item.digger()) return new Classification(ContentRole.MINING_TOOL, "", NATIVE, "native_type");
         if (item.projectileWeapon()) {
             return new Classification(ContentRole.RANGED_WEAPON, "", NATIVE, "native_type");
-        }
-        if (item.focusTagged()) {
-            return new Classification(ContentRole.SPELL_FOCUS, "", REVIEWED_TAG, "reviewed_tag");
         }
         if (item.edible()) return new Classification(ContentRole.FOOD, "", NATIVE, "native_type");
         if (item.blockItem()) return new Classification(ContentRole.DECORATION, "", NATIVE, "native_type");
