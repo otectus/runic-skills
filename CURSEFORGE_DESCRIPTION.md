@@ -47,20 +47,13 @@ Your total level is the sum of all ten, and a server can cap it. The progression
 Pour levels into +Max Health, +Attack Damage, +Movement Speed, +Armour Toughness, +Projectile Damage and more. These use Minecraft's real attribute system, so they stack correctly with your gear and with other mods. Shift, Ctrl and Alt buy 5, 10, or as many as you can afford at once.
 
 **Powers — a second loadout, 115 of them live (`49` Marks, `43` Seals, `23` Crowns).**
-A separate set of slots from perks, on their own point budget: **5 Marks, 3 Seals and 1 Crown**, escalating in strength, with each tier requiring one of the tier below already slotted in the same school. Thirty are cross-cutting — projectile, channel, summon, mobility, weapon-caster and utility (`27` work in **any** pack; `3` spell-only Crowns need Iron's Spells). Forty-five belong to the nine magic schools of Iron's Spells 'n Spellbooks, and forty more come from optional integrations (`12` Tinkering Artifice, `4` Immersive Artisan, `12` Weapon Mastery, `6` Aquamancy, `6` Angling). Zero Powers are inert (`105` `FULL`, `10` documented `APPROXIMATE`). Equip them from the redesigned pixel-art Powers panel, reachable from the Runic Powers icon button on the Skills screen.
+A separate set of slots from perks, on their own point budget: **5 Marks, 3 Seals and 1 Crown**, escalating in strength, with each tier requiring one of the tier below already slotted in the same school. Thirty are cross-cutting — projectile, channel, summon, mobility, weapon-caster and utility (`25` work in **any** pack; `5` need Iron's Spells). Forty-five belong to the nine magic schools of Iron's Spells 'n Spellbooks, and forty more come from optional integrations (`12` Tinkering Artifice, `4` Immersive Artisan, `12` Weapon Mastery, `6` Aquamancy, `6` Angling). Zero Powers are inert (`105` `FULL`, `10` documented `APPROXIMATE`). Equip them from the redesigned pixel-art Powers panel, reachable from the Runic Powers icon button on the Skills screen.
 
-**Titles — up to 84 badges for real milestones (`79` unconditional + `5` conditional Immersive titles on 1.20.1 Forge; `79` active on 1.21.1 NeoForge).**
-Kill the Ender Dragon, beat the Warden, max out a skill. Earn one and you can wear it above your name, where everyone on the server sees it. Titles are drawn as a name prefix and never overwrite your actual name, so nickname, chat and tab-list mods keep working.
+**Titles — up to 84 badges for real milestones on 1.20.1 Forge, and up to 79 on 1.21.1 NeoForge.**
+66 of them need no other mod. Titles for modded bosses appear when the mod that adds the boss is installed. Kill the Ender Dragon, beat the Warden, max out a skill. Earn one and you can wear it above your name, where everyone on the server sees it. Titles are drawn as a name prefix and never overwrite your actual name, so nickname, chat and tab-list mods keep working.
 
 **Item locking — gear gated by skill.** *(on by default)*
 Powerful weapons, tools and armour require a matching skill level. Hand a new player a netherite sword too early and they simply can't swing it — which makes progression mean something instead of being handed over by one lucky chest. Locked items say so in their tooltip, so nobody is left guessing. Not for your world? A single toggle (`enableItemLocks`) switches the whole system off.
-
----
-
-## Screenshots
-
-> _Placeholder — add before publishing:_
-> Skills overview · perk detail page · Powers panel · title selection · a locked-item warning
 
 ---
 
@@ -238,7 +231,7 @@ Full details for this and every previous release are in the [changelog](https://
 
 For a crash, please attach `logs/latest.log` and your mod list. For anything config-related, add `config/RunicSkills/runicskills.common.json5` too.
 
-**Translations.** The jar ships 17 language files, with English complete (`2,791` strings on Forge 1.20.1 / `2,790` on NeoForge 1.21.1) and the other sixteen carrying `593` (`592` on NeoForge) strings — about 21% — while Minecraft falls back to English for the rest. That gap is tracked in the repository rather than papered over, and translation pull requests are especially welcome.
+**Translations.** The jar ships 17 language files, with English complete (`2,821` strings on Forge 1.20.1 / `2,820` on NeoForge 1.21.1) and the other sixteen carrying `615` (`614` on NeoForge) strings — about 22% — while Minecraft falls back to English for the rest. That gap is tracked in the repository rather than papered over, and translation pull requests are especially welcome.
 
 ---
 
