@@ -31,6 +31,9 @@ final class FeatureMatrixDocument {
     private static final Path LANG = Path.of("src/main/resources/assets/runicskills/lang/en_us.json");
     private static final Path MODS_TOML = Path.of("src/main/resources/META-INF/mods.toml");
     private static final Pattern DEPENDENCY = Pattern.compile("modId\\s*=\\s*\"([a-z0-9_]+)\".*?versionRange\\s*=\\s*\"([^\"]+)\"", Pattern.DOTALL);
+    private static final Path TITLES = Path.of("src/main/java/com/otectus/runicskills/handler/HandlerTitlesConfig.java");
+    private static final Pattern TITLE = Pattern.compile("new TitleModel\\(\"([a-z0-9_]+)\",\\s*List\\.of\\(([^)]*)\\)");
+    private static final Pattern MOD_CONTENT = Pattern.compile("/([a-z0-9_]+:[a-z0-9_/]+?)/(?:equals|greater|less)");
     private static final Pattern FORMAT = Pattern.compile("%(?:\\d+\\$)?s");
 
     private final JsonObject lang;
@@ -51,7 +54,8 @@ final class FeatureMatrixDocument {
 
     private String write() throws IOException {
         integrations();
-        for (FeatureKind kind : FeatureKind.values()) features(kind);
+        for (FeatureKind kind : List.of(FeatureKind.PERK, FeatureKind.PASSIVE, FeatureKind.POWER)) features(kind);
+        titles();
         return out.toString();
     }
 
@@ -109,6 +113,7 @@ final class FeatureMatrixDocument {
             case PERK -> "Perks";
             case PASSIVE -> "Passives";
             case POWER -> "Powers";
+            case TITLE -> "Titles";
         };
         Map<Group, List<FeatureRule>> groups = new LinkedHashMap<>();
         for (FeatureRule rule : FeatureManifest.rules(kind)) {
@@ -120,7 +125,12 @@ final class FeatureMatrixDocument {
         plain.removeAll(inert);
 
         out.append("## ").append(title).append("\n\n");
-        groups.forEach((group, rules) -> group(kind, group, rules));
+        // Groups that need the same mods for different reasons share one heading.
+        groups.keySet().stream().collect(Collectors.groupingBy(FeatureMatrixDocument::heading, LinkedHashMap::new, Collectors.toList()))
+                .forEach((heading, sharing) -> {
+                    out.append("### ").append(heading).append("\n\n");
+                    sharing.forEach(group -> group(kind, group, groups.get(group)));
+                });
 
         out.append("### No dependency\n\nThese ").append(plain.size()).append(' ').append(title.toLowerCase(java.util.Locale.ROOT))
                 .append(" use vanilla and Runic Skills mechanics only and are never affected by the mod list:\n\n");
@@ -131,8 +141,24 @@ final class FeatureMatrixDocument {
         }
     }
 
+    /** Titles have no rules of their own: each one needs what its conditions name. */
+    private void titles() throws IOException {
+        Matcher matcher = TITLE.matcher(Files.readString(TITLES));
+        Map<String, String> needs = new LinkedHashMap<>();
+        while (matcher.find()) {
+            Matcher content = MOD_CONTENT.matcher(matcher.group(2));
+            while (content.find()) if (!content.group(1).startsWith("minecraft:")) needs.merge(matcher.group(1), "`" + content.group(1) + "`", (a, b) -> a + ", " + b);
+        }
+        out.append("## Titles\n\nA title needs the entities, items, blocks, statistics, advancements and dimensions its conditions name. ")
+                .append("While one of them does not exist, the title is hidden and cannot be earned. A title that was already earned is kept. ")
+                .append("These ").append(needs.size()).append(" built-in titles name content from other mods; all others need nothing:\n\n")
+                .append("| Title | Id | Needs |\n| :--- | :--- | :--- |\n");
+        needs.forEach((id, content) -> out.append("| ").append(name(FeatureKind.TITLE, id)).append(" | `").append(id)
+                .append("` | ").append(content).append(" |\n"));
+        out.append('\n');
+    }
+
     private void group(FeatureKind kind, Group group, List<FeatureRule> rules) {
-        out.append("### ").append(heading(group)).append("\n\n");
         out.append("- **Requires:** ").append(requires(kind, group)).append('\n');
         out.append("- **Otherwise:** ").append(otherwise(group)).append('\n');
         out.append("- **Why:** ").append(group.note()).append("\n\n");

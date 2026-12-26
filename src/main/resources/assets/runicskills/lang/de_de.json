@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "Wieder verfügbar. Klicke, um fortzufahren.",
   "tooltip.runicskills.feature.fallback": "Funktioniert ohne den Mod. %s",
   "message.runicskills.features_suspended": "Hier nicht mehr verfügbar, bleibt dir aber erhalten: %s",
-  "message.runicskills.features_resumed": "Wieder verfügbar: %s"
+  "message.runicskills.features_resumed": "Wieder verfügbar: %s",
+  "commands.runicskills.features.summary": "Funktionen: %1$s nativ, %2$s mit eigenständigem Verhalten, %3$s nicht verfügbar.",
+  "commands.runicskills.features.unknown": "Es gibt kein Talent, keine Passive, keine Kraft und keinen Titel namens %s.",
+  "commands.runicskills.features.native": "Verfügbar, es fehlt nichts."
 }

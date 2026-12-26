@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "Disponível de novo. Clique para retomar.",
   "tooltip.runicskills.feature.fallback": "Funciona sem o mod. %s",
   "message.runicskills.features_suspended": "Não está mais disponível aqui, mas foi mantido: %s",
-  "message.runicskills.features_resumed": "Disponível de novo: %s"
+  "message.runicskills.features_resumed": "Disponível de novo: %s",
+  "commands.runicskills.features.summary": "Recursos: %1$s nativos, %2$s com comportamento autônomo, %3$s indisponíveis.",
+  "commands.runicskills.features.unknown": "Não existe vantagem, passiva, poder ou título chamado %s.",
+  "commands.runicskills.features.native": "Disponível, não falta nada."
 }

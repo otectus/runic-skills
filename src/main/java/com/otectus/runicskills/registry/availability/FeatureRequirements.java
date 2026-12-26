@@ -29,10 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Requirements that datapacks add to features: {@code data/<namespace>/feature_requirements/*.json}.
  *
- * <p>A file holds {@code perks}, {@code passives} and {@code powers} objects, each mapping a feature
+ * <p>A file holds {@code perks}, {@code passives}, {@code powers} and {@code titles} objects, each mapping a feature
  * id to its requirements. A pack can only add requirements or switch a feature off. It cannot lift a
  * built-in one, because a feature whose integration is missing has nothing to run. Several files may
- * name the same feature; all of them apply. The format is documented in {@code docs/PACK_AUTHORS.md}.
+ * name the same feature; all of them apply. The format is documented in {@code docs/FEATURE_AVAILABILITY.md}.
  */
 public final class FeatureRequirements {
 
@@ -155,10 +155,11 @@ public final class FeatureRequirements {
                 case "perks" -> FeatureKind.PERK;
                 case "passives" -> FeatureKind.PASSIVE;
                 case "powers" -> FeatureKind.POWER;
+                case "titles" -> FeatureKind.TITLE;
                 default -> null;
             };
             if (kind == null) {
-                if (!field.startsWith("_")) errors.add("unknown field \"" + field + "\"; use perks, passives or powers");
+                if (!field.startsWith("_")) errors.add("unknown field \"" + field + "\"; use perks, passives, powers or titles");
                 continue;
             }
             if (!root.get(field).isJsonObject()) {

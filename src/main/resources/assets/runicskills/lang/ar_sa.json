@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "متاح مجددا. انقر للاستئناف.",
   "tooltip.runicskills.feature.fallback": "يعمل بدون المود. %s",
   "message.runicskills.features_suspended": "لم يعد متاحا هنا، لكنه محفوظ لك: %s",
-  "message.runicskills.features_resumed": "متاح مجددا: %s"
+  "message.runicskills.features_resumed": "متاح مجددا: %s",
+  "commands.runicskills.features.summary": "الميزات: %1$s أصلية، %2$s تعمل بسلوكها المستقل، %3$s غير متاحة.",
+  "commands.runicskills.features.unknown": "لا توجد ميزة أو قدرة سلبية أو قوة أو لقب باسم %s.",
+  "commands.runicskills.features.native": "متاح، ولا ينقصه شيء."
 }

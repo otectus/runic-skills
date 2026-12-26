@@ -5,9 +5,11 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -86,7 +88,7 @@ public final class MockPlayers {
         CHANNELS.put(profile.getId(), new EmbeddedChannel(connection));
         // The listener's constructor assigns itself to player.connection.
         new ServerGamePacketListenerImpl(level.getServer(), connection, player);
-        return player;
+        return withoutRandomCrits(player);
     }
 
     /**
@@ -113,6 +115,20 @@ public final class MockPlayers {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         CHANNELS.put(profile.getId(), new EmbeddedChannel(connection));
         level.getServer().getPlayerList().placeNewPlayer(connection, player);
+        return withoutRandomCrits(player);
+    }
+
+    /**
+     * Apothic Attributes gives every attacker a 5% critical hit chance, rolled on the damage events
+     * that tests post themselves, so a test of an exact amount would fail one run in twenty. A test
+     * that wants crits sets the chance itself.
+     */
+    private static ServerPlayer withoutRandomCrits(ServerPlayer player) {
+        var critChance = ForgeRegistries.ATTRIBUTES.getValue(
+                new ResourceLocation("attributeslib", "crit_chance"));
+        if (critChance != null && player.getAttribute(critChance) != null) {
+            player.getAttribute(critChance).setBaseValue(0);
+        }
         return player;
     }
 

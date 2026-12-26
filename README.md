@@ -9,10 +9,10 @@ See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_S
 
 - **Start here**: [Documentation Index](docs/README.md) · [Getting Started](docs/GETTING_STARTED.md) · [FAQ & Troubleshooting](docs/FAQ.md)
 - **Gameplay guides**: [Skills, Perks & Passives](docs/SKILLS_AND_PROGRESSION.md) · [Powers & Titles](docs/POWERS_AND_TITLES.md) · [Equipment & Progression Gates](docs/EQUIPMENT_GATES.md) · [Mod Integrations](docs/INTEGRATIONS.md)
-- **Server & pack makers**: [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility & Ports](docs/COMPATIBILITY.md) · [Pack Authors & Datapacks](docs/PACK_AUTHORS.md) · [Java API & Events](docs/API_EVENTS.md) · [KubeJS Integration](docs/KUBEJS.md)
+- **Server & pack makers**: [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility & Ports](docs/COMPATIBILITY.md) · [Feature Availability](docs/FEATURE_AVAILABILITY.md) · [Pack Authors & Datapacks](docs/PACK_AUTHORS.md) · [Java API & Events](docs/API_EVENTS.md) · [KubeJS Integration](docs/KUBEJS.md)
 2.2.2 carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
 
-**2.5.3:** stops debug-log spam: routine server status refreshes no longer log a stack-wire rejection every five seconds, and unresolvable title conditions are reported once instead of every ten seconds per player. Protocol `22` requires updating both clients and servers.
+**2.5.3:** offers only the perks, passives, Powers and titles that work with the mods on your server. When a mod is removed, what depended on it is suspended and returns with the mod. Nine features have a standalone behaviour instead ([what each one needs](docs/FEATURE_AVAILABILITY.md)). Also stops log spam from routine server status refreshes and from titles that name missing content. Protocol `22` requires updating both clients and servers.
 
 **2.5.2:** adds **ParCool `3.4.3.3`** optional action gating and stamina passives alongside **ParCool `4.0.2.0`** Skill Tree takeover (`parcool_castaway` and `parcool_fast_run_speed` kept cleanly dormant on `3.4.3.3` with `4 -> 3 -> 4` saved rank retention); integrates **Epic Fight** (`20.15.5`) and **Official Epic ParCool** coexistence (pre-stamina attack/skill/guard item gates, mid-swing swap backstop, multi-target sweep primary-proc deduplication, `DodgeSuccess` -> *Phantom Strike*, *Titan's Grip* two-handed support, and single stamina pool arbitration); adds localized `perkSwapCooldownTicks` tooltips, footer countdown badge, rate-limited notices, and live `/skillsreload` clamping across all 17 locales; classifies Dungeons And Combat scepters as spell foci; and expands `/skills integrations status|validate|dump`. Protocol **21** + `runicskills:stack_wire`.
 
@@ -231,7 +231,7 @@ Every root command is also mirrored under `/runicskills <command>`. See [`docs/C
 | `/skills locks representation` | `0` | Inspect active stack-count owner, participants, verified hooks, bounds, and `runicskills:stack_wire` signature. |
 | `/skills locks explain\|coverage\|preview\|apply-preview\|audit` | OP `2` | Explain winning gate layers, preview/freeze automatic gates, or export `debug/runicskills-locks.json`. |
 | `/skills packmule status\|normalize\|retry [player]` | `0` (`2` for others) | Inspect Pack Mule rank/deferral, normalize oversized stacks, or retry unresolved recovery entries. |
-| `/skills integrations status\|inspect hand` | `0` | View active/disabled/omitted integrations (`validate`, `dump`, `explain`, and NeoForge `report` require OP `2`). |
+| `/skills integrations status\|features [id]\|inspect hand` | `0` | View active/disabled/omitted integrations, and which perks, passives, Powers and titles work here or why not (`validate`, `dump`, `explain`, and NeoForge `report` require OP `2`). |
 | `/listskills <player>` | OP `2` | Dump all ten skill levels and combined global level for a player. |
 | `/skillsreload` | OP `2` | Re-read all `config/RunicSkills/*.json5` configs, rebuild locks/auto-gates, clamp active `perkSwapCooldownTicks` timers, and sync clients live. |
 | `/respec [player]` | `0` self / OP `2` other | Full progression reset: every skill back to `1`, all passives, perks, Powers, and cooldowns cleared. |
@@ -253,16 +253,18 @@ Configuration surfaces (all five live under `config/RunicSkills/`):
 4. **Convergence items** (`config/RunicSkills/runicskills.convergence-items.json5`) — `convergenceItemList` for Fortune's *Convergence* perk.
 5. **Client config** (`config/RunicSkills/runicskills-client.toml`) — Forge `ForgeConfigSpec` / NeoForge `ModConfigSpec`. Covers HUD overlays, sort orders, Powers VFX & accessibility settings, inventory tab placement, and Legendary Tabs / CustomNPCs tab options.
 
-After editing any `.json5` config file in-world, apply it with `/skillsreload` (no restart needed) — this re-reads every config file, clamps active swap cooldowns, and re-syncs to clients. Datapacks (`data/<ns>/runicskills/gates/`, `tconstruct_rules/`, `recycling/`, `skill_visuals/`, `perk_groups/`, `powers/`) reload via `/reload`. See [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) and [`docs/PACK_AUTHORS.md`](docs/PACK_AUTHORS.md).
+After editing any `.json5` config file in-world, apply it with `/skillsreload` (no restart needed) — this re-reads every config file, clamps active swap cooldowns, and re-syncs to clients. Datapacks (`data/<ns>/runicskills/gates/`, `tconstruct_rules/`, `recycling/`, `skill_visuals/`, `perk_groups/`, `powers/`, `feature_requirements/`) reload via `/reload`. See [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) and [`docs/PACK_AUTHORS.md`](docs/PACK_AUTHORS.md).
 
 ### Disabling vs. hiding perks, passives & powers
 
 These are **two separate controls** in the common config, and it's worth understanding the difference:
 
 - **Disable** — `disabledPerks`, `disabledPassives`, `disabledPowers` (lists of registry names, e.g. `"berserker"` or `"runicskills:berserker"`). A disabled entry is **blocked**: perks can't be enabled/ranked up, passives can't be leveled and lose their attribute modifier, powers can't be equipped. By default the entry is still **shown** in the UI (locked/greyed) so players can see it exists but is unavailable.
-- **Hide** — `hideDisabledPerks`, `hideDisabledPassives`, `hideDisabledPowers` (booleans, default `false`). When a hide flag is `true`, entries in the *corresponding* `disabled*` list are omitted from the UI. **Equipped Powers remain visible until unequipped**, so their slots can always be reclaimed. A missing-addon recovery control also frees slots belonging to unavailable Powers. Hiding never changes server enforcement. Leaving these off shows disabled entries as locked.
+- **Hide** — `hideDisabledPerks`, `hideDisabledPassives`, `hideDisabledPowers` (booleans, default `false`). When a hide flag is `true`, entries in the *corresponding* `disabled*` list are omitted from the UI. **Equipped Powers remain visible until unequipped**, so their slots can always be reclaimed. Hiding never changes server enforcement. Leaving these off shows disabled entries as locked.
 
 Both are server-authoritative and synced to clients on join, so a dedicated server decides what its players can do *and* see. Apply changes with `/skillsreload`. Op-level admin commands like `/powers list` deliberately keep showing disabled entries (marked `[disabled]`) so operators retain full visibility.
+
+**Features of a missing mod are a third case.** They are always hidden, whatever these settings say, unless a player already owns them. Those are suspended, use no budget or slot, and return with the mod. See [Feature Availability](docs/FEATURE_AVAILABILITY.md).
 
 ### Disabling item locking
 
@@ -492,8 +494,8 @@ you spend a scarce slot on it unknowingly. The full list is in
 - **0 Powers are `INERT`.** All `115` Powers have dispatchers (`105` `FULL`, `10` `APPROXIMATE`). All nineteen previously unimplemented Iron's Spells school Powers now execute via `IronsSpellbooksSchoolPowerDispatcher`. See [`docs/POWERS_AND_TITLES.md`](docs/POWERS_AND_TITLES.md) for the complete status table.
 - **10 Powers are `APPROXIMATE`.** Each ships a documented substitution for part of its design (due to upstream Iron's Spells `3.16.3` API limits), is badged in the Powers panel, and **has had its tooltip rewritten to describe the lever that actually ships**. An approximation you are told about is a design decision; one you are not told about is a bug.
 - **Perks: none.** That backlog is closed and `PerkEffectCoverageTest` fails the build if it reopens.
-- **Content gated on an absent mod** is resolved from the runtime mod list and hidden, never advertised as available.
-- **Non-English locales are partially translated (`593` of `2,791` keys on Forge 1.20.1 / `592` of `2,790` on NeoForge 1.21.1 across 16 locales — ~21%).** Minecraft falls back to English for the rest, so nothing renders as a raw key, and `checkLangParity` keeps the gap declared rather than silent.
+- **Content gated on an absent mod** is hidden and cannot be selected, never advertised as available. Without other mods, `299` perks, `21` passives and `25` Powers work.
+- **Non-English locales are partially translated (`612` of `2,821` keys on Forge 1.20.1 / `611` of `2,820` on NeoForge 1.21.1 across 16 locales — ~22%).** Minecraft falls back to English for the rest, so nothing renders as a raw key, and `checkLangParity` keeps the gap declared rather than silent.
 
 ## Reporting bugs
 

@@ -16,7 +16,7 @@ Runic Skills adds a server-authoritative RPG progression layer to Minecraft with
 
 ### Optional & Supporting Mods
 
-Runic Skills requires only Forge/NeoForge and vanilla Minecraft to run (`314` unconditional perk registrations — `282` core + `32` four-mod Simply Swords / Simply More / T.O. / Tide unconditional entries — plus `235` conditional perks = `549` total, alongside `21` core passives out of `41` total). Installing any supported companion mod expands the perk, passive, Power, and gate catalogue automatically:
+Runic Skills requires only Forge/NeoForge and vanilla Minecraft to run. Without other mods you get `299` of the `549` perks, `21` of the `41` passives and `25` of the `115` Powers; the rest stay hidden, because they would do nothing. Installing any supported companion mod expands the perk, passive, Power, and gate catalogue automatically ([what each feature needs](FEATURE_AVAILABILITY.md)):
 
 | Mod | Side | Role |
 | :--- | :--- | :--- |

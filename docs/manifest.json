@@ -128,6 +128,15 @@
       "section": "players",
       "order": 13,
       "summary": "Troubleshooting answers for leveling, Pack Mule cargo limits, Mantle pins, Powers slots, automatic gates, and bug reports."
+    },
+    {
+      "file": "FEATURE_AVAILABILITY.md",
+      "slug": "runic-skills-feature-availability",
+      "title": "Runic Skills: Feature Availability",
+      "nav_title": "Feature Availability",
+      "section": "pack-makers",
+      "order": 14,
+      "summary": "What every perk, passive, Power and title needs, what happens without it, how removed mods affect existing worlds, and the datapack format for extra requirements."
     }
   ]
 }

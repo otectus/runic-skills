@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
 
 public class TitleModel {
     // @SerializedName alternates let plain Gson read both the current Pascal-case format AND
@@ -50,6 +51,7 @@ public class TitleModel {
      */
     public void bind(Title title) {
         _title = title;
+        title.define(this);
     }
 
     public TitleModel() {
@@ -161,6 +163,21 @@ public class TitleModel {
         return _parsedConditions;
     }
 
+    /**
+     * Why nobody can earn this title on this server, or {@code null}. A title that is given to
+     * everyone needs nothing. A malformed condition is not reported here; it is logged when parsed.
+     */
+    @org.jetbrains.annotations.Nullable
+    public FeatureAvailability problem() {
+        if (Default) return null;
+        for (Parsed condition : parsedConditions()) {
+            if (condition == null) continue;
+            FeatureAvailability problem = condition.impl().problem(condition.parts().variable(), condition.parts().expected());
+            if (problem != null) return problem;
+        }
+        return null;
+    }
+
     public boolean CheckRequirements(ServerPlayer serverPlayer) {
 
         // If the title should be given by default then lets ignore conditions.
@@ -195,7 +212,7 @@ public class TitleModel {
     }
 
     public RegistryObject<Title> registry(DeferredRegister<Title> TITLES) {
-        _title = register(TitleId, Default);
+        bind(register(TitleId, Default));
         return TITLES.register(TitleId, () -> _title);
     }
 

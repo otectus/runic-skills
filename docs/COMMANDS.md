@@ -116,6 +116,7 @@ Inspect and manage item, block, spell, and Universal Automatic Gates.
 | Subcommand | Perm | Effect |
 | :--- | :---: | :--- |
 | `/skills integrations status` | `0` | Prints active/unavailable/disabled/omitted status for loaded mod integrations (including ParCool `v3_verified` / `v4_verified` / `unsupported_version` hook counts, Epic Fight / Epic ParCool coexistence summaries, and on 1.21.1 NeoForge `EXCLUDED` rows for `OmittedIntegrations`) |
+| `/skills integrations features [id]` | `0` | Without an id, counts the perks, passives, Powers and titles that are native, use a standalone fallback or are unavailable, with one line per cause. With an id, gives the state and reason for that feature. See [Feature Availability](FEATURE_AVAILABILITY.md) |
 | `/skills integrations validate` | `2` | Runs strict compatibility checks and prints granular capability & hook-verification evidence (`parcool.*` and `epicfight.*` entries alongside four-mod capabilities) |
 | `/skills integrations dump` | `2` | Writes detailed integration diagnostics (including `parcool` and `epicfight` capability objects, with zero private player data) to `debug/runicskills-integrations.json` |
 | `/skills integrations explain <player> <action>` | `2` | Explains how active integration rules evaluate `<action>` on `<player>`'s held item |

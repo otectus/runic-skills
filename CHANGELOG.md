@@ -1,18 +1,38 @@
 # Changelog
 
-## [2.5.3] - 2026-12-26 — Log spam fixes
+## [2.5.3] - 2026-12-26 — Dependency-aware perks, passives, Powers and titles, and log spam fixes
+
+### Added
+- **Only features that work are offered.** Each perk, passive, Power and title now checks that the mod it works with is installed, supported, switched on and running. If not, it is hidden and cannot be unlocked, equipped, earned or granted, and it costs nothing. The server decides, so a client with other mods sees the same choices.
+- **Removing a mod no longer costs you your choices.** Perks and Powers that needed it are suspended with a chat message, and return with the same rank or slot when the mod is back. Passives keep their level. Nothing is refunded, and titles you earned stay yours.
+- **Nine features work without their mod.** Spell Amplifier, Spell Dodge, Brutal Swing, Nourishing Meal, Comfort Food, Catch of the Day, Angler's Insight, Angler's Luck and Folded Space do something of their own when it is missing. The tooltip describes the version you have.
+- **Eighteen perks no longer need a mod at all**, because their effect never used one. They include Siege Breaker, Mythical Berserker, Dragon Rider, Farmer's Hand, Mana Shield, Hearty Feast and Summoner.
+- **`/skills integrations features [id]`** shows what works on this server, and why the rest does not.
+- **Datapack requirements.** `data/<namespace>/feature_requirements/*.json` can add mod or item requirements to any perk, passive, Power or title, or switch it off. Mistakes are logged by file and entry.
+- **For addon authors:** `Availability.declare` adds such a condition in code.
+- **Translated messages.** The reasons, tooltips, chat messages and command replies for unavailable features are translated in all 16 other languages. The descriptions of the nine standalone versions are English only.
+- [`docs/FEATURE_AVAILABILITY.md`](docs/FEATURE_AVAILABILITY.md) lists what every feature needs and does without it.
 
 ### Fixed
+- **An optional mod with a changed internal class could stop the game from loading.** Now only the features that use it become unavailable, and the log has the cause.
+- **Gem-Threaded Armor kept its bonus** after the perk was switched off, until the player changed equipment.
 - **Stack-wire log spam every five seconds.** With debug logging on, a server wrote `stack-wire negotiation rejected absent/vanilla peer` every five seconds, even with nobody connected. Forge asks every channel whether it is required each time it refreshes the server status, and Runic Skills logged each of those questions as a refused connection. They are now answered without logging.
 - **Repeated mismatch warnings on the multiplayer screen.** A listed server running a different Runic Skills version or different stack-size mods warned again on every refresh. Each mismatched version is now logged once per session.
-- **Title condition errors every ten seconds per player.** A title that referred to an advancement, item, block, stat or skill missing from the server logged an error on every title check. Each is now logged once per session. The title still cannot be earned until the missing content exists.
+- **Title condition errors every ten seconds per player.** A title that referred to an advancement, item, block, entity or stat missing from the server logged an error on every title check. A title for a mod that is not installed is now hidden without logging. If the mod is installed but the content is not, which is probably a typing mistake, it is logged once per session.
 - **Other repeating warnings.** Failures reading a crafting adjustment, an equipment adapter, Iron's Spells spell metadata, the Apprentice's Codex dispenser policy or MCA: Reputation standing are now logged once per cause instead of on every craft, cast or check.
 
 ### Changed
+- **Four armor perks now need the armor they are named after.** Dragonhide needs dragonsteel, Dragon Scale Armor needs dragon scale armor, Myrmex Carapace needs myrmex armor and Fantasy Fortitude needs a Fantasy Armor piece. They used to work whatever you wore.
+- **Spell perks now tell spells apart.** Spell Amplifier, Spell Dodge, Enchanted Missiles and Mystic Shield cover the spells of Iron's Spells and Ars Nouveau. Elemental Master also covers Iron's fire, ice and lightning spells. Eldritch Power covers only eldritch spells, and Spell Shield only Ars Nouveau spells; both used to cover all plain magic damage.
+- **Dragon Breath Shield** reduces dragon breath, and no longer all fire damage.
+- **Brutal Swing** also covers two-handed weapons when Better Combat, Epic Fight or Spartan Weaponry is installed.
+- **Lingering Grace and Arcane Riposte** shorten the cooldown of your next Iron's spell. They used to shorten the cooldowns of your other Powers.
+- **Folded Space** returns the ender pearl only without Iron's Spells. With it, your next teleport spell costs half mana.
+- **Corrected descriptions.** Thirty-four perk and Power descriptions now say what the feature does. Potion Mastery, Apothecary, Runic Fortification and Obsidian Skin, for example, named items they never needed.
 - Mismatch warnings now name the channel, both versions and what to change. A server still logs every client it refuses for a version mismatch.
 
 ### Compatibility
-- Network protocol **22** adds feature availability sync. Update both clients and servers to 2.5.3. Stack-wire signatures, saves and settings are unchanged.
+- Network protocol **22** adds feature availability sync. Update both clients and servers to 2.5.3. Stack-wire signatures and settings are unchanged. Existing worlds load as they are.
 
 ## [2.5.2] - 2026-12-25 — ParCool 3.4.3.3 & Epic Fight interoperability, perk swap cooldown UI feedback, Dungeons And Combat scepter classification & granular diagnostics
 

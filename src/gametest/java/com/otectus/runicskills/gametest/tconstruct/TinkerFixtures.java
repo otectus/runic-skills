@@ -218,6 +218,15 @@ public final class TinkerFixtures {
     }
 
     /**
+     * Raises every skill to its cap, so the material-tier gates that are on by default
+     * ({@code enableTConstructLockItems}) let the player use the tool under test.
+     */
+    static void masterEverySkill(ServerPlayer player) {
+        int cap = HandlerCommonConfig.HANDLER.instance().skillMaxLevel;
+        for (var skill : RegistrySkills.getCachedValues()) capabilityOf(player).setSkillLevel(skill, cap);
+    }
+
+    /**
      * Takes the perk back off a player.
      *
      * <p>Needed by the add-on tests, whose "without the perk" half runs against a genuinely

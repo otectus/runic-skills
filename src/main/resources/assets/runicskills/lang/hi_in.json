@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "फिर से उपलब्ध। जारी रखने के लिए क्लिक करें।",
   "tooltip.runicskills.feature.fallback": "मॉड के बिना काम करता है। %s",
   "message.runicskills.features_suspended": "यहाँ अब उपलब्ध नहीं, पर आपके लिए सुरक्षित: %s",
-  "message.runicskills.features_resumed": "फिर से उपलब्ध: %s"
+  "message.runicskills.features_resumed": "फिर से उपलब्ध: %s",
+  "commands.runicskills.features.summary": "सुविधाएँ: %1$s मूल रूप में, %2$s अपने स्वतंत्र व्यवहार के साथ, %3$s अनुपलब्ध।",
+  "commands.runicskills.features.unknown": "%s नाम का कोई पर्क, पैसिव, पावर या उपाधि नहीं है।",
+  "commands.runicskills.features.native": "उपलब्ध है, कुछ भी कमी नहीं है।"
 }

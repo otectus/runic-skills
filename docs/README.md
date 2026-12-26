@@ -20,6 +20,7 @@ Welcome to the official documentation for **Runic Skills** (`1.20.1 Forge 2.5.3`
 | [Commands](COMMANDS.md) | Complete reference for all 9 root commands, `/runicskills` aliases, nested subcommands, arguments, and permissions. |
 | [Configuration](CONFIGURATION.md) | File paths in `config/RunicSkills/`, server sync, reload timing, and every progression, gate, client, and integration key. |
 | [Compatibility & Ports](COMPATIBILITY.md) | Loader/version matrix, companion version pins (Mantle, Immersive 1.1.0), and 1.21.1 NeoForge port & world migration notes. |
+| [Feature Availability](FEATURE_AVAILABILITY.md) | What every perk, passive, Power and title needs, what it does without that mod, what happens to existing worlds, and how a datapack adds requirements. |
 | [Pack Authors & Datapacks](PACK_AUTHORS.md) | Copy-pasteable JSON schemas for typed gates, Tinkers rules, recycling, visuals, tags, FTB Quests tasks, and lock freezing. |
 | [Powers UI Sprites](POWERS_UI_SPRITES.md) | Texture atlas coordinates, nine-slice borders, and state regions for `powers_button.png` and `powers_menu.png`. |
 | [Java API & Forge Events](API_EVENTS.md) | Event bus reference (`SkillLevelUpEvent`, `PerkToggleEvent`, `TitleEarnedEvent`) and safe progression hooks for addon authors. |

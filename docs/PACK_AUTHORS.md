@@ -18,10 +18,11 @@ This guide covers every datapack schema, tag, loot modifier, config-list syntax,
 | **`runicskills/skill_visuals/*.json`** | Static icon & background overrides per skill (`SkillVisualsReloadListener`, `128` files / `64 KiB` max) | Yes (synced via `SkillVisualsSyncCP`) |
 | **`perk_groups/*.json`** | Mutual-exclusion / capped perk groups (`PerkGroupsReloadListener`, `256 KiB` max) | Yes (synced via `PerkGroupsSyncCP`) |
 | **`powers/*.json`** | Power `required_skill_level`, `icd_ticks`, and `values` overrides (`PowerOverridesReloadListener`) | Per-file (synced via `PowerOverridesSyncCP`) |
+| **`feature_requirements/*.json`** | Extra mod or item requirements for perks, passives, Powers and titles, or switching them off (`FeatureRequirementsReloadListener`) | Per-entry (synced via `FeatureAvailabilityCP`) |
 | **`tags/items/...`, `tags/blocks/...`, `tags/damage_type/...`, `tags/worldgen/structure/...`** *(1.20.1)* | Auto-gate exclusions, workstations, tool eligibility, magic resistance, guard bypass, dungeons | Standard MC tags |
 
 > [!IMPORTANT]
-> **1.21.1 NeoForge Datapack Path Differences**: Vanilla-aligned folders drop the plural `s` in MC 1.21 (`tags/item/...`, `tags/block/...`, `recipe/...`, `loot_table/...`), and Forge global loot modifiers move to `data/neoforge/loot_modifiers/global_loot_modifiers.json`. Runic Skills' own custom folders (`data/<ns>/runicskills/gates/`, `data/<ns>/runicskills/recycling/`, `data/<ns>/runicskills/skill_visuals/`, `data/<ns>/perk_groups/`, `data/<ns>/powers/`) keep the same paths.
+> **1.21.1 NeoForge Datapack Path Differences**: Vanilla-aligned folders drop the plural `s` in MC 1.21 (`tags/item/...`, `tags/block/...`, `recipe/...`, `loot_table/...`), and Forge global loot modifiers move to `data/neoforge/loot_modifiers/global_loot_modifiers.json`. Runic Skills' own custom folders (`data/<ns>/runicskills/gates/`, `data/<ns>/runicskills/recycling/`, `data/<ns>/runicskills/skill_visuals/`, `data/<ns>/perk_groups/`, `data/<ns>/powers/`, `data/<ns>/feature_requirements/`) keep the same paths.
 
 ---
 
@@ -183,6 +184,26 @@ Tune any registered Power's governing skill level requirement, internal cooldown
 
 ---
 
+## Feature Requirements (`data/<ns>/feature_requirements/*.json`)
+
+Runic Skills already withdraws every perk, passive, Power and title whose mod is missing, so a pack does not need rules for that. Use this file to add requirements of your own or to switch a feature off:
+
+```json
+{
+  "perks": {
+    "berserker": { "all_of": ["farmersdelight"] },
+    "cleave": { "items": ["#minecraft:axes"], "reason": "Needs an axe from the smithing chapter." }
+  },
+  "titles": {
+    "warden_slayer": { "enabled": false }
+  }
+}
+```
+
+Players who already have a feature that a datapack takes away keep it suspended, and get it back when the requirement is met. A datapack cannot lift a built-in requirement. [Feature Availability](FEATURE_AVAILABILITY.md#adding-requirements-in-a-datapack) has every field and the error handling. Check the result with `/skills integrations features <id>`.
+
+---
+
 ## Data Tags Reference
 
 | Registry / Tag Path (`data/runicskills/tags/...`) | Purpose |
@@ -196,6 +217,9 @@ Tune any registered Power's governing skill level requirement, internal cooldown
 | `blocks/dirt`, `blocks/obsidian`, `blocks/paths` | Block sets recognized by Building/Excavation perks |
 | `damage_type/affected_by_magic_resistance` | Damage types reduced by Magic's `Magic Resistance` passive (`magic`, `indirect_magic`, `dragon_breath`, `wither`, `wither_skull`, `sonic_boom`) |
 | `damage_type/bypasses_guard` | Damage types that bypass Runic Guard buffs (`#minecraft:bypasses_invulnerability`, `#minecraft:bypasses_effects`) |
+| `damage_type/spell_damage` | What counts as spell damage for spell perks and for Spell Amplifier without a magic mod: vanilla `magic` and `indirect_magic`, `#forge:is_magic`, and Ars Nouveau and Iron's Spells types |
+| `damage_type/elemental_damage`, `damage_type/eldritch_damage` | Fire, lightning and freezing damage with Iron's matching schools; Iron's eldritch damage |
+| `items/standalone_meals` *(1.21.1: `item/standalone_meals`)* | Meals that Nourishing Meal and Comfort Food work on without a cooking mod (`5` vanilla stews, soups and pies) |
 | `worldgen/structure/dungeons` | Structure set (`11` vanilla structures built-in) recognized by dungeon loot/exploration perks |
 
 ---
@@ -214,6 +238,7 @@ Tune any registered Power's governing skill level requirement, internal cooldown
   - `Advancement/minecraft:story/mine_stone/equals/true`
   - `Special/dimension/equals/minecraft:the_nether`
   - Supported condition types (`HandlerConditions`): `Skill`, `GlobalLevel`, `Stat`, `Advancement`, `Special` *(dimension checks)*, `EntityKilled`, `EntityKilledBy`, `BlockMined`, `ItemCrafted`, `ItemUsed`, `ItemBroken`, `ItemPickedUp`, `ItemDropped`, and `StandingTier` (alias `standing_tier`, MCA: Reputation).
+  - A title whose condition names an entity, item, block, statistic, advancement or dimension that does not exist is hidden and cannot be earned until it does. The log names it once if the namespace belongs to an installed mod, because that is probably a typing mistake.
 
 ### FTB Quests Integration (`runicskills:*` Task Types)
 
@@ -237,6 +262,6 @@ When FTB Quests is installed, Runic Skills registers 6 reactive quest task types
 ## World Upgrades, Scripting & Uninstalling
 
 - **KubeJS & Java APIs**: See [KubeJS Integration](KUBEJS.md) and [Java API & Forge Events](API_EVENTS.md) for server/startup script recipes, locks, and custom Java integrations.
-- **Disabling Content Without Breaking Saves**: Prefer setting `<perk>RequiredLevel = -1` or adding entries to `disabledPerks` / `disabledPowers` / `disabledPassives` in `runicskills.common.json5`. Existing player NBT IDs stay valid and dormant instead of missing on login.
+- **Disabling Content Without Breaking Saves**: Features of a mod you do not ship are withdrawn on their own. For the rest, prefer setting `<perk>RequiredLevel = -1` adding entries to `disabledPerks` / `disabledPowers` / `disabledPassives` in `runicskills.common.json5`, or a [feature requirements](#feature-requirements-datansfeature_requirementsjson) file. Existing player NBT IDs stay valid and dormant instead of missing on login.
 - **Upgrading 1.20.1 Forge -> 1.21.1 NeoForge**: Worlds migrate automatically via `LegacyForgeImport`; see [Compatibility & Ports](COMPATIBILITY.md#1211-neoforge-port-notes-252).
 - **Removing the Mod**: Player skills, passives, perks, Powers, and titles are stored inside Runic Skills' capability/attachment data; extended Pack Mule stacks should be normalized with `/skills packmule normalize` before uninstalling on `1.20.1` if items above vanilla stack size remain in inventories.

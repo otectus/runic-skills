@@ -12,12 +12,13 @@ This guide covers version compatibility, companion mod pins, stack-count coexist
 | **Minecraft / Loader** | `1.20.1` / Forge `[47,)` (`47.4.23`) | `1.21.1` / NeoForge `21.1.265` |
 | **Java Runtime** | Java `17` | Java `21` |
 | **Network Protocol** | `PROTOCOL_VERSION = 22` + `runicskills:stack_wire` | `PROTOCOL_VERSION = 23` + `runicskills:stack_wire` |
-| **Registered Perks** | `549` (`314` unconditional + `235` conditional) | `549` (`41` passives, `115` Powers) |
+| **Registered Perks** | `549` (all always registered; [each one is offered only where it works](FEATURE_AVAILABILITY.md)) | `549` (`41` passives, `115` Powers) |
 | **Client Config UI** | YACL `3.5.0+1.20.1-forge` (optional) | `YACL 3.8.2+1.21.1-neoforge` (optional) |
 
 ### Client-Server Registry & Packet Authority
 
 - Custom registries (`runicskills:perks`, `runicskills:passives`, `runicskills:powers`, `runicskills:titles`, `runicskills:skills`) intentionally use **`disableSync()`** at login handshake so differing client/server `.json5` tuning never breaks multiplayer logins or shifts numerical IDs in save data.
+- Since `2.5.3`, the server also decides which features work with its mods and sends the result to clients (`FeatureAvailabilityCP`). A client with other optional mods sees what the server can run.
 - Since `2.0.0`, perks register unconditionally and negative `<perk>RequiredLevel` values act as runtime state (`Perk.isEnabled`), keeping save IDs valid across pack updates.
 - Authoritative gameplay settings, perks, passives, item locks, skill visuals, perk groups, and power overrides synchronize after login and on `/skillsreload` via Runic Skills' own packets (`GameplayConfigCP`, `ConfigSyncCP`, `SyncSkillCapabilityCP`, `PerkGroupsSyncCP`, `SkillVisualsSyncCP`, `PowerOverridesSyncCP`).
 - **Early Stack-Wire Handshake (`runicskills:stack_wire`):** Both loaders negotiate an early stack-wire signature (`StackRepresentationProvider.wireProtocolSignature()`) during login/configuration before play-phase inventory packets exchange. Clients and servers using incompatible stack-count providers fail cleanly at connect instead of corrupting packet streams.
@@ -118,6 +119,12 @@ Loading an older **1.20.1 Forge** world in **1.21.1 NeoForge** runs automatic on
 | **Integration Diagnostics** | `/skills integrations status\|validate\|dump` | Adds **`/skills integrations report`** (`debug/runicskills-integration-status.json`, including `stack_representation_detail`, `parcool_detail`, and `epicfight_detail`) |
 | **Tinkers Command & Panel** | Full focus/inspect/compat handlers + `TinkerStationPanel` layout/JEI exclusion | `/skills tinkers ...` remains parseable but reports Tinkers as **`EXCLUDED`** (Tinkers' Construct has no 1.21.1 NeoForge release) |
 | **Release Parity (`2.5.3`)** | `2.5.3` (`PROTOCOL_VERSION = 22` + `runicskills:stack_wire`) | `2.5.3` (`PROTOCOL_VERSION = 23` + `runicskills:stack_wire`; full parity except deliberately omitted 1.20.1-only mods) |
+
+### Adding and Removing Mods in an Existing World
+
+Runic Skills keeps working when an optional mod is removed. Perks and Powers that needed it are suspended, keep their rank or place in the loadout, and return when the mod does. Nothing is refunded. [Feature Availability](FEATURE_AVAILABILITY.md#existing-worlds) has the details.
+
+Minecraft 1.20.1 itself refuses to load a world whose `level.dat` lists a dimension of a mod that is gone, such as the pocket dimension of Iron's Spells. That happens before Runic Skills loads any data. Make a backup before you remove a mod that adds a dimension.
 
 ### Omitted Mod Families on 1.21.1 (`OMITTED_INTEGRATION`)
 

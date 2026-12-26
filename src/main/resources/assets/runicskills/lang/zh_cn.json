@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "已重新可用。点击以恢复。",
   "tooltip.runicskills.feature.fallback": "无需该模组即可生效。%s",
   "message.runicskills.features_suspended": "在此处不再可用,已为你保留:%s",
-  "message.runicskills.features_resumed": "已重新可用:%s"
+  "message.runicskills.features_resumed": "已重新可用:%s",
+  "commands.runicskills.features.summary": "功能:%1$s 项原生可用,%2$s 项以独立方式生效,%3$s 项不可用。",
+  "commands.runicskills.features.unknown": "没有名为 %s 的专长、被动、能力或称号。",
+  "commands.runicskills.features.native": "可用,没有缺少任何内容。"
 }

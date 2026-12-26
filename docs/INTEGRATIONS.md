@@ -1,9 +1,9 @@
 # Mod Integrations
 
-Runic Skills connects directly to over two dozen major content, magic, parkour, combat, smithing, culinary, and pack-management mods. Every integration loads conditionally based on installed mods, registers only the perks, passives, Powers, and locks relevant to that pack, and respects server-authoritative toggles in `config/RunicSkills/runicskills.common.json5`.
+Runic Skills connects directly to over two dozen major content, magic, parkour, combat, smithing, culinary, and pack-management mods. Every integration loads conditionally based on installed mods, offers only the perks, passives, Powers, titles and locks that work in that pack, and respects server-authoritative toggles in `config/RunicSkills/runicskills.common.json5`.
 
 > [!NOTE]
-> Use [`/skills integrations status`](COMMANDS.md#skills-integrations) in-game at any time to verify which integrations are **ACTIVE**, **UNAVAILABLE**, **DISABLED**, or **OMITTED** (on 1.21.1 NeoForge), and why.
+> Use [`/skills integrations status`](COMMANDS.md#skills-integrations) in-game at any time to verify which integrations are **ACTIVE**, **UNAVAILABLE**, **DISABLED**, or **OMITTED** (on 1.21.1 NeoForge), and why. Use `/skills integrations features` to see which perks, passives, Powers and titles that leaves you with. [Feature Availability](FEATURE_AVAILABILITY.md) lists the requirements of every one.
 
 ---
 

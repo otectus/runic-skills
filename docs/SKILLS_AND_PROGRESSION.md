@@ -1,6 +1,6 @@
 # Skills, Perks & Passives
 
-Runic Skills organizes character growth into **10 core skills**, **41 permanent Passive attributes**, and **549 toggleable Perks** (of which **314** register unconditionally — **282** core + **32** four-mod Simply Swords / Simply More / T.O. / Tide entries — and **235** appear conditionally when their companion mods are installed).
+Runic Skills organizes character growth into **10 core skills**, **41 permanent Passive attributes**, and **549 toggleable Perks**. A perk or passive is only shown where it works: without other mods that is **299** perks and **21** passives, and the rest appear when their mod is installed. [Feature Availability](FEATURE_AVAILABILITY.md) lists what each one needs.
 
 ---
 
@@ -134,7 +134,7 @@ Passives are bought one tier at a time inside each skill's Passive list once you
   - `parcool_max_stamina` (**Endurance**, `2..32` step `2`, `+1600.0`) — active on both `3.4.3.3` and `4.0.2.0`
   - `parcool_stamina_recovery` (**Constitution**, `4..32` step `4`, `+8.0`) — active on both `3.4.3.3` and `4.0.2.0`
   - `parcool_fast_run_speed` (**Dexterity**, `4..32` step `4`, `+0.016`) — `4.0.2.0` only (dormant with retained levels on `3.4.3.3`, which has no per-player fast-run speed attribute)
-  - *(Whenever ParCool uses Hunger, None/Infinite, or Epic Fight stamina instead of its own stamina pool, `parcool_max_stamina` and `parcool_stamina_recovery` automatically disable and hide from the Skills UI while `parcool_fast_run_speed` stays active on `4.0.2.0`.)*
+  - *(Whenever ParCool uses Hunger, None/Infinite, or Epic Fight stamina instead of its own stamina pool, `parcool_max_stamina` and `parcool_stamina_recovery` have no effect, keep their levels and say so in their tooltip, while `parcool_fast_run_speed` stays active on `4.0.2.0`.)*
 
 ---
 

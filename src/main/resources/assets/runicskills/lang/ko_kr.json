@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "다시 사용할 수 있습니다. 클릭하여 재개하세요.",
   "tooltip.runicskills.feature.fallback": "모드 없이 작동합니다. %s",
   "message.runicskills.features_suspended": "여기서는 더 이상 사용할 수 없지만 보관됩니다: %s",
-  "message.runicskills.features_resumed": "다시 사용할 수 있습니다: %s"
+  "message.runicskills.features_resumed": "다시 사용할 수 있습니다: %s",
+  "commands.runicskills.features.summary": "기능: 기본 동작 %1$s개, 독립 동작 %2$s개, 사용 불가 %3$s개.",
+  "commands.runicskills.features.unknown": "%s(이)라는 퍼크, 패시브, 파워 또는 칭호가 없습니다.",
+  "commands.runicskills.features.native": "사용할 수 있으며 부족한 것이 없습니다."
 }

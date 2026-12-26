@@ -32,7 +32,8 @@ class FeatureRequirementsTest {
                  "perks": {"summoner": {"all_of": ["create", {"mod": "botania", "version": "[1.20,2)"}],
                                         "any_of": ["waystones"], "items": ["#c:gems", "minecraft:stick"],
                                         "reason": "Needs our tech stage"}},
-                 "powers": {"other:thing": {"enabled": false}}}""");
+                 "powers": {"other:thing": {"enabled": false}},
+                 "titles": {"rookie": {"all_of": ["create"]}}}""");
         assertEquals(List.of(), errors);
         Requirement perk = read.entrySet().stream()
                 .filter(e -> e.getKey().id().toString().equals("runicskills:summoner")).findFirst().orElseThrow().getValue().get(0);
@@ -43,6 +44,7 @@ class FeatureRequirementsTest {
         assertEquals("Needs our tech stage", perk.reason());
         assertFalse(read.entrySet().stream().filter(e -> e.getKey().kind() == FeatureKind.POWER)
                 .findFirst().orElseThrow().getValue().get(0).enabled());
+        assertTrue(read.keySet().stream().anyMatch(key -> key.kind() == FeatureKind.TITLE && key.id().getPath().equals("rookie")));
     }
 
     /** Two packs may constrain one feature; the second must not lift what the first asked for. */

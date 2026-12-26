@@ -92,6 +92,8 @@ Every passive also has:
 
 ## Integration Toggles & Key Values (`runicskills.common.json5`)
 
+Switching an integration off has the same effect on its perks, passives and Powers as removing the mod: they are hidden, have no effect, and stay suspended for players who own them until you switch it back on. Features with a standalone behaviour use that instead. `/skillsreload` applies the change, but Tinkers' Construct needs a restart if the game was started with it off. See [Feature Availability](FEATURE_AVAILABILITY.md).
+
 | Family | Master & Lock Toggles | Key Tunables (Defaults) |
 | :--- | :--- | :--- |
 | **Iron's Spells** | `enableIronsSpellbooksIntegration` (`true`), `enableIronsSpellbooksLockItems` (`true`), `enableSpellLocks` (`true`), `ironsSpellGateModel` (`"METADATA"`) | `ironsBaseSpellGatingLevel` (`4`), `ironsSpellLevelScaleFactor` (`2.0`), `ironsSpellDamageScalePerLevel` (`0.02`), `ironsCooldownReductionPerLevel` (`0.01`, max `0.5`), `ironsSpellLevelBonusThreshold` (`24` / `32`), `wellspringManaBonus` (`50.0`), `spellEchoProbability` (`8`), `manaBulwarkManaPerDamage` (`2`) |

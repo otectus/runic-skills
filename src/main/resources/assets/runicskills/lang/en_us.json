@@ -2818,6 +2818,6 @@
   "message.runicskills.features_suspended": "No longer available here, and kept for you: %s",
   "message.runicskills.features_resumed": "Available again: %s",
   "commands.runicskills.features.summary": "Features: %1$s native, %2$s using their standalone behaviour, %3$s unavailable.",
-  "commands.runicskills.features.unknown": "There is no perk, passive or Power named %s.",
+  "commands.runicskills.features.unknown": "There is no perk, passive, Power or title named %s.",
   "commands.runicskills.features.native": "Available, with nothing missing."
 }

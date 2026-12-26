@@ -1,5 +1,94 @@
 # Feature Availability
 
+Many perks, passives, Powers and titles work through another mod. This page lists what each one needs, and what happens when that is missing. A feature that cannot do anything on your server is not offered to you. The mod itself needs nothing but Minecraft and Forge.
+
+Every feature is in one of three states:
+
+| State | Meaning |
+| :--- | :--- |
+| Native | Everything it needs is there, or it never needed anything |
+| Fallback | The mod it was made for is missing, and it does something of its own instead. The tooltip describes what it does right now. The two never run together |
+| Unavailable | It cannot do anything here, so it cannot be unlocked, equipped or earned, and it has no effect |
+
+The server decides, and sends its answers to every client. Installing a mod only on the client changes nothing. The tables below are generated from the same rules the game uses, and the build fails if they differ. An `X` in an effect stands for a value from the server config.
+
+## What players see
+
+- An unavailable perk, passive or Power is left out of the skill tree, the Powers screen and the slots. No command or packet can unlock or equip it, and it does not use perk budget, Power slots or Power Points.
+- Two exceptions stay visible with the reason in their tooltip. One is a feature you already own. The other is a feature that another installed mod already controls, such as Pack Mule when another mod sets stack sizes, or the stamina passives when ParCool uses another stamina system.
+- Features that the server switched off itself follow `hideDisabledPerks`, `hideDisabledPassives` and `hideDisabledPowers`.
+- An unavailable title is hidden and cannot be earned or granted.
+
+## Existing worlds
+
+When a mod is removed, disabled or fails to start, the features that need it are **suspended**. Nothing is refunded, and nothing is lost:
+
+| What you had | While it is unavailable | When it works again |
+| :--- | :--- | :--- |
+| Perk | Its rank is remembered. It leaves the perk budget | The rank returns, if the perk budget and perk groups have room |
+| Passive | The level is kept and has no effect | It works at the same level |
+| Power | Its place in the loadout is remembered. The slot and its Power Points are free | It is equipped again, if there is a slot and enough Power Points |
+| Title | A title you earned stays yours | Others can earn it again |
+
+A perk or Power without room stays suspended. Select it yourself once there is room, or it returns at a later login or reload. A chat message names what was suspended and what came back. Skill levels, XP and everything else are untouched. Because nothing is ever paid out, removing and reinstalling a mod gains nothing.
+
+This check runs when a player joins, after `/skillsreload` and after `/reload`.
+
+## Checking a server
+
+| Command | Shows |
+| :--- | :--- |
+| `/skills integrations features` | How many features are native, fallback and unavailable, and one line for each cause |
+| `/skills integrations features <id>` | The state of one perk, passive, Power or title, and the reason. The `runicskills:` prefix is optional |
+| `/skills integrations dump` (permission 2) | Writes the full list to the diagnostics file |
+
+## Adding requirements in a datapack
+
+A datapack can add requirements to any feature, or switch it off, in `data/<namespace>/feature_requirements/<name>.json`:
+
+```json
+{
+  "_comment": "Names that start with an underscore are ignored.",
+  "perks": {
+    "berserker": { "all_of": ["farmersdelight", { "mod": "curios", "version": "[5,)" }] },
+    "cleave": { "items": ["#minecraft:axes"], "reason": "Needs an axe from the smithing chapter." }
+  },
+  "passives": {
+    "max_health": { "enabled": false }
+  },
+  "powers": {
+    "trueshot": { "any_of": ["apotheosis", "irons_spellbooks"] }
+  },
+  "titles": {
+    "warden_slayer": { "enabled": false, "reason": "Not in this season." }
+  }
+}
+```
+
+| Field | Meaning |
+| :--- | :--- |
+| `all_of` | Mods that must all be installed. Each entry is a mod id, or an object with `mod` and a `version` range such as `[5,)` |
+| `any_of` | Mods of which one is enough |
+| `items` | Item ids, or tags with a leading `#`. Each item must exist, and each tag must hold at least one item |
+| `enabled` | `false` switches the feature off |
+| `reason` | A text or translation key that players see instead of the generated reason |
+
+- Several files may name the same feature. All of their requirements apply.
+- A datapack can only take a feature away. It cannot lift the requirements on this page, because the feature would then have nothing to run.
+- Bare ids mean `runicskills:`. At most 4096 features can have datapack requirements.
+- A mistake is logged with the file and the entry. That entry is skipped, and the rest of the file still applies.
+
+These tags decide what some standalone behaviours act on, and packs can extend them:
+
+| Tag | Holds |
+| :--- | :--- |
+| `runicskills:spell_damage` (damage type) | Damage that counts as a spell: vanilla `magic` and `indirect_magic`, `#forge:is_magic`, and the spell damage of Ars Nouveau and Iron's Spells |
+| `runicskills:elemental_damage` (damage type) | Fire, lightning and freezing damage, and the fire, ice and lightning damage of Iron's Spells |
+| `runicskills:eldritch_damage` (damage type) | The eldritch damage of Iron's Spells |
+| `runicskills:standalone_meals` (item) | Meals that Nourishing Meal and Comfort Food work on without a cooking mod: mushroom, rabbit and suspicious stew, beetroot soup and pumpkin pie |
+
+Other mods can add conditions in code with `Availability.declare`; see [the API documentation](API_EVENTS.md).
+
 <!-- FEATURE-MATRIX:BEGIN (generated from FeatureManifest; run the unit tests with -PupdateFeatureMatrix=true) -->
 
 ## Integrations
@@ -232,8 +321,6 @@
 | Dragon Lore | `dragon_lore` | Feeding a dragon hatchling has a X chance to tame it outright. |
 | Dragon Magic | `dragon_magic` | Dragon-based magical items are X stronger. |
 
-### Ice and Fire
-
 - **Requires:** Ice and Fire; at least one registered `iceandfire:myrmex_*` item
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Needs myrmex armor to wear. Ice and Fire: Community Edition uses the same mod id and has none.
@@ -398,8 +485,6 @@
 | Precision Footing | `tc_precision_footing` | Mining with the right Tinkers' tool is X faster while you are on the ground and not sprinting. |
 | Tempered Edge | `tc_tempered_edge` | A fully wound-up strike with a Tinkers' melee tool deals X more damage, at most once every X ticks. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `WORKSHOP`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -411,8 +496,6 @@
 | Thermal Rhythm | `tc_thermal_rhythm` | Melting at your focused workshop progresses X faster. It never produces extra metal, fuel or byproducts. |
 | Workshop Cadence | `tc_workshop_cadence` | Completing X casts of the same recipe under focus speeds up cooling by X for X. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `REPAIR`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -420,8 +503,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Field Service | `tc_field_service` | A repair kit used at a crafting table restores X more durability. Repairs at a tinker station are Repair Expert's. |
-
-### Tinkers' Construct
 
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `KEYSTONE`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -431,8 +512,6 @@
 | :--- | :--- | :--- |
 | Keystone Tinker | `tc_keystone_tinker` | At a Tinker Station, fit a keystone to an eligible Tinkers' tool for one netherite ingot and one amethyst shard. The tool permanently gains one extra upgrade slot. One keystone per tool. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `STATION_TRANSACTIONS`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -440,8 +519,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Material Harmony | `tc_material_harmony` | A paid repair restores X more durability on a tool built from at least three different materials. |
-
-### Tinkers' Construct
 
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `PROJECTILES`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -452,8 +529,6 @@
 | Measured Draw | `tc_measured_draw` | A fully drawn Tinkers' bow or a fired crossbow loses X of its inaccuracy. |
 | Returning Hand | `tc_returning_hand` | After a thrown tool returns to you on its own, your next throw within X draws X faster. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `STATION_TRANSACTIONS`, `WEAR_AVOIDANCE`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -461,8 +536,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Repair Memory | `tc_repair_memory` | After you pay to repair a tool, its durability loss has an extra X chance to be ignored for the next X uses, for up to X. |
-
-### Tinkers' Construct
 
 - **Requires:** Tinkers' Construct; `enableTConstructPerks`, and the verified Tinkers' hooks `WEAR_AVOIDANCE`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -482,8 +555,6 @@
 | :--- | :--- | :--- |
 | Mana Polisher | `tc_mana_polisher` | A tool that repairs itself with Botania mana asks for X less of it, never less than one mana. |
 
-### Tinkers' Construct + Tinkers' Construct Integrations
-
 - **Requires:** Tinkers' Construct and Tinkers' Construct Integrations; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_ARS_ARMOR_REPAIR`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on content of a Tinkers' add-on, so it needs Tinkers', the add-on and the hook between them.
@@ -492,8 +563,6 @@
 | :--- | :--- | :--- |
 | Source Tempering | `tc_source_tempering` | After your armour actually spends source to repair itself, your next spell deals X more damage, if you cast it within X. |
 
-### Tinkers' Construct + Tinkers' Construct Integrations
-
 - **Requires:** Tinkers' Construct and Tinkers' Construct Integrations; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_OFFHAND_MELEE`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on content of a Tinkers' add-on, so it needs Tinkers', the add-on and the hook between them.
@@ -501,8 +570,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Clockwork Alternation | `tc_clockwork_alternation` | Landing hits with both hands in turn gives your next tool use a X better chance to ignore durability loss, for X. |
-
-### Tinkers' Construct + Tinkers' Construct Integrations
 
 - **Requires:** Tinkers' Construct and Tinkers' Construct Integrations; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_SOUL_STAINED`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -552,8 +619,6 @@
 | :--- | :--- | :--- |
 | Last Thought | `tc_thinking_last_thought` | For X after Tinkers' Thinking drags you back from a death, your gear has a X better chance to ignore durability loss. |
 
-### Tinkers' Construct + Tinkers' Thinking
-
 - **Requires:** Tinkers' Construct and Tinkers' Thinking; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_THINKING_XP_TRIGGER`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on content of a Tinkers' add-on, so it needs Tinkers', the add-on and the hook between them.
@@ -561,8 +626,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Studied Recall | `tc_thinking_studied_recall` | When sculk power consumes an experience orb, X of what it was worth still reaches you. |
-
-### Tinkers' Construct + Tinkers' Thinking
 
 - **Requires:** Tinkers' Construct and Tinkers' Thinking; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_THINKING_EMBELLISHMENT`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -582,8 +645,6 @@
 | :--- | :--- | :--- |
 | Jeweler's Setting | `tc_jeweler_setting` | A jewelry piece you just took from the station has a X better chance to ignore durability loss, for X. |
 
-### Tinkers' Construct + Tinkers' Jewelry
-
 - **Requires:** Tinkers' Construct and Tinkers' Jewelry; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_JEWELRY_GEM_ATTRIBUTES`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on content of a Tinkers' add-on, so it needs Tinkers', the add-on and the hook between them.
@@ -592,8 +653,6 @@
 | :--- | :--- | :--- |
 | Gem Attunement | `tc_gem_attunement` | While you are wearing a piece of Tinkers' Jewelry, your melee hits deal X more damage. |
 
-### Tinkers' Construct + Tinkers' Jewelry
-
 - **Requires:** Tinkers' Construct and Tinkers' Jewelry; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_JEWELRY_UNDYING`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on content of a Tinkers' add-on, so it needs Tinkers', the add-on and the hook between them.
@@ -601,8 +660,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Undying Lustre | `tc_undying_lustre` | The ring that refuses your death has a X better chance to survive the durability that refusal costs. |
-
-### Tinkers' Construct + Tinkers' Jewelry
 
 - **Requires:** Tinkers' Construct and Tinkers' Jewelry; `enableTConstructPerks`, and the verified Tinkers' hooks `ADDON_JEWELRY_POLISH`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -795,8 +852,6 @@
 | :--- | :--- | :--- | :--- |
 | Spell Amplifier | `spell_amplifier` | Spell damage you deal increased by X. | Harming potions and other magic damage you deal increased by X. |
 
-### Iron's Spells 'n Spellbooks or Ars Nouveau, with a standalone behaviour
-
 - **Requires:** any one of Iron's Spells 'n Spellbooks, Ars Nouveau
 - **Otherwise:** switches to the standalone behaviour in the last column. The two never run together.
 - **Why:** Witches, evokers and guardians attack with magic in vanilla, so there is still something to dodge.
@@ -849,8 +904,6 @@
 | Siege Breaker | `siege_breaker` | Your strength lets you deal X bonus damage to boss entities. |
 | Cataclysm Spoils | `cataclysm_spoils` | Boss drops have a X chance to yield double loot. |
 
-### Always available, formerly tied to a mod
-
 - **Requires:** nothing
 - **Otherwise:** not applicable.
 - **Why:** Was tied to Ice and Fire. It uses vanilla damage, mounts and End treasure only.
@@ -862,8 +915,6 @@
 | Dragon Rider | `dragon_rider` | Mount speed increased by X. |
 | Dragon Hoard | `dragon_hoard` | End treasure has a X chance to yield double loot. |
 
-### Always available, formerly tied to a mod
-
 - **Requires:** nothing
 - **Otherwise:** not applicable.
 - **Why:** Was tied to Saint's Dragons. The Ender Dragon breathes too.
@@ -872,8 +923,6 @@
 | :--- | :--- | :--- |
 | Dragon Breath Shield | `dragon_breath_shield` | Dragon breath attacks deal X less damage. |
 
-### Always available, formerly tied to a mod
-
 - **Requires:** nothing
 - **Otherwise:** not applicable.
 - **Why:** Was tied to Samurai Dynasty. It reacts to any hit taken.
@@ -881,8 +930,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Samurai Resolve | `samurai_resolve` | After taking damage, gain X damage reduction briefly. |
-
-### Always available, formerly tied to a mod
 
 - **Requires:** nothing
 - **Otherwise:** not applicable.
@@ -894,8 +941,6 @@
 | Hearty Feast | `hearty_feast` | Food effects last X longer. |
 | Fortune Cookie | `fortune_cookie` | Food has a X chance to give a random buff. |
 
-### Always available, formerly tied to a mod
-
 - **Requires:** nothing
 - **Otherwise:** not applicable.
 - **Why:** Was tied to Iron's Spells. It costs experience points, or strikes with vanilla lightning.
@@ -905,8 +950,6 @@
 | Mana Shield | `mana_shield` | Spends experience points to absorb up to X of incoming damage. |
 | Chain Lightning Strike | `chain_lightning_strike` | Your melee attacks have a X chance to chain lightning to nearby enemies. |
 
-### Always available, formerly tied to a mod
-
 - **Requires:** nothing
 - **Otherwise:** not applicable.
 - **Why:** Was tied to Ars Nouveau. It covers wolves, golems and every other owned creature.
@@ -914,8 +957,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Summoner | `summoner` | Creatures you own deal X more damage. |
-
-### Always available, formerly tied to a mod
 
 - **Requires:** nothing
 - **Otherwise:** not applicable.
@@ -942,8 +983,6 @@
 | Rune Mastery | `rune_mastery` | Runic armour absorbs X more of every hit. |
 | Runic Engineering | `runic_engineering` | Runic items gain X bonus effects when repaired. |
 
-### Depends on content or settings
-
 - **Requires:** `enablePackMule`, and no other mod that owns stack sizes
 - **Otherwise:** unavailable. If another mod owns the mechanic it stays visible with that reason; otherwise it is hidden.
 - **Why:** Raises backpack stack sizes, unless a stack-size mod already owns them.
@@ -951,8 +990,6 @@
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Pack Mule | `pack_mule` | Carry ordinary stackable items in stacks of 128, 192, or 256 at ranks I, II, or III. Applies to your inventory, offhand, and cursor. Storage containers keep their normal limits. |
-
-### Depends on content or settings
 
 - **Requires:** `enableScholarEnchantmentHiding`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -1025,8 +1062,6 @@ One Handed, Fighting Spirit, Berserker, Athletics, Turtle Shield, Lion Heart, Qu
 | Parkour Stamina | `parcool_max_stamina` | Raises the attribute of the same name. |
 | Parkour Recovery | `parcool_stamina_recovery` | Raises the attribute of the same name. |
 
-### ParCool!
-
 - **Requires:** ParCool!; ParCool 4
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Raises an attribute that only ParCool 4 registers.
@@ -1097,8 +1132,6 @@ Attack Damage, Attack Knockback, Max Health, Knockback Resistance, Movement Spee
 | Piercing Insight | `piercing_insight` | Sonic Boom / Eldritch Blast reveal enemies (glowing) and let your next spell ignore 50% resist. |
 | The Apocrypha Awakens | `the_apocrypha_awakens` | Below 20% mana: Eldritch spells −50% cost, +40% damage. Above 80% mana: −20% damage. |
 
-### Iron's Spells 'n Spellbooks
-
 - **Requires:** Iron's Spells 'n Spellbooks
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on an Iron's cooldown, mana bar or channelled cast; vanilla has none of them.
@@ -1123,8 +1156,6 @@ Attack Damage, Attack Knockback, Max Health, Knockback Resistance, Movement Spee
 | Plumb Line | `tc_plumb_line` | X committed mining actions with a Tinkers' tool in X, feet on the ground, prepare +X mining speed for X. Cooldown X. |
 | Hammer and Tongs | `tc_hammer_and_tongs` | A shield block that stops at least X health prepares your next Tinkers' melee hit for +X damage within X. Cooldown X. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPowers`, and the verified Tinkers' hooks `STATION_TRANSACTIONS`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -1135,8 +1166,6 @@ Attack Damage, Attack Knockback, Max Health, Knockback Resistance, Movement Spee
 | Working Memory | `tc_working_memory` | A paid part change prepares +X restoration on the next paid repair of that same tool within X. Cooldown X. |
 | The Great Work | `tc_great_work` | One assembly, one paid repair and one manual cast within X make you Inspired for X: +X mining speed and +X wear avoidance. Cooldown X. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPowers`, and the verified Tinkers' hooks `WEAR_AVOIDANCE`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -1146,8 +1175,6 @@ Attack Damage, Attack Knockback, Max Health, Knockback Resistance, Movement Spee
 | Temper Reserve | `tc_temper_reserve` | A substantial paid repair grants that tool +X ordinary wear avoidance for X. Cooldown X. |
 | Last Temper | `tc_last_temper` | Ordinary wear that would break a usable Tinkers' tool instead leaves it on its last durability. Cooldown X. |
 
-### Tinkers' Construct
-
 - **Requires:** Tinkers' Construct; `enableTConstructPowers`, and the verified Tinkers' hooks `PROJECTILES`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
 - **Why:** Acts on a Tinkers' tool, station or melter through a hook that is verified per Tinkers' version.
@@ -1155,8 +1182,6 @@ Attack Damage, Attack Knockback, Max Health, Knockback Resistance, Movement Spee
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Resonant Return | `tc_resonant_return` | After a thrown tool returns to you, your next throw within X carries +X damage on its first hit. Cooldown X. |
-
-### Tinkers' Construct
 
 - **Requires:** Tinkers' Construct; `enableTConstructPowers`, and the verified Tinkers' hooks `WORKSHOP`
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
@@ -1283,5 +1308,30 @@ Attack Damage, Attack Knockback, Max Health, Knockback Resistance, Movement Spee
 These 24 powers use vanilla and Runic Skills mechanics only and are never affected by the mod list:
 
 Trueshot, Ricochet Primer, Volley Memory, Gravity Well, Arcanist's Barrage, Unbroken Focus, Tidal Draw, Harmonic Resonance, Siphon Bond, Pack Tactics, Fallen Echo, Soul Tether, Lingering Binding, The Conductor, Phase Recoil, Vanishing Trail, Clean Exit, Blink Strike, Staff Strike, Spell Parry, Imbued Rhythm, Shared Flame, Shield Break Counter, Empowered Dispel.
+
+## Titles
+
+A title needs the entities, items, blocks, statistics, advancements and dimensions its conditions name. While one of them does not exist, the title is hidden and cannot be earned. A title that was already earned is kept. These 18 built-in titles name content from other mods; all others need nothing:
+
+| Title | Id | Needs |
+| :--- | :--- | :--- |
+| Fire Dragon Slayer | `fire_dragon_slayer` | `iceandfire:fire_dragon` |
+| Ice Dragon Slayer | `ice_dragon_slayer` | `iceandfire:ice_dragon` |
+| Lightning Dragon Slayer | `lightning_dragon_slayer` | `iceandfire:lightning_dragon` |
+| Abyssal Champion | `abyssal_champion` | `cataclysm:the_leviathan` |
+| Ancient Slayer | `ancient_slayer` | `cataclysm:netherite_monstrosity` |
+| Gorgon Slayer | `gorgon_slayer` | `iceandfire:gorgon` |
+| Hydra Slayer | `hydra_slayer` | `iceandfire:hydra` |
+| Serpent Slayer | `serpent_slayer` | `iceandfire:sea_serpent` |
+| Infernal Lord | `infernal_lord` | `cataclysm:ignis` |
+| Void Warden | `void_warden` | `cataclysm:ender_guardian` |
+| Lich Bane | `lich_bane` | `bosses_of_mass_destruction:lich` |
+| Obelisk Breaker | `obelisk_breaker` | `bosses_of_mass_destruction:obsidilith` |
+| Ironbane | `ironbane` | `mowziesmobs:ferrous_wroughtnaut` |
+| Master Smith | `master_smith` | `immersive_smithing:master_smith` |
+| Master Tanner | `master_tanner` | `immersive_tanning:master_tanner` |
+| Master Jeweler | `master_jeweler` | `immersive_jewelry:masterwork` |
+| Runebinder | `runebinder` | `immersive_enchanting:perfect_binding` |
+| Master Brewer | `master_brewer` | `immersive_brewing:masterwork_batch` |
 
 <!-- FEATURE-MATRIX:END -->

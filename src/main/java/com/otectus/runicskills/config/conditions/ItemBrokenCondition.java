@@ -5,10 +5,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 
 import java.util.Optional;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class ItemBrokenCondition extends IntegerConditionImpl {
     public ItemBrokenCondition(){
         super("ItemBroken");
+    }
+
+    @Override
+    public FeatureAvailability problem(String variable, String expected) {
+        return unlessRegistered(BuiltInRegistries.ITEM, variable);
     }
 
     @Override

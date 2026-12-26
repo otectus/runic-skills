@@ -523,17 +523,17 @@ public class HandlerCommonConfig {
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableIceAndFireIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Iron's Spells 'n Spellbooks integration. When false, ISS-specific perks (Wellspring, Quickening, every school specialist triplet, Adaptive Caster, ISS Cascade Attunement, etc.) become inert and the integration class is not registered.")
+    @SerialEntry(comment = "Master toggle for the Iron's Spells 'n Spellbooks integration. When false, ISS-specific perks (Wellspring, Quickening, every school specialist triplet, Adaptive Caster, ISS Cascade Attunement, etc.) are hidden and suspended until it is on again and the integration class is not registered.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableIronsSpellbooksIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Ars Nouveau integration. When false, Ars perks (Form Focus, every school perk, Ars Familiar Attunement, Sourcelink Affix, etc.) become inert and the integration class is not registered.")
+    @SerialEntry(comment = "Master toggle for the Ars Nouveau integration. When false, Ars perks (Form Focus, every school perk, Ars Familiar Attunement, Sourcelink Affix, etc.) are hidden and suspended until it is on again and the integration class is not registered.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableArsNouveauIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Apotheosis / Apothic Attributes integration. When false, Socket Virtuoso, Apothic Apprentice, Affix Affinity, Gem-Threaded Armor, Spellsocket, Resonant Affixes, etc. become inert.")
+    @SerialEntry(comment = "Master toggle for the Apotheosis / Apothic Attributes integration. When false, Socket Virtuoso, Apothic Apprentice, Affix Affinity, Gem-Threaded Armor, Spellsocket, Resonant Affixes, etc. are hidden and suspended until it is on again.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableApotheosisIntegration = true;
@@ -591,32 +591,32 @@ public class HandlerCommonConfig {
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTConstructLockItems = true;
 
-    @SerialEntry(comment = "Master toggle for the TCIntegrations add-on layer. When false, Mana Polisher, Source Tempering, Clockwork Alternation and Soulsteel Resolve are inert and the adapter is not loaded. Each of its four effects also needs the companion mod (Botania, Ars Nouveau, Create, Malum) that TCIntegrations integrates with; the compatibility diagnostic names which are missing.")
+    @SerialEntry(comment = "Master toggle for the TCIntegrations add-on layer. When false, Mana Polisher, Source Tempering, Clockwork Alternation and Soulsteel Resolve are hidden and suspended until it is on again and the adapter is not loaded. Each of its four effects also needs the companion mod (Botania, Ars Nouveau, Create, Malum) that TCIntegrations integrates with; the compatibility diagnostic names which are missing.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTcIntegrationsIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Tinkers' Levelling Addon layer. When false, Seasoned Hands is inert. Tool levels, slots, stats and the addon's cap remain entirely the addon's own either way.")
+    @SerialEntry(comment = "Master toggle for the Tinkers' Levelling Addon layer. When false, Seasoned Hands is hidden and suspended until it is on again. Tool levels, slots, stats and the addon's cap remain entirely the addon's own either way.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTinkersLevellingIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Tinkers' Delight layer. When false, Banquet of Cinders is inert. The addon's own food effects are never applied, duplicated or amplified either way.")
+    @SerialEntry(comment = "Master toggle for the Tinkers' Delight layer. When false, Banquet of Cinders is hidden and suspended until it is on again. The addon's own food effects are never applied, duplicated or amplified either way.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTinkersDelightIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Tinkers' Advanced layer. When false, Charged Craft is inert. Only a tool's own stored FE is ever discounted; energy generation, transfer and machine use are never touched.")
+    @SerialEntry(comment = "Master toggle for the Tinkers' Advanced layer. When false, Charged Craft is hidden and suspended until it is on again. Only a tool's own stored FE is ever discounted; energy generation, transfer and machine use are never touched.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTinkersAdvancedIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Tinkers' Thinking layer. When false, Last Thought, Studied Recall and Embellished Focus are inert. The addon's own death save, experience conversion and modifiers are never cancelled, duplicated or amplified either way.")
+    @SerialEntry(comment = "Master toggle for the Tinkers' Thinking layer. When false, Last Thought, Studied Recall and Embellished Focus are hidden and suspended until it is on again. The addon's own death save, experience conversion and modifiers are never cancelled, duplicated or amplified either way.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTinkersThinkingIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Tinkers' Jewelry layer. When false, Jeweler's Setting, Gem Attunement, Undying Lustre and Polished Facet are inert. The addon's own gem attributes, undying save and subspace storage are never altered either way.")
+    @SerialEntry(comment = "Master toggle for the Tinkers' Jewelry layer. When false, Jeweler's Setting, Gem Attunement, Undying Lustre and Polished Facet are hidden and suspended until it is on again. The addon's own gem attributes, undying save and subspace storage are never altered either way.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableTinkersJewelryIntegration = true;
@@ -1369,7 +1369,7 @@ public class HandlerCommonConfig {
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableJewelcraftIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the culinary integration layer (Farmer's Delight, its addons, and the Let's Do series; since 1.6.0). When false, the integration class is not registered, Nourishing Meal / Comfort Food become inert, and Master Chef / Culinary Expert fall back to Farmer's Delight food only (pre-1.6.0 behavior).")
+    @SerialEntry(comment = "Master toggle for the culinary integration layer (Farmer's Delight, its addons, and the Let's Do series; since 1.6.0). When false, the integration class is not registered, Nourishing Meal / Comfort Food work on vanilla stews, soups and pumpkin pie instead, and Master Chef / Culinary Expert are hidden and suspended until it is on again.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableCulinaryIntegration = true;
@@ -1385,12 +1385,12 @@ public class HandlerCommonConfig {
     public List<String> culinaryIntegrationNamespaces =
             new java.util.ArrayList<>(com.otectus.runicskills.common.util.CulinaryNamespaces.defaults());
 
-    @SerialEntry(comment = "Master toggle for the Starcatcher integration (since 1.6.0). When false, the integration class is not registered: Angler's Luck / Catch of the Day / Angler's Insight become inert and Starcatcher rods/tackle are not item-locked.")
+    @SerialEntry(comment = "Master toggle for the Starcatcher integration (since 1.6.0). When false, the integration class is not registered: Angler's Luck / Catch of the Day / Angler's Insight work with a vanilla fishing rod instead and Starcatcher rods/tackle are not item-locked.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableStarcatcherIntegration = true;
 
-    @SerialEntry(comment = "Master toggle for the Overgeared integration (since 1.6.0). When false, the integration class is not registered: Steady Hammer / Blueprint Savant / Metallurgist / Master Smith become inert and Overgeared smithing gear is not item-locked.")
+    @SerialEntry(comment = "Master toggle for the Overgeared integration (since 1.6.0). When false, the integration class is not registered: Steady Hammer / Blueprint Savant / Metallurgist / Master Smith are hidden and suspended until it is on again and Overgeared smithing gear is not item-locked.")
     @AutoGen(category = "common", group = "integrations")
     @Boolean(formatter = Boolean.Formatter.ON_OFF)
     public boolean enableOvergearedIntegration = true;

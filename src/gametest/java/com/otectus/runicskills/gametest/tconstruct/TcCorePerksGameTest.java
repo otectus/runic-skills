@@ -195,6 +195,7 @@ public class TcCorePerksGameTest {
     @GameTest(template = EMPTY, templateNamespace = RunicSkills.MOD_ID)
     public static void precisionFootingSpeedsUpGroundedMining(GameTestHelper helper) {
         ServerPlayer player = TinkerFixtures.player(helper, "tc_precision_footing");
+        TinkerFixtures.masterEverySkill(player);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                 TinkerFixtures.pickaxeOfTier(2));
         player.setOnGround(true);

@@ -55,7 +55,7 @@ A player has **9 total Power slots** across 3 tiers. By default (`powerEnforcePo
 Runic Skills refuses to let players unknowingly burn a scarce slot on an empty stub:
 
 - **`0` Powers are `INERT`** (`power_no_effect_allowlist.txt` is empty, enforced by automated build tests). If a modpack or datapack overrides a Power to `INERT`, it stays hidden/unequippable unless `powerEnableExperimentalContent = true`.
-- **`105` Powers are `FULL`** (delivering their complete described mechanic whenever their dependency is installed).
+- **`105` Powers are `FULL`** (delivering their complete described mechanic whenever their dependency is installed). A Power whose mod is missing is hidden and cannot be equipped; one you already had is [suspended until the mod returns](FEATURE_AVAILABILITY.md#existing-worlds). `25` Powers work without any other mod.
 - **`10` Iron's Spells Powers are `APPROXIMATE`**: fully functional and equippable, with tooltips updated to document the exact substitution made for API constraints in Iron's Spells `3.16.3`:
 
 | Power ID | Substitution in Gameplay |
@@ -66,7 +66,7 @@ Runic Skills refuses to let players unknowingly burn a scarce slot on an empty s
 | `thunder_lord` | Delivers the lightning-strike damage trigger; cooldown reduction half is omitted |
 | `warmages_covenant` | Grants a flat spell-damage bonus equivalent to the intended 25% spell-resist ignore |
 | `step_between` | Grants a damage bonus on the follow-up spell rather than halving cast time |
-| `folded_space` | Applies the mana-cost discount without the cooldown waiver |
+| `folded_space` | Applies the mana-cost discount without the cooldown waiver. Without Iron's Spells, returns the next ender pearl you throw after a teleport instead |
 | `herald_of_dawn` | Triggers as a self-preservation save below low HP (no built-in party/ally registry in vanilla/ISS) |
 | `forbidden_knowledge` | Applies broadly to eligible drops rather than a private *Ancient Knowledge Fragments* pool |
 | `glacial_sovereign` | Extends *Chilled* duration without extra accumulation doubling or *Ice Tomb* |
@@ -138,6 +138,10 @@ Every original/core stat progression awards a **Level 16** and **Level 32** titl
 | **Modded Bosses & Dragons** | `fire_dragon_slayer` (**Fire Dragon Slayer**), `ice_dragon_slayer` (**Ice Dragon Slayer**), `lightning_dragon_slayer` (**Lightning Dragon Slayer**), `gorgon_slayer` (**Gorgon Slayer**), `hydra_slayer` (**Hydra Slayer**), `serpent_slayer` (**Serpent Slayer**); `abyssal_champion` (**Abyssal Champion** — The Leviathan), `ancient_slayer` (**Ancient Slayer** — Netherite Monstrosity), `infernal_lord` (**Infernal Lord** — Ignis), `void_warden` (**Void Warden** — Ender Guardian), `lich_bane` (**Lich Bane** — Night Lich), `obelisk_breaker` (**Obelisk Breaker** — Obsidilith), `ironbane` (**Ironbane** — Ferrous Wroughtnaut) |
 | **Gathering & Crafting** | `fisherman` / `fisherman_great` / `fisherman_master` — Fish `100` / `1,000` / `10,000` times; `enchanter` / `enchanter_great` / `enchanter_master` — Enchant `10` / `100` / `1,000` items; `spelunker` (**Spelunker**) — Mine `16` Ancient Debris |
 | **Travel & Survival** | `traveler_nether` (**Infernal Traveler**) — Visit the Nether *(requirements hidden by default)*; `traveler_end` (**End Traveler**) — Visit the End *(requirements hidden by default)*; `survivor` (**Survivor**) — Survive `100` Minecraft days without dying (`2,400,000` ticks `time_since_death`); `businessman` (**Dealer Maker**) — Trade `100` times with Villagers; `driver_boat` (**Boat Driver**), `driver_cart` (**Cart Driver**), `rider_horse` (**Horse Rider**), `rider_pig` (**Pig Rider**), `rider_strider` (**Strider Rider**) — Travel `10k` blocks on each mount/vehicle |
+
+### Titles That Need Another Mod
+
+A title is only offered when everything its conditions name exists. The `13` built-in titles for bosses of Ice and Fire, Cataclysm, Bosses of Mass Destruction and Mowzie's Mobs are therefore hidden without those mods. A title you already earned stays yours. The same goes for titles you add in `runicskills.titles.json5`.
 
 ### Conditional Immersive Titles (`5` on 1.20.1 Forge)
 

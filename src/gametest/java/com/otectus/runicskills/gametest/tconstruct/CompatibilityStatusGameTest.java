@@ -1,6 +1,7 @@
 package com.otectus.runicskills.gametest.tconstruct;
 
 import com.otectus.runicskills.RunicSkills;
+import com.otectus.runicskills.handler.HandlerCommonConfig;
 import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus;
 import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus.Capability;
 import com.otectus.runicskills.integration.tconstruct.TConstructCompatibilityStatus.Status;
@@ -53,8 +54,10 @@ public class CompatibilityStatusGameTest {
                         Capability.KEYSTONE, Capability.NATIVE_CONTENT}) {
                     expect(status, capability, Status.SUPPORTED);
                 }
-                // Off by default, and the diagnostic must say so rather than reporting it as broken.
-                expect(status, Capability.STACK_REQUIREMENTS, Status.DISABLED_BY_CONFIG);
+                // A pack that switches it off must read that, rather than that it is broken.
+                expect(status, Capability.STACK_REQUIREMENTS,
+                        HandlerCommonConfig.HANDLER.instance().enableTConstructLockItems
+                                ? Status.SUPPORTED : Status.DISABLED_BY_CONFIG);
                 expectApplied("MixToolDamageUtil", true);
                 expectApplied("MixToolDamageUtil312", false);
             }

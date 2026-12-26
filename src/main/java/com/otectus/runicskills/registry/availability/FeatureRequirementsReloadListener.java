@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.otectus.runicskills.registry.RegistryTitles;
 
 /** Reads {@code data/<namespace>/feature_requirements/*.json} into {@link FeatureRequirements}. */
 public final class FeatureRequirementsReloadListener extends SimpleJsonResourceReloadListener {
@@ -50,6 +51,7 @@ public final class FeatureRequirementsReloadListener extends SimpleJsonResourceR
             case PERK -> RegistryPerks.PERKS_REGISTRY.get().containsKey(key.id());
             case PASSIVE -> RegistryPassives.PASSIVES_REGISTRY.get().containsKey(key.id());
             case POWER -> RegistryPowers.POWERS_REGISTRY.get().containsKey(key.id());
+            case TITLE -> RegistryTitles.TITLES_REGISTRY.get().containsKey(key.id());
         };
     }
 }

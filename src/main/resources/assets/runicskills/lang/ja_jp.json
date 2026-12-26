@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "再び利用可能です。クリックで再開します。",
   "tooltip.runicskills.feature.fallback": "MODなしで動作します。%s",
   "message.runicskills.features_suspended": "ここでは利用できなくなりましたが、保持されています: %s",
-  "message.runicskills.features_resumed": "再び利用可能です: %s"
+  "message.runicskills.features_resumed": "再び利用可能です: %s",
+  "commands.runicskills.features.summary": "機能: ネイティブ %1$s、単独動作 %2$s、利用不可 %3$s。",
+  "commands.runicskills.features.unknown": "%s という名前のパーク、パッシブ、パワー、称号はありません。",
+  "commands.runicskills.features.native": "利用可能です。不足しているものはありません。"
 }

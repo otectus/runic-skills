@@ -610,5 +610,8 @@
   "tooltip.runicskills.feature.resume": "Disponible de nuevo. Haz clic para reanudarlo.",
   "tooltip.runicskills.feature.fallback": "Funciona sin el mod. %s",
   "message.runicskills.features_suspended": "Ya no está disponible aquí, pero lo conservas: %s",
-  "message.runicskills.features_resumed": "Disponible de nuevo: %s"
+  "message.runicskills.features_resumed": "Disponible de nuevo: %s",
+  "commands.runicskills.features.summary": "Funciones: %1$s nativas, %2$s con su comportamiento autónomo, %3$s no disponibles.",
+  "commands.runicskills.features.unknown": "No hay ninguna ventaja, pasiva, poder ni título llamado %s.",
+  "commands.runicskills.features.native": "Disponible, no falta nada."
 }

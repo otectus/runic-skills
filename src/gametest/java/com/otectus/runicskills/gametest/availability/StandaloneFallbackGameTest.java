@@ -67,16 +67,19 @@ public class StandaloneFallbackGameTest {
     public static void vanillaMealsCarryTheCookingPerks(GameTestHelper helper) {
         HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
         int comfort = config.comfortFoodPercent;
-        ServerPlayer player = player(helper, "fallback_meals", RegistryPerks.NOURISHING_MEAL, RegistryPerks.COMFORT_FOOD);
+        ServerPlayer player = player(helper, "fallback_meals");
         boolean standalone = Availability.isFallback(RegistryPerks.NOURISHING_MEAL);
         try {
             config.comfortFoodPercent = 100;
+            // Measured, because cooking mods give vanilla stews other values.
+            float plain = saturationFrom(helper, player, Items.RABBIT_STEW);
+            grant(player, RegistryPerks.NOURISHING_MEAL);
+            grant(player, RegistryPerks.COMFORT_FOOD);
             float snack = saturationFrom(helper, player, Items.COOKED_BEEF);
             check(player.hasEffect(MobEffects.POISON), "a steak is not a meal but cleared poison");
             check(Math.abs(snack - 12.8f) < 0.01f, "a steak gave bonus saturation: " + snack);
-            // Rabbit stew: 10 nutrition at 0.6, so 12 saturation before the perk.
             float meal = saturationFrom(helper, player, Items.RABBIT_STEW);
-            float expected = standalone ? 12.0f * (1 + config.nourishingMealPercent / 100.0f) : 12.0f;
+            float expected = standalone ? Math.min(20.0f, plain * (1 + config.nourishingMealPercent / 100.0f)) : plain;
             check(Math.abs(meal - expected) < 0.01f, "rabbit stew gave " + meal + " saturation, expected " + expected);
             check(player.hasEffect(MobEffects.POISON) != standalone, "Comfort Food on a stew: " + !standalone);
         } finally {

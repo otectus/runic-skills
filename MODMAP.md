@@ -237,6 +237,8 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 ## Current focus
 
+2.5.3: dependency-aware content. `registry/availability` decides which perks, passives, Powers and titles work with the installed mods (`FeatureManifest`, `FeatureProbes`, datapack `feature_requirements`, `Availability.declare`), syncs it with `FeatureAvailabilityCP` (protocol 22) and suspends or restores player selections (`FeatureReconciler`). Matrix: `docs/FEATURE_AVAILABILITY.md`. Also ends the stack-wire debug-log spam (`ChannelVersionPolicy`).
+
 2.5.2: Movement & Combat Interoperability — ParCool `3.4.3.3` ASM-verified action-gating & stamina adapter alongside ParCool `4.0.2.0` (`ParCoolPresence`, `ParCoolV3ActionBridge`, `ParCoolV3PassiveHelper`, 4 `MixParCoolV3*` `@Pseudo` mixins, `postApply` verification), Epic Fight `20.15.5` + Official Epic ParCool combat/movement bridge (`EpicFightPresence`, `EpicFightBootstrap`, `EpicFightTwoHanded`, `ForeignCombatHooks`), `perkSwapCooldownTicks` UI/overlay feedback & live `/skillsreload` clamping across 17 locales, and Dungeons And Combat spell-focus classification. Protocol 21 + `runicskills:stack_wire`.
 
 2.4.3: ParCool 4.x (`1.20.1-4.0.2.0`) Skill Tree integration (`ParCoolPresence`, `ParCoolSkillTreeModel`, `ParCoolActionCatalog`, `ParCoolBootstrap`, `ParCoolActionBridge`, `ParCoolPassiveHelper`, `ParCoolLockProvider`, 4 `@Pseudo` mixins). Protocol 20.

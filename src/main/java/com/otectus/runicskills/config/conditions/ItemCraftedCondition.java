@@ -5,11 +5,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 
 import java.util.Optional;
+import com.otectus.runicskills.registry.availability.FeatureAvailability;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class ItemCraftedCondition extends IntegerConditionImpl {
 
     public ItemCraftedCondition(){
         super("ItemCrafted");
+    }
+
+    @Override
+    public FeatureAvailability problem(String variable, String expected) {
+        return unlessRegistered(BuiltInRegistries.ITEM, variable);
     }
 
     @Override

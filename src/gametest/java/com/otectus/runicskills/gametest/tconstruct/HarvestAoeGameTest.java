@@ -159,6 +159,7 @@ public class HarvestAoeGameTest {
     /** A survival player holding an excavator built from whatever materials the pack loaded. */
     private static ServerPlayer digger(GameTestHelper helper) {
         ServerPlayer player = TinkerFixtures.connectedPlayer(helper, "tc_aoe");
+        TinkerFixtures.masterEverySkill(player);
         // Explicit rather than inherited from the server default: a creative break removes the
         // block without dropping anything, which is not the case under test.
         player.setGameMode(GameType.SURVIVAL);
