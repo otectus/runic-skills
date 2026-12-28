@@ -99,7 +99,7 @@ Other mods can add conditions in code with `Availability.declare`; see [the API 
 | Ars Nouveau | `ars_nouveau` | `[4.0,)`, enforced by the loader | `enableArsNouveauIntegration` | 36 |
 | Apotheosis | `apotheosis` | `[7.0.0,)`, enforced by the loader | `enableApotheosisIntegration` | 24 |
 | Apothic Attributes | `attributeslib` | `[1.3.0,)`, enforced by the loader | `enableApotheosisIntegration` | 21 |
-| Ice and Fire | `iceandfire` | any | `enableIceAndFireIntegration` | 9 |
+| Ice and Fire | `iceandfire` | any | `enableIceAndFireIntegration` | 11 |
 | L_Ender's Cataclysm | `cataclysm` | any | none | 2 |
 | Mowzie's Mobs | `mowziesmobs` | any | none | 2 |
 | Farmer's Delight or another culinary mod | `culinaryNamespaces` config list | any | `enableCulinaryIntegration` | 4 |
@@ -107,7 +107,7 @@ Other mods can add conditions in code with `Availability.declare`; see [the API 
 | Overgeared | `overgeared` | any | `enableOvergearedIntegration` | 4 |
 | Samurai Dynasty | `samurai_dynasty` | any | none | 2 |
 | Nichirin Dynasty | `nichirin_dynasty` | any | none | 1 |
-| Saint's Dragons | `saintsdragons` | any | none | 2 |
+| Saint's Dragons | `saintsdragons` | any | none | 6 |
 | Fantasy Armor | `fantasy_armor` | any | none | 1 |
 | Locks Reforged | `locks` | any | none | 3 |
 | Medieval Siege Machines | `siegemachines` | any | none | 1 |
@@ -304,21 +304,32 @@ Other mods can add conditions in code with `Availability.declare`; see [the API 
 | :--- | :--- | :--- |
 | Triple Threat | `triple_threat` | You wield three traditions in concert. While Iron's, Ars, and Apotheosis are all loaded, gain X to max mana, mana regen, and spell power. |
 
-### Ice and Fire
+### Ice and Fire or Saint's Dragons
 
-- **Requires:** Ice and Fire
+- **Requires:** any one of Ice and Fire, Saint's Dragons
 - **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
-- **Why:** Names dragons or dragon materials, which only Ice and Fire adds.
+- **Why:** Harmonized across Ice and Fire and Saint's Dragons (dragons, elemental attacks, dragon weapons, hearts and hatchlings).
 
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Dragon Slayer | `dragon_slayer` | Your strength allows you to deal X bonus damage to dragons and mythical creatures. |
-| Beast Tamer | `beast_tamer` | Your intelligence aids in taming mythical creatures, granting a 1 in X chance for easier taming. |
 | Mythic Fortitude | `mythic_fortitude` | Your endurance shields you from dragon elemental attacks, reducing fire, ice, and lightning breath damage by X. |
+| Draconic Fury | `draconic_fury` | Dragon-type weapon attacks gain X bonus fire damage. |
+| Dragon Heart | `dragon_heart` | Dragon hearts restore X additional HP when consumed. |
+| Dragon Lore | `dragon_lore` | Feeding a dragon hatchling has a X chance to tame it outright. |
+| Beast Tamer | `beast_tamer` | Your intelligence aids in taming mythical creatures, granting a 1 in X chance for easier taming. |
+
+### Ice and Fire
+
+- **Requires:** Ice and Fire
+- **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
+- **Why:** Acts on Ice and Fire dragon bone, scale, dragonsteel or magical dragon items.
+
+| Feature | Id | Effect |
+| :--- | :--- | :--- |
 | Dragon Bone Mastery | `dragon_bone_mastery` | Your knowledge of dragon bone weapons grants X bonus damage when wielding them. |
 | Dragon Scale Armor | `dragon_scale_armor` | Your armor is increased by X while you wear dragon scale armor. |
 | Dragonhide | `dragonhide` | Fire and freezing damage you take is reduced by X while you wear dragonsteel armor. |
-| Dragon Lore | `dragon_lore` | Feeding a dragon hatchling has a X chance to tame it outright. |
 | Dragon Magic | `dragon_magic` | Dragon-based magical items are X stronger. |
 
 - **Requires:** Ice and Fire; at least one registered `iceandfire:myrmex_*` item
@@ -407,17 +418,6 @@ Other mods can add conditions in code with `Availability.declare`; see [the API 
 | Feature | Id | Effect |
 | :--- | :--- | :--- |
 | Nichirin Blade | `nichirin_blade` | Nichirin katanas deal X bonus damage in your skilled hands. |
-
-### Saint's Dragons
-
-- **Requires:** Saint's Dragons
-- **Otherwise:** unavailable and hidden; a rank or slot a player already had is kept and suspended.
-- **Why:** Needs Saint's Dragons weapons or dragon hearts.
-
-| Feature | Id | Effect |
-| :--- | :--- | :--- |
-| Draconic Fury | `draconic_fury` | Dragon-type weapon attacks gain X bonus fire damage. |
-| Dragon Heart | `dragon_heart` | Dragon hearts restore X additional HP when consumed. |
 
 ### Fantasy Armor
 

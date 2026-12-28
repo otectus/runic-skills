@@ -60,7 +60,7 @@ Powerful weapons, tools and armour require a matching skill level. Hand a new pl
 ## Getting started
 
 1. Install **Minecraft Forge 47.3.0+** for **1.20.1** (Java 17) — or **NeoForge 21.1.265+** for **1.21.1** (Java 21).
-2. Drop the matching Runic Skills jar (`runicskills-2.5.3.jar` for Forge 1.20.1 or `runicskills-2.5.3-neoforge-1.21.1.jar` for NeoForge 1.21.1) into your `mods` folder.
+2. Drop the matching Runic Skills jar (`runicskills-2.5.4.jar` for Forge 1.20.1 or `runicskills-2.5.4-neoforge-1.21.1.jar` for NeoForge 1.21.1) into your `mods` folder.
 3. Launch and press **`Y`**.
 
 That's the whole setup. No other mods are required.
@@ -162,6 +162,14 @@ Available to everyone:
 | `/respec` | Reset **your own** progression |
 
 ---
+
+## What's new in 2.5.4
+
+**Cleaner gear locks.** Crafting templates, armor decorations, mob-drop rods, fragments, bindings, blank scrolls, scroll pouches, spawn eggs and fish buckets (including `saintsdragons:dragon_armor_template`) are no longer misclassified as equippable gear, while real weapons, armor, shields and dragon barding stay properly gated.
+
+**Hands-On Fishing + Tide integration & rod prep access.** On Forge 1.20.1, 11 of 14 Tide perks and Powers now work directly on Hands-On Fishing (live journal conditions, cast wait reduction, fight forgiveness, bait conservation, catch sequences and species weighting), while the 3 rod-durability features are cleanly suspended with zero refunds because Hands-On Fishing rods do not take durability wear. Players below the fishing skill threshold can now Sneak + Right-Click `handson_fishing:rod` to open the tackle assembly bench while casting remains gated.
+
+**Harmonized dragon perks.** Dragon Slayer, Mythic Fortitude, Draconic Fury, Dragon Heart, Dragon Lore, Beast Tamer and Dragon Breath Shield now work cleanly across both Ice and Fire and Saint's Dragons (with multi-part `PartEntity` resolution and zero double-proccing). Protocol unchanged from 2.5.3.
 
 ## What's new in 2.5.3
 

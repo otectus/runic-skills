@@ -36,8 +36,12 @@ public final class PackDataCompatibility {
         String version = mods.getModContainerById("starcatcher")
                 .map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
         Map<ResourceLocation, byte[]> resources = new HashMap<>();
-        if ("3.1.4.1-FORGE-1.20.1".equals(version) && mods.isLoaded("saintsdragons")) migrate(resources, "saintsdragons", "data/saintsdragons/starcatcher/fish/moop.json",
-                new ResourceLocation("saintsdragons", "starcatcher/fish/moop.json"));
+        if ("3.1.4.1-FORGE-1.20.1".equals(version) && mods.isLoaded("saintsdragons")) {
+            migrateIfPresent(resources, "saintsdragons", "data/saintsdragons/starcatcher/fish/moop_fish.json",
+                    new ResourceLocation("saintsdragons", "starcatcher/fish/moop_fish.json"));
+            migrateIfPresent(resources, "saintsdragons", "data/saintsdragons/starcatcher/fish/moop.json",
+                    new ResourceLocation("saintsdragons", "starcatcher/fish/moop.json"));
+        }
         if ("3.1.4.1-FORGE-1.20.1".equals(version) && mods.isLoaded("tide")) migrate(resources, "starcatcher", "built_in_datapacks/tide_compat/data/tide/starcatcher/fish/shooting_starfish.json",
                 new ResourceLocation("tide", "starcatcher/fish/shooting_starfish.json"));
         // Galosphere 1.5 removed its silver items. These old integrations test only mod
@@ -81,6 +85,14 @@ public final class PackDataCompatibility {
         } catch (Exception e) {
             RunicSkills.getLOGGER().warn("Could not guard obsolete silver recipe {}", path, e);
         }
+    }
+
+    private static void migrateIfPresent(Map<ResourceLocation, byte[]> resources, String owner, String path, ResourceLocation id) {
+        var modFile = ModList.get().getModFileById(owner);
+        if (modFile == null) return;
+        var resource = modFile.getFile().findResource(path);
+        if (resource == null || !Files.exists(resource)) return;
+        migrate(resources, owner, path, id);
     }
 
     private static void migrate(Map<ResourceLocation, byte[]> resources, String owner, String path, ResourceLocation id) {

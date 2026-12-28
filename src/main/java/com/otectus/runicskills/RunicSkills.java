@@ -134,9 +134,8 @@ public class RunicSkills {
         if (cfg.enableFTBQuestsIntegration)
             tryLoadIntegration("ftbquests",        "com.otectus.runicskills.integration.quests.FTBQuestsIntegration");
         // Integration classes with live @SubscribeEvent landing sites for mod-gated Strength-tree
-        // perks (DRACONIC_FURY for Saints' Dragons; NICHIRIN_BLADE for Nichirin; CLEAVE / TITANS_GRIP
-        // / SAMURAIS_EDGE for Samurai). Reflective load keeps the JVM from resolving the upstream APIs.
-        tryLoadIntegration("saintsdragons",    "com.otectus.runicskills.integration.SaintsDragonsIntegration");
+        // perks (NICHIRIN_BLADE for Nichirin; CLEAVE / TITANS_GRIP / SAMURAIS_EDGE for Samurai).
+        // Harmonized dragon perks (Ice and Fire + Saint's Dragons) are owned by DragonCompat.
         tryLoadIntegration("nichirin_dynasty", "com.otectus.runicskills.integration.NichirinDynastyIntegration");
         tryLoadIntegration("samurai_dynasty",  "com.otectus.runicskills.integration.SamuraiDynastyIntegration");
         // Heritage Builder's only landing site: installs the HeritageBuilderHook predicate the
@@ -299,7 +298,9 @@ public class RunicSkills {
             com.otectus.runicskills.integration.simplyswords.SwordsHookVerification.probe();
             com.otectus.runicskills.common.durability.WearAvoidance.addSinglePointContributor(com.otectus.runicskills.integration.simplyswords.SwordsWear::contribution);
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tide.TideCatchBridge());
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tide.HandsOnTideBridge());
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tide.TidePowers());
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.DragonCompat());
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.otectus.runicskills.integration.tom.TomAquaAttunement());
             for (var module : com.otectus.runicskills.integration.common.IntegrationModule.values()) {
                 if (module != com.otectus.runicskills.integration.common.IntegrationModule.TOM)

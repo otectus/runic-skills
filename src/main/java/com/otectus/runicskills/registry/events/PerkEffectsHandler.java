@@ -673,12 +673,7 @@ public class PerkEffectsHandler {
      * source, which is why the damage type alone is not enough.
      */
     private static boolean isDragonBreath(DamageSource source) {
-        if (source.is(DamageTypes.DRAGON_BREATH)) return true;
-        net.minecraft.world.entity.Entity attacker = source.getEntity();
-        if (attacker == null || source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
-                || source.is(DamageTypes.THORNS)) return false;
-        return attacker instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
-                || path(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(attacker.getType()), "dragon");
+        return com.otectus.runicskills.integration.DragonCompat.isDragonBreath(source);
     }
 
     /** An axe, and with a weapon mod everything that mod calls two-handed. */
@@ -1372,7 +1367,7 @@ public class PerkEffectsHandler {
         if (on(RegistryPerks.FORTUNE_COOKIE, player) && player.getRandom().nextDouble() < c.fortuneCookiePercent / 100.0)
             player.addEffect(new MobEffectInstance(BUFFS[player.getRandom().nextInt(BUFFS.length)], 200, 0));
         // DRAGON_HEART — eating a dragon-heart item restores extra HP.
-        if (on(RegistryPerks.DRAGON_HEART, player) && path(id, "dragon"))
+        if (on(RegistryPerks.DRAGON_HEART, player) && com.otectus.runicskills.integration.DragonCompat.isDragonHeartFood(id))
             player.heal((float) val(RegistryPerks.DRAGON_HEART, player, 0));
     }
 

@@ -3,6 +3,7 @@ package com.otectus.runicskills.registry.availability;
 import com.otectus.runicskills.common.durability.DurabilityPerkRules;
 import com.otectus.runicskills.common.inventory.StackRepresentationProvider;
 import com.otectus.runicskills.handler.HandlerCommonConfig;
+import com.otectus.runicskills.integration.HandsOnFishingPresence;
 import com.otectus.runicskills.integration.ParCoolPresence;
 import com.otectus.runicskills.integration.common.IntegrationAvailability;
 import com.otectus.runicskills.integration.common.RelicCare;
@@ -149,8 +150,10 @@ final class FeatureProbes {
             case "tom_talent_composure" -> check(TomTalent.availability(), 1);
             case "tide_many_waters" -> check(TideManyWaters.available(), config.tideManyWatersPercent);
             case "tide_baitkeeper" -> check(TideBaitkeeper.available(), config.tideBaitkeeperPercent);
-            case "tide_patient_hands" -> check(TideCatchBridge.available(), config.tidePatientHandsPercent);
-            case "tide_careful_landing" -> check(TideCatchBridge.available(), config.tideCarefulLandingPercent);
+            case "tide_patient_hands" -> HandsOnFishingPresence.ownsRodDurability()
+                    ? OWNED_ELSEWHERE : check(TideCatchBridge.available(), config.tidePatientHandsPercent);
+            case "tide_careful_landing" -> HandsOnFishingPresence.ownsRodDurability()
+                    ? OWNED_ELSEWHERE : check(TideCatchBridge.available(), config.tideCarefulLandingPercent);
             case "tide_measured_cast" -> check(TidePreparation.available(), config.tideMeasuredCastPercent);
             case "tide_sure_line" -> check(TideNormalWindow.availability(false), config.tideSureLineHundredths);
             case "tide_read_the_water", "tide_field_naturalist" -> check(TideJournal.availability(false, false), 1);
@@ -169,7 +172,13 @@ final class FeatureProbes {
     private static FeatureAvailability evidencePower(String id) {
         Power power = RegistryPowers.getPower(id);
         if (power == null) return NO_CAPABILITY;
-        if (TidePowers.owns(power)) return check(TidePowers.availability(power), TidePowers.hasEffect(power) ? 1 : 0);
+        if (TidePowers.owns(power)) {
+            if (com.otectus.runicskills.integration.tide.TideUnbrokenThread.ID.equals(id)
+                    && HandsOnFishingPresence.ownsRodDurability()) {
+                return OWNED_ELSEWHERE;
+            }
+            return check(TidePowers.availability(power), TidePowers.hasEffect(power) ? 1 : 0);
+        }
         if (TomCastRewards.owns(power)) return check(TomCastRewards.availability(true), 1);
         return check(WeaponCombat.availability(id, true), 1);
     }

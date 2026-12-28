@@ -94,9 +94,27 @@ public final class LockGen {
      * own {@code blaze_rod} equivalent is caught while its {@code arcane_rod} is not.
      */
     private static final String[] NEVER_GEAR = {
-            "fishing_rod", "lightning_rod", "blaze_rod", "breeze_rod", "end_rod",
+            "fishing_rod", "lightning_rod", "blaze_rod", "breeze_rod", "end_rod", "bluff_rod",
             "mushroom_cap", "mushroom_stew", "brewing_stand", "cauldron", "lodestone",
-            "music_disc", "banner_pattern", "smithing_template", "pottery_sherd"
+            "music_disc", "banner_pattern", "smithing_template", "pottery_sherd",
+            "spawn_egg", "armor_trim", "armor_stand", "armor_piece", "armor_shard",
+            "blade_half", "blank_scroll", "dummy_scroll", "scroll_pouch",
+            "guide_tome", "guide_book", "recipe_book", "repair_kit", "creative_"
+    };
+
+    /**
+     * Whole {@code _}-delimited segments that mark crafting ingredients, templates, components,
+     * decorations, or containers rather than finished equippable/usable gear.
+     *
+     * <p>Matched via {@link #hasSegment} so e.g. {@code template} rejects
+     * {@code dragon_armor_template} and {@code netherite_upgrade_template} without interfering
+     * with real gear or dragon barding ({@code raevyx_armor_set}).</p>
+     */
+    private static final String[] NON_GEAR_SEGMENTS = {
+            "template", "pattern", "blueprint", "mold", "mould", "schematic", "inlay",
+            "trim", "decoration", "fragment", "shard", "binding", "casing",
+            "handle", "hilt", "pommel", "crossguard", "handguard", "shaft", "head",
+            "bucket", "pouch", "manual", "recipe", "icon", "plushie", "trophy", "statue"
     };
 
     /**
@@ -138,7 +156,8 @@ public final class LockGen {
         for (String n : NEVER_GEAR) {
             if (p.contains(n)) return true;
         }
-        return false;
+        if (p.endsWith("_scrap")) return true;
+        return containsAny(p, NON_GEAR_SEGMENTS);
     }
 
     private static void add(List<LockItem.Skill> list, String skill, int level) {

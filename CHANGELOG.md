@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.5.4] - 2026-12-26 — LockGen crafting-ingredient audit, Hands-On Fishing + Tide integration, rod prep access & dragon perk harmonization
+
+### Added
+- **Hands-On Fishing (`1.4.0`) + Tide (`2.1.1`) integration (`HandsOnFishingPresence`, `HandsOnTideBridge`, `MixHandsOn*`):**
+  - Integrates **11 of 14** Tide features onto Hands-On Fishing via ASM-verified, RunecraftCore-compatible `@Pseudo` hooks: *Read the Water*, *Field Naturalist*, and *The Angler's Almanac* evaluate live habitat conditions from the active `TackleEntity` via `TideBridge.context(...)`; *Measured Cast*, *Many Waters*, *The Stillwater Oath*, *Keeper of the Banks*, and *Between Ember and Star* reduce cast lure-wait preparation under the shared 25% cap / 6-tick floor; *Sure Line* and *Between Ember and Star* add bounded `FishFight` slack/tear forgiveness; *Baitkeeper* and *Keeper of the Banks* preserve bait on landed Tide fish (single roll per catch, 25% cap); and *A Favor from the Deep* applies its ×1.10 eligible-species weight boost inside `CatchRoll` → `TideBridge.pool`.
+  - Cleanly suspends the **3** rod-durability features (*Patient Hands*, *Careful Landing*, *Unbroken Thread*) via `FeatureAvailability.Reason.OWNED_BY_OTHER_MOD` when Hands-On Fishing retires Tide's rods and disables rod damage — preserving purchased ranks and equipped Powers with zero duplicate refunds, while leaving standalone Tide 100% intact.
+- **Rod preparation & tackle assembly below the fishing skill threshold:** Permits `Sneak + Right-Click` with `handson_fishing:rod` (when no line is cast) to open Hands-On Fishing's 3D `RodStation` tackle assembly view below Fortune 4, while still strictly blocking Right-Click and hand-swing rod casting server-authoritatively (`MixHandsOnCastGate` on `ProjectMmo.allows`) and preserving block/entity locks.
+- **Cross-mod dragon perk harmonization (`DragonCompat`):** Harmonizes *Dragon Slayer*, *Mythic Fortitude*, *Draconic Fury*, *Dragon Heart*, *Dragon Lore*, *Beast Tamer*, and *Dragon Breath Shield* across both **Ice and Fire** and **Saint's Dragons** (`1.0.0b`) from a single subscriber (zero double-proccing when both mods are installed), with Forge `PartEntity` parent-chain resolution, `#saintsdragons:dragons` support, Saint's Dragons elemental/lightning damage recognition, `saintsdragons:ignivorus_heart` support, and `any_of(ICE_AND_FIRE, SAINTS_DRAGONS)` manifest availability while keeping Ice-and-Fire-specific equipment perks (*Dragon Bone Mastery*, *Dragon Scale Armor*, *Dragonhide*, *Dragon Magic*, *Myrmex Carapace*) scoped to Ice and Fire.
+
+### Fixed
+- **False-positive gear locks on crafting ingredients & templates (`LockGen`, `IronsSpellbooksLockProvider`):** Excludes `saintsdragons:dragon_armor_template` and comparable non-gear items discovered in a pack-wide audit (`*_template`, `*_decoration`, `bluff_rod`, `*_binding`, `blank_scroll`, `dummy_scroll`, `scroll_pouch`, `*_fragment`, `*_blade_half`, `*_armor_piece`, `guide_tome`, `*_spawn_egg`, `*_bucket`, `creative_*`, `*_blueprint`, `*_mold`/`*_mould`, `*_schematic`, `*_inlay`, `*_hilt`/`*_handle`/`*_shaft`/`*_head`, `*_scrap`, `repair_kit`) without un-locking genuine weapons, tools, armor, shields, pikes, spellbooks, scrapping tomes, or dragon barding (`raevyx_armor_set`, `varasuchus_armor_set`, `volitans_armor_set`).
+- **Starcatcher moop fish compat warning (`PackDataCompatibility`):** Checks `data/saintsdragons/starcatcher/fish/moop_fish.json` alongside legacy `moop.json` and skips absent paths without logging a spurious startup warning on Saint's Dragons `1.0.0b`.
+
+### Compatibility
+- Network protocol **22**, unchanged from 2.5.3. Existing worlds, saves, and configs carry over cleanly.
+
 ## [2.5.3] - 2026-12-26 — Dependency-aware perks, passives, Powers and titles, and log spam fixes
 
 ### Added

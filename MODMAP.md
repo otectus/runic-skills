@@ -40,8 +40,8 @@ com.otectus.runicskills.client.vfx                   6 files
 com.otectus.runicskills.common.actions               5 files
 com.otectus.runicskills.common.advancements          2 files
 com.otectus.runicskills.common.capability            3 files
-com.otectus.runicskills.common.combat                7 files
-com.otectus.runicskills.common.command               13 files
+com.otectus.runicskills.common.combat                8 files
+com.otectus.runicskills.common.command               14 files
 com.otectus.runicskills.common.command.arguments     2 files
 com.otectus.runicskills.common.crafting              14 files
 com.otectus.runicskills.common.durability            7 files
@@ -64,7 +64,7 @@ com.otectus.runicskills.config.snapshot              4 files
 com.otectus.runicskills.config.storage               4 files
 com.otectus.runicskills.event                        6 files
 com.otectus.runicskills.handler                      9 files
-com.otectus.runicskills.integration                  51 files
+com.otectus.runicskills.integration                  53 files
 com.otectus.runicskills.integration.apprenticecodex  2 files
 com.otectus.runicskills.integration.bettercombat     1 file
 com.otectus.runicskills.integration.common           17 files
@@ -85,7 +85,7 @@ com.otectus.runicskills.integration.simplyswords     11 files
 com.otectus.runicskills.integration.spartanweaponry  1 file
 com.otectus.runicskills.integration.tconstruct       26 files
 com.otectus.runicskills.integration.tconstruct.addons 11 files
-com.otectus.runicskills.integration.tide             19 files
+com.otectus.runicskills.integration.tide             20 files
 com.otectus.runicskills.integration.tom              14 files
 com.otectus.runicskills.kubejs                       2 files
 com.otectus.runicskills.kubejs.events                6 files
@@ -96,14 +96,15 @@ com.otectus.runicskills.mixin.simplyswords           19 files
 com.otectus.runicskills.mixin.spartanweaponry        1 file
 com.otectus.runicskills.mixin.tconstruct             11 files
 com.otectus.runicskills.mixin.tconstruct.addons      5 files
-com.otectus.runicskills.mixin.tide                   8 files
+com.otectus.runicskills.mixin.tide                   13 files
 com.otectus.runicskills.mixin.tom                    5 files
-com.otectus.runicskills.network                      2 files
-com.otectus.runicskills.network.packet.client        19 files
+com.otectus.runicskills.network                      3 files
+com.otectus.runicskills.network.packet.client        20 files
 com.otectus.runicskills.network.packet.common        9 files
 com.otectus.runicskills.registry                     16 files
+com.otectus.runicskills.registry.availability        11 files
 com.otectus.runicskills.registry.content             2 files
-com.otectus.runicskills.registry.events              25 files
+com.otectus.runicskills.registry.events              26 files
 com.otectus.runicskills.registry.loot                1 file
 com.otectus.runicskills.registry.passive             1 file
 com.otectus.runicskills.registry.perks               6 files
@@ -204,7 +205,7 @@ _No datagen providers detected — assets and data JSON are hand-written._
 | recipes | 1 |
 | block loot tables | 0 |
 | block tags | 3 |
-| item tags | 3 |
+| item tags | 4 |
 | biome modifiers | 0 |
 | lang files | ar_sa.json, de_de.json, en_us.json, es_ar.json, es_cl.json, es_ec.json, es_es.json, es_mx.json, es_uy.json, es_ve.json, fr_fr.json, hi_in.json, ja_jp.json, ko_kr.json, pt_br.json, ru_ru.json, zh_cn.json |
 
@@ -213,6 +214,7 @@ Also: `sounds.json` present.
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
 
 
 

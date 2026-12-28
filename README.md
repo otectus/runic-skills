@@ -2,7 +2,7 @@
 
 An RPG-style progression mod for **Minecraft 1.20.1 (Forge)** and **Minecraft 1.21.1 (NeoForge)** (companion edition in [`neoforge-1.21.1/`](neoforge-1.21.1/README.md)). Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-Current release: **2.5.3** (Forge 1.20.1, protocol `22`, Java 17; companion NeoForge 1.21.1, protocol `23`, Java 21), with **549** perks, **41** passives, **115** Powers, and up to **84** earnable titles (`79` unconditional + `5` conditional Immersive titles on 1.20.1 Forge; `79` active unconditional titles on 1.21.1 NeoForge) across the full optional catalogue.
+Current release: **2.5.4** (Forge 1.20.1, protocol `22`, Java 17; companion NeoForge 1.21.1, protocol `23`, Java 21), with **549** perks, **41** passives, **115** Powers, and up to **84** earnable titles (`79` unconditional + `5` conditional Immersive titles on 1.20.1 Forge; `79` active unconditional titles on 1.21.1 NeoForge) across the full optional catalogue.
 See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_STARTED.md) for full player and pack-maker guides, including [Skills & Progression](docs/SKILLS_AND_PROGRESSION.md), [Powers & Titles](docs/POWERS_AND_TITLES.md), [Equipment & Automatic Gates](docs/EQUIPMENT_GATES.md), [Mod Integrations](docs/INTEGRATIONS.md), and [Compatibility & 1.21.1 NeoForge Ports](docs/COMPATIBILITY.md).
 
 ## Documentation
@@ -11,6 +11,8 @@ See the [Documentation Hub](docs/README.md) and [Getting Started](docs/GETTING_S
 - **Gameplay guides**: [Skills, Perks & Passives](docs/SKILLS_AND_PROGRESSION.md) · [Powers & Titles](docs/POWERS_AND_TITLES.md) · [Equipment & Progression Gates](docs/EQUIPMENT_GATES.md) · [Mod Integrations](docs/INTEGRATIONS.md)
 - **Server & pack makers**: [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility & Ports](docs/COMPATIBILITY.md) · [Feature Availability](docs/FEATURE_AVAILABILITY.md) · [Pack Authors & Datapacks](docs/PACK_AUTHORS.md) · [Java API & Events](docs/API_EVENTS.md) · [KubeJS Integration](docs/KUBEJS.md)
 2.2.2 carries the 2.1.2, 2.2.0 and 2.2.1 changes, which did not ship separately.
+
+**2.5.4:** fixes `LockGen` false-positive gear locks on crafting templates and ingredients (including `saintsdragons:dragon_armor_template`) without un-locking real gear or dragon barding; integrates **Hands-On Fishing (`1.4.0`)** with **Tide (`2.1.1`)** perks, passives and Powers (suspending only the 3 non-applicable rod-wear features cleanly via `OWNED_BY_OTHER_MOD` with zero refunds); permits `Sneak + Right-Click` rod tackle assembly below the fishing skill threshold while keeping casting blocked; and harmonizes dragon perks (*Dragon Slayer*, *Mythic Fortitude*, *Draconic Fury*, *Dragon Heart*, *Dragon Lore*, *Beast Tamer*, *Dragon Breath Shield*) across **Ice and Fire** and **Saint's Dragons** with `PartEntity` resolution. Protocol `22`, unchanged.
 
 **2.5.3:** offers only the perks, passives, Powers and titles that work with the mods on your server. When a mod is removed, what depended on it is suspended and returns with the mod. Nine features have a standalone behaviour instead ([what each one needs](docs/FEATURE_AVAILABILITY.md)). Also stops log spam from routine server status refreshes and from titles that name missing content. Protocol `22` requires updating both clients and servers.
 
@@ -151,8 +153,8 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 ## Installation
 
 ### Players
-1. **Minecraft 1.20.1 (Forge):** Install **Minecraft Forge 47.3.0+** (built against `47.4.23`, Java 17) and drop `runicskills-2.5.3.jar` into `mods/`.
-   **Minecraft 1.21.1 (NeoForge):** Install **NeoForge 21.1.265+** (`[21.1.265,21.2)`, Java 21) and drop `runicskills-2.5.3-neoforge-1.21.1.jar` into `mods/`. See [`neoforge-1.21.1/README.md`](neoforge-1.21.1/README.md) and [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for NeoForge-specific notes and Forge-to-NeoForge world migration.
+1. **Minecraft 1.20.1 (Forge):** Install **Minecraft Forge 47.3.0+** (built against `47.4.23`, Java 17) and drop `runicskills-2.5.4.jar` into `mods/`.
+   **Minecraft 1.21.1 (NeoForge):** Install **NeoForge 21.1.265+** (`[21.1.265,21.2)`, Java 21) and drop `runicskills-2.5.4-neoforge-1.21.1.jar` into `mods/`. See [`neoforge-1.21.1/README.md`](neoforge-1.21.1/README.md) and [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for NeoForge-specific notes and Forge-to-NeoForge world migration.
 2. Published builds are available on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/runic-skills) and [GitHub Releases](https://github.com/otectus/runic-skills/releases).
 3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** (`3.5.0+` on Forge 1.20.1 / `3.8.2+` on NeoForge 1.21.1) — it powers the in-game configuration screen. Without it the mod runs normally and the Configure button explains that the screen needs YACL; every setting remains editable in `config/RunicSkills/`.
 4. Optionally install any of the supported integration mods (see below) — Runic Skills auto-detects them and enables relevant perks/passives/lock-items.
@@ -347,6 +349,7 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Forge | Java | Network protocol | FTB Quests Forge (optional) |
 |---|---|---|---|---|---|
+| 2.5.4 | 1.20.1 | 47.3.0+ | 17 | 22 | `[2001.4,2002.0)` |
 | 2.5.3 | 1.20.1 | 47.3.0+ | 17 | 22 | `[2001.4,2002.0)` |
 | 2.5.2 | 1.20.1 | 47.3.0+ | 17 | 21 | `[2001.4,2002.0)` |
 | 2.5.1 | 1.20.1 | 47.3.0+ | 17 | 20 | `[2001.4,2002.0)` |

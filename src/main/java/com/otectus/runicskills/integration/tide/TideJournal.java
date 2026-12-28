@@ -31,7 +31,7 @@ public final class TideJournal {
         ResourceLocation selection = NONE;
     }
     private record WeightedCast(SkillCapability owner, ResourceLocation selection, long revision) {}
-    private record Roll(Object context, Entity hook, WeightedCast cast) {}
+    private record Roll(Object context, Entity hook, WeightedCast cast, boolean matchAnyContext) {}
     public record Entry(ResourceLocation fish, boolean eligible, List<TideJournalAccess.Condition> requirements) {}
     public record Page(int page, int pages, int known, int features, boolean live, ResourceLocation selected, List<Entry> entries, String message) {}
     private TideJournal() {}
@@ -77,7 +77,7 @@ public final class TideJournal {
             if (!known.containsKey(selected)) selected = NONE;
             if (select && !NONE.equals(selected) && active(player, favor())) memory.selection = selected;
             Entity hook = TideNativeAccess.active(player);
-            Object context = hook == null ? null : TideJournalAccess.context(hook);
+            Object context = hook == null ? HandsOnTideBridge.liveContext(player) : TideJournalAccess.context(hook);
             int allowedFilter = Math.max(0, Math.min(features, filter));
             List<Entry> rows = new ArrayList<>();
             List<TideJournalAccess.Condition> reference = NONE.equals(selected) ? List.of() : TideJournalAccess.requirements(known.get(selected), context);
@@ -132,12 +132,25 @@ public final class TideJournal {
         WeightedCast cast = CASTS.remove(hook);
         if (previous == null && cast != null && hook instanceof Projectile p && p.getOwner() instanceof ServerPlayer player
                 && active(player, favor()) && cast.owner == SkillCapability.get(player) && cast.revision == IntegrationRuntime.configurationRevision())
-            ROLL.set(new Roll(context, hook, cast));
+            ROLL.set(new Roll(context, hook, cast, false));
+        return () -> { if (previous == null) ROLL.remove(); else ROLL.set(previous); };
+    }
+    static Scope rollForEntity(ServerPlayer player, Entity hook) {
+        Roll previous = ROLL.get(); ROLL.remove();
+        WeightedCast cast = hook == null ? null : CASTS.remove(hook);
+        if (previous == null && cast != null && player != null && active(player, favor())
+                && cast.owner == SkillCapability.get(player) && cast.revision == IntegrationRuntime.configurationRevision())
+            ROLL.set(new Roll(null, hook, cast, true));
         return () -> { if (previous == null) ROLL.remove(); else ROLL.set(previous); };
     }
     public static double weight(Object data, Object context, double nativeWeight) {
         Roll roll = ROLL.get();
-        if (roll == null || roll.context != context || !Double.isFinite(nativeWeight) || nativeWeight <= 0) return nativeWeight;
+        if (roll == null || !Double.isFinite(nativeWeight) || nativeWeight <= 0) return nativeWeight;
+        if (!roll.matchAnyContext && roll.context != context) return nativeWeight;
+        if (roll.matchAnyContext) {
+            try { if (TideJournalAccess.hook(context) != null) return nativeWeight; }
+            catch (RuntimeException e) { return nativeWeight; }
+        }
         try {
             var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(TideJournalAccess.key(data));
             Object canonical = item == null ? null : TideJournalAccess.data(new net.minecraft.world.item.ItemStack(item));

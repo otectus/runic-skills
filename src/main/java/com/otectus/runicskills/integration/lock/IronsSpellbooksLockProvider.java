@@ -229,9 +229,10 @@ public final class IronsSpellbooksLockProvider implements LockItemProvider {
     }
 
     /** Tiers a non-book ISS item path into Magic-centric skill requirements, or empty if it is not gated gear. */
-    private static List<LockItem.Skill> classify(String path, float mult) {
+    static List<LockItem.Skill> classify(String path, float mult) {
         String p = path.toLowerCase(Locale.ROOT);
         List<LockItem.Skill> s = new ArrayList<>();
+        if (LockGen.isNeverGear(p)) return s;
 
         if (p.contains("staff") || p.contains("stave") || p.contains("scepter")
                 || p.contains("sceptre") || p.contains("wand")) {

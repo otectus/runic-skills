@@ -196,6 +196,8 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
                  "MixManualWeaponInput", "MixWeaponKeyInput", "MixWeaponActivation", "MixWeaponManaPayment", "MixNativeGemEffect", "MixReleasedWeapon", "MixReturnedWeaponPickup",
                  "MixNativeGemSummon", "MixNativeGemHealing", "MixPassiveGemEffect", "MixManualGemEffect", "MixGemMomentum" -> verifiedSwords();
             case "MixTideFishingRodItem", "MixTideCastLifecycle", "MixTideFishingHook", "MixTideBaitLifecycle", "MixTideBaitContents", "MixTideNormalWindow", "MixTideSpeciesRoll", "MixTideSpeciesWeight" -> verifiedTide();
+            case "MixHandsOnCastGate" -> verifiedHandsOnFishing();
+            case "MixHandsOnTackleEntity", "MixHandsOnCatch", "MixHandsOnCatchRoll", "MixHandsOnLanding" -> verifiedHandsOnTide();
             case "MixTargetFinder"           -> isModPresent("bettercombat");
             // Titan's Grip's off-hand reveal. Better Combat is the mod that hides the slot, so
             // the wrapper has a job whenever it is present; Spartan Weaponry hides nothing but is
@@ -389,6 +391,13 @@ public class RunicSkillsMixinPlugin implements IMixinConfigPlugin {
         var module = com.otectus.runicskills.integration.common.IntegrationModule.TIDE;
         return file.getMods().stream().anyMatch(mod -> "tide".equals(mod.getModId()) && module.version.equals(mod.getVersion().toString()))
                 && module.sha256.equals(com.otectus.runicskills.integration.common.IntegrationRuntime.sha256(file.getFile().getFilePath()));
+    }
+    private static boolean verifiedHandsOnFishing() {
+        return isModPresent(com.otectus.runicskills.integration.HandsOnFishingPresence.MOD_ID)
+                && com.otectus.runicskills.integration.HandsOnFishingPresence.isVerified();
+    }
+    private static boolean verifiedHandsOnTide() {
+        return verifiedTide() && verifiedHandsOnFishing();
     }
     private static boolean verifiedTomCompanion() {
         if (!isModPresent("runicskills_tom_compat") || !isModPresent("traveloptics") || !isModPresent("irons_spellbooks")) return false;

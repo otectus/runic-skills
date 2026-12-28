@@ -42,7 +42,12 @@ public class InteractionEventHandler {
         // SkillCapability.canUseItem).
         ResourceLocation location = ForgeRegistries.ITEMS.getKey(item.getItem());
         if (location == null) return false;
-        if (!provider.canUseItem(player, item, action)) return true;
+        boolean skipRodItemGate = action == com.otectus.runicskills.integration.lock.LockAction.USE
+                && com.otectus.runicskills.integration.tide.HandsOnTideBridge.isRodPreparationAllowed(
+                        location,
+                        player.isSecondaryUseActive(),
+                        com.otectus.runicskills.integration.tide.HandsOnTideBridge.isActivelyFishing(player));
+        if (!skipRodItemGate && !provider.canUseItem(player, item, action)) return true;
         if (block != null && !provider.canUseBlock(player, block, blockActionFor(action))) return true;
         if (target != null && !provider.canUseEntity(player, target)) return true;
         return false;

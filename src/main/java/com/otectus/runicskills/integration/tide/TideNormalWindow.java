@@ -21,6 +21,9 @@ public final class TideNormalWindow {
         if (!result.available()) return result;
         result = IntegrationRuntime.check(IntegrationModule.TIDE, Feature.MINIGAME, Capability.NORMAL_WINDOW);
         if (!result.available()) return result;
+        if (com.otectus.runicskills.integration.HandsOnFishingPresence.isVerified()) {
+            return result;
+        }
         try {
             return externalProvider != null && !(boolean) externalProvider.invoke(null) ? result
                     : new Result(State.UNAVAILABLE, "Normal-window assistance requires Tide's native minigame provider.");
