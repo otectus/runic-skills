@@ -2,8 +2,8 @@
 
 An RPG-style progression mod for Minecraft 1.21.1 on NeoForge. Spend earned vanilla XP to level ten skills, unlock perks and passives, gate equipment behind skill thresholds, and earn titles for world milestones.
 
-**This branch is the NeoForge 1.21.1 edition (2.5.3)**: a native port brought to full parity with
-the Forge 1.20.1 `2.5.3` release (549 core + ParCool perks across optional integrations, 41 passives,
+**This branch is the NeoForge 1.21.1 edition (2.5.4)**: a native port brought to full parity with
+the Forge 1.20.1 `2.5.4` release (549 core + ParCool perks across optional integrations, 41 passives,
 115 Powers). Where it differs, and why, is recorded item by item:
 
 * [NeoForge 1.21.1 parity ledger](docs/NEOFORGE_1_21_1_PARITY.md) — content, platform mapping, every mixin, network, Pack Mule;
@@ -11,7 +11,9 @@ the Forge 1.20.1 `2.5.3` release (549 core + ParCool perks across optional integ
 * [moving a Forge 1.20.1 world](docs/MIGRATING_TO_NEOFORGE_1_21_1.md) — what is imported automatically and what is not;
 * [validation report](docs/VALIDATION_NEOFORGE_1_21_1.md) — what was run, against which artifacts, and what remains unverified.
 
-The notes below for 2.4.0 and earlier describe the Forge 1.20.1 line, which this edition ports (see the root repository for Forge 1.20.1 `2.5.3`).
+The notes below for 2.4.0 and earlier describe the Forge 1.20.1 line, which this edition ports (see the root repository for Forge 1.20.1 `2.5.4`).
+
+**2.5.4:** parity with Forge `2.5.4` — fixes `LockGen` false-positive gear locks on crafting templates and ingredients without un-locking real gear or dragon barding; permits `Sneak + Right-Click` rod preparation on `handson_fishing:rod` while keeping casting blocked; and harmonizes dragon perks (*Dragon Slayer*, *Mythic Fortitude*, *Draconic Fury*, *Dragon Heart*, *Dragon Lore*, *Beast Tamer*, *Dragon Breath Shield*) with `PartEntity` resolution and platform-aware `any_of` availability so *Draconic Fury* and *Dragon Heart* work natively with Ice and Fire on NeoForge 1.21.1. Protocol `23`, unchanged.
 
 **2.5.3:** offers only the perks, passives, Powers and titles that work with the mods on your server. When a mod is removed, what depended on it is suspended and returns with the mod. Nine features have a standalone behaviour instead ([what each one needs](docs/FEATURE_AVAILABILITY.md)). Also stops log spam from titles that name missing content and from several integration fallbacks. Protocol `23` requires updating both clients and servers.
 
@@ -130,7 +132,7 @@ Total level is the sum of all ten; a global cap (`playersMaxGlobalLevel`) can be
 
 ### Players
 1. Install **NeoForge 21.1.265 or newer** (within 21.1) for Minecraft **1.21.1**.
-2. Drop `runicskills-2.5.3-neoforge-1.21.1.jar` into your `mods/` folder. One jar serves both sides.
+2. Drop `runicskills-2.5.4-neoforge-1.21.1.jar` into your `mods/` folder. One jar serves both sides.
 3. Optionally install **[YACL (Yet Another Config Lib v3)](https://modrinth.com/mod/yacl)** 3.8.2+ for
    1.21.1 NeoForge — it powers the in-game configuration screen. Without it the mod runs normally and
    the Configure button explains that the screen needs YACL; every setting remains editable in
@@ -316,6 +318,7 @@ Example task SNBT / JSON:
 
 | Runic Skills | Minecraft | Loader | Java | Network protocol |
 |---|---|---|---|---|
+| 2.5.4 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 23 |
 | 2.5.3 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 23 |
 | 2.5.2 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 22 |
 | 2.5.1 (NeoForge edition) | 1.21.1 | NeoForge 21.1.265+ | 21 | 21 |

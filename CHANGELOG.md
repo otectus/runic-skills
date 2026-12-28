@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.5.4] - 2026-12-26 — LockGen crafting-ingredient audit, rod prep access & dragon perk harmonization
+
+### Added
+- **Cross-mod dragon perk harmonization (`DragonCompat`, `FeatureManifest`, `FeatureRule`):** Harmonizes *Dragon Slayer*, *Mythic Fortitude*, *Draconic Fury*, *Dragon Heart*, *Dragon Lore*, *Beast Tamer*, and *Dragon Breath Shield* from a single subscriber with NeoForge `PartEntity` parent-chain resolution and platform-aware `any_of(ICE_AND_FIRE, SAINTS_DRAGONS)` availability — allowing *Draconic Fury* and *Dragon Heart* to work natively with **Ice and Fire** on NeoForge 1.21.1 (where Saint's Dragons is omitted) and reporting `MISSING_MOD("Ice and Fire")` cleanly when absent, while keeping Ice-and-Fire-specific equipment perks (*Dragon Bone Mastery*, *Dragon Scale Armor*, *Dragonhide*, *Dragon Magic*, *Myrmex Carapace*) scoped to Ice and Fire.
+- **Rod preparation access (`InteractionEventHandler`):** Permits `Sneak + Right-Click` tackle preparation on `handson_fishing:rod` below the fishing skill threshold while still blocking normal Right-Click casting and enforcing block/entity locks.
+
+### Fixed
+- **False-positive gear locks on crafting ingredients & templates (`LockGen`, `IronsSpellbooksLockProvider`):** Excludes `saintsdragons:dragon_armor_template` and comparable non-gear items (`*_template`, `*_decoration`, `bluff_rod`, `*_binding`, `blank_scroll`, `dummy_scroll`, `scroll_pouch`, `*_fragment`, `*_blade_half`, `*_armor_piece`, `guide_tome`, `*_spawn_egg`, `*_bucket`, `creative_*`, `*_blueprint`, `*_mold`/`*_mould`, `*_schematic`, `*_inlay`, `*_hilt`/`*_handle`/`*_shaft`/`*_head`, `*_scrap`, `repair_kit`) without un-locking real weapons, tools, armor, shields, pikes, spellbooks, scrapping tomes, or dragon barding.
+
+### Compatibility
+- Network protocol **23**, unchanged from 2.5.3. Existing worlds, saves, and configs carry over cleanly.
+
 ## [2.5.3] - 2026-12-26 — Dependency-aware perks, passives, Powers and titles, and log spam fixes
 
 ### Added

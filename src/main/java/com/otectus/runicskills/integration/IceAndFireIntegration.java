@@ -242,37 +242,8 @@ public class IceAndFireIntegration {
 
     // --- Event Handlers ---
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onLivingHurt(RunicHurtEvent event) {
-        if (!isActive()) return;
-        if (!isModLoaded()) return;
-        Entity source = event.getSource().getEntity();
-
-        // Dragon Slayer: Player attacks Ice and Fire entity -> bonus damage
-        if (source instanceof Player player && !player.isCreative()) {
-            Entity target = event.getEntity();
-            ResourceLocation targetType = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
-            if (targetType != null && MOD_ID.equals(targetType.getNamespace())) {
-                if (RegistryPerks.DRAGON_SLAYER != null && RegistryPerks.DRAGON_SLAYER.get().isEnabled(player)) {
-                    float bonus = HandlerCommonConfig.HANDLER.instance().dragonSlayerPercent / 100.0f;
-                    event.setAmount(DamageMath.safeAmount(event.getAmount(), event.getAmount() * (1.0f + bonus)));
-                }
-            }
-        }
-
-        // Mythic Fortitude: Player takes dragon elemental damage -> reduce damage
-        if (event.getEntity() instanceof Player player && !player.isCreative()) {
-            DamageSource damageSource = event.getSource();
-            ResourceLocation damageType = damageSource.typeHolder().unwrapKey()
-                    .map(key -> key.location()).orElse(null);
-            if (damageType != null && DRAGON_DAMAGE_TYPES.contains(damageType.toString())) {
-                if (RegistryPerks.MYTHIC_FORTITUDE != null && RegistryPerks.MYTHIC_FORTITUDE.get().isEnabled(player)) {
-                    float reduction = HandlerCommonConfig.HANDLER.instance().mythicFortitudePercent / 100.0f;
-                    event.setAmount(DamageMath.safeAmount(event.getAmount(), event.getAmount() * (1.0f - reduction)));
-                }
-            }
-        }
-    }
+    // Dragon Slayer, Mythic Fortitude, Beast Tamer, and Dragon Lore are harmonized across
+    // Ice and Fire and Saint's Dragons in DragonCompat (single subscriber, zero double-proccing).
 
     /**
      * Dragon Magic — "Dragon-based magical items are stronger".
@@ -302,50 +273,6 @@ public class IceAndFireIntegration {
         return path.contains("staff") || path.contains("sceptre") || path.contains("scepter")
                 || path.contains("wand") || path.contains("amulet") || path.contains("flute")
                 || path.contains("dragon_horn") || path.contains("summoning_crystal");
-    }
-
-    /**
-     * Beast Tamer and Dragon Lore — the two perks about persuading a mythical creature.
-     *
-     * <p>Ice and Fire tames a hatchling by feeding it, over and over, with its own internal counter
-     * that no event exposes. What is exposed is the interaction itself, and the tame state
-     * underneath it is plain vanilla: every one of these creatures is a {@link TamableAnimal}. So a
-     * feeding attempt that would otherwise only nudge that counter can instead finish the job
-     * outright, which is exactly what "easier taming" and "increases taming success" describe.
-     *
-     * <p>Restricted to hatchlings, because that is what Ice and Fire lets a player tame at all — the
-     * perks make an existing path faster, they do not open a new one on a grown dragon. The
-     * interaction is left to run afterwards rather than being cancelled, so the feeding animation,
-     * the sound and the item cost all still happen.
-     */
-    @SubscribeEvent
-    public void onTameAttempt(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
-        if (!isActive() || !isModLoaded()) return;
-        Player player = event.getEntity();
-        if (player.level().isClientSide() || player.isCreative()) return;
-        if (event.getItemStack().isEmpty()) return;   // an empty hand is not a feeding attempt
-
-        if (!(event.getTarget() instanceof net.minecraft.world.entity.TamableAnimal creature)) return;
-        if (creature.isTame() || !creature.isBaby()) return;
-        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(creature.getType());
-        if (type == null || !MOD_ID.equals(type.getNamespace())) return;
-
-        HandlerCommonConfig config = HandlerCommonConfig.HANDLER.instance();
-        double chance = 0.0;
-        // Beast Tamer is written as odds — "a 1 in N chance" — so it is read as odds.
-        if (RegistryPerks.BEAST_TAMER != null && RegistryPerks.BEAST_TAMER.get().isEnabled(player)
-                && config.beastTamerProbability > 0) {
-            chance += 1.0 / config.beastTamerProbability;
-        }
-        // Dragon Lore is written as a percentage and applies only to dragons, so it stacks on top
-        // for those and does nothing for a hippogryph.
-        if (RegistryPerks.DRAGON_LORE != null && RegistryPerks.DRAGON_LORE.get().isEnabled(player)
-                && type.getPath().contains("dragon")) {
-            chance += config.dragonLorePercent / 100.0;
-        }
-        if (chance <= 0 || player.getRandom().nextDouble() >= Math.min(1.0, chance)) return;
-
-        creature.tame(player);
     }
 
     // --- Helpers ---

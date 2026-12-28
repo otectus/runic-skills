@@ -3,7 +3,7 @@
     "edition": "neoforge-1.21.1",
     "mod": {
         "id": "runicskills",
-        "version": "2.5.3",
+        "version": "2.5.4",
         "minecraft": "1.21.1",
         "neoforge": "21.1.265",
         "protocol": "23"

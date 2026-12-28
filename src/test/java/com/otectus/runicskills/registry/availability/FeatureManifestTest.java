@@ -81,6 +81,17 @@ class FeatureManifestTest {
         }
     }
 
+    @Test
+    void anyOfSkipsPlatformOmittedAlternativeWhenSupportedOneExists() {
+        FeatureRule rule = FeatureManifest.rule(FeatureKind.PERK, "draconic_fury");
+        assertTrue(rule != null && rule.anyOf().contains(Integration.ICE_AND_FIRE)
+                && rule.anyOf().contains(Integration.SAINTS_DRAGONS));
+        FeatureAvailability problem = rule.integrationProblem();
+        assertTrue(problem != null);
+        assertEquals(FeatureAvailability.Reason.MISSING_MOD, problem.reason());
+        assertEquals("Ice and Fire", problem.args().get(0));
+    }
+
     /** {@code -PupdateFeatureMatrix=true} rewrites the generated part instead of comparing it. */
     @Test
     void theDocumentedMatrixMatchesTheManifest() throws IOException {

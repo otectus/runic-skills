@@ -110,5 +110,45 @@ class LockGenTest {
             assertFalse(IronsSpellbooksLockProvider.isBook(path),
                     path + " must not be treated as a spellbook chassis");
         }
+        assertTrue(IronsSpellbooksLockProvider.classify("scroll_pouch", 1.0f).isEmpty(),
+                "scroll_pouch is a loot container, not a castable scroll");
+        assertFalse(IronsSpellbooksLockProvider.classify("fire_scroll", 1.0f).isEmpty(),
+                "fire_scroll must remain gated");
+        assertFalse(IronsSpellbooksLockProvider.classify("upgrade_orb", 1.0f).isEmpty(),
+                "upgrade_orb must remain gated");
+    }
+
+    @Test
+    void craftingIngredientsTemplatesAndNonGearAreNotLocked() {
+        // Pack-wide audit regressions (2.5.4): templates, decorations, mob-drop rods, fragments,
+        // bindings, blank scrolls, pouches, guide tomes, spawn eggs, fish buckets, and creative
+        // admin utilities must never be classified as equippable/usable gear.
+        for (String path : List.of(
+                "dragon_armor_template", "netherite_upgrade_template", "hood_decoration",
+                "bluff_rod", "spellbook_binding", "blank_scroll", "dummy_scroll_geo",
+                "scroll_pouch", "trident_fragment", "knights_sword_blade_half",
+                "beetle_armor_piece", "guide_tome", "creative_dragon_gender_wand",
+                "creative_spell_book", "pike_bucket", "obsidian_pike_bucket",
+                "pike_spawn_egg", "crossbow_pirate_spawn_egg", "dragon_guard_sword_spawn_egg",
+                "sword_blueprint", "axe_mold", "helmet_mould", "armor_schematic",
+                "sword_hilt", "axe_handle", "spear_shaft", "pickaxe_head", "blade_scrap",
+                "armor_repair_kit", "armor_trim_inlay")) {
+            assertFalse(locked(path), path + " must not be classified as gear");
+            assertTrue(LockGen.isNeverGear(path), path + " must be recognized as non-gear");
+        }
+    }
+
+    @Test
+    void dragonBardingAndGenuineModdedGearRemainLocked() {
+        // Real dragon armor/barding, pikes, spellbooks, and scrapping tomes must NOT be un-locked
+        // by crafting-ingredient exclusions.
+        for (String path : List.of(
+                "raevyx_armor_set", "varasuchus_armor_set", "volitans_armor_set",
+                "dragonlord_sword", "blood_tempest_katana", "blood_tempest_helmet",
+                "steel_pike", "dragonsteel_fire_pike", "ice_pike",
+                "energized_core_spellbook", "scrap_tome", "improved_scrap_tome",
+                "fire_rod", "divining_rod")) {
+            assertTrue(locked(path), path + " is genuine gear and must remain locked");
+        }
     }
 }

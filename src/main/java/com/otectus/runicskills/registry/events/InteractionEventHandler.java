@@ -41,10 +41,20 @@ public class InteractionEventHandler {
         // SkillCapability.canUseItem).
         ResourceLocation location = BuiltInRegistries.ITEM.getKey(item.getItem());
         if (location == null) return false;
-        if (!provider.canUseItem(player, item, action)) return true;
+        boolean skipRodItemGate = action == com.otectus.runicskills.integration.lock.LockAction.USE
+                && isHandsOnRodPreparation(location, player.isSecondaryUseActive());
+        if (!skipRodItemGate && !provider.canUseItem(player, item, action)) return true;
         if (block != null && !provider.canUseBlock(player, block, blockActionFor(action))) return true;
         if (target != null && !provider.canUseEntity(player, target)) return true;
         return false;
+    }
+
+    /** Permits Sneak+Right-Click tackle preparation on {@code handson_fishing:rod} below skill threshold. */
+    public static boolean isHandsOnRodPreparation(ResourceLocation itemId, boolean sneaking) {
+        return itemId != null
+                && "handson_fishing".equals(itemId.getNamespace())
+                && "rod".equals(itemId.getPath())
+                && sneaking;
     }
 
     /**

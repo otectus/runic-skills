@@ -86,10 +86,12 @@ public final class FeatureManifest {
         perks(needs(IRONS_SPELLBOOKS, ARS_NOUVEAU, APOTHEOSIS),
                 "Rewards combining all three systems.",
                 "triple_threat");
+        perks(needsAny(ICE_AND_FIRE, SAINTS_DRAGONS),
+                "Harmonized across Ice and Fire and Saint's Dragons (dragons, elemental attacks, dragon weapons, hearts and hatchlings).",
+                "dragon_slayer", "mythic_fortitude", "draconic_fury", "dragon_heart", "dragon_lore", "beast_tamer");
         perks(needs(ICE_AND_FIRE),
-                "Names dragons or dragon materials, which only Ice and Fire adds.",
-                "dragon_slayer", "beast_tamer", "mythic_fortitude", "dragon_bone_mastery",
-                "dragon_scale_armor", "dragonhide", "dragon_lore", "dragon_magic");
+                "Acts on Ice and Fire dragon bone, scale, dragonsteel or magical dragon items.",
+                "dragon_bone_mastery", "dragon_scale_armor", "dragonhide", "dragon_magic");
         perks(needs(ICE_AND_FIRE).probe(Probe.ITEM_PREFIX, "iceandfire:myrmex_"),
                 "Needs myrmex armor to wear. Ice and Fire: Community Edition uses the same mod id and has none.",
                 "myrmex_carapace");
@@ -114,9 +116,6 @@ public final class FeatureManifest {
         perks(needs(NICHIRIN_DYNASTY),
                 "Needs a nichirin katana.",
                 "nichirin_blade");
-        perks(needs(SAINTS_DRAGONS),
-                "Needs Saint's Dragons weapons or dragon hearts.",
-                "draconic_fury", "dragon_heart");
         perks(needs(FANTASY_ARMOR),
                 "Needs a Fantasy Armor piece to wear.",
                 "fantasy_fortitude");

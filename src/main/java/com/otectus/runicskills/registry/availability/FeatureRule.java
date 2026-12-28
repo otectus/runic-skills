@@ -60,15 +60,27 @@ public record FeatureRule(FeatureKind kind, String id, List<Integration> allOf, 
         }
         if (anyOf.isEmpty()) return null;
         FeatureAvailability present = null;
+        FeatureAvailability platformOmitted = null;
+        java.util.List<Integration> supportedAlternatives = new java.util.ArrayList<>();
         for (Integration integration : anyOf) {
             FeatureAvailability problem = integration.problem();
             if (problem == null) return null;
+            if (problem.reason() == FeatureAvailability.Reason.NOT_ON_THIS_PLATFORM) {
+                if (platformOmitted == null) platformOmitted = problem;
+                continue;
+            }
+            supportedAlternatives.add(integration);
             // An installed alternative that is broken or switched off is the more useful thing to
             // report: "none of these is installed" would be untrue.
             if (present == null && problem.reason() != FeatureAvailability.Reason.MISSING_MOD) present = problem;
         }
         if (present != null) return present;
+        if (supportedAlternatives.isEmpty()) return platformOmitted;
+        if (supportedAlternatives.size() == 1) {
+            return FeatureAvailability.unavailable(FeatureAvailability.Reason.MISSING_MOD,
+                    supportedAlternatives.get(0).displayName());
+        }
         return FeatureAvailability.unavailable(FeatureAvailability.Reason.MISSING_ANY_MOD,
-                anyOf.stream().map(Integration::displayName).toArray(String[]::new));
+                supportedAlternatives.stream().map(Integration::displayName).toArray(String[]::new));
     }
 }

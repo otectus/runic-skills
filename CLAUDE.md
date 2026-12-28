@@ -2,7 +2,7 @@
 
 ## Orientation
 This branch is the NeoForge 1.21.1 edition, originally branched from the Forge 1.20.1 snapshot
-`2acc1a6` and brought to full parity with Forge `2.5.3`. `docs/NEOFORGE_1_21_1_PARITY.md` records what
+`2acc1a6` and brought to full parity with Forge `2.5.4`. `docs/NEOFORGE_1_21_1_PARITY.md` records what
 was kept, replaced and omitted; `compat/neoforge-1.21.1.json` lists every integration's status and
 exact artifacts. Registration inventory and package layout live in `MODMAP.md`; read it rather than
 crawling `src/` (its generated part predates the port in places).
@@ -10,7 +10,7 @@ crawling `src/` (its generated part predates the port in places).
 ## Quick Reference
 - **Mod ID**: `runicskills`
 - **Package**: `com.otectus.runicskills`
-- **Version**: 2.5.3
+- **Version**: 2.5.4
 - **MC**: 1.21.1 | **NeoForge**: 21.1.265 | **Java**: 21
 - **Build**: ModDevGradle 2.0.148, Gradle 9.2.1, Parchment 2024.11.17 (versions in `gradle.properties`)
 - **Network protocol**: `23` (`ServerNetworking.PROTOCOL_VERSION`)

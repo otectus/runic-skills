@@ -303,6 +303,7 @@ public class RunicSkills {
             com.otectus.runicskills.common.durability.WearAvoidance.addSinglePointContributor(com.otectus.runicskills.integration.simplyswords.SwordsWear::contribution);
             EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.tide.TideCatchBridge());
             EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.tide.TidePowers());
+            EventListeners.register(NeoForge.EVENT_BUS, new com.otectus.runicskills.integration.DragonCompat());
             for (var module : com.otectus.runicskills.integration.common.IntegrationModule.values()) {
                 if (module != com.otectus.runicskills.integration.common.IntegrationModule.TOM)
                     com.otectus.runicskills.common.equipment.EquipmentProfileService.register(
